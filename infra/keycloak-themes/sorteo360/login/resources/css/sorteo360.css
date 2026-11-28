@@ -64,7 +64,7 @@
   --sorteo360-disabled-bg: #f8fafc; /* disabled:bg-slate-50 */
   --sorteo360-disabled-text: var(--sorteo360-muted); /* disabled:text-slate-500 */
 
-  --sorteo360-primary: #0d3b7d; /* azul marino del logo del cliente */
+  --sorteo360-primary: #087f75; /* verde menta del logo de Sorteo360 */
   --sorteo360-on-primary: #ffffff; /* --primary-foreground */
 
   /* El mismo azul un 10% más oscuro, para el hover del botón.
@@ -75,8 +75,8 @@
      compilado del frontend no queda una sola regla bg-primary. Es el mismo defecto
      que deja muertos los anillos de foco de Field.tsx, y acá se dibuja la intención
      y no el defecto. */
-  --sorteo360-primary-hover: #0a2f63;
-  --sorteo360-accent: #1ea2dc; /* azul cielo del logo */
+  --sorteo360-primary-hover: #066a62;
+  --sorteo360-accent: #5eead4; /* menta claro del logo */
 
   /* border-slate-200/80 de Card.tsx. Se deja con alfa, no resuelto contra el
      blanco, porque la tarjeta se apoya en el fondo de la página y no en blanco. */
@@ -120,7 +120,7 @@
      La altura es la h-9 con la que la aplicación dibuja el mismo logo en su cabecera. */
   --sorteo360-logo-url: url('../img/sorteo360-logo.svg');
   --sorteo360-logo-height: 2.75rem;
-  --sorteo360-logo-ratio: 210 / 44;
+  --sorteo360-logo-ratio: 795.7 / 187.94;
 
   --sorteo360-font-body: 'Roboto', helvetica, arial, sans-serif;
   --sorteo360-font-heading: 'Inter', helvetica, arial, sans-serif;
@@ -659,7 +659,7 @@ h3,
   background:
     radial-gradient(42rem 34rem at 92% 8%, rgb(30 162 220 / 0.55), transparent 62%),
     radial-gradient(30rem 24rem at 10% 100%, rgb(30 162 220 / 0.18), transparent 60%),
-    linear-gradient(160deg, #0a2f63 0%, var(--sorteo360-primary) 55%, #0b2a57 100%);
+    linear-gradient(160deg, #04504a 0%, var(--sorteo360-primary) 55%, #034640 100%);
 }
 
 .sorteo360-login::before {

@@ -7,11 +7,11 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Los dos colores de marca. Por omisión, los del logo del cliente (azul marino y azul cielo);
+  /* Los dos colores de marca. Por omisión, los del logo de Sorteo360 (verde menta);
      Configuración → Marca los cambia y src/lib/branding.ts los escribe en <html>. Todo lo demás
      de la paleta sale de estos dos. */
-  --brand-primary: #0d3b7d;
-  --brand-accent: #1ea2dc;
+  --brand-primary: #087f75;
+  --brand-accent: #5eead4;
   /* Texto legible sobre el primario, sea cual sea: negro o blanco según su luminancia relativa
      (umbral WCAG AA). Donde el navegador ya tiene contrast-color(), lo reemplaza (abajo). */
   --brand-primary-contrast: color(

@@ -16,11 +16,11 @@ El producto lleva la marca de cada cliente: los colores no son de Sorteo360, son
 
 ## 2. Colores y funciones
 
-- **Azul de marca** (`--brand-primary`, #0d3b7d por omisión): botones primarios, pestaña activa,
+- **Color de marca** (`--brand-primary`, #087f75 por omisión): botones primarios, pestaña activa,
   barras de avance, franja del tablero. Personalizable por cuenta en Configuración → Marca.
 - **Azul profundo** (`--color-brand-deep`, la marca mezclada con 35 % de negro): encabezados de
   ficha, franja del proyector, contadores del tablero.
-- **Acento** (`--brand-accent`, #1ea2dc por omisión): textos de énfasis en modo oscuro,
+- **Acento** (`--brand-accent`, #5eead4 por omisión): textos de énfasis en modo oscuro,
   indicadores "en vivo". Uno solo por pantalla.
 - **Lienzo** (`--background`, #f9f9ff) y **Superficie** (`--card`): fondo de página y de tarjetas.
 - **Tinta** (`--foreground`, #181c23): texto principal. Nunca negro puro.

@@ -13,8 +13,8 @@ public sealed class BrandingSettingsTests
         var defaults = GlobalBrandingSettings.Defaults(now);
 
         defaults.AppName.ShouldBe("Sorteo360");
-        defaults.PrimaryColor.ShouldBe("#0d3b7d");
-        defaults.AccentColor.ShouldBe("#1ea2dc");
+        defaults.PrimaryColor.ShouldBe("#087f75");
+        defaults.AccentColor.ShouldBe("#5eead4");
         defaults.UpdatedAt.ShouldBe(now);
     }
 

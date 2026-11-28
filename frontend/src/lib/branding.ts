@@ -32,9 +32,9 @@ export const DEFAULT_GLOBAL_BRANDING: GlobalBranding = {
   organizationName: 'Empresa Anfitriona',
   logoUrl: '/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg',
   logoDarkUrl: '/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg',
-  // Los colores del logo del cliente.
-  primaryColor: '#0d3b7d',
-  accentColor: '#1ea2dc',
+  // Los colores del logo de Sorteo360 (verde menta).
+  primaryColor: '#087f75',
+  accentColor: '#5eead4',
 }
 
 // Logos por defecto de antes: un ajuste guardado con ellos pasa a los de Sorteo360-logos.

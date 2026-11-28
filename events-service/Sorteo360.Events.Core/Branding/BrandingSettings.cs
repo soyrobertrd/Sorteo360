@@ -20,8 +20,8 @@ public sealed partial record GlobalBrandingSettings(
     public const string DefaultOrganizationName = "Empresa Anfitriona";
     public const string DefaultLogoUrl = "/logo-brand.svg";
     public const string DefaultLogoDarkUrl = "/logo-brand-dark.svg";
-    public const string DefaultPrimaryColor = "#0d3b7d";
-    public const string DefaultAccentColor = "#1ea2dc";
+    public const string DefaultPrimaryColor = "#087f75";
+    public const string DefaultAccentColor = "#5eead4";
 
     public static GlobalBrandingSettings Defaults(DateTimeOffset updatedAt) => new(
         AppName: DefaultAppName,
