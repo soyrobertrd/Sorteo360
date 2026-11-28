@@ -80,7 +80,7 @@ token resolved and never submitted leaves no trace, by construction rather than 
 
 | Field | Shape | Job |
 | ----- | ----- | --- |
-| `reference` | `MITUR-2026-00427`, short, human | printed on the badge, said over the phone. **Carries no authority** |
+| `reference` | `SORTEO360-2026-00427`, short, human | printed on the badge, said over the phone. **Carries no authority** |
 | `qr_code` | 32 random bytes, base64url | what the QR encodes and what the QR URL is keyed on. Never shown as text |
 
 One opaque code became a credential the moment it entered a public URL, and 43 base64url characters
@@ -140,7 +140,7 @@ register twice.
 | `campaign_recipient_id` | **nullable.** The recipient whose token brought them. Null on a walk-in |
 | `first_name`, `last_name`, `email`, `email_normalized`, `phone` | what they typed |
 | `company`, `job_title`, `country` | what they typed. `company` stays raw text |
-| `reference` | `MITUR-<year>-<sequence>`, §2.3 |
+| `reference` | `SORTEO360-<year>-<sequence>`, §2.3 |
 | `qr_code` | 32 random bytes base64url, §2.3. Unique |
 | `crm_contact_id` | nullable. Set means synced, §4.3 |
 | `crm_sync_failed_at` | nullable. Set with a null contact id means pending, §4.3 |
@@ -481,7 +481,7 @@ they are the card that lags.
    `registrationType` never existed on the API.
 2. **Split the name field** into `nombre` and `apellido`.
 3. **Read the token from `location.hash`**, not from a query parameter, and post it in the body.
-4. **Stop minting `MITUR-######` client-side.** The format is now `MITUR-<year>-<sequence>`, and
+4. **Stop minting `SORTEO360-######` client-side.** The format is now `SORTEO360-<year>-<sequence>`, and
    `reference` and `qrCode` both come back from the `201`.
 5. **Point the QR at our endpoint**, not `api.qrserver.com`. The PDF badge stays client-side.
 6. **Handle `429`** with its `Retry-After` and machine code.

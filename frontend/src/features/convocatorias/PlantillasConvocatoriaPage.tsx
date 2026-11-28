@@ -1349,7 +1349,7 @@ export function PlantillasConvocatoriaPage() {
               {/* Top Banner Marca Blanca */}
               <div className="bg-brand-deep p-6 text-white text-center border-b-4 border-amber-500">
                 <img
-                  src="/logo-brand-dark.svg"
+                  src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg"
                   alt="Logo Plataforma"
                   className="h-10 w-auto mx-auto object-contain"
                 />
@@ -1684,7 +1684,7 @@ export function PlantillasConvocatoriaPage() {
                   {/* Header Banner Marca Blanca */}
                   <div className="bg-brand-deep p-6 text-white text-center border-b-4 border-amber-500">
                     <img
-                      src="/logo-brand-dark.svg"
+                      src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg"
                       alt="Logo Plataforma"
                       className="h-9 w-auto mx-auto object-contain"
                     />

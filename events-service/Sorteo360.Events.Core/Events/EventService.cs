@@ -29,7 +29,7 @@ public sealed class EventService : IEventService
         if (!Event.IsValidEstimatedBudget(dto.EstimatedBudget))
             return Result.Failure<Guid, BaseError>(EventErrors.BudgetAmountInvalid());
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
         var eventId = Guid.NewGuid();
 
         var @event = new Event(
@@ -151,6 +151,9 @@ public sealed class EventService : IEventService
     public Task<Result<Maybe<EventWithCities>, BaseError>> CloseAsync(Guid id, Guid closedById, CancellationToken cancellationToken)
         => _repository.CloseAsync(id, closedById, cancellationToken);
 
+    public Task<Result<bool, BaseError>> DeleteAsync(Guid id, Guid deletedById, CancellationToken cancellationToken)
+        => _repository.SoftDeleteAsync(id, deletedById, _clock.GetUtcNow(), cancellationToken);
+
     public async Task<Result<Maybe<RoadshowCity>, BaseError>> UpdateCityAsync(UpdateCityDto dto, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dto);
@@ -176,7 +179,7 @@ public sealed class EventService : IEventService
             TimeZone = dto.TimeZone.Id,
             Date = dto.Date,
             DisplayOrder = dto.DisplayOrder,
-            UpdatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = _clock.GetUtcNow(),
             UpdatedById = dto.UpdatedById
         };
 

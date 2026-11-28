@@ -33,7 +33,7 @@ public sealed record RecipientSource(
 /// <param name="LastName">Lo que escribió la persona.</param>
 /// <param name="Email">La dirección que escribió, tal cual.</param>
 /// <param name="Company">Texto libre del formulario.</param>
-/// <param name="Reference">El <c>MITUR-&lt;año&gt;-&lt;secuencia&gt;</c> impreso.</param>
+/// <param name="Reference">El <c>SORTEO360-&lt;año&gt;-&lt;secuencia&gt;</c> impreso.</param>
 /// <param name="RegisteredAt">Cuándo se inscribió.</param>
 /// <param name="ReferredByName">
 /// El nombre copiado en el destinatario cuyo enlace la trajo, o nulo si llegó sin enlace. Solo el

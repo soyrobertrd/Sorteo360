@@ -4,8 +4,9 @@ import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { ErrorNote } from '@/components/ui/Feedback'
 import { Field, TextInput } from '@/components/ui/Field'
-import type { CreatePrizesRequest, RaffleRoundResponse } from '@/api/types'
+import type { CreatePrizesRequest, RaffleGroupField, RaffleRoundResponse } from '@/api/types'
 import { fieldError } from '@/lib/fieldErrors'
+import { RAFFLE_GROUP_FIELDS, raffleGroupFieldLabel } from '@/lib/labels'
 import type { FotoElegida } from '../hooks'
 import { SelectorFoto } from './SelectorFoto'
 
@@ -15,6 +16,8 @@ const MAX_CANTIDAD = 50
 interface ConfigurarPremiosModalProps {
   rondas: RaffleRoundResponse[]
   defaultRondaId?: string
+  /** Con la opción de premios grupales encendida se ofrece marcarlo como grupal. */
+  conPremiosGrupales?: boolean
   saving?: boolean
   error?: unknown
   onClose: () => void
@@ -29,6 +32,7 @@ interface ConfigurarPremiosModalProps {
 export function ConfigurarPremiosModal({
   rondas,
   defaultRondaId,
+  conPremiosGrupales = false,
   saving = false,
   error,
   onClose,
@@ -41,6 +45,7 @@ export function ConfigurarPremiosModal({
   const [cantidad, setCantidad] = useState<number>(1)
   const [rondaId, setRondaId] = useState(defaultRondaId || rondas[0]?.id || '')
   const [foto, setFoto] = useState<Exclude<FotoElegida, null> | undefined>(undefined)
+  const [grupo, setGrupo] = useState<RaffleGroupField | ''>('')
 
   const handleAdd = () => {
     if (!nombre.trim() || !rondaId) return
@@ -52,6 +57,7 @@ export function ConfigurarPremiosModal({
         value: valor.trim() || null,
         quantity: Math.max(1, cantidad || 1),
         sponsorName: patrocinador.trim() || null,
+        groupField: conPremiosGrupales && grupo ? grupo : null,
       },
       foto,
     )
@@ -145,6 +151,31 @@ export function ConfigurarPremiosModal({
             placeholder="Ej: Brugal & Co."
           />
         </Field>
+
+        {conPremiosGrupales && (
+          <Field
+            label="Tipo de premio"
+            error={fieldError(error, 'GroupField')}
+            hint={
+              grupo
+                ? `Se sortea un ${raffleGroupFieldLabel[grupo].toLowerCase()} completo; un integrante lo recibe en su nombre.`
+                : 'Lo gana una persona.'
+            }
+          >
+            <select
+              value={grupo}
+              onChange={(e) => setGrupo(e.target.value as RaffleGroupField | '')}
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            >
+              <option value="">Individual</option>
+              {RAFFLE_GROUP_FIELDS.map((f) => (
+                <option key={f} value={f}>
+                  Grupal por {raffleGroupFieldLabel[f].toLowerCase()}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
 
         <Field
           label="Foto (opcional)"

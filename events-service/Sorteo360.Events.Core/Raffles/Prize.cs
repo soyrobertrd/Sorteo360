@@ -31,6 +31,13 @@ public sealed record Prize
     public string? SponsorName { get; init; }
     public Guid? SponsorLogoFileId { get; init; }
     public Guid? ImageStoredFileId { get; init; }
+
+    /// <summary>
+    /// Si es un premio grupal, el campo del padrón (<see cref="RaffleGroupField"/>) por el que se
+    /// sortea: gana un grupo y un integrante lo recibe en su nombre. Nulo es un premio individual.
+    /// Solo rige si el sorteo tiene <see cref="Raffle.GroupPrizes"/>.
+    /// </summary>
+    public string? GroupField { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }
     public Guid CreatedById { get; init; }

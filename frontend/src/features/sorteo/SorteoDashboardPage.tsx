@@ -1,6 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Gift, Trophy, Sparkles, Users, ArrowRight, Plus, Play } from 'lucide-react'
+import { Gift, Sparkles, ArrowRight, Plus } from 'lucide-react'
+import {
+  IconoGanador,
+  IconoGirar,
+  IconoParticipantes,
+  IconoPremio,
+  IconoRuleta,
+} from '@/components/icons/sorteo360'
 import { StatCard } from '@/components/ui/StatCard'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -105,7 +112,7 @@ export function SorteoDashboardPage() {
                 title={canDraw.title}
                 className="bg-blue-600 hover:bg-blue-700 text-white font-black text-xs sm:text-sm px-5 py-2.5 shadow-md shadow-blue-600/25 cursor-pointer flex items-center gap-1.5 transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
-                <Play className="w-4 h-4 fill-current" />
+                <IconoGirar className="w-4 h-4" />
                 Ejecutar en Vivo
               </Button>
             </div>
@@ -118,20 +125,20 @@ export function SorteoDashboardPage() {
         <StatCard
           label="Total Sorteos"
           value={totals?.raffles ?? 0}
-          icon={Gift}
+          icon={IconoRuleta}
           hint={`${totals?.active ?? 0} en progreso`}
         />
         <StatCard
           label="Premios Registrados"
           value={totals?.prizes ?? 0}
-          icon={Sparkles}
+          icon={IconoPremio}
           hint={`${totals?.redeemed ?? 0} entregados`}
         />
-        <StatCard label="Ganadores Totales" value={totals?.winners ?? 0} icon={Trophy} />
+        <StatCard label="Ganadores Totales" value={totals?.winners ?? 0} icon={IconoGanador} />
         <StatCard
           label="Participantes calificados"
           value={totals?.qualifiedParticipants ?? 0}
-          icon={Users}
+          icon={IconoParticipantes}
         />
       </div>
 
@@ -157,7 +164,7 @@ export function SorteoDashboardPage() {
           <div className="space-y-3">
             {sorteosRecientes.length === 0 ? (
               <Card className="p-8 text-center text-slate-500 bg-white dark:bg-card">
-                <Gift className="w-10 h-10 mx-auto mb-2 text-slate-300" />
+                <IconoRuleta className="w-10 h-10 mx-auto mb-2 text-slate-300" />
                 <p>No hay sorteos configurados actualmente.</p>
               </Card>
             ) : (

@@ -182,6 +182,30 @@ public sealed class PublicRateLimitingTests : IClassFixture<ConvocatoriasApiFact
     }
 
     /// <summary>
+    /// Regresión de la auditoría run-2 (F2): un cuerpo relleno de espacios por encima de 8 KiB no
+    /// se leía para la clave y caía por IP, así que rotar de IP esquivaba el eje por correo.
+    /// Ahora se rechaza con 413 antes del limitador.
+    /// </summary>
+    [Fact]
+    public async Task Register_Returns413_WhenTheBodyIsPaddedPastThePartitionWindow()
+    {
+        var client = _factory.CreateClient();
+        var request = new HttpRequestMessage(HttpMethod.Post, "/v1/public/registrations")
+        {
+            Content = new StringContent(
+                $$"""{"eventId":"{{Guid.NewGuid()}}","firstName":"Ana","lastName":"Reyes","email":"victima@acme.com"{{new string(' ', 9000)}}}""",
+                System.Text.Encoding.UTF8,
+                "application/json"),
+        };
+        request.Headers.Add("X-Forwarded-For", $"203.0.113.47, {ProxyHop}");
+
+        var response = await client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.RequestEntityTooLarge);
+        (await response.Content.ReadAsStringAsync()).ShouldContain("PUBLIC_BODY_TOO_LARGE");
+    }
+
+    /// <summary>
     /// El eje por token, sobre <c>resolve</c>: la enumeración de tokens que rota de IP y que el
     /// eje global no ve. Reparte por el token y no por quien llama.
     /// </summary>

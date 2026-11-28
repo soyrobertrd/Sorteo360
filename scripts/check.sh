@@ -3,7 +3,7 @@
 # Paridad local con .github/workflows/ci.yml. Corre los mismos pasos de
 # compose, backend y frontend que corre CI en cada PR, para tener la misma senal
 # antes de pushear en vez de esperar a Actions. A proposito no esta
-# enganchado a .githooks/pre-push — ver CONTRIBUTING.md.
+# enganchado a ningun hook de git.
 #
 # Uso:
 #   scripts/check.sh              # compose + backend + frontend (default de ci.yml)
@@ -74,7 +74,7 @@ backend_check() {
   run_step "$repo_root" dotnet restore Sorteo360.Platform.slnx || return 1
   run_step "$repo_root" dotnet build Sorteo360.Platform.slnx -c Release --no-restore || return 1
 
-  # Los mismos cinco proyectos Tests.Unit que ci.yml, nunca la solucion
+  # Los mismos cuatro proyectos Tests.Unit que ci.yml, nunca la solucion
   # entera: un proyecto de test que referencia un Microsoft.NET.Sdk.Web
   # corre 0 tests y sale limpio bajo --no-build, asi que --no-build tampoco
   # se usa aqui.

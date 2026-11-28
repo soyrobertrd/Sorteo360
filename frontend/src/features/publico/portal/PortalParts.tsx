@@ -72,3 +72,16 @@ export function TicketQr({ src }: { src: string }) {
     />
   )
 }
+
+/**
+ * Un reenvío del formulario: la persona ya estaba inscrita. No se muestra la entrada (quien sabe un
+ * correo ajeno no la saca); se le reenvió por correo a su dueña.
+ */
+export function YaInscritoAviso() {
+  return (
+    <PortalNotice tone="info" title="Ya estabas inscrito">
+      Te reenviamos la confirmación con tu entrada al correo que escribiste. Revisa tu bandeja de
+      entrada y la carpeta de correo no deseado.
+    </PortalNotice>
+  )
+}

@@ -27,7 +27,7 @@ public static class PublicRateLimitPartitions
     /// Cuánto cuerpo se lee para sacar la clave. Un formulario de inscripción no llega ni a
     /// una décima parte; lo que esto impide es que alguien haga que el limitador —que corre
     /// antes de cualquier tope de tamaño del endpoint— se coma un cuerpo enorme por petición.
-    /// Un cuerpo más largo no se lee y esa petición reparte por IP.
+    /// Un cuerpo JSON más largo se rechaza con 413 antes del limitador.
     /// </summary>
     private const int MaxPartitionBodyBytes = 8 * 1024;
 
@@ -53,28 +53,41 @@ public static class PublicRateLimitPartitions
 
         return app.Use(async (context, next) =>
         {
-            await ReadPartitionKeysAsync(context);
+            if (!await ReadPartitionKeysAsync(context))
+            {
+                // Un cuerpo que no se puede leer para la clave caería por IP y dejaría esquivar el eje
+                // por correo (auditoría run-2, F2). Ningún formulario público pasa de 8 KiB.
+                await Results.Problem(
+                        statusCode: StatusCodes.Status413PayloadTooLarge,
+                        title: "El cuerpo de la petición es demasiado grande.",
+                        extensions: new Dictionary<string, object?> { ["code"] = "PUBLIC_BODY_TOO_LARGE" })
+                    .ExecuteAsync(context);
+                return;
+            }
+
             await next(context);
         });
     }
 
     /// <summary>
-    /// Lee las dos claves del cuerpo, si el cuerpo es un JSON de un tamaño razonable. Cualquier
-    /// tropiezo —no es JSON, está mal formado, no trae esas propiedades— deja las claves sin
-    /// poner, y entonces el eje reparte por IP. <b>Nunca falla la petición</b>: esto decide
-    /// cómo se cuenta un límite, no si el cuerpo sirve, y eso lo dice el validador después.
+    /// Lee las dos claves del cuerpo, si el cuerpo es un JSON de un tamaño razonable. Un tropiezo
+    /// de forma —no es JSON, está mal formado, no trae esas propiedades— deja las claves sin
+    /// poner, y entonces el eje reparte por IP: eso lo contesta el validador después. Devuelve
+    /// <c>false</c> solo cuando el cuerpo JSON pasa de <see cref="MaxPartitionBodyBytes"/>.
     /// </summary>
-    private static async Task ReadPartitionKeysAsync(HttpContext context)
+    private static async Task<bool> ReadPartitionKeysAsync(HttpContext context)
     {
         var request = context.Request;
 
         if (!HttpMethods.IsPost(request.Method)
             || !ApiRoutes.IsPublicPath(request.Path)
-            || !request.HasJsonContentType()
-            || request.ContentLength > MaxPartitionBodyBytes)
+            || !request.HasJsonContentType())
         {
-            return;
+            return true;
         }
+
+        if (request.ContentLength > MaxPartitionBodyBytes)
+            return false;
 
         // El cuerpo se lee una vez y se rebobina: detrás viene el binder del endpoint, que
         // espera encontrarlo entero y desde el principio.
@@ -88,12 +101,12 @@ public static class PublicRateLimitPartitions
             var body = await ReadCappedAsync(request.Body, context.RequestAborted);
 
             if (body is null)
-                return;
+                return false;
 
             using var document = JsonDocument.Parse(body);
 
             if (document.RootElement.ValueKind is not JsonValueKind.Object)
-                return;
+                return true;
 
             CapturePartitionKey(
                 context,
@@ -117,12 +130,13 @@ public static class PublicRateLimitPartitions
         {
             request.Body.Position = 0;
         }
+
+        return true;
     }
 
     /// <summary>
-    /// Hasta <see cref="MaxPartitionBodyBytes"/> del cuerpo, o <c>null</c> si hay más. Devolver
-    /// <c>null</c> deja la petición repartiendo por IP, que es el mismo sitio al que cae
-    /// cualquier otro cuerpo que no se entiende.
+    /// Hasta <see cref="MaxPartitionBodyBytes"/> del cuerpo, o <c>null</c> si hay más (la petición
+    /// se rechaza con 413).
     /// </summary>
     private static async Task<byte[]?> ReadCappedAsync(Stream body, CancellationToken cancellationToken)
     {

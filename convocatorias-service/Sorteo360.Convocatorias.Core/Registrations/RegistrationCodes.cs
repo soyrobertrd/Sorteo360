@@ -22,7 +22,7 @@ public static class RegistrationCodes
     private const int SequenceDigits = 5;
 
     /// <summary>Lo que va delante. Es el código que una persona dicta por teléfono.</summary>
-    private const string Prefix = "REF";
+    private const string Prefix = "SORTEO360";
 
     /// <summary>
     /// La secuencia de PostgreSQL de la que sale el número. <b>Una sola y no una por año</b>:
@@ -34,7 +34,7 @@ public static class RegistrationCodes
     public const string SequenceName = "registration_reference";
 
     /// <summary>
-    /// <c>MITUR-2026-00427</c>: corto, humano, impreso en la escarapela y dicho por teléfono.
+    /// <c>SORTEO360-2026-00427</c>: corto, humano, impreso en la escarapela y dicho por teléfono.
     /// <b>No autoriza nada</b>, y por eso puede ser adivinable sin que eso le sirva a nadie.
     /// </summary>
     /// <param name="year">El año que se escribe delante.</param>

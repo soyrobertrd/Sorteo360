@@ -25,7 +25,7 @@ public sealed class CheckInServiceTests
     private const string FirstName = "María";
     private const string LastName = "García";
     private const string Company = "Viajes del Caribe SRL";
-    private const string Reference = "REF-2026-00427";
+    private const string Reference = "SORTEO360-2026-00427";
 
     private readonly ICheckInRepository _repository = Substitute.For<ICheckInRepository>();
     private readonly RecordingLogger<CheckInService> _logger = new();

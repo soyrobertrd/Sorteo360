@@ -49,18 +49,20 @@ describe('classifyCode', () => {
   )
 
   it.each([
-    ['REF-2026-00427', 'REF-2026-00427'],
-    [' ref-2026-7 ', 'REF-2026-7'],
+    ['SORTEO360-2026-00427', 'SORTEO360-2026-00427'],
+    [' sorteo360-2026-7 ', 'SORTEO360-2026-7'],
   ])('lee una Reference de %j', (input, reference) => {
     expect(classifyCode(input)).toEqual({ kind: 'reference', reference })
   })
 
-  it.each(['REF-26-00427', 'REF-2026-', 'REF-2026-00A27', 'REF 2026 00427'])(
-    'no reconoce una Reference mal formada: %j',
-    (input) => {
-      expect(classifyCode(input)).toEqual({ kind: 'unrecognised' })
-    },
-  )
+  it.each([
+    'SORTEO360-26-00427',
+    'SORTEO360-2026-',
+    'SORTEO360-2026-00A27',
+    'SORTEO360 2026 00427',
+  ])('no reconoce una Reference mal formada: %j', (input) => {
+    expect(classifyCode(input)).toEqual({ kind: 'unrecognised' })
+  })
 
   it.each(['', '   ', 'María García', 'https://otro.example.com/publico/registro/abc'])(
     'no reconoce %j',

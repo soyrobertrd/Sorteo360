@@ -158,6 +158,57 @@ public sealed class RosterAttendanceTests : IClassFixture<EventsApiDbFactory>
         (await _api.GetAttendeesAsync(eventId)).Attendees.ShouldNotBeNull().ShouldHaveSingleItem().Email.ShouldBeNull();
     }
 
+    /// <summary>
+    /// Las opciones de sorteo sobre la base de verdad: el departamento llega del padrón al bombo
+    /// congelado, la ronda segmentada solo sortea a su segmento y el premio grupal deja el grupo escrito.
+    /// </summary>
+    [Fact]
+    public async Task Draw_UsesTheRosterDepartment_ForASegmentedRoundAndAGroupPrize()
+    {
+        var eventId = await _api.CreateEventWithRaffleAsync();
+        await ImportAsync(eventId,
+            Person("ana@banreservas.example", checkedIn: true, department: "Finanzas"),
+            Person("beto@banreservas.example", checkedIn: true, department: "Tecnología"),
+            Person("carla@banreservas.example", checkedIn: true, department: "Tecnología"));
+        await _api.PatchRaffleAsync(eventId, RaffleTestApi.ReadyToCompleteUpdate() with
+        {
+            SegmentedRounds = true,
+            GroupPrizes = true,
+            AlternatesPerPrize = 1,
+        });
+        var round = await _client.PostAsJsonAsync(RaffleTestApi.RoundsUrl(eventId), new CreateRaffleRoundRequest
+        {
+            Name = "Solo Finanzas",
+            SegmentField = RaffleGroupField.Department,
+            SegmentValue = "finanzas",
+        });
+        round.StatusCode.ShouldBe(HttpStatusCode.Created, await round.Content.ReadAsStringAsync());
+        var segmented = (await _api.CreatePrizesAsync(eventId, await round.Content.ReadFromJsonAsync<Guid>()))[0].Id;
+        var group = await _client.PostAsJsonAsync(RaffleTestApi.PrizesUrl(eventId), new CreatePrizesRequest
+        {
+            RoundId = await _api.CreateRoundAsync(eventId, "Grupal"),
+            Name = "Cena para el equipo",
+            Quantity = 1,
+            GroupField = RaffleGroupField.Department,
+        });
+        group.StatusCode.ShouldBe(HttpStatusCode.Created, await group.Content.ReadAsStringAsync());
+        var groupPrize = (await group.Content.ReadFromJsonAsync<List<PrizeResponse>>())![0].Id;
+        (await _api.StartAsync(eventId)).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var first = await _api.DrawAsync(eventId, segmented);
+        var second = await _api.DrawAsync(eventId, groupPrize);
+
+        first.StatusCode.ShouldBe(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
+        second.StatusCode.ShouldBe(HttpStatusCode.OK, await second.Content.ReadAsStringAsync());
+        var segmentDraw = (await first.Content.ReadFromJsonAsync<PrizeResponse>())!.Draws.ShouldHaveSingleItem();
+        segmentDraw.WinnerName.ShouldStartWith("ana");
+        segmentDraw.EligiblePoolSize.ShouldBe(1);
+        // Ana ya ganó: el único grupo que queda con gente elegible es Tecnología.
+        var groupDraw = (await second.Content.ReadFromJsonAsync<PrizeResponse>())!.Draws.ShouldHaveSingleItem();
+        groupDraw.WinnerGroup.ShouldBe("Tecnología");
+        groupDraw.AlternateNames.ShouldHaveSingleItem().ShouldNotStartWith(groupDraw.WinnerName);
+    }
+
     private static RaffleParticipantInputDto Person(string email, bool checkedIn, string department = "Operaciones") =>
         new(FullName: email.Split('@')[0], Email: email, Department: department, EmployeeCode: email.Split('@')[0], CheckedIn: checkedIn);
 

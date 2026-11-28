@@ -1,3 +1,4 @@
+import { YaInscritoAviso } from './portal/PortalParts'
 import { useState, useId, FormEvent } from 'react'
 import { CargoSelect } from '@/components/ui/CargoSelect'
 import { useParams, Link } from 'react-router-dom'
@@ -49,7 +50,8 @@ export function PublicFormStandalonePage() {
         country: pais.trim() || null,
       }),
   })
-  const submitted = mutation.isSuccess
+  const yaInscrito = Boolean(mutation.data?.alreadyRegistered)
+  const submitted = mutation.isSuccess && !yaInscrito
   const ticketId = mutation.data?.reference ?? ''
   const nombreCompleto = `${nombre.trim()} ${apellido.trim()}`.trim()
   const err = mutation.error
@@ -174,7 +176,9 @@ export function PublicFormStandalonePage() {
 
       {/* Main Container */}
       <main className="max-w-3xl w-full mx-auto px-4 py-8 sm:py-12 flex-1">
-        {!submitted ? (
+        {yaInscrito ? (
+          <YaInscritoAviso />
+        ) : !submitted ? (
           <div className="space-y-6 animate-in fade-in duration-300">
             {/* Banner de Contexto */}
             <div className="p-6 rounded-2xl bg-linear-to-br from-brand-deep via-slate-900 to-slate-900 border border-blue-800/40 shadow-xl relative overflow-hidden">

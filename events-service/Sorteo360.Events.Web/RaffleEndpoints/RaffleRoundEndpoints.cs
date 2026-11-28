@@ -76,7 +76,9 @@ public sealed class RaffleRoundEndpoints : IEndpoint
             EventId: eventId,
             Name: request.Name!,
             Description: request.Description,
-            CreatedById: currentUser.Id);
+            CreatedById: currentUser.Id,
+            SegmentField: request.SegmentField,
+            SegmentValue: request.SegmentValue);
 
         var result = await service.CreateRoundAsync(dto, cancellationToken);
 
@@ -100,7 +102,9 @@ public sealed class RaffleRoundEndpoints : IEndpoint
             RoundId: roundId,
             Name: request.Name!,
             Description: request.Description,
-            UpdatedById: currentUser.Id);
+            UpdatedById: currentUser.Id,
+            SegmentField: request.SegmentField,
+            SegmentValue: request.SegmentValue);
 
         var result = await service.UpdateRoundAsync(dto, cancellationToken);
 

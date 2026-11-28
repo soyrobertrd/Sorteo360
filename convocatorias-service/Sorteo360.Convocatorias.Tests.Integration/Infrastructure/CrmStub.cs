@@ -378,40 +378,6 @@ public sealed class CrmStub : NeighbourStub
                 }));
 
     /// <summary>
-    /// Sirve el directorio de OPT con la forma de <c>GET /v1/opts</c>: una oficina viva con ese
-    /// código y esa dirección de envío (PGTI-168). Sin programar, la ruta contesta 404.
-    /// </summary>
-    public void ServeOptDirectory(string code, string? senderEmail) =>
-        Server
-            .Given(Request.Create().WithPath("/v1/opts").UsingGet())
-            .AtPriority(1)
-            .RespondWith(Response.Create()
-                .WithStatusCode(200)
-                .WithBodyAsJson(new[]
-                {
-                    new
-                    {
-                        id = Guid.NewGuid(),
-                        code,
-                        name = "OPT " + code,
-                        country = "España",
-                        city = (string?)null,
-                        senderEmail,
-                        isActive = true,
-                        staff = Array.Empty<object>(),
-                    },
-                }));
-
-    /// <summary>El CRM deja de contestar solo al listado del directorio de OPT.</summary>
-    public void FailOptDirectory() =>
-        Server
-            .Given(Request.Create().WithPath("/v1/opts").UsingGet())
-            .AtPriority(0)
-            .RespondWith(Response.Create()
-                .WithStatusCode(503)
-                .WithBodyAsJson(new { detail = "El CRM no está disponible." }));
-
-    /// <summary>
     /// Los cuerpos de las altas de empresa que recibió desde el último corte, en orden de llegada.
     /// </summary>
     public IReadOnlyList<JsonElement> CompanyCreateBodies =>

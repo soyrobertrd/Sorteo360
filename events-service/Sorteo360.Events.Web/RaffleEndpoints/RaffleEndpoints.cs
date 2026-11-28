@@ -260,7 +260,7 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromServices] IRaffleService service,
         [FromServices] ICompanyDirectory companyDirectory,
         [FromServices] IContactNameDirectory contactNames,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         var result = await service.GetAsync(eventId, cancellationToken);
@@ -322,7 +322,7 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromServices] ICurrentUser currentUser,
         [FromServices] ICompanyDirectory companyDirectory,
         [FromServices] IContactNameDirectory contactNames,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         var result = await service.StartAsync(eventId, currentUser.Id, cancellationToken);
@@ -339,7 +339,7 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromServices] ICurrentUser currentUser,
         [FromServices] ICompanyDirectory companyDirectory,
         [FromServices] IContactNameDirectory contactNames,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         [FromServices] ICurrentAccount currentAccount,
         [FromServices] RaffleWinnerNotificationWorker winnerNotifications,
         CancellationToken cancellationToken)
@@ -360,7 +360,7 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromServices] ICurrentUser currentUser,
         [FromServices] ICompanyDirectory companyDirectory,
         [FromServices] IContactNameDirectory contactNames,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         var result = await service.ReissueAsync(eventId, request.ToAuthorities(), currentUser.Id, cancellationToken);
@@ -376,7 +376,7 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromServices] IRaffleService service,
         [FromServices] ICompanyDirectory companyDirectory,
         [FromServices] IContactNameDirectory contactNames,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         var result = await service.ReopenAsync(eventId, cancellationToken);
@@ -479,7 +479,7 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromServices] ICurrentUser currentUser,
         [FromServices] ICompanyDirectory companyDirectory,
         [FromServices] IContactNameDirectory contactNames,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         var result = await service.ReinstateAttendeeAsync(eventId, attendeeId, currentUser.Id, cancellationToken);
@@ -497,7 +497,7 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromServices] ICurrentUser currentUser,
         [FromServices] ICompanyDirectory companyDirectory,
         [FromServices] IContactNameDirectory contactNames,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         if (!RaffleDisplayFields.IsValidName(request.Name)
@@ -546,7 +546,10 @@ public sealed class RaffleEndpoints : IEndpoint
             BoardSubtitle: string.IsNullOrWhiteSpace(request.BoardSubtitle) ? null : request.BoardSubtitle.Trim(),
             BoardIdentifier: string.IsNullOrWhiteSpace(request.BoardIdentifier) ? null : request.BoardIdentifier.Trim(),
             BoardBatchSize: request.BoardBatchSize,
-            LinkedEventId: request.LinkedEventId);
+            LinkedEventId: request.LinkedEventId,
+            SegmentedRounds: request.SegmentedRounds,
+            AlternatesPerPrize: request.AlternatesPerPrize,
+            GroupPrizes: request.GroupPrizes);
     }
 }
 

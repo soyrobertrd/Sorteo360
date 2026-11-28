@@ -21,6 +21,7 @@ public sealed record PoolExhaustedError : BaseError
     public int ExcludedByPerson { get; init; }
     public int ExcludedByCompany { get; init; }
     public int ExcludedByLinkedRaffle { get; init; }
+    public int ExcludedBySegment { get; init; }
     public IReadOnlyList<object>? Drawn { get; init; }
 
     public PoolExhaustedError(EligiblePool pool, IReadOnlyList<object>? drawn = null)
@@ -36,6 +37,7 @@ public sealed record PoolExhaustedError : BaseError
         ExcludedByPerson = pool.ExcludedByPerson;
         ExcludedByCompany = pool.ExcludedByCompany;
         ExcludedByLinkedRaffle = pool.ExcludedByLinkedRaffle;
+        ExcludedBySegment = pool.ExcludedBySegment;
         Drawn = drawn;
     }
 
@@ -50,6 +52,7 @@ public sealed record PoolExhaustedError : BaseError
                 ["excludedByPerson"] = ExcludedByPerson,
                 ["excludedByCompany"] = ExcludedByCompany,
                 ["excludedByLinkedRaffle"] = ExcludedByLinkedRaffle,
+                ["excludedBySegment"] = ExcludedBySegment,
             };
             if (Drawn is not null)
                 dict["drawn"] = Drawn;

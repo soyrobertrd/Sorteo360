@@ -106,7 +106,7 @@ public sealed record NotarialRecordContent(
             AwardsListApplied: raffle.AwardsBatchId is not null,
             ArithmeticOf(facts.Attendees),
             DecisionsOf(facts.Attendees, operatorNames),
-            RoundsOf(withRounds, startedAt, sponsorNames),
+            RoundsOf(withRounds, startedAt, sponsorNames, raffle.SegmentedRounds),
             drawLog,
             raffle.Authorities,
             AnnexOf(facts.Attendees))
@@ -182,7 +182,8 @@ public sealed record NotarialRecordContent(
     private static IReadOnlyList<NotarialRecordRound> RoundsOf(
         RaffleWithRounds withRounds,
         DateTimeOffset startedAt,
-        IReadOnlyDictionary<Guid, string> sponsorNames)
+        IReadOnlyDictionary<Guid, string> sponsorNames,
+        bool segmentedRounds)
     {
         // Una pasada por los sorteos y no una por premio: con 10.000 de cada lado eran 10⁸ (A31).
         var drawsByPrize = withRounds.Draws.ToLookup(d => d.PrizeId);
@@ -207,9 +208,15 @@ public sealed record NotarialRecordContent(
                             AddedDuringRaffle: prize.CreatedAt > startedAt,
                             SponsorCompany: prize.SponsorCompanyId is { } sponsorId
                                 ? sponsorNames.GetValueOrDefault(sponsorId)
-                                : prize.SponsorName);
+                                : prize.SponsorName)
+                        {
+                            WinnerGroup = live?.WinnerGroup,
+                        };
                     })
-                    .ToList()))
+                    .ToList())
+            {
+                Segment = segmentedRounds ? PoolSegment.Of(round) : null,
+            })
             .ToList();
     }
 
@@ -237,7 +244,11 @@ public sealed record NotarialRecordContent(
                     draw.OnePrizePerCompany,
                     draw.VoidCode,
                     draw.VoidedAt,
-                    draw.VoidNote);
+                    draw.VoidNote)
+                {
+                    WinnerGroup = draw.WinnerGroup,
+                    FromAlternate = draw.FromAlternate,
+                };
             })
             .ToList();
     }
@@ -290,7 +301,11 @@ public sealed record NotarialRecordDecision(
     DateTimeOffset DecidedAt);
 
 /// <summary>Una ronda como encabezado, con sus premios en orden de creación (spec 03 §4.2 punto 9).</summary>
-public sealed record NotarialRecordRound(int Number, string Name, IReadOnlyList<NotarialRecordPrize> Prizes);
+public sealed record NotarialRecordRound(int Number, string Name, IReadOnlyList<NotarialRecordPrize> Prizes)
+{
+    /// <summary>El segmento al que la ronda limitó su bombo, si el sorteo usó rondas por segmento.</summary>
+    public PoolSegment? Segment { get; init; }
+}
 
 /// <summary>
 /// Un premio y su resultado: el ganador vivo, o nadie si no se adjudicó. El valor va tal como se
@@ -303,7 +318,11 @@ public sealed record NotarialRecordPrize(
     string? WinnerName,
     string? WinnerCompany,
     bool AddedDuringRaffle,
-    string? SponsorCompany = null);
+    string? SponsorCompany = null)
+{
+    /// <summary>En un premio grupal, el grupo ganador; el ganador lo recibió en su nombre.</summary>
+    public string? WinnerGroup { get; init; }
+}
 
 /// <summary>
 /// Un sorteo de premio en el registro cronológico, vivo o anulado (spec 03 §4.2 punto 10). Una
@@ -322,7 +341,14 @@ public sealed record NotarialRecordDrawLine(
     bool OnePrizePerCompany,
     string? VoidCode,
     DateTimeOffset? VoidedAt,
-    string? VoidNote);
+    string? VoidNote)
+{
+    /// <summary>En un premio grupal, el grupo ganador.</summary>
+    public string? WinnerGroup { get; init; }
+
+    /// <summary>Si el ganador era el suplente de un sorteo anulado del premio (no salió de un giro).</summary>
+    public bool FromAlternate { get; init; }
+}
 
 /// <summary>Una persona del bombo en el anexo, numerada, con nombre y empresa y sin correo.</summary>
 public sealed record NotarialRecordParticipant(int Number, string Name, string? Company);

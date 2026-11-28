@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { Link, useNavigate } from 'react-router-dom'
-import { Building2, CalendarDays, Gift, Plus, Trash2, Eye, Filter, Play } from 'lucide-react'
+import { Building2, CalendarDays, Plus, Trash2, Eye, Filter } from 'lucide-react'
+import { IconoEnVivo, IconoRuleta } from '@/components/icons/sorteo360'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -28,6 +29,7 @@ export function SorteosListPage() {
   const { data, isLoading, error } = useRaffleList()
   const deleteRaffle = useDeleteRaffle()
   const canWrite = useCan(ROLES.rafflesWrite)
+  const canDeleteAny = useCan(ROLES.eventsDelete)
   const [viewMode, setViewMode] = useState<ViewMode>('list')
   const [search, setSearch] = useState('')
   const [estadoFilter, setEstadoFilter] = useState<string>('todos')
@@ -44,7 +46,10 @@ export function SorteosListPage() {
   }, [sorteos, search, estadoFilter])
 
   // Solo un borrador se puede eliminar, y solo con permiso de armado (Decisión 12)
-  const sePuedeBorrar = (sorteo: RaffleListItem) => sorteo.state === 'draft' && canWrite.allowed
+  // Un borrador lo borra quien arma sorteos; uno iniciado o completado, solo un administrador.
+  const sePuedeBorrar = (sorteo: RaffleListItem) =>
+    (sorteo.state === 'draft' && canWrite.allowed) || canDeleteAny.allowed
+  const conEvento = (sorteo: RaffleListItem) => sorteo.state !== 'draft'
   const enVivo = (sorteo: RaffleListItem) => sorteo.state !== 'completed' && sorteo.prizeCount > 0
 
   const sorteoColumns: Column<RaffleListItem>[] = [
@@ -126,7 +131,7 @@ export function SorteosListPage() {
               onClick={() => navigate(`/sorteo/sorteos/${sorteo.eventId}/ejecutar`)}
               className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs cursor-pointer h-7 px-2.5"
             >
-              <Play className="w-3 h-3 mr-1 fill-current" /> En Vivo
+              <IconoEnVivo className="w-3 h-3 mr-1" /> En Vivo
             </Button>
           )}
           <RowActionMenu label="Opciones del sorteo">
@@ -221,7 +226,7 @@ export function SorteosListPage() {
         <Spinner />
       ) : filteredSorteos.length === 0 ? (
         <Card className="p-12 text-center text-slate-400 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
-          <Gift className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
+          <IconoRuleta className="w-12 h-12 mx-auto mb-3 text-slate-300 dark:text-slate-600" />
           <p className="font-semibold text-slate-700 dark:text-slate-300">
             No se encontraron sorteos.
           </p>
@@ -355,7 +360,7 @@ export function SorteosListPage() {
                       size="sm"
                       className="text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
                     >
-                      <Play className="w-3.5 h-3.5 mr-1 fill-current" />
+                      <IconoEnVivo className="w-3.5 h-3.5 mr-1" />
                       En Vivo
                     </Button>
                   </Link>
@@ -398,15 +403,24 @@ export function SorteosListPage() {
             setSorteoABorrar(null)
           }}
           onConfirm={() =>
-            deleteRaffle.mutate(sorteoABorrar.eventId, {
-              onSuccess: () => setSorteoABorrar(null),
-            })
+            deleteRaffle.mutate(
+              { eventId: sorteoABorrar.eventId, conEvento: conEvento(sorteoABorrar) },
+              { onSuccess: () => setSorteoABorrar(null) },
+            )
           }
         >
-          <p>
-            Se eliminará el sorteo de <strong>{sorteoABorrar.eventName}</strong> con sus rondas y
-            premios. El evento podrá tener un sorteo nuevo.
-          </p>
+          {conEvento(sorteoABorrar) ? (
+            <p>
+              El sorteo de <strong>{sorteoABorrar.eventName}</strong> ya empezó: se eliminará junto
+              con su evento, sus ganadores y su acta. Dejarán de verse en la plataforma, pero los
+              datos quedan guardados para auditoría.
+            </p>
+          ) : (
+            <p>
+              Se eliminará el sorteo de <strong>{sorteoABorrar.eventName}</strong> con sus rondas y
+              premios. El evento podrá tener un sorteo nuevo.
+            </p>
+          )}
         </ConfirmDialog>
       )}
     </div>

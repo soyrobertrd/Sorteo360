@@ -120,12 +120,12 @@ public sealed class AuthorizationTests : IClassFixture<ConvocatoriasApiFactory>
     }
 
     /// <summary>
-    /// El servicio tiene exactamente estos siete roles. Un octavo que apareciera sin pasar por
+    /// El servicio tiene exactamente estos seis roles. Un séptimo que apareciera sin pasar por
     /// una edición del realm rompería acá, que es lo que mantiene el código y el realm
     /// hablando de lo mismo.
     /// </summary>
     [Fact]
-    public void AllPolicies_ReturnsTheSevenFunctionalRoles_WhenRead()
+    public void AllPolicies_ReturnsTheSixFunctionalRoles_WhenRead()
     {
         AuthorizationPolicies.All.ShouldBe(
         [
@@ -135,7 +135,6 @@ public sealed class AuthorizationTests : IClassFixture<ConvocatoriasApiFactory>
             "check-in:write",
             "check-in:read",
             "check-in:service-read",
-            "supplier-intake:manage",
         ]);
     }
 

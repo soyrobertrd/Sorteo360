@@ -1,15 +1,6 @@
 import { useState } from 'react'
-import {
-  Check,
-  Copy,
-  Globe,
-  Play,
-  RefreshCw,
-  Webhook,
-  QrCode,
-  CheckCircle2,
-  AlertTriangle,
-} from 'lucide-react'
+import { Check, Copy, Globe, Play, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { IconoCheckInQr, IconoWebhooks } from '@/components/icons/sorteo360'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Field, TextArea, TextInput, Select } from '@/components/ui/Field'
@@ -375,8 +366,8 @@ export function ConexionApiWebhookModal({
         <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
           {[
             { id: 'api' as const, label: 'Sincronizar desde API Externa', icon: Globe },
-            { id: 'webhook' as const, label: 'Webhook Participantes (POST)', icon: Webhook },
-            { id: 'checkin' as const, label: 'Webhook / API Check-in QR', icon: QrCode },
+            { id: 'webhook' as const, label: 'Webhook Participantes (POST)', icon: IconoWebhooks },
+            { id: 'checkin' as const, label: 'Webhook / API Check-in QR', icon: IconoCheckInQr },
           ].map((item) => (
             <button
               key={item.id}
@@ -593,7 +584,7 @@ export function ConexionApiWebhookModal({
                 disabled={checkInMutation.isPending}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
               >
-                <QrCode size={13} className="mr-1.5" /> Probar Check-in vía Webhook
+                <IconoCheckInQr size={13} className="mr-1.5" /> Probar Check-in vía Webhook
               </Button>
             </div>
           </div>

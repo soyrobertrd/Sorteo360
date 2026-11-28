@@ -2,6 +2,7 @@ import type {
   DisplayDetailMode,
   DisplayIdentifierMode,
   DisplayNameMode,
+  EligibleParticipantResponse,
   PrizeDrawSummary,
   RaffleDisplayFields,
   RaffleResponse,
@@ -59,7 +60,10 @@ type Ganador = Pick<
  * El nombre según el modo. "Nombre y apellido" es el primer nombre y el primer apellido; sin los
  * campos separados, cae al nombre completo (nunca a un nombre partido a ciegas).
  */
-export function nombreVisible(g: Ganador, modo: DisplayNameMode): string {
+export function nombreVisible(
+  g: Pick<Ganador, 'winnerName' | 'winnerFirstName' | 'winnerLastName'>,
+  modo: DisplayNameMode,
+): string {
   const completo = g.winnerName.trim()
   const nombre = limpio(g.winnerFirstName)
   const apellido = limpio(g.winnerLastName)
@@ -97,4 +101,16 @@ export function ganadorVisible(g: Ganador, campos: RaffleDisplayFields) {
     identificador: identificadorVisible(g, campos.identifier),
     detalle: detalleVisible(g, campos.detail),
   }
+}
+
+/** Un nombre del bombo (ruleta y nombres pasando) con el modo de nombre elegido para la pantalla. */
+export function participanteVisible(
+  p: EligibleParticipantResponse,
+  modo: DisplayNameMode,
+): EligibleParticipantResponse {
+  const displayName = nombreVisible(
+    { winnerName: p.displayName, winnerFirstName: p.firstName, winnerLastName: p.lastName },
+    modo,
+  )
+  return displayName === p.displayName ? p : { ...p, displayName }
 }

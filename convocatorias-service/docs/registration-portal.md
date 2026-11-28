@@ -128,7 +128,7 @@ Seven things are worth knowing before touching it:
   catches mail-bombing by resubmission (`06` §3) and a read-back needs one request, so 5/min never
   binds. What the spec offers is `06` §2.3: presenting a QR must not be the only proof of identity
   at the door. Worth re-reading when PGTI-58 makes the code fetchable.
-- **Two codes with different jobs** (`06` §2.3). `reference` is `MITUR-<year>-<sequence>`, short,
+- **Two codes with different jobs** (`06` §2.3). `reference` is `SORTEO360-<year>-<sequence>`, short,
   printed, and carries no authority; `qr_code` is 32 random bytes base64url, unique, never shown as
   text. The sequence is **one PostgreSQL sequence and not one per year**: it never hands the same
   number twice under concurrency, and restarting it each January would need either DDL at runtime or

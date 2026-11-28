@@ -1,4 +1,5 @@
 import type {
+  AccountUserRole,
   ApiErrorCode,
   EventoStatus,
   EventoVisibility,
@@ -14,6 +15,7 @@ import type {
   AttendeeOverrideDecision,
   RaffleBlockingReason,
   RaffleExclusionReason,
+  RaffleGroupField,
   RaffleState,
   RaffleWarning,
   SuppressionReason,
@@ -115,6 +117,15 @@ export const prizeStateLabel: Record<PrizeState, string> = {
   drawn: 'Pendiente de entrega',
   redeemed: 'Entregado',
 }
+
+/** El campo del padrón de una ronda por segmento o de un premio grupal. */
+export const raffleGroupFieldLabel: Record<RaffleGroupField, string> = {
+  department: 'Departamento',
+  location: 'Ubicación',
+  company: 'Empresa',
+}
+
+export const RAFFLE_GROUP_FIELDS = Object.keys(raffleGroupFieldLabel) as RaffleGroupField[]
 
 /** En qué está el código de un sorteo de premio (spec raffles/03 §2.4). */
 export const prizeDrawStatusLabel: Record<PrizeDrawStatus, string> = {
@@ -474,6 +485,13 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   RAFFLE_BULK_EXCLUDE_TOO_MANY: 'La exclusión en lote admite como máximo 5000 identificadores.',
   RAFFLE_BULK_EXCLUDE_SAME_EVENT: 'El sorteo de origen tiene que ser de otro evento.',
   RAFFLE_LINK_INVALID: 'No se pudo vincular el sorteo a ese evento.',
+  USER_NOT_FOUND: 'El usuario no existe.',
+  USER_EMAIL_TAKEN: 'Ya hay un usuario con ese correo.',
+  USER_ROLE_NOT_ALLOWED: 'No puede asignar ese rol.',
+  USER_CANNOT_DISABLE_SELF: 'No puede desactivarse a sí mismo.',
+  IDENTITY_PROVIDER_UNAVAILABLE:
+    'El servicio de identidad no está disponible. Intente en unos minutos.',
+  PASSWORD_POLICY_REJECTED: 'La contraseña no cumple la política de seguridad.',
   RAFFLE_DISPLAY_FIELDS_INVALID: 'Elige una opción válida para cada dato que se muestra.',
   RAFFLE_NOT_IN_PROGRESS: 'El sorteo no está en curso.',
   RAFFLE_ATTENDEE_NOT_VOIDED: 'Esa persona no tiene un premio anulado: ya puede ganar.',
@@ -523,4 +541,14 @@ export function apiErrorCodeLabelFor(code: string | undefined): string | undefin
   return Object.hasOwn(apiErrorCodeLabel, code)
     ? apiErrorCodeLabel[code as ApiErrorCode]
     : undefined
+}
+
+/** El puesto de un usuario, en español. */
+export const accountUserRoleLabel: Record<AccountUserRole, string> = {
+  central_admin: 'Administrador general',
+  account_admin: 'Administrador de cuenta',
+  opt_director: 'Supervisor',
+  opt_coordinator: 'Operador',
+  proyector: 'Sorteo (proyector)',
+  event_staff: 'Puerta',
 }

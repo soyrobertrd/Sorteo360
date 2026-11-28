@@ -239,7 +239,7 @@ public sealed class MigrationsTests : IClassFixture<ConvocatoriasApiDbFactory>
                 (id, event_id, first_name, last_name, email, email_normalized, reference, qr_code,
                  contact_details_differ, checked_in_at, created_at, updated_at)
             VALUES ({Guid.NewGuid()}, {Guid.NewGuid()}, 'Ana', 'Gómez', {unique + "@acme.com"},
-                    {unique + "@acme.com"}, {"MITUR-2026-" + unique}, {unique}, false, now(), now(), now())
+                    {unique + "@acme.com"}, {"SORTEO360-2026-" + unique}, {unique}, false, now(), now(), now())
             """);
 
         var error = await Should.ThrowAsync<Npgsql.PostgresException>(write);

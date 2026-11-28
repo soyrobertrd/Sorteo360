@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { BitacoraEvento } from './components/BitacoraEvento'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { api } from '@/api'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import {
   Pencil,
   CalendarDays,
   Languages,
-  Users,
   MapPin,
   ChevronDown,
   Play,
@@ -16,12 +18,16 @@ import {
   Check,
   Copy,
   Clock,
-  Mail,
   BellOff,
-  QrCode,
-  Gift,
   Loader2,
+  Trash2,
 } from 'lucide-react'
+import {
+  IconoCheckInQr,
+  IconoCorreo,
+  IconoParticipantes,
+  IconoRuleta,
+} from '@/components/icons/sorteo360'
 import { useEvento, useEventoLifecycle, useUpdateEvento } from './hooks'
 import { useConvocatoria } from './useConvocatoria'
 import { CerrarConvocatoriaDialog } from './components/CerrarConvocatoriaDialog'
@@ -263,6 +269,18 @@ function HeaderSection({
   const canCerrar = useCan(ROLES.eventsClose)
   const canCancelar = useCan(ROLES.eventsCancel)
   const canEditar = useCan(ROLES.eventsWrite)
+  const canBorrar = useCan(ROLES.eventsDelete)
+  const [showDelete, setShowDelete] = useState(false)
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const borrar = useMutation({
+    mutationFn: () => api.deleteEvento(evento.id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['eventos'] })
+      await queryClient.invalidateQueries({ queryKey: ['raffles'] })
+      navigate('/eventos/todos')
+    },
+  })
 
   const [copiedLink, setCopiedLink] = useState(false)
   const publicUrl = evento.externalUrl || `${window.location.origin}/publico/eventos/${evento.id}`
@@ -290,6 +308,22 @@ function HeaderSection({
 
   return (
     <div className="space-y-4">
+      {showDelete && (
+        <ConfirmDialog
+          title="Eliminar evento"
+          confirmLabel="Eliminar evento"
+          destructive
+          pending={borrar.isPending}
+          error={borrar.error}
+          onConfirm={() => borrar.mutate()}
+          onCancel={() => setShowDelete(false)}
+        >
+          <p>
+            Se eliminará <strong>{evento.name}</strong> junto con su sorteo, sus ganadores y su
+            acta. Dejarán de verse en la plataforma, pero los datos quedan guardados para auditoría.
+          </p>
+        </ConfirmDialog>
+      )}
       {avisoCancelacion && (
         <ToastNotification
           tone={avisoCancelacion.ok ? 'success' : 'error'}
@@ -325,8 +359,8 @@ function HeaderSection({
 
               {evento.invitedCount != null && (
                 <span className="flex items-center gap-1.5">
-                  <Users size={14} className="text-slate-400 shrink-0" /> {evento.invitedCount}{' '}
-                  invitados
+                  <IconoParticipantes size={14} className="text-slate-400 shrink-0" />{' '}
+                  {evento.invitedCount} invitados
                 </span>
               )}
 
@@ -362,6 +396,14 @@ function HeaderSection({
                 </div>
               ))}
 
+            {isTerminal && canBorrar.allowed && (
+              <div className="mt-4">
+                <Button size="sm" variant="outline" onClick={() => setShowDelete(true)}>
+                  <Trash2 size={14} className="mr-1.5 text-rose-600" /> Eliminar evento
+                </Button>
+              </div>
+            )}
+
             {!isTerminal && (
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 {/* El mismo botón que el del área de convocatoria: abre o cierra el registro
@@ -391,7 +433,7 @@ function HeaderSection({
                         size="sm"
                         className="bg-brand-deep font-bold text-white hover:bg-brand-deep/90 cursor-pointer shadow-2xs"
                       >
-                        <QrCode size={14} className="mr-1.5" /> Check-in en vivo
+                        <IconoCheckInQr size={14} className="mr-1.5" /> Check-in en vivo
                       </Button>
                     </Link>
 
@@ -400,7 +442,7 @@ function HeaderSection({
                         size="sm"
                         className="bg-amber-500 font-bold text-slate-950 hover:bg-amber-600 cursor-pointer shadow-2xs"
                       >
-                        <Gift size={14} className="mr-1.5" /> Realizar Sorteo
+                        <IconoRuleta size={14} className="mr-1.5" /> Realizar Sorteo
                       </Button>
                     </Link>
                   </>
@@ -488,6 +530,18 @@ function HeaderSection({
                           <Ban size={14} /> Cancelar evento
                         </MenuItem>
                       </>
+                    )}
+
+                    {canBorrar.allowed && (
+                      <MenuItem
+                        tone="danger"
+                        onClick={() => {
+                          setMenuOpen(false)
+                          setShowDelete(true)
+                        }}
+                      >
+                        <Trash2 size={14} /> Eliminar evento
+                      </MenuItem>
                     )}
                   </ActionMenu>
                 </div>
@@ -626,7 +680,7 @@ function HeaderSection({
             </p>
 
             {convocatoriaLanzada ? (
-              <Callout tone="warning" icon={Mail} title="Se notificará a los participantes">
+              <Callout tone="warning" icon={IconoCorreo} title="Se notificará a los participantes">
                 La convocatoria de este evento ya fue lanzada. Al confirmar, se enviará de inmediato
                 un correo a todos los participantes registrados informándoles de la cancelación
                 oficial y del motivo indicado abajo.
@@ -678,7 +732,7 @@ function InvitadosCard({ evento }: { evento: EventoDetail }) {
     <Card className="bg-white p-5 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
       <h3 className="mb-4 flex items-center gap-2 font-sans text-sm font-extrabold text-slate-900 dark:text-white">
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-brand-deep dark:bg-blue-950/60 dark:text-blue-300">
-          <Users size={15} />
+          <IconoParticipantes size={15} />
         </span>
         Invitados
       </h3>

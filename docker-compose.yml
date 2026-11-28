@@ -70,6 +70,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    # Sin límite, el contenedor ve toda la RAM del servidor.
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
     networks: [sorteo360-net]
 
   # Un login por servicio: cada servicio y Keycloak entran con el suyo, dueño solo
@@ -149,6 +154,11 @@ services:
       timeout: 5s
       retries: 10
       start_period: 90s
+    # Sin límite, el contenedor ve toda la RAM del servidor.
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
     networks: [sorteo360-net]
 
   # Mailpit: servidor SMTP real que se queda con todo lo que se le manda y lo muestra
@@ -217,6 +227,9 @@ services:
       # Cuántos segundos se considera vigente la copia de la lista de la puerta de un sorteo. Es
       # corta porque la gente sigue llegando; arrancar el sorteo la lee siempre en vivo.
       RaffleAttendance__CacheTtlSeconds: "${RAFFLE_ATTENDANCE_CACHE_TTL_SECONDS:-30}"
+      # Respaldo heredado solo para eventos de Banreservas sin clave propia (cada evento genera la suya).
+      RaffleWebhooks__ApiKey: "${RAFFLE_WEBHOOK_API_KEY:-}"
+      RaffleWebhooks__SigningSecret: "${RAFFLE_WEBHOOK_SIGNING_SECRET:-}"
       # Almacenamiento de archivos subidos (imágenes de eventos, logos, actas).
       FileStore__Provider: "filesystem"
       FileStore__Filesystem__RootPath: "/var/lib/sorteo360/files"
@@ -234,6 +247,11 @@ services:
         condition: service_completed_successfully
       keycloak:
         condition: service_healthy
+    # Sin límite, el contenedor ve toda la RAM del servidor.
+    deploy:
+      resources:
+        limits:
+          memory: 2048M
     networks: [sorteo360-net]
     profiles: [all, events]
 
@@ -280,6 +298,11 @@ services:
         condition: service_completed_successfully
       keycloak:
         condition: service_healthy
+    # Sin límite, el contenedor ve toda la RAM del servidor.
+    deploy:
+      resources:
+        limits:
+          memory: 768M
     networks: [sorteo360-net]
     profiles: [all, convocatorias]
 
@@ -320,6 +343,11 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_healthy
+    # Sin límite, el contenedor ve toda la RAM del servidor.
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     networks: [sorteo360-net]
     profiles: [all, notifications]
 
@@ -345,6 +373,11 @@ services:
     depends_on:
       events-service:
         condition: service_healthy
+    # Sin límite, el contenedor ve toda la RAM del servidor.
+    deploy:
+      resources:
+        limits:
+          memory: 256M
     networks: [sorteo360-net]
     # Requiere events-service: usar el perfil "all" o "frontend,events".
     profiles: [all, frontend]

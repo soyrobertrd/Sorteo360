@@ -124,18 +124,36 @@ public sealed class NotificationDrainService : INotificationDrainService
             return SendOutcome.Dropped(suppression);
         }
 
-        var rendered = _substitutionEngine.Render(pending.Subject, pending.Body, pending.Values);
+        OutboundEmail email;
 
-        var email = new OutboundEmail(
-            RecipientId: pending.RecipientId,
-            FromAddress: pending.FromAddress,
-            FromName: pending.FromName,
-            ToAddress: pending.Email,
-            ToName: pending.Name,
-            Subject: rendered.Subject,
-            HtmlBody: rendered.HtmlBody,
-            TextBody: rendered.TextBody,
-            UnsubscribeUrl: UnsubscribeLink.From(pending.Values));
+        try
+        {
+            var rendered = _substitutionEngine.Render(pending.Subject, pending.Body, pending.Values);
+
+            email = new OutboundEmail(
+                RecipientId: pending.RecipientId,
+                FromAddress: pending.FromAddress,
+                FromName: pending.FromName,
+                ToAddress: pending.Email,
+                ToName: pending.Name,
+                Subject: rendered.Subject,
+                HtmlBody: rendered.HtmlBody,
+                TextBody: rendered.TextBody,
+                UnsubscribeUrl: UnsubscribeLink.From(pending.Values));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Lanzar acá deshacía la reclamación y la fila volvía a la cabeza de la cola durante una
+            // hora, tapando todos los demás envíos (auditoría 2026-11 run-2). Como cualquier fallo
+            // que no se sabe clasificar, se trata como transitorio y la fila avanza.
+            _logger.LogError(
+                ex,
+                "No se pudo armar el envío {RecipientId} del lote {BatchId}",
+                pending.RecipientId,
+                pending.BatchId);
+
+            return Classify(statusCode: null, ex.Message, ex, pending, now);
+        }
 
         try
         {

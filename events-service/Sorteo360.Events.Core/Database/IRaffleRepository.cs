@@ -221,7 +221,7 @@ public interface IRaffleRepository
     Task<Result<PrizeDraw, BaseError>> DrawAsync(
         Guid raffleId,
         Guid prizeId,
-        Func<Raffle, Prize, IReadOnlyList<RaffleAttendee>, IReadOnlyList<PrizeDraw>, Result<PrizeDraw, BaseError>> decide,
+        Func<Raffle, Prize, PoolSegment?, IReadOnlyList<RaffleAttendee>, IReadOnlyList<PrizeDraw>, Result<PrizeDraw, BaseError>> decide,
         CancellationToken cancellationToken);
 
     /// <summary>
@@ -245,7 +245,7 @@ public interface IRaffleRepository
     Task<Result<DrawBatchOutcome, BaseError>> DrawBatchAsync(
         Guid raffleId,
         IReadOnlyList<Guid> prizeIds,
-        Func<Raffle, Prize, IReadOnlyList<RaffleAttendee>, IReadOnlyList<PrizeDraw>, Result<PrizeDraw, BaseError>> decide,
+        Func<Raffle, Prize, PoolSegment?, IReadOnlyList<RaffleAttendee>, IReadOnlyList<PrizeDraw>, Result<PrizeDraw, BaseError>> decide,
         CancellationToken cancellationToken);
 
     /// <summary>

@@ -1,16 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import {
-  ArrowLeft,
-  Maximize2,
-  Minimize2,
-  Trophy,
-  Play,
-  Check,
-  Mic,
-  MonitorUp,
-  Image as ImageIcon,
-} from 'lucide-react'
+import { ArrowLeft, Maximize2, Minimize2, Check, Mic, Image as ImageIcon } from 'lucide-react'
+import { IconoGanador, IconoGirar, IconoProyector } from '@/components/icons/sorteo360'
 import type {
   EligibleParticipantResponse,
   PrizeDrawSummary,
@@ -35,7 +26,7 @@ import {
 } from './raffleView'
 import { RuletaAnimacion } from './components/RuletaAnimacion'
 import { GanadorRevealCard } from './components/GanadorRevealCard'
-import { camposDe, ganadorVisible } from './camposVisibles'
+import { camposDe, ganadorVisible, nombreVisible, participanteVisible } from './camposVisibles'
 
 import { VoidDrawModal } from './components/VoidDrawModal'
 import { fireConfetti } from './confetti'
@@ -213,7 +204,15 @@ function SorteoEjecucionClasica() {
   const spinTo = (drawn: PrizeResponse, pool: EligibleParticipantResponse[]) => {
     const winner = liveDraw(drawn)
     if (!winner) return
-    setTurn({ phase: 'spinning', prize: drawn, winner, target: asParticipant(winner), pool })
+    // La animación busca al ganador por id; el nombre que pasa sigue los campos visibles (B5.5).
+    const modo = camposDe(sorteo).name
+    setTurn({
+      phase: 'spinning',
+      prize: drawn,
+      winner,
+      target: { ...asParticipant(winner), displayName: nombreVisible(winner, modo) },
+      pool: pool.map((p) => participanteVisible(p, modo)),
+    })
   }
 
   const handleDraw = () => {
@@ -285,8 +284,10 @@ function SorteoEjecucionClasica() {
           }
         : { tipo: 'espera', premio: premioActivo, mostrarPremio: sorteo.showPrizeOnScreen }
   // Se compara por contenido: un objeto nuevo en cada render no debe volver a girar el proyector.
+  // Lo que se ve en pantalla, sin el bombo: si cambian el ganador, los campos visibles o el estilo
+  // sin cambiar de fase, el proyector se entera; una recarga que reordena el bombo no lo hace girar.
   const claveProyector = mensajeProyector
-    ? `${mensajeProyector.tipo}:${'premio' in mensajeProyector ? (mensajeProyector.premio?.id ?? '') : ''}`
+    ? JSON.stringify({ ...mensajeProyector, bombo: undefined })
     : ''
   useEffect(() => {
     if (canalProyector && mensajeProyector) canalProyector.postMessage(mensajeProyector)
@@ -410,7 +411,7 @@ function SorteoEjecucionClasica() {
             className="p-2 text-blue-200 hover:text-white rounded-lg bg-brand-deep/80 hover:bg-brand-deep border border-blue-400/30 backdrop-blur-md transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-bold px-3"
             title="Abre la pantalla del público en otra ventana; esta queda como control remoto"
           >
-            <MonitorUp className="w-4 h-4" />
+            <IconoProyector className="w-4 h-4" />
             <span className="hidden sm:inline">{control ? 'Traer proyector' : 'Proyector'}</span>
           </button>
           <button
@@ -456,7 +457,7 @@ function SorteoEjecucionClasica() {
           /* Sorteo Completado Plano */
           <div className="text-center py-8 space-y-5 max-w-xl mx-auto bg-brand-deep/90 border border-blue-400/30 rounded-2xl p-8 backdrop-blur-sm">
             <div className="w-16 h-16 mx-auto rounded-2xl bg-blue-600 flex items-center justify-center text-white font-black border border-white">
-              <Trophy className="w-8 h-8" />
+              <IconoGanador className="w-8 h-8" />
             </div>
 
             <div className="space-y-1.5">
@@ -488,7 +489,7 @@ function SorteoEjecucionClasica() {
             <div className="flex items-center justify-center gap-3 pt-2">
               <Link to="/sorteo/historial">
                 <Button className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 text-xs sm:text-sm cursor-pointer">
-                  <Trophy className="w-4 h-4 mr-1.5" />
+                  <IconoGanador className="w-4 h-4 mr-1.5" />
                   Ver Historial
                 </Button>
               </Link>
@@ -510,7 +511,7 @@ function SorteoEjecucionClasica() {
               {/* Título del Premio o Indicador de Presentador */}
               {control && (
                 <p className="mx-auto mb-2 inline-flex items-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-100">
-                  <MonitorUp className="h-3.5 w-3.5" />
+                  <IconoProyector className="h-3.5 w-3.5" />
                   Control remoto: el público ve el sorteo en la ventana del proyector
                 </p>
               )}
@@ -551,7 +552,11 @@ function SorteoEjecucionClasica() {
             >
               <RuletaAnimacion
                 participantes={
-                  turn?.phase === 'spinning' ? turn.pool : (eligible.data?.participants ?? [])
+                  turn?.phase === 'spinning'
+                    ? turn.pool
+                    : (eligible.data?.participants ?? []).map((p) =>
+                        participanteVisible(p, camposDe(sorteo).name),
+                      )
                 }
                 winner={turn?.phase === 'spinning' ? turn.target : null}
                 total={eligibleCount}
@@ -584,7 +589,7 @@ function SorteoEjecucionClasica() {
                     title={drawTitle}
                     className="px-8 sm:px-12 py-3 sm:py-5 text-lg sm:text-xl font-black tracking-wider uppercase rounded-xl bg-blue-600 text-white border border-white shadow-xl disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    <Play className="w-5 h-5 sm:w-6 sm:h-6 mr-2 fill-current" />
+                    <IconoGirar className="w-5 h-5 sm:w-6 sm:h-6 mr-2" />
                     ¡GIRAR RULETA!
                   </Button>
                   {inProgress && !turn && eligibleCount !== undefined && (

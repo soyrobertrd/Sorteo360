@@ -154,11 +154,20 @@ export function useCreateRaffle() {
   })
 }
 
+/**
+ * Un borrador se borra solo (el evento queda); uno iniciado o completado, solo un administrador
+ * (`events:delete`), y se va con su evento (soft-delete).
+ */
 export function useDeleteRaffle() {
   const invalidate = useInvalidateRaffles()
+  const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (eventId: string) => api.deleteRaffle(eventId),
-    onSettled: invalidate,
+    mutationFn: ({ eventId, conEvento }: { eventId: string; conEvento: boolean }) =>
+      conEvento ? api.deleteEvento(eventId) : api.deleteRaffle(eventId),
+    onSettled: async () => {
+      await invalidate()
+      await queryClient.invalidateQueries({ queryKey: ['eventos'] })
+    },
   })
 }
 

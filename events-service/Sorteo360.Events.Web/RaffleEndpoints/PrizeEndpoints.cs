@@ -132,7 +132,8 @@ public sealed class PrizeEndpoints : IEndpoint
             SponsorContactId: request.SponsorContactId,
             Quantity: request.Quantity!.Value,
             CreatedById: currentUser.Id,
-            SponsorName: request.SponsorName);
+            SponsorName: request.SponsorName,
+            GroupField: request.GroupField);
 
         var result = await service.CreatePrizesAsync(dto, cancellationToken);
 
@@ -188,7 +189,8 @@ public sealed class PrizeEndpoints : IEndpoint
             SponsorCompanyId: request.SponsorCompanyId,
             SponsorContactId: request.SponsorContactId,
             UpdatedById: currentUser.Id,
-            SponsorName: request.SponsorName);
+            SponsorName: request.SponsorName,
+            GroupField: request.GroupField);
 
         var result = await service.UpdatePrizeAsync(dto, cancellationToken);
 

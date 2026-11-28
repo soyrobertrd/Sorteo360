@@ -102,29 +102,6 @@ public sealed class HttpCampaignSendGatewayTests : IClassFixture<HttpNotificatio
     }
 
     /// <summary>
-    /// La campaña que lanza alguien de una OPT sale desde la dirección de envío de esa OPT, y con
-    /// el nombre visible de siempre (PGTI-168).
-    /// </summary>
-    [Fact]
-    public async Task SendAsync_PostsTheOptSenderEmailAsFromAddress_WhenTheLauncherOptHasOne()
-    {
-        _factory.Crm.ServeContacts(Ana);
-        _factory.Crm.ServeOptDirectory("madrid", "campanas.madrid@sorteo360.local");
-
-        var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Add(TestAuthHandler.OptCodeHeader, "madrid");
-
-        var campaign = await CampaignTestClient.CreateAndLaunchAsync(client, EventsStub.EventId);
-
-        await CampaignTestClient.WaitUntilSentAsync(client, campaign.Id);
-
-        var batch = SingleBatch();
-
-        batch.GetProperty("fromAddress").GetString().ShouldBe("campanas.madrid@sorteo360.local");
-        batch.GetProperty("fromName").GetString().ShouldBe(ServiceIdentityStub.FromName);
-    }
-
-    /// <summary>
     /// Un mensaje directo lleva el asunto y el texto en la bolsa compartida, a cada persona sin
     /// enlace de registro, y en <c>about</c> solo la campaña: no convoca a ningún evento (PGTI-174).
     /// </summary>

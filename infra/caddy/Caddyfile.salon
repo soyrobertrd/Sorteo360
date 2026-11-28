@@ -8,6 +8,13 @@
 	tls internal
 	encode gzip zstd
 
+	header {
+		X-Frame-Options "DENY"
+		Content-Security-Policy "frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
 	reverse_proxy frontend:8080 {
 		header_up X-Forwarded-Proto {scheme}
 		header_up X-Forwarded-Host {host}
@@ -16,6 +23,19 @@
 
 {$AUTH_DOMAIN:auth.sorteo.local} {
 	tls internal
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# Igual que en prod (auditoría 2026-11 run-2): la consola y el realm master solo desde
+	# KEYCLOAK_ADMIN_ALLOWED_IPS, aunque la red del salón la compartan invitados.
+	@consola {
+		path /admin* /realms/master*
+		not remote_ip {$KEYCLOAK_ADMIN_ALLOWED_IPS:127.0.0.1/32}
+	}
+	respond @consola 404
 
 	reverse_proxy keycloak:8080 {
 		header_up X-Forwarded-Proto {scheme}

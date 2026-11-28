@@ -36,7 +36,7 @@ internal sealed class RegistrationData
 
     public string? Country { get; set; }
 
-    /// <summary><c>MITUR-&lt;año&gt;-&lt;secuencia&gt;</c>, el que se imprime (§2.3).</summary>
+    /// <summary><c>SORTEO360-&lt;año&gt;-&lt;secuencia&gt;</c>, el que se imprime (§2.3).</summary>
     public required string Reference { get; set; }
 
     /// <summary>32 bytes en base64url, único. Lo que codifica el QR (§2.3).</summary>

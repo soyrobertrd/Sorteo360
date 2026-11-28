@@ -140,6 +140,37 @@ public sealed class SpreadsheetParserTests
         started.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
     }
 
+    /// <summary>
+    /// Regresión de la auditoría run-2 (F1): una celda en la fila 1.048.576 hacía que MiniExcel
+    /// inventara un millón de filas vacías (35 s). Las vacías cuentan para el tope.
+    /// </summary>
+    [Fact]
+    public async Task Parse_ReturnsTooManyRowsFast_WhenTheOnlyDataRowIsFarDown()
+    {
+        using var file = SampleFiles.TallXlsx(1_048_576, "Ana", "Pérez", "ana@acme.com", null, null);
+        var started = System.Diagnostics.Stopwatch.StartNew();
+
+        var parsed = await Parser.ParseAsync(
+            file,
+            new SpreadsheetFormat(SpreadsheetKind.Xlsx, SpreadsheetFormat.Utf8),
+            CancellationToken.None);
+
+        parsed.IsFailure.ShouldBeTrue();
+        parsed.Error.Code.ShouldBe("UPLOAD_TOO_MANY_ROWS");
+        started.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(2));
+    }
+
+    /// <summary>Unas cuantas filas vacías con formato debajo de los datos no rechazan el archivo.</summary>
+    [Fact]
+    public async Task Parse_ReadsTheRow_WhenItSitsAfterAFewHundredEmptyRows()
+    {
+        using var file = SampleFiles.TallXlsx(300, "Ana", "Pérez", "ana@acme.com", null, null);
+
+        var rows = await ParseAsync(file, "lista.xlsx", XlsxContentType);
+
+        rows.ShouldHaveSingleItem().Email.ShouldBe("ana@acme.com");
+    }
+
     /// <summary>El tope deja pasar una hoja con columnas de sobra hasta el límite.</summary>
     [Fact]
     public async Task Parse_ReadsTheWorkbook_WhenItsWidestCellIsAtTheColumnLimit()

@@ -1,4 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
+import { api } from '@/api'
+import { config } from '@/lib/config'
 
 export interface GlobalBranding {
   appName: string
@@ -28,12 +30,19 @@ export const DEFAULT_GLOBAL_BRANDING: GlobalBranding = {
   appName: 'Sorteo360',
   appSubtitle: 'Plataforma de Rifas y Check-in QR',
   organizationName: 'Empresa Anfitriona',
-  logoUrl: '/logo-brand.svg',
-  logoDarkUrl: '/logo-brand-dark.svg',
+  logoUrl: '/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg',
+  logoDarkUrl: '/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg',
   // Los colores del logo del cliente.
   primaryColor: '#0d3b7d',
   accentColor: '#1ea2dc',
 }
+
+// Logos por defecto de antes: un ajuste guardado con ellos pasa a los de Sorteo360-logos.
+const LOGOS_ANTERIORES: Record<string, string> = {
+  '/logo-brand.svg': DEFAULT_GLOBAL_BRANDING.logoUrl,
+  '/logo-brand-dark.svg': DEFAULT_GLOBAL_BRANDING.logoDarkUrl,
+}
+const logoVigente = (url: string) => LOGOS_ANTERIORES[url] ?? url
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
@@ -85,10 +94,12 @@ function readStore(): BrandingStoreState {
     if (raw === cachedRaw) return cachedState
     const parsed = JSON.parse(raw) as Partial<BrandingStoreState>
     cachedRaw = raw
+    const global = { ...DEFAULT_GLOBAL_BRANDING, ...(parsed.global ?? {}) }
     cachedState = {
       global: {
-        ...DEFAULT_GLOBAL_BRANDING,
-        ...(parsed.global ?? {}),
+        ...global,
+        logoUrl: logoVigente(global.logoUrl),
+        logoDarkUrl: logoVigente(global.logoDarkUrl),
       },
       byEvent: { ...(parsed.byEvent ?? {}) },
     }
@@ -133,15 +144,47 @@ function getSnapshot(): BrandingStoreState {
   return readStore()
 }
 
+/**
+ * La marca vive en el servidor (events-service, por cuenta) y este navegador guarda una copia para
+ * pintar rápido y sin red. Antes solo existía la copia, así que la laptop del proyector no veía lo
+ * que se configuraba en otra (auditoría 2026-11 run-2). En modo demo no hay servidor.
+ */
+const servidor = () => config.apiMode === 'http'
+
+function avisarFalloDeGuardado(error: unknown) {
+  // Sin rol `raffles:write` o sin la función `branding` del plan el servidor responde 403: lo
+  // cambiado queda solo en este navegador.
+  console.warn('No se pudo guardar la marca en el servidor; queda solo en este navegador.', error)
+}
+
+/** Trae la marca del servidor y reemplaza la copia local. Sin red, queda la copia. */
+export async function syncBrandingFromServer(eventId?: string): Promise<void> {
+  if (!servidor()) return
+  try {
+    const res = await api.getBranding(eventId)
+    const cur = readStore()
+    const byEvent: Record<string, RaffleBranding> = eventId ? { ...cur.byEvent } : {}
+    for (const [id, ev] of Object.entries(res.byEvent ?? {})) {
+      byEvent[id] = { companyName: ev.companyName ?? undefined, logoUrl: ev.logoUrl ?? undefined }
+    }
+    writeStore({ global: { ...DEFAULT_GLOBAL_BRANDING, ...res.global }, byEvent })
+  } catch {
+    // Sin red o sin permiso: se sigue con la copia local.
+  }
+}
+
+/** Sincroniza la marca con el servidor al montar (y al cambiar de evento). */
+export function useServerBranding(eventId?: string): void {
+  useEffect(() => {
+    void syncBrandingFromServer(eventId)
+  }, [eventId])
+}
+
 export function updateGlobalBranding(patch: Partial<GlobalBranding>) {
   const cur = readStore()
-  writeStore({
-    ...cur,
-    global: {
-      ...cur.global,
-      ...patch,
-    },
-  })
+  const global = { ...cur.global, ...patch }
+  writeStore({ ...cur, global })
+  if (servidor()) api.updateBranding(global).catch(avisarFalloDeGuardado)
 }
 
 export function resetGlobalBranding() {
@@ -150,6 +193,7 @@ export function resetGlobalBranding() {
     ...cur,
     global: { ...DEFAULT_GLOBAL_BRANDING },
   })
+  if (servidor()) api.updateBranding(DEFAULT_GLOBAL_BRANDING).catch(avisarFalloDeGuardado)
 }
 
 export function setRaffleBranding(eventId: string, branding: RaffleBranding) {
@@ -169,6 +213,11 @@ export function setRaffleBranding(eventId: string, branding: RaffleBranding) {
     ...cur,
     byEvent: nextByEvent,
   })
+  if (servidor()) {
+    api
+      .updateEventBranding(eventId, { companyName: cleanCompany, logoUrl: cleanLogo })
+      .catch(avisarFalloDeGuardado)
+  }
 }
 
 export interface ResolvedBranding extends GlobalBranding {

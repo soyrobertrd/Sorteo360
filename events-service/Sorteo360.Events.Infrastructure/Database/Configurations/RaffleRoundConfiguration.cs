@@ -13,6 +13,8 @@ internal sealed class RaffleRoundConfiguration : IEntityTypeConfiguration<Raffle
         builder.ToTable("raffle_round", "events", t =>
         {
             t.HasCheckConstraint("ck_raffle_round_number", "number >= 1");
+            t.HasCheckConstraint("ck_raffle_round_segment_field",
+                "segment_field IS NULL OR segment_field IN ('department', 'location', 'company')");
         });
 
         builder.HasKey(r => r.Id);
@@ -36,6 +38,13 @@ internal sealed class RaffleRoundConfiguration : IEntityTypeConfiguration<Raffle
         builder.Property(r => r.Description)
             .HasColumnName("description")
             .HasMaxLength(DescriptionMaxLength);
+
+        builder.Property(r => r.SegmentField)
+            .HasColumnName("segment_field");
+
+        builder.Property(r => r.SegmentValue)
+            .HasColumnName("segment_value")
+            .HasMaxLength(NameMaxLength);
 
         builder.Property(r => r.CreatedAt)
             .HasColumnName("created_at")

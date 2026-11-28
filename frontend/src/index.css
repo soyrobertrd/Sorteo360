@@ -386,6 +386,35 @@ dialog::backdrop {
 
 @theme {
   --font-premio: 'freight_sansbold', sans-serif;
+  --font-libreta: 'Poppins', sans-serif;
+  /* El tablero en libreta: tapa de cuero, papel crema o blanco marfil y la mesa detrás. */
+  --color-libreta-cuero: #9a7b56;
+  --color-libreta-costura: #2f2318;
+  --color-libreta-papel: #e4cfa9;
+  --color-libreta-marfil: #ffffe3;
+  --color-libreta-mesa: #241f1c;
+  --color-libreta-tinta: #24538c;
+}
+
+/* Grano de papel y la sombra del pliegue hacia el lomo, en cqw como el resto del tablero. */
+@utility papel-libreta {
+  background-image:
+    radial-gradient(rgb(155 125 85 / 0.14) 1px, transparent 0),
+    radial-gradient(rgb(255 248 230 / 0.25) 1px, transparent 0);
+  background-size: 1.2cqw 1.2cqw;
+  background-position:
+    0 0,
+    0.6cqw 0.6cqw;
+}
+@utility hoja-izquierda {
+  box-shadow:
+    inset -1.8cqw 0 2.4cqw -1cqw rgb(75 50 20 / 0.38),
+    inset 0.4cqw 0 1cqw rgb(255 255 255 / 0.45);
+}
+@utility hoja-derecha {
+  box-shadow:
+    inset 1.8cqw 0 2.4cqw -1cqw rgb(75 50 20 / 0.38),
+    inset -0.4cqw 0 1cqw rgb(255 255 255 / 0.45);
 }
 
 /* Los tokens semánticos como utilidades (bg-card, text-foreground, bg-muted…). `inline` hace

@@ -51,6 +51,8 @@ internal static class RaffleParticipantEndpointsDescriptions
         Valida la clave en `X-Webhook-Key`, `API-key` o `X-Webhook-Secret` antes de leer el cuerpo,
         y verifica la firma HMAC-SHA256 `X-Webhook-Signature` (`t=<epoch>,v1=<hex>`, tolerancia 5 min)
         cuando el evento o servidor tiene secreto configurado.
+        Responde solo conteos (`imported`, `updated`, `total`) y los rechazos: la clave sirve para
+        mandar, no para leer el padrón. Un evento inexistente responde `401`, igual que una clave mala.
         """;
 
     public const string WebhookCheckInSummary = "Registra check-in QR vía webhook autenticado por clave y firma";
@@ -58,6 +60,7 @@ internal static class RaffleParticipantEndpointsDescriptions
         """
         Ruta anónima para sistemas de acreditación en puerta; no usa token de usuario.
         Valida la clave y la firma HMAC con tolerancia de 5 minutos antes de procesar el check-in.
+        Responde solo `checkedIn` y `checkedInAt`, sin datos de la persona.
         """;
 }
 

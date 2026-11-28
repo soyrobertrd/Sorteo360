@@ -64,6 +64,35 @@ internal static class SampleFiles
         return stream;
     }
 
+    /// <summary>
+    /// Un libro con los encabezados en la fila 1 y una sola fila de datos en <paramref name="rowIndex"/>,
+    /// así que entre las dos queda un salto. La hoja se escribe a mano para controlar los índices.
+    /// </summary>
+    public static MemoryStream TallXlsx(int rowIndex, params string?[] row)
+    {
+        var stream = Xlsx([.. row]);
+
+        static string Cell(string column, int index, string? value) =>
+            value is null ? string.Empty : $"<c r=\"{column}{index}\" t=\"inlineStr\"><is><t>{System.Security.SecurityElement.Escape(value)}</t></is></c>";
+
+        var columns = new[] { "A", "B", "C", "D", "E" };
+        var header = string.Concat(columns.Select((c, i) => Cell(c, 1, Headers[i])));
+        var data = string.Concat(columns.Select((c, i) => Cell(c, rowIndex, row.ElementAtOrDefault(i))));
+        var xml = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
+            + "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
+            + $"<dimension ref=\"A1:E{rowIndex}\"/><sheetData><row r=\"1\">{header}</row><row r=\"{rowIndex}\">{data}</row></sheetData></worksheet>";
+
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            archive.GetEntry("xl/worksheets/sheet1.xml")!.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("xl/worksheets/sheet1.xml").Open());
+            writer.Write(xml);
+        }
+
+        stream.Position = 0;
+        return stream;
+    }
+
     /// <summary>Un csv con esos encabezados, en la codificación que se pida.</summary>
     public static MemoryStream Csv(Encoding encoding, char delimiter = ',', params string?[][] rows)
     {

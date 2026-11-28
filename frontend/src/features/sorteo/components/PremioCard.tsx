@@ -1,8 +1,9 @@
-import { Gift, CheckCircle2, Trophy, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
+import { IconoConfirmado, IconoGanador, IconoPremio } from '@/components/icons/sorteo360'
 import { Card } from '@/components/ui/Card'
 import type { FotoElegida } from '../hooks'
 import type { PrizeResponse } from '@/api/types'
-import { prizeStateLabel } from '@/lib/labels'
+import { prizeStateLabel, raffleGroupFieldLabel } from '@/lib/labels'
 import { liveDraw } from '../raffleView'
 import { FotoPremioBoton } from './FotoPremioBoton'
 import { FotoPremio } from './FotoPremio'
@@ -50,7 +51,7 @@ export function PremioCard({ premio, rondaNombre, onDelete, onImagen, grupo }: P
         />
       ) : (
         <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-100 text-blue-600 dark:border-slate-700 dark:bg-slate-800 dark:text-blue-400">
-          <Gift size={20} />
+          <IconoPremio size={20} />
         </div>
       )}
 
@@ -85,12 +86,21 @@ export function PremioCard({ premio, rondaNombre, onDelete, onImagen, grupo }: P
         </p>
       )}
 
+      {premio.groupField && (
+        <p className="mt-2 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+          Premio grupal por {raffleGroupFieldLabel[premio.groupField].toLowerCase()}
+        </p>
+      )}
+
       {/* Ganador */}
       {ganador && (
         <div className="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 border border-slate-200 p-2 text-xs dark:bg-slate-800/60 dark:border-slate-700">
-          <Trophy size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
+          <IconoGanador size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
           <div className="truncate">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">Ganador</span>
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">
+              {ganador.winnerGroup ? `Ganó ${ganador.winnerGroup} · recibe` : 'Ganador'}
+              {ganador.fromAlternate && ' (suplente)'}
+            </span>
             <span className="font-bold text-slate-900 dark:text-white truncate block">
               {ganador.winnerName}
             </span>
@@ -108,7 +118,7 @@ export function PremioCard({ premio, rondaNombre, onDelete, onImagen, grupo }: P
         <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 dark:border-slate-800">
           {premio.state === 'redeemed' ? (
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
-              <CheckCircle2 size={14} />
+              <IconoConfirmado size={14} />
               {prizeStateLabel.redeemed}
             </span>
           ) : (

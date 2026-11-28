@@ -50,7 +50,7 @@ public sealed class DoorListRepositoryTests : IClassFixture<ConvocatoriasApiDbFa
     {
         var id = Guid.CreateVersion7();
         var unique = Guid.NewGuid().ToString("N");
-        var reference = "MITUR-2026-" + unique;
+        var reference = "SORTEO360-2026-" + unique;
         DateTimeOffset? checkedInAt = checkedInById is null ? null : Now;
         await using var scope = _factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConvocatoriasDbContext>();

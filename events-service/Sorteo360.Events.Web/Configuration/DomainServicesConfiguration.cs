@@ -107,11 +107,14 @@ public static class DomainServicesConfiguration
             .ValidateOnStart();
 
         services.AddScoped<IRaffleOperatorDirectory, KeycloakRaffleOperatorDirectory>();
+        services.AddMemoryCache();
+        services.AddScoped<IRaffleOperatorNames, CachedRaffleOperatorNames>();
 
         // El sorteo de un evento y su padrón de participantes.
         services.AddScoped<IBrandingRepository, BrandingRepository>();
         services.AddScoped<IFeatureSwitchRepository, FeatureSwitchRepository>();
         services.AddScoped<Sorteo360.Events.Core.Identity.ICurrentAccount, Sorteo360.Events.Web.Auth.CurrentAccountAccessor>();
+        services.AddScoped<Sorteo360.Events.Core.Identity.EventReadScope>();
         services.AddScoped<IPlanRequestRepository, PlanRequestRepository>();
         services.AddScoped<IPlanRequestService, PlanRequestService>();
         services.AddScoped<IPlanRequestNotifier, PlanRequestNotifier>();

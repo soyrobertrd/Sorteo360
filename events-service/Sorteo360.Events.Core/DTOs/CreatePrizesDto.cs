@@ -15,4 +15,5 @@ public record CreatePrizesDto(
     Guid? SponsorContactId,
     int Quantity,
     Guid CreatedById,
-    string? SponsorName = null);
+    string? SponsorName = null,
+    string? GroupField = null);

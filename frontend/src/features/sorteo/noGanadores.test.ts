@@ -41,4 +41,12 @@ describe('noGanadores', () => {
     )
     expect(r.map((p) => p.employeeCode)).toEqual(['E2'])
   })
+
+  it('con la opción, deja fuera a quien se excluyó a mano', () => {
+    const personas = [persona(1, { override: 'excluded' }), persona(2)]
+    expect(noGanadores(personas, []).map((p) => p.employeeCode)).toEqual(['E1', 'E2'])
+    expect(
+      noGanadores(personas, [], { sinExcluidosAMano: true }).map((p) => p.employeeCode),
+    ).toEqual(['E2'])
+  })
 })

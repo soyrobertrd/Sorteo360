@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { DataTable } from '@/components/ui/DataTable'
-import { Clock, CalendarDays, CheckCircle2, Ban, ArrowRight, Plus } from 'lucide-react'
+import { Clock, CalendarDays, CheckCircle2, ArrowRight, Plus } from 'lucide-react'
+import { IconoAnular } from '@/components/icons/sorteo360'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { StatCard } from '@/components/ui/StatCard'
@@ -68,7 +69,7 @@ export function DashboardPage() {
     {
       label: 'Eventos cancelados',
       value: String(cancelados.length),
-      icon: Ban,
+      icon: IconoAnular,
       color: 'rose' as const,
       to: '/eventos/todos?estado=cancelled',
     },

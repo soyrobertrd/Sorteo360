@@ -17,9 +17,13 @@ export function LegalLayout({
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link to="/" aria-label="Sorteo360, página principal">
-            <img src="/logo-brand.svg" alt="Sorteo360" className="h-9 w-auto dark:hidden" />
             <img
-              src="/logo-brand-dark.svg"
+              src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg"
+              alt="Sorteo360"
+              className="h-9 w-auto dark:hidden"
+            />
+            <img
+              src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg"
               alt="Sorteo360"
               className="hidden h-9 w-auto dark:block"
             />

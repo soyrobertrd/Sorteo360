@@ -19,6 +19,9 @@ public record PrizeResponse
     /// <summary>La empresa patrocinadora y su contacto, o <c>null</c> si el premio no tiene.</summary>
     public PrizeSponsorResponse? Sponsor { get; init; }
 
+    /// <summary>Premio grupal: el campo por el que se sortea, o nulo si es individual.</summary>
+    public string? GroupField { get; init; }
+
     /// <summary>
     /// <c>undrawn</c>, <c>drawn</c> o <c>redeemed</c>. No se guarda: sale de <see cref="Draws"/> y de sus
     /// entregas. Un premio con todos sus sorteos anulados vuelve a <c>undrawn</c>, y uno cuya entrega se
@@ -54,6 +57,7 @@ public record PrizeResponse
         ImageUrl = prize.ImageStoredFileId is { } imgId ? $"/v1/files/{imgId}/content" : null,
         CreatedAt = prize.CreatedAt,
         Sponsor = PrizeSponsorResponse.From(prize, sponsorNames, sponsorLogo),
+        GroupField = prize.GroupField,
         State = PrizeState.Of(draws),
         Draws = draws.Select(d => PrizeDrawSummary.From(d, operatorNames)).ToList(),
     };

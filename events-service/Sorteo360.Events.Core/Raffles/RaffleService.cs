@@ -638,7 +638,11 @@ public sealed class RaffleService : IRaffleService
             createdAt: now,
             updatedAt: now,
             createdById: dto.CreatedById,
-            updatedById: dto.CreatedById);
+            updatedById: dto.CreatedById)
+        {
+            SegmentField = dto.SegmentField,
+            SegmentValue = dto.SegmentField is null ? null : NullIfBlank(dto.SegmentValue),
+        };
 
         return await _repository.AddRoundAsync(round, cancellationToken);
     }
@@ -659,6 +663,8 @@ public sealed class RaffleService : IRaffleService
         {
             Name = dto.Name,
             Description = dto.Description,
+            SegmentField = dto.SegmentField,
+            SegmentValue = dto.SegmentField is null ? null : NullIfBlank(dto.SegmentValue),
             UpdatedAt = _clock.GetUtcNow(),
             UpdatedById = dto.UpdatedById,
         };
@@ -666,6 +672,8 @@ public sealed class RaffleService : IRaffleService
         var writeResult = await _repository.UpdateRoundAsync(updated, SetupGuards.EnsureRoundHasNoDraws, cancellationToken);
         return FoundOr(writeResult, RaffleErrors.RoundNotFound);
     }
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public async Task<UnitResult<BaseError>> DeleteRoundAsync(Guid eventId, Guid roundId, CancellationToken cancellationToken)
     {
@@ -729,7 +737,7 @@ public sealed class RaffleService : IRaffleService
                 updatedById: dto.CreatedById,
                 sponsorCompanyId: dto.SponsorCompanyId,
                 sponsorContactId: dto.SponsorContactId,
-                sponsorName: dto.SponsorName))
+                sponsorName: dto.SponsorName) { GroupField = dto.GroupField })
             .ToList();
 
         var writeResult = await _repository.AddPrizesAsync(loadResult.Value.Raffle.Id, prizes, cancellationToken);
@@ -873,6 +881,7 @@ public sealed class RaffleService : IRaffleService
             SponsorCompanyId = dto.SponsorCompanyId,
             SponsorContactId = dto.SponsorContactId,
             SponsorName = string.IsNullOrWhiteSpace(dto.SponsorName) ? null : dto.SponsorName.Trim(),
+            GroupField = dto.GroupField,
             UpdatedAt = _clock.GetUtcNow(),
             UpdatedById = dto.UpdatedById,
         };
@@ -1308,9 +1317,9 @@ public sealed class RaffleService : IRaffleService
         var drawResult = await _repository.DrawAsync(
             loadResult.Value.Id,
             prizeId,
-            (raffle, prize, attendees, draws) => PrizeDrawing.Draw(
+            (raffle, prize, segment, attendees, draws) => PrizeDrawing.Draw(
                 raffle, prize, attendees, draws, RandomNumberGenerator.GetInt32, drawnById,
-                _clock.GetUtcNow(), RedemptionCode.Generate()),
+                _clock.GetUtcNow(), RedemptionCode.Generate(), segment),
             cancellationToken);
         if (drawResult.IsFailure)
             return Result.Failure<PrizeWithDraws, BaseError>(drawResult.Error);
@@ -1333,9 +1342,9 @@ public sealed class RaffleService : IRaffleService
         var batchResult = await _repository.DrawBatchAsync(
             raffleResult.Value.Id,
             prizeIds,
-            (raffle, prize, attendees, draws) => PrizeDrawing.Draw(
+            (raffle, prize, segment, attendees, draws) => PrizeDrawing.Draw(
                 raffle, prize, attendees, draws, RandomNumberGenerator.GetInt32, drawnById,
-                _clock.GetUtcNow(), RedemptionCode.Generate()),
+                _clock.GetUtcNow(), RedemptionCode.Generate(), segment),
             cancellationToken);
         if (batchResult.IsFailure)
             return Result.Failure<DrawBatchServiceOutcome, BaseError>(batchResult.Error);
@@ -1527,10 +1536,15 @@ public sealed class RaffleService : IRaffleService
         if (linkedWinners.IsFailure)
             return Result.Failure<EligiblePool, BaseError>(linkedWinners.Error);
 
+        var segment = raffle.SegmentedRounds
+            ? PoolSegment.Of(withRounds.Rounds.FirstOrDefault(r => r.Prizes.Any(p => p.Id == prizeId)))
+            : null;
+
         return EligiblePool.For(
             RaffleAttendee.TagLinkedWinners(attendees.Value, linkedWinners.Value),
             withRounds.Draws,
-            raffle.OnePrizePerCompany);
+            raffle.OnePrizePerCompany,
+            segment);
     }
 
     public async Task<Result<RaffleDetail, BaseError>> ReinstateAttendeeAsync(

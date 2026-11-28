@@ -1,5 +1,9 @@
 # Raffles — Build Order
 
+> **Histórico (PGTI), no es trabajo pendiente.** Esta cola viene del sistema anterior: habla de
+> Dokploy, SendGrid, CRM, OPT y cotizaciones. Lo pendiente de Sorteo360 está en
+> `plans/bloques-pendientes.md`.
+
 The work queue for the specs beside this file. Thirteen backend steps and one frontend card, in
 dependency order, each sized to be finished, tested and reviewed on its own: **350–900 lines
 including tests**, deliberately tighter than the tickets that shipped before it.

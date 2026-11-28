@@ -98,6 +98,27 @@ public sealed class EventRepository : IEventRepository
         });
     }
 
+    public Task<Result<bool, BaseError>> SoftDeleteAsync(
+        Guid eventId,
+        Guid deletedById,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        return DbResult.TryAsync(_logger, "borrar el evento", async () =>
+        {
+            // El filtro global (cuenta y deleted_at) ya está en _context.Events: uno ajeno o ya
+            // borrado no se toca.
+            var rows = await _context.Events
+                .Where(e => e.Id == eventId)
+                .ExecuteUpdateAsync(
+                    s => s.SetProperty(e => e.DeletedAt, now)
+                        .SetProperty(e => e.UpdatedAt, now)
+                        .SetProperty(e => e.UpdatedById, deletedById),
+                    cancellationToken);
+            return rows > 0;
+        });
+    }
+
     public Task<Result<Maybe<string>, BaseError>> GetStatusAsync(Guid eventId, CancellationToken cancellationToken)
     {
         return DbResult.TryAsync<Maybe<string>>(_logger, "obtener el estado del evento", async () =>

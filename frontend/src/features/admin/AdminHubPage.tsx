@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Palette, Settings2, ToggleRight, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Settings2, ToggleRight, Users, type LucideIcon } from 'lucide-react'
+import { IconoMarca } from '@/components/icons/sorteo360'
 import { useAuth } from '@/auth/AuthProvider'
 import { ROLES, type FunctionRole } from '@/auth/roles'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
@@ -16,6 +17,14 @@ interface Herramienta {
 
 const HERRAMIENTAS: readonly Herramienta[] = [
   {
+    to: '/admin/usuarios',
+    title: 'Usuarios',
+    description:
+      'Crear usuarios con su rol, activarlos o desactivarlos y darles una contraseña temporal.',
+    icon: Users,
+    role: ROLES.usersManage,
+  },
+  {
     to: '/admin/feature-switches',
     title: 'Interruptores de funciones',
     description:
@@ -28,7 +37,7 @@ const HERRAMIENTAS: readonly Herramienta[] = [
     title: 'Marca Blanca & Logos',
     description:
       'Configurar el nombre de la aplicación, organización anfitriona y los logotipos claros y oscuros.',
-    icon: Palette,
+    icon: IconoMarca,
   },
 ]
 

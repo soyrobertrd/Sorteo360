@@ -1,4 +1,4 @@
-import { Trophy } from 'lucide-react'
+import { IconoGanador } from '@/components/icons/sorteo360'
 import { PARTICIPANT_STATUS_LABEL, type ParticipantStatus } from '../mockParticipants'
 
 const STATUS_CLASS: Record<ParticipantStatus, string> = {
@@ -35,7 +35,7 @@ export function EstadoParticipanteBadge({ status }: { status: ParticipantStatus 
     <span
       className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${STATUS_CLASS[status]}`}
     >
-      {status === 'RAFFLE_WINNER' && <Trophy size={10} />}
+      {status === 'RAFFLE_WINNER' && <IconoGanador size={10} />}
       {PARTICIPANT_STATUS_LABEL[status]}
     </span>
   )

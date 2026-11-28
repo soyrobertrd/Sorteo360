@@ -15,6 +15,9 @@ import { liveDraw } from './raffleView'
 
 export type Identificador = 'empleado' | 'boleto'
 
+/** La franja de color arriba, o la libreta abierta (papel crema o blanco marfil). */
+export type DisenoTablero = 'franja' | 'libreta' | 'marfil'
+
 export interface AjustesTablero {
   titulo: string
   subtitulo: string
@@ -27,6 +30,9 @@ export interface AjustesTablero {
   colorPremio: string
   /** Bolas y ramas de pino alrededor del tablero. */
   navidad: boolean
+  diseno: DisenoTablero
+  /** La tapa de cuero alrededor de la libreta; sin ella, las hojas llegan al borde. */
+  libretaBorde: boolean
 }
 
 /** Como máximo 10 premios por pantalla (decisión de Robert, 2026-11-19). */
@@ -41,6 +47,8 @@ export const ajustesPorDefecto = (organizacion: string): AjustesTablero => ({
   cifras: 7,
   colorPremio: '#01AEF0',
   navidad: true,
+  diseno: 'libreta',
+  libretaBorde: true,
 })
 
 const claveAjustes = (eventId: string) => `sorteo360.tablero.${eventId}`
@@ -172,6 +180,10 @@ export interface EstadoTablero {
   premioPatrocinador?: string | null
   colorPremio: string
   navidad: boolean
+  /** Sin él, la franja. */
+  diseno?: DisenoTablero
+  /** Sin él, con tapa. */
+  libretaBorde?: boolean
   /** La foto del grupo: la primera que tenga alguno de sus premios. */
   premioImagen: string | null
   total: number

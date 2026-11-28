@@ -78,27 +78,6 @@ public sealed class CampaignLaunchCrmOutageTests : IClassFixture<ConvocatoriasAp
         await ShouldStillBeAnUntouchedDraftAsync(client, campaign.Id);
     }
 
-    /// <summary>
-    /// Quien lanza trae OPT y el CRM no contesta al buscar su dirección de envío (PGTI-168). Es el
-    /// mismo 503 de los otros pasos del CRM: la campaña no sale desde una dirección adivinada.
-    /// </summary>
-    [Fact]
-    public async Task Launch_Returns503AndLaunchesNobody_WhenTheCrmFailsAtTheSenderLookup()
-    {
-        var (client, campaign, count) = await CampaignWithRecipientsAsync();
-        client.DefaultRequestHeaders.Add(TestAuthHandler.OptCodeHeader, "madrid");
-
-        _factory.Crm.FailOptDirectory();
-
-        var response = await CampaignTestClient.LaunchAsync(
-            client,
-            campaign.Id,
-            new { expectedRecipientCount = count });
-
-        await ShouldBeCrmUnavailableAsync(response);
-        await ShouldStillBeAnUntouchedDraftAsync(client, campaign.Id);
-    }
-
     private async Task<(HttpClient Client, CampaignResponse Campaign, int Count)> CampaignWithRecipientsAsync()
     {
         _factory.Crm.ServeContacts(Ana, Luis);

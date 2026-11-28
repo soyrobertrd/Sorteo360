@@ -116,7 +116,7 @@ apagar la máquina:
 ### 6.1 Borrar los usuarios demo (primer arranque, antes de abrir el DNS)
 
 `infra/keycloak/sorteo360-realm.json` siembra los tres usuarios de la v1.0, `admin`, `supervisor` y
-`sorteo` (rol `proyector`: corre la tómbola sin configurar), todos con la contraseña `localdev` y roles reales. Cualquiera que llegue al dominio
+`sorteo` (rol `proyector`: corre la tómbola sin configurar), todos con la contraseña de `DEMO_USER_PASSWORD` (en dev, `localdev`) y roles reales. Cualquiera que llegue al dominio
 podría entrar con ellos, así que se borran **justo después del primer `up` y antes de apuntar el
 DNS final** al servidor. Se hace desde dentro del contenedor con `kcadm.sh`, sin necesitar el
 dominio ni la consola web:
@@ -177,6 +177,45 @@ crear, y un `down -v` borra la base y obliga a repetir esta sección.
   - El cliente `sorteo360-app` tiene **Direct access grants = OFF** (solo Standard Flow + PKCE).
   - **Authentication → Policies → Password Policy** incluye `length(10) and digits(1) and notUsername and notEmail`.
   - **Realm Settings → Security Defenses → Brute Force Detection** está activado (`failureFactor = 5`, espera progresiva).
+
+### 6.2 Endurecer un Keycloak que ya está en marcha
+
+El realm JSON solo rige en el primer import (ADR-0016). En un servidor que ya importó el realm, los
+cambios de seguridad del 2026-11-25 se aplican con un script, que se puede repetir sin riesgo:
+
+```bash
+bash scripts/keycloak-endurecer.sh      # lee .env.prod; usa kcadm dentro del contenedor
+```
+
+Hace cuatro cosas:
+
+1. Crea `users:manage` (panel Administración → Usuarios) y `events:delete` (borrar eventos y
+   sorteos en cualquier estado) y los mete en `central_admin` y `account_admin`.
+2. Quita de `account_admin` los roles de convocatorias y check-in: ese servicio no separa cuentas.
+3. Da `manage-users` a la cuenta de servicio de events-service, para crear y desactivar usuarios.
+4. Deja el cliente `sorteo360-app` solo con `https://$APP_DOMAIN` y con PKCE S256 obligatorio.
+
+Los usuarios toman los roles nuevos al volver a iniciar sesión.
+
+**Consola de Keycloak:** Caddy devuelve 404 en `/admin` y `/realms/master` del dominio de
+autenticación salvo para las IPs de `KEYCLOAK_ADMIN_ALLOWED_IPS` (en `.env.prod`, separadas por
+espacio, con `/32`). Para usarla un rato, poner la IP propia y `docker compose -f
+docker-compose.prod.yml --env-file .env.prod up -d caddy`; después volver a dejarla vacía.
+El modo salón (`Caddyfile.salon`) aplica el mismo bloqueo.
+
+**VPS con aaPanel (`docker-compose.contabo.yml`):** ahí Caddy no corre, así que el bloqueo lo tiene
+que poner el Nginx de aaPanel en el sitio de `AUTH_DOMAIN`, antes del `proxy_pass` a
+`127.0.0.1:18081` (auditoría 2026-11 run-2):
+
+```nginx
+location ~ ^/(admin|realms/master)(/|$) {
+    allow 203.0.113.10;   # IP de quien administra; quitar al terminar
+    deny all;
+}
+```
+
+Ese sitio también debe mandar `X-Forwarded-For` y `X-Forwarded-Proto` (los servicios cuentan dos
+saltos de proxy) y las cabeceras `X-Frame-Options DENY` y `X-Content-Type-Options nosniff`.
 
 ## 7. Certificado interno de PostgreSQL
 

@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Trophy } from 'lucide-react'
+import { IconoGanador } from '@/components/icons/sorteo360'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -74,7 +74,7 @@ export function HistorialGanadoresPage() {
       cell: (s) => (
         <Link to={verGanadores(s)} onClick={(e) => e.stopPropagation()}>
           <Button variant="outline" size="sm" className="text-xs font-semibold cursor-pointer">
-            <Trophy className="w-3.5 h-3.5 mr-1" />
+            <IconoGanador className="w-3.5 h-3.5 mr-1" />
             Ver ganadores
           </Button>
         </Link>
@@ -136,7 +136,7 @@ export function HistorialGanadoresPage() {
             className="rounded-none border-0 shadow-none"
             empty={
               <div className="py-8 text-center text-slate-500">
-                <Trophy className="w-10 h-10 mx-auto mb-2 text-slate-300" />
+                <IconoGanador className="w-10 h-10 mx-auto mb-2 text-slate-300" />
                 No hay sorteos con ganadores que coincidan con la búsqueda.
               </div>
             }

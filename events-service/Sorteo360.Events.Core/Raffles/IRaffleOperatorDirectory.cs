@@ -14,3 +14,10 @@ public interface IRaffleOperatorDirectory
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Los mismos nombres para las respuestas de cada giro, anulación y entrega, con caché: cada giro
+/// los pide y un Keycloak lento no puede frenar la noche. El acta sigue preguntando en vivo con
+/// <see cref="IRaffleOperatorDirectory"/>.
+/// </summary>
+public interface IRaffleOperatorNames : IRaffleOperatorDirectory;

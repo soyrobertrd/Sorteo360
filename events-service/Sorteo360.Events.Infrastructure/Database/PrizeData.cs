@@ -17,6 +17,7 @@ internal sealed class PrizeData
     public string? SponsorName { get; set; }
     public Guid? SponsorLogoFileId { get; set; }
     public Guid? ImageStoredFileId { get; set; }
+    public string? GroupField { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public Guid CreatedById { get; set; }

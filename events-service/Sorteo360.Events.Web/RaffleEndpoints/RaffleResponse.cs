@@ -19,6 +19,15 @@ public record RaffleResponse
 
     /// <summary>El evento al que está vinculado: sus sorteos no repiten ganadores. Nulo sin vínculo.</summary>
     public Guid? LinkedEventId { get; init; }
+
+    /// <summary>Opción: cada ronda puede limitar su bombo a un segmento del padrón.</summary>
+    public bool SegmentedRounds { get; init; }
+
+    /// <summary>Opción: suplentes sorteados con cada ganador (0 = apagada).</summary>
+    public int AlternatesPerPrize { get; init; }
+
+    /// <summary>Opción: premios que gana un grupo (departamento, ubicación o empresa).</summary>
+    public bool GroupPrizes { get; init; }
     public string? BoardTitle { get; init; }
     public string? BoardSubtitle { get; init; }
     public string? BoardIdentifier { get; init; }
@@ -168,6 +177,9 @@ public record RaffleResponse
         OnePrizePerPerson = raffle.OnePrizePerPerson,
         OnePrizePerCompany = raffle.OnePrizePerCompany,
         LinkedEventId = raffle.LinkedEventId,
+        SegmentedRounds = raffle.SegmentedRounds,
+        AlternatesPerPrize = raffle.AlternatesPerPrize,
+        GroupPrizes = raffle.GroupPrizes,
         BoardTitle = raffle.BoardTitle,
         BoardSubtitle = raffle.BoardSubtitle,
         BoardIdentifier = raffle.BoardIdentifier,
@@ -221,6 +233,10 @@ public record RaffleRoundResponse
     public int Number { get; init; }
     public string Name { get; init; } = string.Empty;
     public string? Description { get; init; }
+
+    /// <summary><c>department</c>, <c>location</c> o <c>company</c>: el campo al que la ronda limita su bombo.</summary>
+    public string? SegmentField { get; init; }
+    public string? SegmentValue { get; init; }
     public IReadOnlyList<PrizeResponse> Prizes { get; init; } = [];
 
     public static RaffleRoundResponse From(
@@ -233,6 +249,8 @@ public record RaffleRoundResponse
         Number = round.Number,
         Name = round.Name,
         Description = round.Description,
+        SegmentField = round.SegmentField,
+        SegmentValue = round.SegmentValue,
         Prizes = round.Prizes
             .Select(p => PrizeResponse.From(p, raffle.DrawsOf(p.Id), sponsorNames, raffle.SponsorLogoOf(p), operatorNames))
             .ToList(),

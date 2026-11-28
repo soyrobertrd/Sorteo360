@@ -26,6 +26,8 @@ export function PasarNoGanadoresModal({
   const { data: sorteos, isLoading: cargando } = useAllRaffles()
   const [destino, setDestino] = useState('')
   const [confirmar, setConfirmar] = useState(false)
+  // Por omisión no pasan quienes se excluyeron a mano en este sorteo: la razón suele seguir valiendo.
+  const [sinExcluidosAMano, setSinExcluidosAMano] = useState(true)
   const importar = useImportRaffleParticipants(destino)
 
   // Solo un borrador recibe padrón: uno iniciado ya congeló el suyo.
@@ -38,11 +40,12 @@ export function PasarNoGanadoresModal({
       noGanadores(
         participantes,
         prizesOf(raffle).flatMap((p) => p.draws),
+        { sinExcluidosAMano },
       ),
-    [participantes, raffle],
+    [participantes, raffle, sinExcluidosAMano],
   )
   const nombreDestino = destinos.find((s) => s.eventId === destino)?.eventName ?? ''
-  const ganadores = participantes.length - filas.length
+  const fuera = participantes.length - filas.length
 
   const pasar = () =>
     importar.mutate(
@@ -62,11 +65,20 @@ export function PasarNoGanadoresModal({
     <Modal title="Pasar los que no ganaron a otro sorteo" onClose={onClose}>
       <div className="space-y-4 text-xs">
         <p className="text-slate-600 dark:text-slate-300">
-          De {participantes.length.toLocaleString('es-DO')} participantes,{' '}
-          <strong>{filas.length.toLocaleString('es-DO')}</strong> no tienen un premio vivo
-          {ganadores > 0 && ` (quedan fuera ${ganadores.toLocaleString('es-DO')} ganadores)`}. Un
-          ganador anulado cuenta como no ganador.
+          De {participantes.length.toLocaleString('es-DO')} participantes, pasan{' '}
+          <strong>{filas.length.toLocaleString('es-DO')}</strong>
+          {fuera > 0 && ` (quedan fuera ${fuera.toLocaleString('es-DO')})`}. Un ganador anulado
+          cuenta como no ganador.
         </p>
+
+        <label className="flex items-center gap-2 font-medium text-slate-700 dark:text-slate-200">
+          <input
+            type="checkbox"
+            checked={sinExcluidosAMano}
+            onChange={(e) => setSinExcluidosAMano(e.target.checked)}
+          />
+          Dejar fuera también a quienes se excluyeron a mano en este sorteo
+        </label>
 
         <label className="block space-y-1 font-semibold text-slate-700 dark:text-slate-200">
           <span>Sorteo de destino</span>

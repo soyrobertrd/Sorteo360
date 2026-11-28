@@ -32,20 +32,16 @@ export function PortalHeader() {
         <div className="flex min-w-0 items-center gap-3">
           <img
             src={branding.logoUrl}
-            alt={branding.organizationName}
+            alt={branding.appName}
             className="h-8 w-auto max-w-[45vw] object-contain dark:hidden"
           />
           <img
             src={branding.logoDarkUrl}
-            alt={branding.organizationName}
+            alt={branding.appName}
             className="hidden h-8 w-auto max-w-[45vw] object-contain dark:block"
           />
-          {/* En el teléfono el logo basta: el nombre chocaba con los controles de la derecha. */}
-          <div className="hidden h-6 w-px bg-slate-200 sm:block dark:bg-slate-700" />
-          <div className="hidden items-center gap-2 sm:flex">
-            <span className="font-sans text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {branding.appName}
-            </span>
+          {/* El logo ya dice el nombre: al lado solo la versión. */}
+          <div className="hidden items-center sm:flex">
             <Badge
               variant="default"
               className="bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"

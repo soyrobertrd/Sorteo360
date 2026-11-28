@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   CAMPOS_VISIBLES_POR_DEFECTO,
   camposDe,
+  participanteVisible,
   detalleVisible,
   ganadorVisible,
   identificadorVisible,
@@ -50,5 +51,26 @@ describe('camposVisibles', () => {
       identificador: '482-917',
       detalle: 'Santiago',
     })
+  })
+})
+
+describe('participanteVisible', () => {
+  const p = {
+    attendeeId: 'a1',
+    displayName: 'María Altagracia Rodríguez Peña',
+    company: null,
+    firstName: 'María Altagracia',
+    lastName: 'Rodríguez Peña',
+  }
+
+  it('aplica el modo de nombre al bombo que pasa por la ruleta', () => {
+    expect(participanteVisible(p, 'first_and_last').displayName).toBe('María Rodríguez')
+    expect(participanteVisible(p, 'first_name').displayName).toBe('María Altagracia')
+    expect(participanteVisible(p, 'full_name')).toBe(p)
+  })
+
+  it('sin nombre y apellido separados deja el nombre completo', () => {
+    const solo = { attendeeId: 'a2', displayName: 'Pedro Pérez', company: null }
+    expect(participanteVisible(solo, 'first_and_last').displayName).toBe('Pedro Pérez')
   })
 })

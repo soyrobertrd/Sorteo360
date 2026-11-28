@@ -399,7 +399,7 @@ export function ConfiguracionPage() {
                       aria-label="Enlace del logo"
                       value={brandLogoUrl}
                       onChange={(e) => setBrandLogoUrl(e.target.value)}
-                      placeholder="/logo-brand.svg o https://..."
+                      placeholder="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg o https://..."
                     />
                   </div>
 
@@ -429,7 +429,7 @@ export function ConfiguracionPage() {
                       aria-label="Enlace del logo para fondo oscuro"
                       value={brandLogoDarkUrl}
                       onChange={(e) => setBrandLogoDarkUrl(e.target.value)}
-                      placeholder="/logo-brand-dark.svg o https://..."
+                      placeholder="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg o https://..."
                     />
                   </div>
                 </div>

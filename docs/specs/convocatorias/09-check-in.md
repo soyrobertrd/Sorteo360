@@ -44,7 +44,7 @@ Registration shipped with PGTI-56, PGTI-58 and PGTI-61. The parts this spec buil
 | `registration` has no status column. Registered means the row exists | `Registration.cs:8-10` |
 | `qr_code` is 32 CSPRNG bytes in base64url, 43 characters, unique | `RegistrationCodes.cs:63`, `ux_registration_qr_code` |
 | The QR image encodes a URL, `{portal}/publico/entrada/{qr_code}`, not the bare code | `PortalLink.cs:58-64` |
-| `reference` is `MITUR-<yyyy>-<seq D5>`, unique, from one Postgres sequence | `RegistrationCodes.cs:42-50` |
+| `reference` is `SORTEO360-<yyyy>-<seq D5>`, unique, from one Postgres sequence | `RegistrationCodes.cs:42-50` |
 | `FindByQrCodeAsync` exists. There is no lookup by `reference` | `IRegistrationRepository.cs:51` |
 | `crm_contact_id` is the registrant's own contact, null while the CRM write is pending | `06` §4.2, `07` §6.1 |
 | Stamp-if-null with a re-read is an established pattern | `ReconciliationRepository.cs:102-135` |
@@ -114,7 +114,7 @@ The same body in both cases:
   "registrationId": "…",
   "firstName": "María", "lastName": "García",
   "company": "Viajes del Caribe SRL",
-  "reference": "MITUR-2026-00427",
+  "reference": "SORTEO360-2026-00427",
   "checkedInAt": "2026-10-03T18:42:11Z",
   "checkedInById": "…",
   "alreadyCheckedIn": false
@@ -222,7 +222,7 @@ idempotency. It is a second way to identify the Registration, not a second kind 
   "totals": { "registered": 412, "checkedIn": 287 },
   "items": [
     { "registrationId": "…", "firstName": "María", "lastName": "García",
-      "company": "Viajes del Caribe SRL", "reference": "MITUR-2026-00427",
+      "company": "Viajes del Caribe SRL", "reference": "SORTEO360-2026-00427",
       "checkedInAt": null }
   ],
   "total": 2, "page": 1, "pageSize": 50

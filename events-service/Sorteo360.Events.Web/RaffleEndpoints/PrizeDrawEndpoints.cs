@@ -124,7 +124,7 @@ public sealed class PrizeDrawEndpoints : IEndpoint
         [FromRoute] Guid prizeId,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         var result = await service.DrawAsync(eventId, prizeId, currentUser.Id, cancellationToken);
@@ -142,7 +142,7 @@ public sealed class PrizeDrawEndpoints : IEndpoint
         [FromBody] VoidPrizeDrawRequest request,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         var dto = new VoidPrizeDrawDto(
@@ -167,7 +167,7 @@ public sealed class PrizeDrawEndpoints : IEndpoint
         [FromForm] HandOverPrizeRequest request,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         var signature = request.Signature!;
@@ -205,7 +205,7 @@ public sealed class PrizeDrawEndpoints : IEndpoint
         [FromBody] ReversePrizeHandoverRequest request,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         var dto = new ReversePrizeHandoverDto(
@@ -228,7 +228,7 @@ public sealed class PrizeDrawEndpoints : IEndpoint
         [FromBody] DrawBatchPrizesRequest request,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] IRaffleOperatorDirectory operators,
+        [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
         var result = await service.DrawBatchAsync(eventId, request.PrizeIds, currentUser.Id, cancellationToken);

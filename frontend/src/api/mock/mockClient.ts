@@ -45,6 +45,7 @@ import {
   type HandOverPrizeRequest,
   type PrizeDrawLookupResponse,
   type PrizeDrawSummary,
+  type RaffleGroupField,
   type PrizeDrawVoidCode,
   type PrizeResponse,
   type PrizeState,
@@ -93,6 +94,14 @@ import {
   type UploadRowBucket,
 } from '../types'
 import type { CampaignExclusionRow, ContactListDetailResponse, ContactListResponse } from '../types'
+import type { BrandingResponse } from '../types'
+import type {
+  AccountUser,
+  AccountUserRole,
+  AccountUsersResponse,
+  CreateAccountUserRequest,
+} from '../types'
+import { MOCK_IDENTITIES } from '@/auth/mockIdentity'
 import { currentMockIdentity } from '@/auth/mockIdentity'
 import { ROLES, type FunctionRole } from '@/auth/roles'
 import type {
@@ -320,9 +329,22 @@ const REISSUE_FIELDS: [keyof ReissueRaffleRequest, string, number][] = [
 const CERTIFICATE_SIGNER_MAX_LENGTH = 100
 
 /** La empresa para la regla por empresa: recortada y en minúsculas, sin la normalización del servicio. */
-function companyKey(company: string | null): string | null {
+function companyKey(company: string | null | undefined): string | null {
   const key = company?.trim().toLowerCase()
   return key ? key : null
+}
+
+/** Como el servicio, el sorteo guarda los suplentes por id; la respuesta solo lleva sus nombres. */
+type MockDraw = PrizeDrawSummary & { alternateAttendeeIds?: string[] }
+
+/** Toma `count` al azar sin repetir, como PickAlternates del servicio. */
+function tomarAlAzar<T>(from: T[], count: number): T[] {
+  const restantes = [...from]
+  const elegidos: T[] = []
+  while (elegidos.length < count && restantes.length > 0) {
+    elegidos.push(restantes.splice(Math.floor(Math.random() * restantes.length), 1)[0])
+  }
+  return elegidos
 }
 
 /** Base 32 de Crockford: sin I, L, O ni U, como el código del servicio (spec raffles/03 §2). */
@@ -894,6 +916,105 @@ export class MockApiClient implements ApiClient {
     }
   }
 
+  // shortcut: los usuarios del mock viven en memoria y se pierden al recargar; persistirlos si la
+  // demo necesita que sobrevivan.
+  private accountUsers: AccountUser[] = MOCK_IDENTITIES.map((i) => ({
+    id: i.sub,
+    username: i.username,
+    email: i.email,
+    firstName: i.nombre.split(' ')[0] ?? i.nombre,
+    lastName: i.nombre.split(' ').slice(1).join(' '),
+    enabled: true,
+    role: i.composite as AccountUserRole,
+    createdAt: null,
+  }))
+
+  private assertUsersManage(): void {
+    if (!currentMockIdentity().roles.includes(ROLES.usersManage)) {
+      throw new ApiError(FORBIDDEN_MESSAGE, 403)
+    }
+  }
+
+  /** Como `AccountUserRoles.AssignableBy` del servicio. */
+  private assignableRoles(): AccountUserRole[] {
+    const roles = currentMockIdentity().roles
+    const out: AccountUserRole[] = ['opt_director', 'opt_coordinator', 'proyector', 'event_staff']
+    if (roles.includes('account_admin') || roles.includes('central_admin'))
+      out.unshift('account_admin')
+    if (roles.includes('central_admin')) out.unshift('central_admin')
+    return out
+  }
+
+  async listAccountUsers(): Promise<AccountUsersResponse> {
+    await this.delay()
+    this.assertUsersManage()
+    return structuredClone({ users: this.accountUsers, assignableRoles: this.assignableRoles() })
+  }
+
+  async createAccountUser(body: CreateAccountUserRequest): Promise<void> {
+    await this.delay()
+    this.assertUsersManage()
+    const email = body.email.trim().toLowerCase()
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+      throw rechazoDeCampo('Email', 'Escriba un correo válido.')
+    if (body.temporaryPassword.length < 10) {
+      throw rechazoDeCampo(
+        'TemporaryPassword',
+        'La contraseña temporal necesita al menos 10 caracteres.',
+      )
+    }
+    if (!this.assignableRoles().includes(body.role)) throw rechazo('USER_ROLE_NOT_ALLOWED', 403)
+    if (this.accountUsers.some((u) => u.email === email)) throw rechazo('USER_EMAIL_TAKEN', 409)
+    this.accountUsers.push({
+      id: `u-${crypto.randomUUID()}`,
+      username: email,
+      email,
+      firstName: body.firstName.trim(),
+      lastName: body.lastName?.trim() ?? '',
+      enabled: true,
+      role: body.role,
+      createdAt: new Date().toISOString(),
+    })
+  }
+
+  private findAccountUser(userId: string): AccountUser {
+    const user = this.accountUsers.find((u) => u.id === userId)
+    if (!user) throw rechazo('USER_NOT_FOUND', 404)
+    return user
+  }
+
+  async setAccountUserEnabled(userId: string, enabled: boolean): Promise<void> {
+    await this.delay()
+    this.assertUsersManage()
+    const user = this.findAccountUser(userId)
+    if (!enabled && userId === currentMockIdentity().sub) throw rechazo('USER_CANNOT_DISABLE_SELF')
+    user.enabled = enabled
+  }
+
+  async resetAccountUserPassword(userId: string, temporaryPassword: string): Promise<void> {
+    await this.delay()
+    this.assertUsersManage()
+    this.findAccountUser(userId)
+    if (temporaryPassword.length < 10) {
+      throw rechazoDeCampo(
+        'TemporaryPassword',
+        'La contraseña temporal necesita al menos 10 caracteres.',
+      )
+    }
+  }
+
+  /** Como el servicio: soft-delete del evento; con él se va su sorteo, en cualquier estado. */
+  async deleteEvento(eventId: string): Promise<void> {
+    await this.delay()
+    if (!currentMockIdentity().roles.includes(ROLES.eventsDelete)) {
+      throw new ApiError(FORBIDDEN_MESSAGE, 403)
+    }
+    this.findEvento(eventId)
+    this.eventos = this.eventos.filter((e) => e.id !== eventId)
+    this.raffles = this.raffles.filter((r) => r.eventId !== eventId)
+    this.persistState()
+  }
+
   /** Como `FeatureSwitchService.ListAsync`: las filas guardadas, solo para `platform:staff`. */
   async listFeatureSwitches(): Promise<FeatureSwitchResponse[]> {
     await this.delay()
@@ -907,6 +1028,17 @@ export class MockApiClient implements ApiClient {
    * Como `FeatureSwitchService.SetAsync`: `feature-switches:write`, la forma de la clave y nunca si
    * existe; la fila queda a nombre de quien llama.
    */
+  // ---------- Marca ----------
+  // En modo demo la marca vive solo en el navegador (src/lib/branding.ts no sincroniza).
+
+  async getBranding(): Promise<BrandingResponse> {
+    throw new ApiError('La marca del servidor no existe en modo demo.', 404)
+  }
+
+  async updateBranding(): Promise<void> {}
+
+  async updateEventBranding(): Promise<void> {}
+
   async setFeatureSwitch(key: string, body: SetFeatureSwitchRequest): Promise<void> {
     await this.delay()
     const identity = currentMockIdentity()
@@ -1393,7 +1525,7 @@ export class MockApiClient implements ApiClient {
       (r) => r.eventId === evento.id && r.email === email,
     )
     const registro = existente ?? {
-      reference: `REF-${new Date().getFullYear()}-${String(++this.sequence).padStart(5, '0')}`,
+      reference: `SORTEO360-${new Date().getFullYear()}-${String(++this.sequence).padStart(5, '0')}`,
       qrCode: mockQrCode(),
       eventId: evento.id,
       email,
@@ -1402,6 +1534,15 @@ export class MockApiClient implements ApiClient {
     }
     this.portalRegistrations.set(registro.qrCode, registro)
     if (!existente) await this.portalRegistrationSideEffects(evento, body, registro.reference)
+    // Como el servicio: un reenvío no devuelve los códigos de la entrada.
+    if (existente) {
+      return {
+        alreadyRegistered: true,
+        reference: null,
+        qrCode: null,
+        event: this.portalEventDetail(evento),
+      }
+    }
     return {
       reference: registro.reference,
       qrCode: registro.qrCode,
@@ -1493,7 +1634,7 @@ export class MockApiClient implements ApiClient {
       const evento = this.eventos.find((e) => e.visibility === 'public' && this.portalEventLive(e))
       if (evento) {
         registro = {
-          reference: `REF-${new Date().getFullYear()}-00001`,
+          reference: `SORTEO360-${new Date().getFullYear()}-00001`,
           qrCode,
           eventId: evento.id,
           email: 'invitado.demo@example.com',
@@ -2438,7 +2579,7 @@ export class MockApiClient implements ApiClient {
           sendStatus: 'handed_off',
           registered,
           registeredAt: registered ? evento.updatedAt : null,
-          reference: registered ? `REF-2026-${String(index + 1).padStart(5, '0')}` : null,
+          reference: registered ? `SORTEO360-2026-${String(index + 1).padStart(5, '0')}` : null,
           campaignIds: [],
           crmSyncPending: false,
           detailsDiffer: registered && index % 7 === 3,
@@ -2685,6 +2826,9 @@ export class MockApiClient implements ApiClient {
       requiresPresenceConfirmation: false,
       onePrizePerPerson: true,
       onePrizePerCompany: false,
+      segmentedRounds: false,
+      alternatesPerPrize: 0,
+      groupPrizes: false,
       notaryName: null,
       notaryIdentityDocument: null,
       witnessOneName: null,
@@ -2714,6 +2858,15 @@ export class MockApiClient implements ApiClient {
         'La duración de la animación debe estar entre 5 y 30 segundos.',
       )
     }
+    if (
+      body.alternatesPerPrize !== undefined &&
+      (body.alternatesPerPrize < 0 || body.alternatesPerPrize > 3)
+    ) {
+      throw rechazoDeCampo(
+        'AlternatesPerPrize',
+        'Los suplentes por premio deben estar entre 0 y 3.',
+      )
+    }
     const linkedEventId = this.resolveLink(raffle, body.linkedEventId ?? null)
     // Como el servicio: un premio por persona no se apaga.
     Object.assign(raffle, body, { onePrizePerPerson: true, linkedEventId })
@@ -2736,15 +2889,28 @@ export class MockApiClient implements ApiClient {
   private linkedWinnerKeys(raffle: MockRaffle): Set<string> {
     const grupo = raffle.linkedEventId ?? raffle.eventId
     const keys = new Set<string>()
+    const codigos = new Set<string>()
     for (const otro of this.raffles) {
       if (otro === raffle || (otro.linkedEventId ?? otro.eventId) !== grupo) continue
       const porId = new Map(
         (this.frozenAttendees[otro.id] ?? []).map((a) => [mockAttendeeId(a), a.identityKey]),
       )
+      const codigoDe = new Map(
+        (this.raffleParticipants[otro.eventId] ?? []).map((p) => [p.identityKey, p.employeeCode]),
+      )
       for (const d of otro.rounds.flatMap((r) => r.prizes).flatMap((p) => p.draws)) {
         const key = d.void === null ? porId.get(d.winnerAttendeeId) : undefined
-        if (key) keys.add(key)
+        if (!key) continue
+        keys.add(key)
+        const codigo = (codigoDe.get(key) ?? '').trim().toLowerCase()
+        if (codigo) codigos.add(codigo)
       }
+    }
+    // Como el servicio: también por ID de empleado, para quien viene con correo en un padrón y
+    // solo con su ID en el otro.
+    for (const p of this.raffleParticipants[raffle.eventId] ?? []) {
+      const codigo = (p.employeeCode ?? '').trim().toLowerCase()
+      if (codigo && codigos.has(codigo)) keys.add(p.identityKey)
     }
     return keys
   }
@@ -3184,6 +3350,8 @@ export class MockApiClient implements ApiClient {
       number: Math.max(0, ...raffle.rounds.map((r) => r.number)) + 1,
       name: body.name.trim(),
       description: body.description,
+      segmentField: body.segmentField ?? null,
+      segmentValue: body.segmentField ? body.segmentValue?.trim() || null : null,
       prizes: [],
     })
     this.persistState()
@@ -3202,6 +3370,14 @@ export class MockApiClient implements ApiClient {
     if (!body.name.trim()) throw rechazoDeCampo('Name', 'El nombre de la ronda es obligatorio.')
     round.name = body.name.trim()
     round.description = body.description
+    if (body.segmentField && !body.segmentValue?.trim()) {
+      throw rechazoDeCampo(
+        'SegmentValue',
+        'El valor del segmento es obligatorio cuando la ronda tiene segmento.',
+      )
+    }
+    round.segmentField = body.segmentField ?? null
+    round.segmentValue = body.segmentField ? body.segmentValue!.trim() : null
     this.persistState()
   }
 
@@ -3232,6 +3408,7 @@ export class MockApiClient implements ApiClient {
       description: body.description,
       value: body.value,
       sponsor: sponsorDeTexto(body.sponsorName),
+      groupField: body.groupField ?? null,
       createdAt,
       state: 'undrawn',
       draws: [],
@@ -3358,10 +3535,30 @@ export class MockApiClient implements ApiClient {
    * exclusión en la primera que aplica: un anulado en cualquier premio, con cualquier motivo, un
    * ganador vivo con la regla por persona, la empresa de un ganador vivo con la regla por empresa.
    */
-  private eligiblePool(raffle: MockRaffle): {
+  /** El dato del padrón del asistente: la empresa viene en la fila, el resto en la ficha. */
+  private campoDe(
+    raffle: MockRaffle,
+    field: RaffleGroupField,
+  ): (a: RaffleAttendeeResponse) => string | null {
+    if (field === 'company') return (a) => a.company
+    const fichas = new Map(
+      (this.raffleParticipants[raffle.eventId] ?? []).map((p) => [p.identityKey, p] as const),
+    )
+    return (a) => fichas.get(a.identityKey)?.[field] ?? null
+  }
+
+  private eligiblePool(
+    raffle: MockRaffle,
+    prize?: PrizeResponse,
+  ): {
     members: RaffleAttendeeResponse[]
     counts: PoolExhaustedCounts
   } {
+    const ronda = prize ? raffle.rounds.find((r) => r.id === prize.roundId) : undefined
+    const segmento =
+      raffle.segmentedRounds && ronda?.segmentField && ronda.segmentValue
+        ? { valor: this.campoDe(raffle, ronda.segmentField), clave: companyKey(ronda.segmentValue) }
+        : null
     const qualified = (this.frozenAttendees[raffle.id] ?? []).filter((a) => a.qualified)
     const draws = raffle.rounds.flatMap((r) => r.prizes).flatMap((p) => p.draws)
     const live = draws.filter((d) => d.void === null)
@@ -3381,11 +3578,14 @@ export class MockApiClient implements ApiClient {
       excludedByPerson: 0,
       excludedByCompany: 0,
       excludedByLinkedRaffle: 0,
+      excludedBySegment: 0,
     }
     const members = qualified.filter((attendee) => {
       const id = mockAttendeeId(attendee)
       const company = companyKey(attendee.company)
-      if (voided.has(id)) counts.excludedByVoid++
+      if (segmento && companyKey(segmento.valor(attendee)) !== segmento.clave)
+        counts.excludedBySegment! += 1
+      else if (voided.has(id)) counts.excludedByVoid++
       // Quien ganó nunca vuelve al bombo, como EligiblePool en el servicio.
       else if (winners.has(id)) counts.excludedByPerson++
       else if (linkedWinners.has(attendee.identityKey)) counts.excludedByLinkedRaffle! += 1
@@ -3435,7 +3635,7 @@ export class MockApiClient implements ApiClient {
     if (raffle.state !== 'in_progress') throw rechazo('RAFFLE_NOT_IN_PROGRESS')
     const prize = this.findPrize(raffle, prizeId)
     this.assertPrizeUndrawn(prize)
-    const { members } = this.eligiblePool(raffle)
+    const { members } = this.eligiblePool(raffle, prize)
     // Como el servicio (R14): con `limit`, una muestra al azar de a lo sumo 100; el total no cambia.
     const tope = limit && limit > 0 ? Math.min(limit, 100) : null
     let muestra = members
@@ -3453,6 +3653,8 @@ export class MockApiClient implements ApiClient {
         attendeeId: mockAttendeeId(a),
         displayName: `${a.firstName} ${a.lastName}`,
         company: a.company,
+        firstName: a.firstName,
+        lastName: a.lastName,
       })),
     }
   }
@@ -3485,17 +3687,74 @@ export class MockApiClient implements ApiClient {
     const raffle = this.findRaffle(eventId)
     const prize = this.findPrizeForDrawing(raffle, prizeId)
     this.assertPrizeUndrawn(prize)
-    const { members, counts } = this.eligiblePool(raffle)
-    if (members.length === 0) {
-      throw new ApiError(
+    const { members, counts } = this.eligiblePool(raffle, prize)
+    const agotado = () =>
+      new ApiError(
         apiErrorCodeLabel.RAFFLE_POOL_EXHAUSTED,
         409,
         undefined,
         'RAFFLE_POOL_EXHAUSTED',
-        { ...counts },
+        {
+          ...counts,
+        },
       )
+    if (members.length === 0) throw agotado()
+
+    // Premio grupal: los integrantes de los grupos que aún no ganaron uno por el mismo campo.
+    const groupField = raffle.groupPrizes ? (prize.groupField ?? null) : null
+    const valorGrupo = groupField ? this.campoDe(raffle, groupField) : null
+    const claveDe = (a: RaffleAttendeeResponse) => (valorGrupo ? companyKey(valorGrupo(a)) : null)
+    let candidates = members
+    if (groupField) {
+      const ganados = new Set(
+        raffle.rounds
+          .flatMap((r) => r.prizes)
+          .flatMap((p) => p.draws)
+          .filter((d) => d.void === null && d.winnerGroupField === groupField)
+          .map((d) => companyKey(d.winnerGroup)),
+      )
+      candidates = members.filter((m) => {
+        const clave = claveDe(m)
+        return clave !== null && !ganados.has(clave)
+      })
     }
-    const winner = members[Math.floor(Math.random() * members.length)]
+    if (candidates.length === 0) throw agotado()
+
+    // Suplentes: si el ganador anterior se anuló, el premio pasa a su primer suplente elegible.
+    const suplentesPrevios =
+      (raffle.alternatesPerPrize ?? 0) > 0
+        ? ((prize.draws as MockDraw[])
+            .filter((d) => d.void !== null)
+            .sort((a, b) => b.void!.voidedAt.localeCompare(a.void!.voidedAt))[0]
+            ?.alternateAttendeeIds ?? [])
+        : []
+    const promovidos = suplentesPrevios
+      .map((id) => candidates.find((c) => mockAttendeeId(c) === id))
+      .filter((c): c is RaffleAttendeeResponse => c !== undefined)
+
+    let winner: RaffleAttendeeResponse
+    let mismoGrupo = candidates
+    if (promovidos.length > 0) {
+      winner = promovidos[0]
+    } else if (groupField) {
+      // Cada grupo con la misma probabilidad, y después un integrante al azar.
+      const grupos = [...new Set(candidates.map(claveDe))]
+      const clave = grupos[Math.floor(Math.random() * grupos.length)]
+      mismoGrupo = candidates.filter((c) => claveDe(c) === clave)
+      winner = mismoGrupo[Math.floor(Math.random() * mismoGrupo.length)]
+    } else {
+      winner = candidates[Math.floor(Math.random() * candidates.length)]
+    }
+    if (groupField && promovidos.length > 0) {
+      mismoGrupo = candidates.filter((c) => claveDe(c) === claveDe(winner))
+    }
+    const suplentes =
+      promovidos.length > 0
+        ? promovidos.slice(1)
+        : tomarAlAzar(
+            mismoGrupo.filter((c) => c !== winner),
+            raffle.alternatesPerPrize ?? 0,
+          )
     const ficha = (this.raffleParticipants[eventId] ?? []).find(
       (p) => p.identityKey === winner.identityKey,
     )
@@ -3522,7 +3781,12 @@ export class MockApiClient implements ApiClient {
       // El correo sale al completar, no al sortear (spec raffles/03 §5.1)
       winnerNotificationStatus: null,
       winnerNotificationId: null,
-    })
+      winnerGroupField: groupField,
+      winnerGroup: groupField && valorGrupo ? (valorGrupo(winner)?.trim() ?? null) : null,
+      alternateNames: suplentes.map((s) => `${s.firstName} ${s.lastName}`),
+      alternateAttendeeIds: suplentes.map(mockAttendeeId),
+      fromAlternate: promovidos.length > 0,
+    } as MockDraw)
     this.persistState()
     return this.prizeResponse(prize)
   }

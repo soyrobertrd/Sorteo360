@@ -17,6 +17,15 @@ public sealed record RaffleRound
     public string Name { get; init; }
     public string? Description { get; init; }
 
+    /// <summary>
+    /// El campo del padrón (<see cref="RaffleGroupField"/>) al que la ronda limita su bombo, o nulo.
+    /// Solo rige si el sorteo tiene <see cref="Raffle.SegmentedRounds"/>.
+    /// </summary>
+    public string? SegmentField { get; init; }
+
+    /// <summary>El valor del campo que entra al bombo de la ronda, comparado como <see cref="CompanyKey"/>.</summary>
+    public string? SegmentValue { get; init; }
+
     /// <summary>Los premios de la ronda, en el orden en que se crearon.</summary>
     public IReadOnlyList<Prize> Prizes { get; init; }
 

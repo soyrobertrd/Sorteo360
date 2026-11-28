@@ -69,7 +69,7 @@ the first match wins:
 | 1 | A URL whose path ends in `/publico/entrada/{code}` | a ticket | `09` §3 with `{code}` |
 | 2 | 43 characters of base64url, bare | a ticket | `09` §3 |
 | 3 | `RD` then 8 Crockford base-32 characters, ignoring case, hyphens and spaces | a prize code | §3 |
-| 4 | `MITUR-` then a four-digit year, a hyphen and digits | a Reference | none: opens the door-list search (§2.2) |
+| 4 | `SORTEO360-` then a four-digit year, a hyphen and digits | a Reference | none: opens the door-list search (§2.2) |
 | 5 | anything else | — | none: *Código no reconocido*, with a button to the door-list search |
 
 **The formats are disjoint by construction.** A QrCode is 32 CSPRNG bytes in base64url

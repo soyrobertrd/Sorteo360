@@ -4,7 +4,6 @@ using Sorteo360.Convocatorias.Core.Participants;
 using Sorteo360.Convocatorias.Core.Shared;
 using Sorteo360.Convocatorias.Web.Auth;
 using Sorteo360.Convocatorias.Web.CampaignEndpoints;
-using Sorteo360.Convocatorias.Web.ReconciliationEndpoints;
 using Sorteo360.Convocatorias.Web.Routing;
 using Sorteo360.Platform.Errors;
 using Sorteo360.Platform.GlobalEndpoints;
@@ -99,7 +98,7 @@ public sealed class ParticipantEndpoints : IEndpoint
     /// <summary>La página de destinatarios de una campaña, con o sin evento; <c>404</c> si no existe.</summary>
     private static async Task<IResult> ListCampaignRecipients(
         [FromRoute] Guid campaignId,
-        [AsParameters] ReconciliationPageRequest request,
+        [AsParameters] RecipientsPageRequest request,
         [FromServices] IParticipantService participants,
         CancellationToken cancellationToken)
     {
@@ -166,4 +165,20 @@ public sealed class ParticipantEndpoints : IEndpoint
         CheckedInAt    = participant.CheckedInAt,
         DeliveryStatus = participant.DeliveryStatus,
     };
+}
+
+/// <summary>La página que se pide de los destinatarios de una campaña.</summary>
+public sealed record RecipientsPageRequest
+{
+    /// <summary>Página, 1-based. Por omisión, la primera.</summary>
+    [FromQuery(Name = "page")]
+    public int? Page { get; init; }
+
+    /// <summary>Tamaño de página. Por omisión 20, y el servicio lo topa en 100.</summary>
+    [FromQuery(Name = "pageSize")]
+    public int? PageSize { get; init; }
+
+    internal int PageNumber => Page ?? 1;
+
+    internal int Size => PageSize ?? 20;
 }

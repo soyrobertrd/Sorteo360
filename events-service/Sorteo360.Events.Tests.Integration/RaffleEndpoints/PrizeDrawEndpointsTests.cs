@@ -208,10 +208,11 @@ public sealed class PrizeDrawEndpointsTests : IClassFixture<RaffleAttendanceApiD
 
         var all = raffle.Rounds.SelectMany(r => r.Prizes).ToDictionary(p => p.Id);
         all[prizes[0]].State.ShouldBe(PrizeState.Drawn);
-        // Las entregas son una lista, que un record compara por referencia: se comparan aparte.
+        // Las entregas y los suplentes son listas, que un record compara por referencia: se comparan aparte.
         IReadOnlyList<PrizeHandoverSummary> none = [];
-        all[prizes[0]].Draws.Select(d => d with { Handovers = none })
-            .ShouldBe(drawn.Draws.Select(d => d with { Handovers = none }));
+        IReadOnlyList<string> noAlternates = [];
+        all[prizes[0]].Draws.Select(d => d with { Handovers = none, AlternateNames = noAlternates })
+            .ShouldBe(drawn.Draws.Select(d => d with { Handovers = none, AlternateNames = noAlternates }));
         all[prizes[0]].Draws.ShouldAllBe(d => d.Handovers.Count == 0);
         all[prizes[1]].State.ShouldBe(PrizeState.Undrawn);
         all[prizes[1]].Draws.ShouldBeEmpty();

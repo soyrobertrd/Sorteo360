@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
-import { ChevronRight, Gift } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import { IconoPremio } from '@/components/icons/sorteo360'
 import type { FotoElegida } from '../hooks'
 import type { PrizeResponse } from '@/api/types'
 import { cn } from '@/lib/utils'
@@ -97,7 +98,7 @@ export function PremiosAgrupados({
                         />
                       ) : (
                         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400 dark:bg-slate-800">
-                          <Gift className="h-4 w-4" />
+                          <IconoPremio className="h-4 w-4" />
                         </span>
                       )}
                       <div className="min-w-0">

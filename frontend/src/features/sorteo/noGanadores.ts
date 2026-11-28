@@ -10,6 +10,7 @@ const normalizar = (v: string | null | undefined) => v?.trim().toLowerCase() || 
 export function noGanadores(
   participantes: RaffleParticipantItem[],
   draws: PrizeDrawSummary[],
+  { sinExcluidosAMano = false }: { sinExcluidosAMano?: boolean } = {},
 ): RaffleParticipantInput[] {
   const boletos = new Set<string>()
   const ids = new Set<string>()
@@ -23,6 +24,7 @@ export function noGanadores(
 
   return participantes
     .filter((p) => {
+      if (sinExcluidosAMano && p.override === 'excluded') return false
       const boleto = normalizar(p.ticketNumber)
       if (boleto && boletos.has(boleto)) return false
       const id = normalizar(p.employeeCode)

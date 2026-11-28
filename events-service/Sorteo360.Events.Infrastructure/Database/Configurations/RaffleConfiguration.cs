@@ -34,6 +34,9 @@ internal sealed class RaffleConfiguration : IEntityTypeConfiguration<RaffleData>
             t.HasCheckConstraint("ck_raffle_board_batch_size",
                 "board_batch_size IS NULL OR (board_batch_size BETWEEN 1 AND 10)");
 
+            t.HasCheckConstraint("ck_raffle_alternates_per_prize",
+                "alternates_per_prize BETWEEN 0 AND 3");
+
             t.HasCheckConstraint("ck_raffle_animation_seconds",
                 "animation_seconds BETWEEN 5 AND 30");
 
@@ -97,6 +100,22 @@ internal sealed class RaffleConfiguration : IEntityTypeConfiguration<RaffleData>
 
         builder.Property(r => r.OnePrizePerCompany)
             .HasColumnName("one_prize_per_company")
+            .IsRequired();
+
+        // Las tres opciones de sorteo, apagadas por omisión (también en los sorteos que ya existían).
+        builder.Property(r => r.SegmentedRounds)
+            .HasColumnName("segmented_rounds")
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.Property(r => r.AlternatesPerPrize)
+            .HasColumnName("alternates_per_prize")
+            .HasDefaultValue(0)
+            .IsRequired();
+
+        builder.Property(r => r.GroupPrizes)
+            .HasColumnName("group_prizes")
+            .HasDefaultValue(false)
             .IsRequired();
 
         builder.Property(r => r.BoardTitle)

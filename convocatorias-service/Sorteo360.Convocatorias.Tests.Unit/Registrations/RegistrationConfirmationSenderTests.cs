@@ -22,7 +22,7 @@ public sealed class RegistrationConfirmationSenderTests
 {
     private const string PortalBaseUrl = "https://app.pgti360.test";
     private const string QrCode = "qr-abc-123";
-    private const string Reference = "REF-2026-00427";
+    private const string Reference = "SORTEO360-2026-00427";
     private const string RecipientEmail = "juan@expedia.com";
 
     private static readonly Guid EventId = Guid.NewGuid();

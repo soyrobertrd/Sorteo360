@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Ban, Maximize2, MonitorUp, Play, Radio } from 'lucide-react'
+import { ArrowLeft, Ban, Maximize2 } from 'lucide-react'
+import { IconoEnVivo, IconoGirar, IconoProyector } from '@/components/icons/sorteo360'
 import type { PrizeResponse } from '@/api/types'
 import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
@@ -30,6 +31,7 @@ import {
   type AjustesTablero,
   type EstadoTablero,
   type FilaTablero,
+  type DisenoTablero,
   type Identificador,
 } from '../tablero'
 import { TableroGanadores } from './TableroGanadores'
@@ -93,6 +95,8 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     premioPatrocinador: grupo?.patrocinador ?? null,
     colorPremio: ajustes.colorPremio,
     navidad: ajustes.navidad,
+    diseno: ajustes.diseno,
+    libretaBorde: ajustes.libretaBorde,
     premioImagen,
     principal,
     total: grupo?.premios.length ?? 0,
@@ -197,7 +201,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
               window.open(rutaProyector(eventId), 'sorteo360-proyector', 'width=1366,height=768')
             }
           >
-            <MonitorUp className="mr-1.5 h-4 w-4" />{' '}
+            <IconoProyector className="mr-1.5 h-4 w-4" />{' '}
             {control ? 'Traer el proyector' : 'Abrir proyector'}
           </Button>
           {!control && (
@@ -256,7 +260,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
             title={!canDraw.allowed ? canDraw.title : undefined}
             className="bg-brand text-(--brand-primary-contrast) hover:bg-brand-deep"
           >
-            <Play className="mr-1.5 h-4 w-4" />
+            <IconoGirar className="mr-1.5 h-4 w-4" />
             {ocupado
               ? 'Sorteando…'
               : enLote === 0
@@ -308,6 +312,28 @@ export function TableroConsola({ eventId }: { eventId: string }) {
                 className="h-10.5 w-full cursor-pointer rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900"
               />
             </Field>
+            <Field label="Diseño">
+              <Select
+                value={ajustes.diseno}
+                onChange={(e) => setAjustes({ diseno: e.target.value as DisenoTablero })}
+              >
+                <option value="libreta">Libreta (papel crema)</option>
+                <option value="marfil">Libreta (blanco marfil)</option>
+                <option value="franja">Franja de color</option>
+              </Select>
+            </Field>
+            {ajustes.diseno !== 'franja' && (
+              <Field label="Libreta">
+                <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={ajustes.libretaBorde}
+                    onChange={(e) => setAjustes({ libretaBorde: e.target.checked })}
+                  />
+                  Mostrar el borde
+                </label>
+              </Field>
+            )}
             <Field label="Decoración">
               <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
                 <input
@@ -330,7 +356,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
         >
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-              <Radio className="h-4 w-4" />
+              <IconoEnVivo className="h-4 w-4" />
             </span>
             <div className="min-w-0">
               <p className="font-bold text-foreground">Control remoto</p>

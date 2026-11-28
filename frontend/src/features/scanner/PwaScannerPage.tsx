@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { QrCode, UserCheck, Download, ChevronRight, RefreshCw } from 'lucide-react'
+import { UserCheck, Download, ChevronRight, RefreshCw } from 'lucide-react'
+import { IconoCheckInQr } from '@/components/icons/sorteo360'
 import type { CheckInResponse, DoorEventResponse } from '@/api/types'
 import { Button } from '@/components/ui/Button'
 import { useCan } from '@/auth/AuthProvider'
@@ -161,7 +162,7 @@ export function PwaScannerPage() {
       <header className="w-full max-w-md px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 backdrop-blur-md sticky top-0 z-30 shadow-xs">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-brand-deep flex items-center justify-center text-white shadow-sm shrink-0">
-            <QrCode className="w-4 h-4" />
+            <IconoCheckInQr className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <h1 className="font-black text-sm text-slate-900 tracking-tight">

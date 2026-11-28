@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { Mail, ExternalLink, Eye, UserCheck, MailX, UserX, Globe, Loader2 } from 'lucide-react'
+import { ExternalLink, Eye, UserCheck, MailX, UserX, Globe, Loader2 } from 'lucide-react'
+import { IconoCorreo } from '@/components/icons/sorteo360'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { CopyButton } from '@/components/ui/CopyButton'
@@ -97,7 +98,7 @@ export function GestionEventoArea({ evento }: { evento: EventoDetail }) {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/60 pb-3.5 dark:border-slate-800">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-deep text-white shadow-2xs">
-                  <Mail size={20} />
+                  <IconoCorreo size={20} />
                 </div>
                 <div>
                   <h3 className="font-sans text-base font-extrabold text-brand-deep dark:text-white">
@@ -115,7 +116,7 @@ export function GestionEventoArea({ evento }: { evento: EventoDetail }) {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
                 <div className="rounded-xl bg-white p-4 border border-slate-200/80 dark:bg-slate-800 dark:border-slate-700 shadow-2xs relative overflow-hidden">
                   <div className="flex items-center gap-1.5 text-slate-400 mb-1.5">
-                    <Mail size={15} />
+                    <IconoCorreo size={15} />
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                       Enviados
                     </span>

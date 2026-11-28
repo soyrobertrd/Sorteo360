@@ -33,6 +33,18 @@ public sealed record PrizeDrawSummary(
     string? WinnerFirstName = null,
     string? WinnerLastName = null)
 {
+    /// <summary>En un premio grupal, el campo por el que se sorteó; nulo en uno individual.</summary>
+    public string? WinnerGroupField { get; init; }
+
+    /// <summary>En un premio grupal, el grupo ganador; el ganador lo recibe en su nombre.</summary>
+    public string? WinnerGroup { get; init; }
+
+    /// <summary>Los suplentes sorteados con el ganador, en el orden en que lo reemplazan.</summary>
+    public IReadOnlyList<string> AlternateNames { get; init; } = [];
+
+    /// <summary>Si el ganador era el suplente de un sorteo anulado del premio.</summary>
+    public bool FromAlternate { get; init; }
+
     public static PrizeDrawSummary From(PrizeDraw draw) => From(draw, operatorNames: null);
 
     public static PrizeDrawSummary From(PrizeDraw draw, IReadOnlyDictionary<Guid, string?>? operatorNames)
@@ -63,7 +75,13 @@ public sealed record PrizeDrawSummary(
             draw.WinnerDepartment,
             draw.WinnerLocation,
             draw.WinnerFirstName,
-            draw.WinnerLastName);
+            draw.WinnerLastName)
+        {
+            WinnerGroupField = draw.WinnerGroupField,
+            WinnerGroup = draw.WinnerGroup,
+            AlternateNames = draw.AlternateNames,
+            FromAlternate = draw.FromAlternate,
+        };
     }
 
     internal static string? ResolveName(IReadOnlyDictionary<Guid, string?>? operatorNames, Guid userId) =>

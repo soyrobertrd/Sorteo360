@@ -22,6 +22,12 @@ public static class AuthorizationPolicies
     public const string FeatureSwitchesWrite = "feature-switches:write";
     public const string PlatformAdmin = "platform-admin";
 
+    /// <summary>Administrar los usuarios de la propia cuenta (panel de usuarios).</summary>
+    public const string UsersManage = "users:manage";
+
+    /// <summary>Borrar eventos y sorteos en cualquier estado (soft-delete): solo administradores.</summary>
+    public const string EventsDelete = "events:delete";
+
     /// <summary>
     /// El rol es de convocatorias-service, pero la terminal de la puerta lo trae para elegir el
     /// evento de esta noche, y este servicio es el dueño de los eventos (spec <c>convocatorias/10</c> §4).
@@ -54,6 +60,8 @@ public static class AuthorizationPolicies
         CheckInRead,
         FeatureSwitchesWrite,
         PlatformAdmin,
+        UsersManage,
+        EventsDelete,
     ];
 
     /// <summary>

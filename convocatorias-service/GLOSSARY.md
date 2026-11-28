@@ -142,7 +142,7 @@ Qualified by Registrations it is the spec's own vocabulary and fine: `close-regi
 `registrations_closed_at`, `REGISTRATIONS_CLOSED` (`06` §5).
 
 **Reference** — es. *código de registro*:
-The human-readable code on a Registration (`MITUR-2026-00427`: the year, then a
+The human-readable code on a Registration (`SORTEO360-2026-00427`: the year, then a
 sequence). Something to quote at a desk, carrying no authority. Deliberately not the
 QrCode, which is a credential and unreadable aloud.
 _Avoid in identifiers_: Code, RegistrationCode, Folio

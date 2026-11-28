@@ -1,5 +1,6 @@
 using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Sorteo360.Events.Core.Accounts;
 using Sorteo360.Events.Core.Database;
@@ -20,13 +21,15 @@ public sealed class RaffleRepository : IRaffleRepository
 
     private readonly EventsDbContext _context;
     private readonly ILogger<RaffleRepository> _logger;
+    private readonly IMemoryCache? _cache;
 
-    public RaffleRepository(EventsDbContext context, ILogger<RaffleRepository> logger)
+    public RaffleRepository(EventsDbContext context, ILogger<RaffleRepository> logger, IMemoryCache? cache = null)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(logger);
         _context = context;
         _logger = logger;
+        _cache = cache;
     }
 
     public Task<Result<Maybe<Raffle>, BaseError>> GetByEventIdAsync(Guid eventId, CancellationToken cancellationToken)
@@ -389,6 +392,8 @@ public sealed class RaffleRepository : IRaffleRepository
                 Number = lastNumber + 1,
                 Name = round.Name,
                 Description = round.Description,
+                SegmentField = round.SegmentField,
+                SegmentValue = round.SegmentValue,
                 CreatedAt = round.CreatedAt,
                 UpdatedAt = round.UpdatedAt,
                 CreatedById = round.CreatedById,
@@ -428,6 +433,8 @@ public sealed class RaffleRepository : IRaffleRepository
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(r => r.Name, round.Name)
                     .SetProperty(r => r.Description, round.Description)
+                    .SetProperty(r => r.SegmentField, round.SegmentField)
+                    .SetProperty(r => r.SegmentValue, round.SegmentValue)
                     .SetProperty(r => r.UpdatedAt, round.UpdatedAt)
                     .SetProperty(r => r.UpdatedById, round.UpdatedById), cancellationToken);
 
@@ -488,6 +495,7 @@ public sealed class RaffleRepository : IRaffleRepository
                 SponsorCompanyId = p.SponsorCompanyId,
                 SponsorContactId = p.SponsorContactId,
                 SponsorName = p.SponsorName,
+                GroupField = p.GroupField,
                 CreatedAt = p.CreatedAt,
                 UpdatedAt = p.UpdatedAt,
                 CreatedById = p.CreatedById,
@@ -598,6 +606,7 @@ public sealed class RaffleRepository : IRaffleRepository
                     .SetProperty(p => p.SponsorCompanyId, prize.SponsorCompanyId)
                     .SetProperty(p => p.SponsorContactId, prize.SponsorContactId)
                     .SetProperty(p => p.SponsorName, prize.SponsorName)
+                    .SetProperty(p => p.GroupField, prize.GroupField)
                     // Comparado contra el patrocinador que la fila tenía antes de esta sentencia, no el que
                     // leyó el servicio: un logo subido mientras tanto se conserva, y uno de otro
                     // patrocinador no sobrevive al cambio.
@@ -905,7 +914,7 @@ public sealed class RaffleRepository : IRaffleRepository
 
     public Task<Result<IReadOnlyList<RaffleAttendee>, BaseError>> ListFrozenAttendeesAsync(Guid raffleId, CancellationToken cancellationToken)
     {
-        return DbResult.TryAsync(_logger, "listar los asistentes del sorteo", () => QueryFrozenAttendeesAsync(raffleId, cancellationToken));
+        return DbResult.TryAsync(_logger, "listar los asistentes del sorteo", () => QueryFrozenAttendeesCachedAsync(raffleId, cancellationToken));
     }
 
     public Task<Result<Maybe<PrizeWithDraws>, BaseError>> GetPrizeWithDrawsAsync(Guid raffleId, Guid prizeId, CancellationToken cancellationToken)
@@ -933,7 +942,7 @@ public sealed class RaffleRepository : IRaffleRepository
     public async Task<Result<PrizeDraw, BaseError>> DrawAsync(
         Guid raffleId,
         Guid prizeId,
-        Func<Raffle, Prize, IReadOnlyList<RaffleAttendee>, IReadOnlyList<PrizeDraw>, Result<PrizeDraw, BaseError>> decide,
+        Func<Raffle, Prize, PoolSegment?, IReadOnlyList<RaffleAttendee>, IReadOnlyList<PrizeDraw>, Result<PrizeDraw, BaseError>> decide,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(decide);
@@ -958,7 +967,8 @@ public sealed class RaffleRepository : IRaffleRepository
             var attendees = await QueryAttendeesForDrawAsync(raffle, cancellationToken);
             var draws = await ListDrawsAsync(raffleId, cancellationToken);
 
-            var decided = decide(raffle, MapToPrize(prizeData), attendees, draws);
+            var segments = await QuerySegmentsAsync(raffle, [prizeData.RoundId], cancellationToken);
+            var decided = decide(raffle, MapToPrize(prizeData), segments.GetValueOrDefault(prizeData.RoundId), attendees, draws);
             if (decided.IsFailure)
                 return decided;
 
@@ -982,7 +992,7 @@ public sealed class RaffleRepository : IRaffleRepository
     public async Task<Result<DrawBatchOutcome, BaseError>> DrawBatchAsync(
         Guid raffleId,
         IReadOnlyList<Guid> prizeIds,
-        Func<Raffle, Prize, IReadOnlyList<RaffleAttendee>, IReadOnlyList<PrizeDraw>, Result<PrizeDraw, BaseError>> decide,
+        Func<Raffle, Prize, PoolSegment?, IReadOnlyList<RaffleAttendee>, IReadOnlyList<PrizeDraw>, Result<PrizeDraw, BaseError>> decide,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(prizeIds);
@@ -1017,6 +1027,7 @@ public sealed class RaffleRepository : IRaffleRepository
 
             var attendees = await QueryAttendeesForDrawAsync(raffle, cancellationToken);
             var allDraws = (await ListDrawsAsync(raffleId, cancellationToken)).ToList();
+            var segments = await QuerySegmentsAsync(raffle, prizeRows.Select(p => p.RoundId).Distinct().ToList(), cancellationToken);
             var drawnInBatch = new List<PrizeDraw>(prizeIds.Count);
             var usedCodes = new HashSet<string>(StringComparer.Ordinal);
             PoolExhaustedError? exhaustedError = null;
@@ -1024,7 +1035,7 @@ public sealed class RaffleRepository : IRaffleRepository
             foreach (var prizeId in prizeIds)
             {
                 var prize = prizesById[prizeId];
-                var decided = decide(raffle, prize, attendees, allDraws);
+                var decided = decide(raffle, prize, segments.GetValueOrDefault(prize.RoundId), attendees, allDraws);
                 if (decided.IsFailure)
                 {
                     if (decided.Error is PoolExhaustedError poolExhausted)
@@ -1647,11 +1658,50 @@ public sealed class RaffleRepository : IRaffleRepository
             .ToList();
     }
 
+    /// <summary>
+    /// La lista congelada desde la memoria si no cambió: con 25.000 asistentes, traer las filas era
+    /// casi todo el tiempo de cada giro (A31). Que no cambió lo dice la base en cada lectura, con
+    /// cuántas filas hay y el <c>xmin</c> más alto: el arranque, la reapertura, una anulación y una
+    /// reactivación escriben filas y mueven esa versión, así que nunca se gira sobre una copia vieja
+    /// (vale también con varias réplicas del servicio, sin invalidar nada a mano).
+    /// </summary>
+    private async Task<IReadOnlyList<RaffleAttendee>> QueryFrozenAttendeesCachedAsync(Guid raffleId, CancellationToken cancellationToken)
+    {
+        if (_cache is null)
+            return await QueryFrozenAttendeesAsync(raffleId, cancellationToken);
+
+        var version = await _context.Database
+            .SqlQuery<FrozenAttendeesVersion>(
+                $"SELECT count(*)::int AS \"Rows\", coalesce(max(xmin::text::bigint), 0) AS \"MaxXmin\" FROM events.raffle_attendee WHERE raffle_id = {raffleId}")
+            .SingleAsync(cancellationToken);
+
+        var key = $"raffle-frozen-attendees:{raffleId:D}";
+        if (_cache.TryGetValue(key, out (FrozenAttendeesVersion Version, IReadOnlyList<RaffleAttendee> Attendees) cached)
+            && cached.Version == version)
+        {
+            return cached.Attendees;
+        }
+
+        var attendees = await QueryFrozenAttendeesAsync(raffleId, cancellationToken);
+        _cache.Set(key, (version, attendees), new MemoryCacheEntryOptions { SlidingExpiration = TimeSpan.FromMinutes(30) });
+        return attendees;
+    }
+
+    private sealed record FrozenAttendeesVersion(int Rows, long MaxXmin);
+
+    /// <summary>
+    /// Las filas congeladas, con el departamento y la ubicación leídos del padrón del evento por la
+    /// clave de persona (para las rondas por segmento y los premios grupales).
+    /// </summary>
     private async Task<IReadOnlyList<RaffleAttendee>> QueryFrozenAttendeesAsync(Guid raffleId, CancellationToken cancellationToken) =>
-        await _context.RaffleAttendees
-            .AsNoTracking()
-            .Where(a => a.RaffleId == raffleId)
-            .Select(a => new RaffleAttendee(
+        await (
+            from a in _context.RaffleAttendees.AsNoTracking()
+            where a.RaffleId == raffleId
+            join r in _context.Raffles.AsNoTracking() on a.RaffleId equals r.Id
+            join rp in _context.RaffleParticipants.AsNoTracking()
+                on new { r.EventId, a.IdentityKey } equals new { rp.EventId, rp.IdentityKey } into roster
+            from rp in roster.DefaultIfEmpty()
+            select new RaffleAttendee(
                 a.Id,
                 a.IdentityKey,
                 a.ContactId,
@@ -1667,7 +1717,12 @@ public sealed class RaffleRepository : IRaffleRepository
                 a.ManualNote,
                 a.OverruledReason,
                 a.ReinstatedAt,
-                a.ReinstatedById))
+                a.ReinstatedById,
+                false)
+            {
+                Department = rp == null ? null : rp.Department,
+                Location = rp == null ? null : rp.Location,
+            })
             .ToListAsync(cancellationToken);
 
     /// <summary>
@@ -1682,8 +1737,21 @@ public sealed class RaffleRepository : IRaffleRepository
             $"SELECT pg_advisory_xact_lock(hashtextextended({raffle.GroupEventId}::text, 0))", cancellationToken);
 
         return RaffleAttendee.TagLinkedWinners(
-            await QueryFrozenAttendeesAsync(raffle.Id, cancellationToken),
+            await QueryFrozenAttendeesCachedAsync(raffle.Id, cancellationToken),
             await QueryLinkedWinnerKeysAsync(raffle, cancellationToken));
+    }
+
+    /// <summary>El segmento de cada ronda pedida; vacío si el sorteo no tiene la opción de rondas por segmento.</summary>
+    private async Task<IReadOnlyDictionary<Guid, PoolSegment?>> QuerySegmentsAsync(
+        Raffle raffle, IReadOnlyList<Guid> roundIds, CancellationToken cancellationToken)
+    {
+        if (!raffle.SegmentedRounds)
+            return new Dictionary<Guid, PoolSegment?>();
+
+        var rounds = await _context.RaffleRounds.AsNoTracking()
+            .Where(r => roundIds.Contains(r.Id) && r.SegmentField != null)
+            .ToListAsync(cancellationToken);
+        return rounds.ToDictionary(r => r.Id, r => PoolSegment.Of(MapToRound(r, [])));
     }
 
     /// <summary>Los sorteos del mismo grupo que <paramref name="raffle"/>, sin él, de la cuenta en curso.</summary>
@@ -1818,6 +1886,9 @@ public sealed class RaffleRepository : IRaffleRepository
         data.OnePrizePerPerson = raffle.OnePrizePerPerson;
         data.OnePrizePerCompany = raffle.OnePrizePerCompany;
         data.LinkedEventId = raffle.LinkedEventId;
+        data.SegmentedRounds = raffle.SegmentedRounds;
+        data.AlternatesPerPrize = raffle.AlternatesPerPrize;
+        data.GroupPrizes = raffle.GroupPrizes;
         data.BoardTitle = raffle.BoardTitle;
         data.BoardSubtitle = raffle.BoardSubtitle;
         data.BoardIdentifier = raffle.BoardIdentifier;
@@ -1867,6 +1938,11 @@ public sealed class RaffleRepository : IRaffleRepository
         VoidedById = draw.VoidedById,
         WinnerNotificationId = draw.WinnerNotificationId,
         WinnerNotificationStatus = draw.WinnerNotificationStatus,
+        WinnerGroupField = draw.WinnerGroupField,
+        WinnerGroup = draw.WinnerGroup,
+        AlternateAttendeeIds = draw.AlternateAttendeeIds.ToList(),
+        AlternateNames = draw.AlternateNames.ToList(),
+        FromAlternate = draw.FromAlternate,
     };
 
     private static PrizeDraw MapToDraw(PrizeDrawData data) => new(
@@ -1889,6 +1965,11 @@ public sealed class RaffleRepository : IRaffleRepository
     {
         WinnerNotificationId = data.WinnerNotificationId,
         WinnerNotificationStatus = data.WinnerNotificationStatus,
+        WinnerGroupField = data.WinnerGroupField,
+        WinnerGroup = data.WinnerGroup,
+        AlternateAttendeeIds = data.AlternateAttendeeIds,
+        AlternateNames = data.AlternateNames,
+        FromAlternate = data.FromAlternate,
     };
 
     private static PrizeHandover MapToHandover(PrizeHandoverData data) => new(
@@ -1973,6 +2054,9 @@ public sealed class RaffleRepository : IRaffleRepository
         CompletedById = data.CompletedById,
         RequiresCheckIn = data.RequiresCheckIn,
         LinkedEventId = data.LinkedEventId,
+        SegmentedRounds = data.SegmentedRounds,
+        AlternatesPerPrize = data.AlternatesPerPrize,
+        GroupPrizes = data.GroupPrizes,
         BoardTitle = data.BoardTitle,
         BoardSubtitle = data.BoardSubtitle,
         BoardIdentifier = data.BoardIdentifier,
@@ -2000,7 +2084,11 @@ public sealed class RaffleRepository : IRaffleRepository
         createdAt: data.CreatedAt,
         updatedAt: data.UpdatedAt,
         createdById: data.CreatedById,
-        updatedById: data.UpdatedById);
+        updatedById: data.UpdatedById)
+    {
+        SegmentField = data.SegmentField,
+        SegmentValue = data.SegmentValue,
+    };
 
     private static Prize MapToPrize(PrizeData data) => new(
         id: data.Id,
@@ -2016,7 +2104,10 @@ public sealed class RaffleRepository : IRaffleRepository
         sponsorContactId: data.SponsorContactId,
         sponsorLogoFileId: data.SponsorLogoFileId,
         sponsorName: data.SponsorName,
-        imageStoredFileId: data.ImageStoredFileId);
+        imageStoredFileId: data.ImageStoredFileId)
+    {
+        GroupField = data.GroupField,
+    };
 
     public async Task<Result<bool, BaseError>> SetPrizesImageAsync(
         Guid raffleId,

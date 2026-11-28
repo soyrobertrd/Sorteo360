@@ -71,6 +71,8 @@ import type {
   UpdateEventoRequest,
 } from './types'
 import type { CampaignExclusionRow } from './types'
+import type { AccountUsersResponse, CreateAccountUserRequest } from './types'
+import type { BrandingResponse, UpdateBrandingRequest, UpdateEventBrandingRequest } from './types'
 import type { FeatureSwitchResponse, SetFeatureSwitchRequest } from './types'
 import type {
   ActivateAccountRequest,
@@ -104,6 +106,15 @@ export interface ApiClient {
   /** Los mismos interruptores, sin sesión: el portal público los lee para saber si abrir. */
   listPublicFeatureSwitches(): Promise<FeatureSwitchResponse[]>
 
+  // Usuarios de la cuenta (events-service, `users:manage`).
+  listAccountUsers(): Promise<AccountUsersResponse>
+  createAccountUser(body: CreateAccountUserRequest): Promise<void>
+  setAccountUserEnabled(userId: string, enabled: boolean): Promise<void>
+  resetAccountUserPassword(userId: string, temporaryPassword: string): Promise<void>
+
+  /** Borra el evento con su sorteo, en cualquier estado (`events:delete`, soft-delete). */
+  deleteEvento(eventId: string): Promise<void>
+
   // Cuentas (anónimas): registro, reenvío del correo y activación con la contraseña.
   signup(body: SignupRequest): Promise<SignupResponse>
   resendActivation(email: string): Promise<SignupResponse>
@@ -113,6 +124,12 @@ export interface ApiClient {
    * `feature_switch.invalid_key`; que la clave exista no se revisa.
    */
   setFeatureSwitch(key: string, body: SetFeatureSwitchRequest): Promise<void>
+
+  // Marca (events-service). Sin sesión solo se lee la de un evento (`eventId`).
+  getBranding(eventId?: string): Promise<BrandingResponse>
+  /** `raffles:write`, y la función `branding` del plan. */
+  updateBranding(body: UpdateBrandingRequest): Promise<void>
+  updateEventBranding(eventId: string, body: UpdateEventBrandingRequest): Promise<void>
 
   // Eventos
   listEventos(params: ListEventosParams): Promise<PagedResponse<EventoListItem>>

@@ -189,6 +189,12 @@ export type ApiErrorCode =
   | 'RAFFLE_BULK_EXCLUDE_TOO_MANY'
   | 'RAFFLE_BULK_EXCLUDE_SAME_EVENT'
   | 'RAFFLE_LINK_INVALID'
+  | 'USER_NOT_FOUND'
+  | 'USER_EMAIL_TAKEN'
+  | 'USER_ROLE_NOT_ALLOWED'
+  | 'USER_CANNOT_DISABLE_SELF'
+  | 'IDENTITY_PROVIDER_UNAVAILABLE'
+  | 'PASSWORD_POLICY_REJECTED'
   | 'RAFFLE_DISPLAY_FIELDS_INVALID'
   | 'RAFFLE_NOT_IN_PROGRESS'
   | 'RAFFLE_ATTENDEE_NOT_VOIDED'
@@ -910,12 +916,16 @@ export interface PublicRegisterRequest {
   country?: string | null
 }
 
-/** 201 en una inscripción nueva, 200 con los mismos códigos en un reenvío. */
+/**
+ * 201 en una inscripción nueva. En un reenvío, 200 con `alreadyRegistered` y **sin** los códigos:
+ * con solo saber un correo no se saca la entrada de otra persona; le llega a su dueña por correo.
+ */
 export interface PublicRegistrationResponse {
-  /** `REF-<año>-<secuencia>`: legible, sin autoridad. */
-  reference: string
-  /** Lo que codifica el QR y la llave de la entrada. Nunca se muestra como texto. */
-  qrCode: string
+  alreadyRegistered?: boolean
+  /** `SORTEO360-<año>-<secuencia>`: legible, sin autoridad. Nulo en un reenvío. */
+  reference: string | null
+  /** Lo que codifica el QR y la llave de la entrada. Nunca se muestra como texto. Nulo en un reenvío. */
+  qrCode: string | null
   event: PublicEventoDetail
 }
 
@@ -1566,6 +1576,9 @@ export interface ListNotificationsParams {
 
 export type RaffleState = 'draft' | 'in_progress' | 'completed'
 
+/** El dato del padrón por el que una ronda segmenta su bombo o un premio grupal elige su grupo. */
+export type RaffleGroupField = 'department' | 'location' | 'company'
+
 /** Cómo se muestra en pantalla. No existe `tombola`: el valor heredado se escribe `ball_tombola`. */
 export type RaffleVisualStyle = 'roulette' | 'ball_tombola' | 'sequential_names'
 
@@ -1651,6 +1664,13 @@ export interface PrizeDrawSummary {
   handovers: PrizeHandoverSummary[]
   winnerNotificationStatus: WinnerNotificationStatus | null
   winnerNotificationId: string | null
+  /** Premio grupal: el campo y el grupo ganador; el ganador lo recibe en su nombre. */
+  winnerGroupField?: RaffleGroupField | null
+  winnerGroup?: string | null
+  /** Suplentes sorteados con el ganador, en el orden en que lo reemplazan. */
+  alternateNames?: string[]
+  /** El ganador era el suplente de un sorteo anulado del premio. */
+  fromAlternate?: boolean
 }
 
 /** Un premio. El valor es texto tal como lo escribió el operador, no un monto. */
@@ -1667,6 +1687,8 @@ export interface PrizeResponse {
    * en `companyName`. Opcional hasta que el servicio lo sirva.
    */
   sponsor?: PrizeSponsorResponse | null
+  /** Premio grupal: el campo por el que se sortea. Nulo u omitido, premio individual. */
+  groupField?: RaffleGroupField | null
   createdAt: string
   state: PrizeState
   /** Vivos y anulados, del más nuevo al más viejo. */
@@ -1686,6 +1708,9 @@ export interface RaffleRoundResponse {
   number: number
   name: string
   description: string | null
+  /** Rondas por segmento: solo entran al bombo quienes tienen este valor en este campo. */
+  segmentField?: RaffleGroupField | null
+  segmentValue?: string | null
   prizes: PrizeResponse[]
 }
 
@@ -1709,6 +1734,11 @@ export interface RaffleResponse {
    * evento, o el propio evento sin vínculo) no repiten ganadores. Nulo sin vínculo.
    */
   linkedEventId?: string | null
+  /** Opciones de sorteo, apagadas por omisión. */
+  segmentedRounds?: boolean
+  /** 0 = sin suplentes; hasta 3. */
+  alternatesPerPrize?: number
+  groupPrizes?: boolean
   notaryName: string | null
   notaryIdentityDocument: string | null
   witnessOneName: string | null
@@ -1780,6 +1810,10 @@ export interface UpdateRaffleRequest {
   onePrizePerCompany: boolean
   /** Nulo u omitido desvincula: el PATCH reemplaza todo (ADR-0009). */
   linkedEventId?: string | null
+  /** Las opciones de sorteo. Omitidas, el servicio conserva las guardadas. */
+  segmentedRounds?: boolean
+  alternatesPerPrize?: number
+  groupPrizes?: boolean
   notaryName: string | null
   notaryIdentityDocument: string | null
   witnessOneName: string | null
@@ -1793,6 +1827,9 @@ export interface UpdateRaffleRequest {
 export interface RaffleRoundRequest {
   name: string
   description: string | null
+  /** Omitido o nulo, la ronda no tiene segmento (al editar, lo borra). */
+  segmentField?: RaffleGroupField | null
+  segmentValue?: string | null
 }
 
 /** `quantity` es cuántas filas idénticas crear; el servicio las expande y devuelve todas. */
@@ -1824,6 +1861,8 @@ export interface CreatePrizesRequest {
   quantity: number
   /** El patrocinador como texto libre, opcional. */
   sponsorName?: string | null
+  /** Premio grupal: el campo por el que se sortea. */
+  groupField?: RaffleGroupField | null
 }
 
 /** La ronda es obligatoria: cambiarla mueve el premio. */
@@ -1834,6 +1873,7 @@ export interface UpdatePrizeRequest {
   value: string | null
   /** Reemplaza al guardado (ADR-0009): omitirlo o mandarlo nulo quita el patrocinador. */
   sponsorName?: string | null
+  groupField?: RaffleGroupField | null
 }
 
 /** Una fila de `GET /v1/raffles`. `drawnCount` cuenta los premios con ganador vivo. */
@@ -1956,6 +1996,9 @@ export interface EligibleParticipantResponse {
   attendeeId: string
   displayName: string
   company: string | null
+  /** Para el modo de nombre de los campos visibles (§10). Opcionales hasta que el servicio los sirva. */
+  firstName?: string | null
+  lastName?: string | null
 }
 
 /**
@@ -2029,6 +2072,8 @@ export interface PoolExhaustedCounts {
   excludedByCompany: number
   /** Fuera por tener un premio vivo en un sorteo vinculado. Opcional hasta que el servicio lo sirva. */
   excludedByLinkedRaffle?: number
+  /** Fuera por no ser del segmento de la ronda. */
+  excludedBySegment?: number
 }
 
 /** Solo paginación: ni el listado de sorteos ni el de ganadores filtran. Tope 100. */
@@ -2133,4 +2178,64 @@ export interface ActivateAccountResponse {
   companyName: string
   /** El plan de pago pedido en el registro, pendiente de la transferencia; `null` si es Gratis. */
   requestedPlan: AccountPlanKey | null
+}
+
+// ---------- Usuarios de la cuenta (events-service, panel de Administración) ----------
+
+/** El puesto del usuario: un rol compuesto del realm. */
+export type AccountUserRole =
+  | 'central_admin'
+  | 'account_admin'
+  | 'opt_director'
+  | 'opt_coordinator'
+  | 'proyector'
+  | 'event_staff'
+
+export interface AccountUser {
+  id: string
+  username: string
+  email: string | null
+  firstName: string
+  lastName: string
+  enabled: boolean
+  role: AccountUserRole | null
+  createdAt: string | null
+}
+
+/** `GET /v1/users`: los usuarios de la cuenta y los puestos que quien pregunta puede dar. */
+export interface AccountUsersResponse {
+  users: AccountUser[]
+  assignableRoles: AccountUserRole[]
+}
+
+/** `POST /v1/users`. Entra con la contraseña temporal y Keycloak le pide cambiarla. */
+export interface CreateAccountUserRequest {
+  email: string
+  firstName: string
+  lastName: string | null
+  role: AccountUserRole
+  temporaryPassword: string
+}
+
+/** `GET /v1/branding`: la marca global de la cuenta y la propia de cada sorteo (events-service). */
+export interface BrandingResponse {
+  global: {
+    appName: string
+    appSubtitle: string
+    organizationName: string
+    logoUrl: string
+    logoDarkUrl: string
+    primaryColor: string
+    accentColor: string
+  }
+  byEvent: Record<string, { companyName: string | null; logoUrl: string | null }>
+}
+
+/** `PUT /v1/branding`: los campos que se mandan reemplazan a los guardados. */
+export type UpdateBrandingRequest = Partial<BrandingResponse['global']>
+
+/** `PUT /v1/events/{id}/raffle/branding`. */
+export interface UpdateEventBrandingRequest {
+  companyName?: string
+  logoUrl?: string
 }

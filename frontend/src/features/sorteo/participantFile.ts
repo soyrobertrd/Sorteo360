@@ -1,4 +1,5 @@
 import type { RaffleParticipantInput } from '@/api/types'
+import { csvCell } from '../../lib/csvCell'
 
 /**
  * Lectura del padrón que sube el operador (Excel ya convertido a matriz, CSV o TXT). Es pura:
@@ -404,6 +405,6 @@ export function identificadoresDeMatriz(matrix: unknown[][]): IdentificadoresDeA
 
 /** Los problemas como CSV (separado por `;`, el que abre bien Excel en español). */
 export function problemsToCsv(problems: ParticipantFileProblem[]): string {
-  const esc = (s: string) => `"${s.replace(/"/g, '""')}"`
+  const esc = csvCell
   return ['Fila;Problema', ...problems.map((p) => `${p.row};${esc(p.message)}`)].join('\r\n')
 }

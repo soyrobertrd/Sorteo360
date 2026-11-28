@@ -1,4 +1,5 @@
 import type { RaffleResponse } from '@/api/types'
+import { csvCell } from '../../lib/csvCell'
 
 export type AccionBitacora = 'sorteo' | 'anulacion' | 'entrega' | 'reversion'
 
@@ -73,7 +74,7 @@ export function bitacoraDe(raffle: RaffleResponse): EntradaBitacora[] {
 
 /** La bitácora como CSV separado por `;` (el que abre bien Excel en español). */
 export function bitacoraCsv(entradas: EntradaBitacora[]): string {
-  const esc = (s: string | null) => `"${(s ?? '').replace(/"/g, '""')}"`
+  const esc = csvCell
   const filas = entradas.map((e) =>
     [e.fecha, accionLabel[e.accion], e.ronda, e.premio, e.participante, e.usuario, e.detalle]
       .map(esc)

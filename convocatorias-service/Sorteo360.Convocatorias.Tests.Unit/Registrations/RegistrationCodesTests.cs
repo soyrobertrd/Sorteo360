@@ -18,13 +18,13 @@ public sealed class RegistrationCodesTests
     [Fact]
     public void Reference_ReturnsThePrintedShape_WhenGivenAYearAndASequence()
     {
-        RegistrationCodes.Reference(2026, 427).ShouldBe("REF-2026-00427");
+        RegistrationCodes.Reference(2026, 427).ShouldBe("SORTEO360-2026-00427");
     }
 
     /// <summary>Cinco dígitos con ceros delante: todas las escarapelas de un año miden igual.</summary>
     [Theory]
-    [InlineData(1, "REF-2026-00001")]
-    [InlineData(99999, "REF-2026-99999")]
+    [InlineData(1, "SORTEO360-2026-00001")]
+    [InlineData(99999, "SORTEO360-2026-99999")]
     public void Reference_ReturnsAPaddedSequence_WhenItIsBelowTheWidth(long sequence, string expected)
     {
         RegistrationCodes.Reference(2026, sequence).ShouldBe(expected);
@@ -37,7 +37,7 @@ public sealed class RegistrationCodesTests
     [Fact]
     public void Reference_ReturnsMoreDigits_WhenTheSequenceOutgrowsTheWidth()
     {
-        RegistrationCodes.Reference(2026, 1_000_000).ShouldBe("REF-2026-1000000");
+        RegistrationCodes.Reference(2026, 1_000_000).ShouldBe("SORTEO360-2026-1000000");
     }
 
     /// <summary>
@@ -47,12 +47,12 @@ public sealed class RegistrationCodesTests
     [Fact]
     public void Reference_ReturnsTheGivenYear_WhenTheSequenceCrossesIntoANewOne()
     {
-        RegistrationCodes.Reference(2027, 428).ShouldBe("REF-2027-00428");
+        RegistrationCodes.Reference(2027, 428).ShouldBe("SORTEO360-2027-00428");
     }
 
     /// <summary>
     /// Una secuencia de PostgreSQL empieza en 1. Un cero o un negativo solo puede venir de que
-    /// alguien la leyó de otro sitio, y dejarlo pasar imprimiría <c>MITUR-2026-00000</c>.
+    /// alguien la leyó de otro sitio, y dejarlo pasar imprimiría <c>SORTEO360-2026-00000</c>.
     /// </summary>
     [Theory]
     [InlineData(0)]

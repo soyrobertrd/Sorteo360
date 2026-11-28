@@ -51,8 +51,8 @@ public sealed class CancellationNoticeServiceTests
     public async Task NotifyAsync_ReturnsEveryRegistrationNotified_WhenTheEventIsCancelled()
     {
         GivenEvent(EventStatus.Cancelled);
-        var ana = ARegistration("Ana", "ana@acme.com", "REF-2026-00001");
-        var luis = ARegistration("Luis", "luis@acme.com", "REF-2026-00002");
+        var ana = ARegistration("Ana", "ana@acme.com", "SORTEO360-2026-00001");
+        var luis = ARegistration("Luis", "luis@acme.com", "SORTEO360-2026-00002");
         GivenAwaiting(ana, luis);
 
         var result = await _service.NotifyAsync(EventId, CancellationToken.None);
@@ -69,7 +69,7 @@ public sealed class CancellationNoticeServiceTests
     public async Task NotifyAsync_ReturnsOneNotified_WhenTheNoticeIsAddressedToTheRegistrationFullName()
     {
         GivenEvent(EventStatus.Cancelled);
-        GivenAwaiting(ARegistration("Ana", "ana@acme.com", "REF-2026-00001"));
+        GivenAwaiting(ARegistration("Ana", "ana@acme.com", "SORTEO360-2026-00001"));
 
         var result = await _service.NotifyAsync(EventId, CancellationToken.None);
 
@@ -82,7 +82,7 @@ public sealed class CancellationNoticeServiceTests
     public async Task NotifyAsync_ReturnsSuccessAfterSendingOnlyTheNameAndReference_WhenItBuildsTheNotice()
     {
         GivenEvent(EventStatus.Cancelled);
-        GivenAwaiting(ARegistration("Ana", "ana@acme.com", "REF-2026-00001"));
+        GivenAwaiting(ARegistration("Ana", "ana@acme.com", "SORTEO360-2026-00001"));
 
         await _service.NotifyAsync(EventId, CancellationToken.None);
 
@@ -94,7 +94,7 @@ public sealed class CancellationNoticeServiceTests
         notice.RecipientData.Keys.ShouldBe(
             [SupportedPlaceholder.RecipientName, SupportedPlaceholder.Reference],
             ignoreOrder: true);
-        notice.RecipientData[SupportedPlaceholder.Reference].ShouldBe("REF-2026-00001");
+        notice.RecipientData[SupportedPlaceholder.Reference].ShouldBe("SORTEO360-2026-00001");
         notice.SharedData[SupportedPlaceholder.EventName].ShouldBe("Roadshow Madrid 2026");
     }
 
@@ -106,8 +106,8 @@ public sealed class CancellationNoticeServiceTests
     public async Task NotifyAsync_ReturnsEveryRegistrationNotifiedWithItsOwnKey_WhenTwoAwaitTheNotice()
     {
         GivenEvent(EventStatus.Cancelled);
-        var ana = ARegistration("Ana", "ana@acme.com", "REF-2026-00001");
-        var luis = ARegistration("Luis", "luis@acme.com", "REF-2026-00002");
+        var ana = ARegistration("Ana", "ana@acme.com", "SORTEO360-2026-00001");
+        var luis = ARegistration("Luis", "luis@acme.com", "SORTEO360-2026-00002");
         GivenAwaiting(ana, luis);
 
         await _service.NotifyAsync(EventId, CancellationToken.None);
@@ -125,7 +125,7 @@ public sealed class CancellationNoticeServiceTests
     public async Task NotifyAsync_ReturnsEventNotCancelledAndMailsNobody_WhenTheEventIsNotCancelled(string status)
     {
         GivenEvent(status);
-        GivenAwaiting(ARegistration("Ana", "ana@acme.com", "REF-2026-00001"));
+        GivenAwaiting(ARegistration("Ana", "ana@acme.com", "SORTEO360-2026-00001"));
 
         var result = await _service.NotifyAsync(EventId, CancellationToken.None);
 
@@ -165,7 +165,7 @@ public sealed class CancellationNoticeServiceTests
     public async Task NotifyAsync_ReturnsNoticeUnavailableAndClaimsNobody_WhenTheTemplateIsMissing()
     {
         GivenEvent(EventStatus.Cancelled, language: "fr");
-        GivenAwaiting(ARegistration("Ana", "ana@acme.com", "REF-2026-00001"));
+        GivenAwaiting(ARegistration("Ana", "ana@acme.com", "SORTEO360-2026-00001"));
         _templates.GetAsync(TemplateKey.EventCancelled, "fr", Arg.Any<CancellationToken>())
             .Returns(Result.Success<Maybe<Template>, BaseError>(Maybe<Template>.None));
 
@@ -183,7 +183,7 @@ public sealed class CancellationNoticeServiceTests
     public async Task NotifyAsync_ReturnsZeroNotified_WhenAnotherCallAlreadyClaimedTheRow()
     {
         GivenEvent(EventStatus.Cancelled);
-        var ana = ARegistration("Ana", "ana@acme.com", "REF-2026-00001");
+        var ana = ARegistration("Ana", "ana@acme.com", "SORTEO360-2026-00001");
         GivenAwaiting(ana);
         _registrations.ClaimCancellationNoticeAsync(ana.Id, Arg.Any<CancellationToken>())
             .Returns(Result.Success<bool, BaseError>(false));
@@ -203,8 +203,8 @@ public sealed class CancellationNoticeServiceTests
     public async Task NotifyAsync_ReturnsAFailedCountAndReleasesTheClaim_WhenTheNotifierFails()
     {
         GivenEvent(EventStatus.Cancelled);
-        var ana = ARegistration("Ana", "ana@acme.com", "REF-2026-00001");
-        var luis = ARegistration("Luis", "luis@acme.com", "REF-2026-00002");
+        var ana = ARegistration("Ana", "ana@acme.com", "SORTEO360-2026-00001");
+        var luis = ARegistration("Luis", "luis@acme.com", "SORTEO360-2026-00002");
         GivenAwaiting(ana, luis);
         _notifier.SendAsync(Arg.Is<TransactionalNotification>(n => n.RecipientEmail == "ana@acme.com"), Arg.Any<CancellationToken>())
             .Returns(UnitResult.Failure<BaseError>(new NotificationsUnavailableError("no respondió")));
@@ -221,7 +221,7 @@ public sealed class CancellationNoticeServiceTests
     public async Task NotifyAsync_ReturnsTheExceptionAfterReleasingTheClaim_WhenTheNotifierThrows()
     {
         GivenEvent(EventStatus.Cancelled);
-        var ana = ARegistration("Ana", "ana@acme.com", "REF-2026-00001");
+        var ana = ARegistration("Ana", "ana@acme.com", "SORTEO360-2026-00001");
         GivenAwaiting(ana);
         _notifier.SendAsync(Arg.Any<TransactionalNotification>(), Arg.Any<CancellationToken>())
             .Returns<Task<UnitResult<BaseError>>>(_ => throw new InvalidOperationException("boom"));
@@ -239,8 +239,8 @@ public sealed class CancellationNoticeServiceTests
     public async Task NotifyAsync_ReturnsTheReleaseError_WhenTheSendFailsAndTheReleaseFails()
     {
         GivenEvent(EventStatus.Cancelled);
-        var ana = ARegistration("Ana", "ana@acme.com", "REF-2026-00001");
-        var luis = ARegistration("Luis", "luis@acme.com", "REF-2026-00002");
+        var ana = ARegistration("Ana", "ana@acme.com", "SORTEO360-2026-00001");
+        var luis = ARegistration("Luis", "luis@acme.com", "SORTEO360-2026-00002");
         GivenAwaiting(ana, luis);
         _notifier.SendAsync(Arg.Any<TransactionalNotification>(), Arg.Any<CancellationToken>())
             .Returns(UnitResult.Failure<BaseError>(new NotificationsUnavailableError("no respondió")));

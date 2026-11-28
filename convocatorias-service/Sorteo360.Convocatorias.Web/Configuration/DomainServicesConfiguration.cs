@@ -93,7 +93,6 @@ public static class DomainServicesConfiguration
         // La pantalla de reconciliación (spec 07 §6): lecturas locales y el acto de dar por revisada
         // una ficha que no coincide.
         services.AddScoped<IReconciliationRepository, ReconciliationRepository>();
-        services.AddScoped<IReconciliationService, ReconciliationService>();
         services.AddOptions<ReconciliationSettings>()
             .Bind(configuration.GetSection(ReconciliationSettings.SectionName))
             .ValidateDataAnnotations()

@@ -19,6 +19,7 @@ import { LoginLocal } from './LoginLocal'
 import { grantsModuleAccess, requiredRoleHint, type FunctionRole, type ModuleKey } from './roles'
 import { setTokenProvider, setUnauthorizedHandler } from '@/api/http'
 import { config } from '@/lib/config'
+import { vaciarColas } from '@/features/sorteo/colaCheckin'
 
 export interface AuthUser {
   /** Identificador del sujeto (claim `sub`): con él se compara quién sometió. */
@@ -127,7 +128,12 @@ function MockProvider({ children }: { children: ReactNode }) {
       },
       hasRole: (role) => identity.roles.includes(role),
       canAccessModule: (module) => grantsModuleAccess(identity.roles, module),
-      logout: config.mockLogin ? signOutMock : () => {},
+      logout: config.mockLogin
+        ? () => {
+            vaciarColas()
+            signOutMock()
+          }
+        : () => {},
     }),
     [identity],
   )
@@ -204,7 +210,10 @@ function KeycloakProvider({ children }: { children: ReactNode }) {
       // así que se comparan directamente y ningún perfil salta la verificación.
       hasRole: (role) => roles.includes(role),
       canAccessModule: (module) => grantsModuleAccess(roles, module),
-      logout: () => void keycloak.logout({ redirectUri: `${window.location.origin}/app` }),
+      logout: () => {
+        vaciarColas()
+        void keycloak.logout({ redirectUri: `${window.location.origin}/app` })
+      },
     }
   }, [status])
 

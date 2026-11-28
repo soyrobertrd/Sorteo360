@@ -11,7 +11,7 @@ namespace Sorteo360.Convocatorias.Tests.Unit.CheckIns;
 public sealed class DoorListSearchTests
 {
     private static readonly DoorListRow Maria = new(
-        Guid.NewGuid(), "María", "García", "Viajes del Caribe SRL", "REF-2026-00427",
+        Guid.NewGuid(), "María", "García", "Viajes del Caribe SRL", "SORTEO360-2026-00427",
         "maria.garcia@viajes.com", CheckedInAt: null);
 
     [Theory]

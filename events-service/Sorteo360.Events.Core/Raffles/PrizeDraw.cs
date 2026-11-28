@@ -71,6 +71,21 @@ public sealed record PrizeDraw(
 
     public string? WinnerLastName { get; init; }
 
+    /// <summary>En un premio grupal, el campo por el que se sorteó (<see cref="RaffleGroupField"/>).</summary>
+    public string? WinnerGroupField { get; init; }
+
+    /// <summary>En un premio grupal, el grupo ganador tal como vino del padrón; el ganador lo recibe en su nombre.</summary>
+    public string? WinnerGroup { get; init; }
+
+    /// <summary>Los suplentes sorteados con el ganador, en el orden en que lo reemplazan.</summary>
+    public IReadOnlyList<Guid> AlternateAttendeeIds { get; init; } = [];
+
+    /// <summary>Los nombres de los suplentes, en el mismo orden, para la pantalla y el acta.</summary>
+    public IReadOnlyList<string> AlternateNames { get; init; } = [];
+
+    /// <summary>Si el ganador no salió del bombo sino que era el suplente de un sorteo anulado del premio.</summary>
+    public bool FromAlternate { get; init; }
+
     /// <summary>La entrega que nadie revirtió, si la hay.</summary>
     public PrizeHandover? LiveHandover => Handovers.FirstOrDefault(h => h.IsLive);
 }

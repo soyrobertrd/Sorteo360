@@ -10,11 +10,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
-  QrCode,
   Search,
   Send,
   UserCheck,
 } from 'lucide-react'
+import { IconoCheckInQr } from '@/components/icons/sorteo360'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { EmptyState, ErrorNote, Spinner } from '@/components/ui/Feedback'
@@ -71,7 +71,7 @@ function AccionesMenu({
         {esCopiado ? '¡Enlace copiado!' : 'Copiar enlace de inscripción'}
       </MenuItem>
       <MenuItem onClick={() => navigate(`/convocatorias/checkin?eventoId=${eventoId}`)}>
-        <QrCode size={14} />
+        <IconoCheckInQr size={14} />
         Check-in del evento
       </MenuItem>
       <MenuItem onClick={() => navigate(`/convocatorias/eventos/${eventoId}`)}>

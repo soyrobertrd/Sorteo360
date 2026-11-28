@@ -1,4 +1,5 @@
 using FluentValidation;
+using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Events.Web.RaffleEndpoints;
 
 namespace Sorteo360.Events.Web.Validators;
@@ -47,5 +48,9 @@ public sealed class CreatePrizesRequestValidator : AbstractValidator<CreatePrize
         RuleFor(x => x.SponsorName)
             .MaximumLength(NameMaxLength)
             .WithMessage($"El nombre del patrocinador no puede superar {NameMaxLength} caracteres.");
+
+        RuleFor(x => x.GroupField)
+            .Must(v => v is null || RaffleGroupField.All.Contains(v))
+            .WithMessage("El premio grupal debe ser por 'department', 'location' o 'company'.");
     }
 }
