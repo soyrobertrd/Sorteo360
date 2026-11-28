@@ -79,7 +79,7 @@ public sealed record InvitationPrefillResponse
 public sealed record RegistrationTicketResponse
 {
     /// <summary>
-    /// <c>MITUR-&lt;año&gt;-&lt;secuencia&gt;</c>. Se imprime en la escarapela y se dicta por
+    /// <c>SORTEO360-&lt;año&gt;-&lt;secuencia&gt;</c>. Se imprime en la escarapela y se dicta por
     /// teléfono, y <b>no autoriza nada</b>.
     /// </summary>
     public required string Reference { get; init; }
@@ -95,21 +95,26 @@ public sealed record RegistrationTicketResponse
 }
 
 /// <summary>
-/// La inscripción, tal como la ve quien acaba de mandar el formulario.
+/// La inscripción, tal como la ve quien acaba de mandar el formulario. En un reenvío (200) no
+/// lleva la referencia ni el QR: quien conoce un correo ajeno no puede sacar la entrada de esa
+/// persona. Le llega a la dueña, por correo, como la primera vez.
 /// </summary>
 public sealed record RegistrationResponse
 {
+    /// <summary>Verdadero en un reenvío: la persona ya estaba inscrita y se le reenvió el correo.</summary>
+    public bool AlreadyRegistered { get; init; }
+
     /// <summary>
-    /// <c>MITUR-&lt;año&gt;-&lt;secuencia&gt;</c>. Se imprime en la escarapela y se dicta por
+    /// <c>SORTEO360-&lt;año&gt;-&lt;secuencia&gt;</c>. Se imprime en la escarapela y se dicta por
     /// teléfono, y <b>no autoriza nada</b>.
     /// </summary>
-    public required string Reference { get; init; }
+    public string? Reference { get; init; }
 
     /// <summary>
     /// Lo que codifica el QR y la clave de su URL. El portal lo usa para pedir la imagen y la
     /// página de la entrada; <b>no se enseña como texto</b>.
     /// </summary>
-    public required string QrCode { get; init; }
+    public string? QrCode { get; init; }
 
     public required PublicEventDetailResponse Event { get; init; }
 }

@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
-import { AlertTriangle, Upload } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
+import { IconoImportar } from '@/components/icons/sorteo360'
 import { Modal } from '@/components/ui/Modal'
 import { FileDropzone } from '@/components/ui/FileDropzone'
 import { Button } from '@/components/ui/Button'
@@ -307,7 +308,7 @@ export function ImportarPremiosModal({
               importar.isPending || total === 0 || total > MAX_PREMIOS || asignacion.premio == null
             }
           >
-            <Upload className="mr-1 h-4 w-4" />
+            <IconoImportar className="mr-1 h-4 w-4" />
             {importar.isPending ? 'Importando…' : `Importar ${total} premio(s)`}
           </Button>
         </div>

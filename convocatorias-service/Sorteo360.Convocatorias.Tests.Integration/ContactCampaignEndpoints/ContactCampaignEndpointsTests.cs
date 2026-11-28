@@ -205,7 +205,7 @@ public sealed class ContactCampaignEndpointsTests : IClassFixture<ConvocatoriasA
                 (id, event_id, first_name, last_name, email, email_normalized, reference, qr_code,
                  contact_details_differ, created_at, updated_at)
             VALUES ({Guid.CreateVersion7()}, {eventId}, 'Ana', 'Gómez', {email}, {email.Trim().ToLowerInvariant()},
-                    {"MITUR-2026-" + unique}, {unique}, false, now(), now())
+                    {"SORTEO360-2026-" + unique}, {unique}, false, now(), now())
             """);
     }
 

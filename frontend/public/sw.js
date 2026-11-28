@@ -3,8 +3,15 @@
 // Guarda el "cascarón" (index.html) y cada archivo estático que el navegador ya descargó (JS, CSS,
 // fuentes, imágenes de /assets). Nunca guarda la API (/v1): los datos siempre se piden en vivo, y
 // sin servidor alcanzable la pantalla dice que no hay conexión en vez de mostrar datos viejos.
-const CACHE_NAME = 'sorteo360-app-v2'
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/logo-brand.svg', '/logo-brand-dark.svg']
+const CACHE_NAME = 'sorteo360-app-v3'
+const SHELL = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/Sorteo360-logos/SVG/sorteo360-favicon.svg',
+  '/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg',
+  '/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg',
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)))
@@ -15,7 +22,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))),
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
+      ),
   )
   self.clients.claim()
 })

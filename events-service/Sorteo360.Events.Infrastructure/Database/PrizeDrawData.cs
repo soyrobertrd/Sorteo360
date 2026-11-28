@@ -24,4 +24,9 @@ internal sealed class PrizeDrawData
     public Guid? VoidedById { get; set; }
     public string? WinnerNotificationId { get; set; }
     public string? WinnerNotificationStatus { get; set; }
+    public string? WinnerGroupField { get; set; }
+    public string? WinnerGroup { get; set; }
+    public List<Guid> AlternateAttendeeIds { get; set; } = [];
+    public List<string> AlternateNames { get; set; } = [];
+    public bool FromAlternate { get; set; }
 }

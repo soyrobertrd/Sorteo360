@@ -16,6 +16,9 @@ internal sealed class RaffleData
     public bool OnePrizePerPerson { get; set; }
     public bool OnePrizePerCompany { get; set; }
     public Guid? LinkedEventId { get; set; }
+    public bool SegmentedRounds { get; set; }
+    public int AlternatesPerPrize { get; set; }
+    public bool GroupPrizes { get; set; }
     public string? BoardTitle { get; set; }
     public string? BoardSubtitle { get; set; }
     public string? BoardIdentifier { get; set; }

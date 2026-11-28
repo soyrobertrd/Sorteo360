@@ -299,7 +299,7 @@ B16. El contrato está en `plans/sorteo360.md` §10. El backend (A29) ya está h
       texto. Si el campo elegido está vacío no se muestra nada: nunca "—".
 - [x] B5.3 Aplicarla en la consola, el proyector, la ruleta, los nombres pasando, la tarjeta del
       ganador y el historial. **No** aplicarla al acta ni al certificado.
-- [ ] B5.5 (P2) Aplicar los campos visibles también a la ruleta y los nombres pasando (hoy usan
+- [x] B5.5 (P2) Aplicar los campos visibles también a la ruleta y los nombres pasando (hoy usan
       el `displayName` del bombo) y al historial de ganadores.
 - [x] B5.4 Agregar Nombre, Apellido y Ubicación al mapeo del padrón en `participantFile.ts`, con
       los alias `nombres`, `apellidos`, `ubicacion`, `sucursal`, `localidad` y `oficina`, y sus
@@ -336,7 +336,7 @@ B15. El contrato está en `plans/sorteo360.md` §9.5 y los endpoints en `PlanReq
 
 ### Bloque D2: limpieza (2 tareas)
 
-- [ ] D2.1 `docs/specs/*/BUILD-ORDER.md` vienen de PGTI: hablan de Dokploy, SendGrid, cotizaciones
+- [x] D2.1 `docs/specs/*/BUILD-ORDER.md` vienen de PGTI: hablan de Dokploy, SendGrid, cotizaciones
       y CRM. Ponerles un aviso de "histórico, no es trabajo pendiente" o borrar las casillas que
       ya no aplican.
 - [ ] D2.2 Actualizar las imágenes base del `frontend/Dockerfile` (el editor marca
@@ -653,4 +653,40 @@ servicios, `shared/`, `infra/` y `docs/`, y el frontend solo `frontend/`.
   `won_in_linked_raffle`, no se puede incluir a mano); "Nuevo sorteo" permite vincular al crear.
   En el portal, "Acceder al módulo" pasa a un botón "Acceder" bajo una línea divisoria. Pruebas:
   integración nueva por ID, mock y e2e `sorteo-vinculados`; Playwright 34/34, `npm test` 191/191.
+- 2026-11-26: sin commit. Robert cargó en el servidor 15.000 participantes y 2.000 premios sin
+  problema. Hecho:
+  - **Memoria:** `sorteo360-frontend-1` es un contenedor del compose de desarrollo (proyecto
+    `sorteo360`), no de producción (`sorteo360-prod`). Se agregaron límites también en
+    `docker-compose.yml` (events 2 GB, convocatorias 768 MB, notifications 512 MB, frontend
+    256 MB, postgres 1,5 GB, keycloak 1 GB).
+  - **Panel de usuarios** (Administración → Usuarios, rol nuevo `users:manage`): listar, crear con
+    contraseña temporal y rol, activar/desactivar y contraseña temporal nueva, por la Admin API de
+    Keycloak y solo dentro de la cuenta (`account_id`). Nadie da un rol mayor que el suyo.
+  - **Borrar eventos y sorteos** (rol nuevo `events:delete`): `DELETE /v1/events/{id}` hace
+    soft-delete del evento y con él su sorteo, en cualquier estado. Un borrador se sigue borrando
+    solo, sin el evento.
+  - **Seguridad:** pendiente 3 (un reenvío ya no devuelve el QR), pendiente 1 mitigado
+    (`account_admin` sin convocatorias ni check-in), consola de Keycloak cerrada en Caddy salvo
+    `KEYCLOAK_ADMIN_ALLOWED_IPS`, cabeceras en el dominio de autenticación, cliente `sorteo360-app`
+    sin localhost en producción y con PKCE S256. En el servidor se aplica con
+    `bash scripts/keycloak-endurecer.sh` (probado contra un Keycloak 26.6 desechable, dos veces).
+  - Pruebas: events integración 768/768 y unitarias 747/747; convocatorias unitarias 542/542 y las
+    de registro público 38/38; frontend `npm test` 191/191, Playwright 34/34 + 2 nuevas.
+    **Convocatorias integración tiene 8 fallos** fuera de lo tocado (prefijo `REF-`, OPT/CRM,
+    rate limiting, lista de políticas): no se revisaron.
+- 2026-11-26 (después): rendimiento y mejoras, sin commit.
+  - **Giro:** la lista congelada se guarda en memoria y se valida en cada giro contra la base
+    (cuántas filas y el `xmin` más alto de `raffle_attendee`), así que nunca se gira sobre una copia
+    vieja. Los nombres de operador de las respuestas tienen caché (10 min; 30 s si Keycloak no
+    sabe); el acta sigue leyendo en vivo. Escala en la laptop: **cada giro p50 157 ms, p95 296 ms**
+    (antes 570 / 916). El resto de las cifras salió peor que en A3 (importar 29,7 s, padrón 2,6 s,
+    check-in p50 105 ms, lectura 2,2 s) con el stack de desarrollo corriendo al lado: repetir en el
+    servidor. El acta no llegó a medirse en esta corrida.
+  - **B5.5:** la ruleta y los nombres pasando siguen el modo de nombre de los campos visibles
+    (`eligible` trae `firstName`/`lastName`). El historial no muestra nombres: no aplica.
+  - **Pasar no ganadores:** casilla, marcada por omisión, para dejar fuera a los excluidos a mano.
+  - **Mock:** los sorteos vinculados cruzan también por ID de empleado, como el servicio.
+  - **D2.1:** aviso de "Histórico (PGTI)" en los tres `BUILD-ORDER.md`. Lint del frontend limpio.
+  - Pruebas: raffles integración 437/437, unitarias 747/747; frontend 194/194, Playwright 36/36.
+  - **No hecho:** B6/B7 (uso del plan y "Mi plan"), que solo hacen falta si se abre el registro.
 

@@ -76,7 +76,7 @@ public sealed class CheckInRepositoryTests : IClassFixture<ConvocatoriasApiDbFac
         stamp.FirstName.ShouldBe("Ana");
         stamp.LastName.ShouldBe("Gómez");
         stamp.Company.ShouldBe("Acme");
-        stamp.Reference.ShouldStartWith("REF-2026-");
+        stamp.Reference.ShouldStartWith("SORTEO360-2026-");
         stamp.CheckedInAt.ShouldBe(First);
         stamp.CheckedInById.ShouldBe(staff);
         (await ReadStampAsync(registrationId)).ShouldBe((First, staff, First));
@@ -243,7 +243,7 @@ public sealed class CheckInRepositoryTests : IClassFixture<ConvocatoriasApiDbFac
                 (id, event_id, first_name, last_name, email, email_normalized, company, reference, qr_code,
                  contact_details_differ, created_at, updated_at)
             VALUES ({id}, {eventId}, 'Ana', 'Gómez', {email}, {email}, 'Acme',
-                    {"MITUR-2026-" + unique}, {unique}, false, {First}, {First})
+                    {"SORTEO360-2026-" + unique}, {unique}, false, {First}, {First})
             """);
         return (id, unique);
     }

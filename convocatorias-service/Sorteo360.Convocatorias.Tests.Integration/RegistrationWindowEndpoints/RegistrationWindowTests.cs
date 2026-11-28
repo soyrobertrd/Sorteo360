@@ -216,8 +216,9 @@ public sealed class RegistrationWindowTests : IClassFixture<RegistrationPortalFa
     }
 
     /// <summary>
-    /// Quien ya estaba inscrito y reenvía su formulario —perdió el correo— recibe su inscripción
-    /// de siempre: la puerta cerrada frena altas, no a quien ya entró (§4.1).
+    /// Quien ya estaba inscrito y reenvía su formulario —perdió el correo— recibe el reenvío y no
+    /// un 409: la puerta cerrada frena altas, no a quien ya entró (§4.1). La respuesta no trae sus
+    /// códigos (auditoría 2026-11, pendiente 3): le llegan por correo.
     /// </summary>
     [Fact]
     public async Task Register_Returns200WithTheExistingRegistration_WhenTheWindowIsShutAfterIt()
@@ -231,8 +232,9 @@ public sealed class RegistrationWindowTests : IClassFixture<RegistrationPortalFa
         var response = await RegistrationTestClient.RegisterAsync(client, eventId, email: email);
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await BodyAsync(response)).GetProperty("reference").GetString()
-            .ShouldBe(first.GetProperty("reference").GetString());
+        var body = await BodyAsync(response);
+        body.GetProperty("alreadyRegistered").GetBoolean().ShouldBeTrue();
+        body.GetRawText().ShouldNotContain(first.GetProperty("reference").GetString()!);
     }
 
     #endregion

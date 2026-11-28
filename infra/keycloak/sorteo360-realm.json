@@ -53,6 +53,14 @@
         "description": "Superadministrador de plataforma para aprobar o rechazar solicitudes de plan"
       },
       {
+        "name": "users:manage",
+        "description": "Administrar los usuarios de la propia cuenta: crear, activar o desactivar y cambiar contraseña"
+      },
+      {
+        "name": "events:delete",
+        "description": "Borrar eventos y sorteos en cualquier estado (soft-delete)"
+      },
+      {
         "name": "campaigns:write",
         "description": "Armar una convocatoria: crear borrador, destinatarios y cargas"
       },
@@ -152,6 +160,8 @@
             "events:close",
             "feature-switches:write",
             "platform-admin",
+            "users:manage",
+            "events:delete",
             "campaigns:write",
             "campaigns:launch",
             "convocatorias:read",
@@ -198,11 +208,8 @@
             "events:close",
             "raffles:write",
             "raffles:draw",
-            "campaigns:write",
-            "campaigns:launch",
-            "convocatorias:read",
-            "check-in:write",
-            "check-in:read",
+            "users:manage",
+            "events:delete",
             "platform:staff"
           ]
         }
@@ -380,10 +387,11 @@
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "redirectUris": ["http://localhost:*", "https://${APP_DOMAIN}/*"],
-      "webOrigins": ["http://localhost:5173", "http://localhost:5175", "https://${APP_DOMAIN}"],
+      "redirectUris": ["${DEV_REDIRECT_URI:http://localhost:*}", "https://${APP_DOMAIN}/*"],
+      "webOrigins": ["${DEV_WEB_ORIGIN:http://localhost:5175}", "${DEV_WEB_ORIGIN_VITE:http://localhost:5173}", "https://${APP_DOMAIN}"],
       "attributes": {
-        "post.logout.redirect.uris": "http://localhost:*##https://${APP_DOMAIN}/*"
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${DEV_REDIRECT_URI:http://localhost:*}##https://${APP_DOMAIN}/*"
       },
       "protocolMappers": [
         {
@@ -496,7 +504,7 @@
       "serviceAccountClientId": "events-service",
       "realmRoles": ["notifications:send", "platform:service", "check-in:service-read"],
       "clientRoles": {
-        "realm-management": ["view-realm", "view-users"]
+        "realm-management": ["view-realm", "view-users", "manage-users"]
       }
     },
     {

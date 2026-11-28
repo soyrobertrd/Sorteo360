@@ -15,8 +15,8 @@ const QR_CODE = /^[A-Za-z0-9_-]{43}$/
 /** `RD` y ocho caracteres Crockford base-32, sin `I L O U`, ya sin guiones ni espacios. */
 const PRIZE_CODE = /^RD([0-9A-HJKMNP-TV-Z]{4})([0-9A-HJKMNP-TV-Z]{4})$/
 
-/** Referencias corporativas o heredadas (`EMP-...`, `REF-...`). */
-const REFERENCE = /^(EMP|REF)-\d{4}-\d+$/
+/** Referencias de inscripción (`SORTEO360-...`) y corporativas o heredadas (`EMP-...`, `REF-...`). */
+const REFERENCE = /^(SORTEO360|EMP|REF)-\d{4}-\d+$/
 
 /** Códigos QR alfanuméricos cortos de participantes importados (`QR-...`). */
 const SIMPLE_QR = /^QR-[A-Za-z0-9_-]{4,}$/

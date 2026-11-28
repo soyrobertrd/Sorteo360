@@ -10,7 +10,16 @@ export interface CheckinPendiente {
   leidoEn: string
 }
 
-const clave = (eventId: string) => `sorteo360.checkin.pendientes.${eventId}`
+const PREFIJO = 'sorteo360.checkin.pendientes.'
+const clave = (eventId: string) => `${PREFIJO}${eventId}`
+
+/**
+ * Borra todas las colas de este navegador. Se llama al cerrar sesión: en un equipo de puerta
+ * compartido, lo pendiente de una persona no se manda a nombre de la siguiente (auditoría run-2).
+ */
+export function vaciarColas(): void {
+  for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIJO)) localStorage.removeItem(k)
+}
 
 export function leerCola(eventId: string): CheckinPendiente[] {
   try {

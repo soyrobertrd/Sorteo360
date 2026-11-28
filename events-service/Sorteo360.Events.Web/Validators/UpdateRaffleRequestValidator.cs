@@ -46,6 +46,11 @@ public sealed class UpdateRaffleRequestValidator : AbstractValidator<UpdateRaffl
             .Must((req, v) => (v ?? req.OnePrizePerDepartmentPerRound) is not null)
             .WithMessage("Hay que decir si rige la regla de un premio por empresa.");
 
+        RuleFor(x => x.AlternatesPerPrize)
+            .InclusiveBetween(0, 3)
+            .WithMessage("Los suplentes por premio deben estar entre 0 y 3.")
+            .When(x => x.AlternatesPerPrize.HasValue);
+
         RuleFor(x => x.BoardBatchSize)
             .InclusiveBetween(1, 10)
             .WithMessage("El tamaño del lote del tablero debe estar entre 1 y 10.")

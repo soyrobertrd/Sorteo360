@@ -32,7 +32,6 @@ public sealed class AnonymousRoutesTests : IClassFixture<EventsApiFactory>
             "v{version:apiVersion}/branding/",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/check-in",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/participants",
-            "v{version:apiVersion}/feature-switches/",
             "v{version:apiVersion}/public/feature-switches/",
         ]);
     }

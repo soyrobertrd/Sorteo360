@@ -1,15 +1,11 @@
+import { BarChart3, CalendarDays, FileText, type LucideIcon } from 'lucide-react'
 import {
-  BarChart3,
-  Calendar,
-  CalendarDays,
-  FileText,
-  List,
-  QrCode,
-  Send,
-  Sparkles,
-  Users,
-  type LucideIcon,
-} from 'lucide-react'
+  IconoCheckInQr,
+  IconoCorreo,
+  IconoEvento,
+  IconoParticipantes,
+  IconoRuleta,
+} from '@/components/icons/sorteo360'
 import { type FunctionRole } from '@/auth/roles'
 
 /**
@@ -25,10 +21,10 @@ export const FEATURE_CATALOGUE = [
     key: 'sorteo',
     label: 'Rifas en vivo',
     sidebarHeading: 'Rifas en vivo',
-    icon: Sparkles,
+    icon: IconoRuleta,
     route: '/sorteo',
     features: [
-      { key: 'sorteo.raffles', label: 'Sorteos', icon: List, route: '/sorteo/sorteos' },
+      { key: 'sorteo.raffles', label: 'Sorteos', icon: IconoRuleta, route: '/sorteo/sorteos' },
       {
         key: 'sorteo.winners-history',
         label: 'Historial de Ganadores',
@@ -41,10 +37,10 @@ export const FEATURE_CATALOGUE = [
     key: 'events',
     label: 'Agenda de eventos',
     sidebarHeading: 'Agenda de eventos',
-    icon: Calendar,
+    icon: IconoEvento,
     route: '/eventos',
     features: [
-      { key: 'events.events', label: 'Eventos', icon: Calendar, route: '/eventos/todos' },
+      { key: 'events.events', label: 'Eventos', icon: IconoEvento, route: '/eventos/todos' },
       {
         key: 'events.calendar',
         label: 'Calendario',
@@ -63,13 +59,13 @@ export const FEATURE_CATALOGUE = [
       {
         key: 'convocatorias.events',
         label: 'Eventos',
-        icon: CalendarDays,
+        icon: IconoEvento,
         route: '/convocatorias/eventos',
       },
       {
         key: 'convocatorias.campaigns',
         label: 'Campañas',
-        icon: Send,
+        icon: IconoCorreo,
         route: '/convocatorias/campanas',
       },
       {
@@ -81,13 +77,13 @@ export const FEATURE_CATALOGUE = [
       {
         key: 'convocatorias.guests',
         label: 'Invitados',
-        icon: Users,
+        icon: IconoParticipantes,
         route: '/convocatorias/invitados',
       },
       {
         key: 'convocatorias.check-in',
         label: 'Check-in',
-        icon: QrCode,
+        icon: IconoCheckInQr,
         route: '/convocatorias/checkin',
       },
     ],

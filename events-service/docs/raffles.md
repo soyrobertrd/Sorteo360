@@ -8,7 +8,10 @@
 `docs/specs/raffles/` is the spec; this is where it lives in the code.
 
 - **Two seams in `Core/Raffles/`.** `IAttendanceSource` (who is at the door) is
-  `Infrastructure/Convocatorias/ConvocatoriasAttendanceSource`, which reads convocatorias'
+  registered as `Infrastructure/Raffles/RosterAttendanceSource`, the raffle's own roster in
+  Postgres (`DomainServicesConfiguration`). What follows describes the unregistered alternative,
+  `Infrastructure/Convocatorias/ConvocatoriasAttendanceSource`; convocatorias has no tenant scope,
+  so it needs an account binding before it is ever re-enabled. It reads convocatorias'
   check-in list (`GET v1/convocatorias/events/{eventId}/check-ins`, `check-in:service-read`, spec
   `09` §7) through `AddServiceClient(..., "Convocatorias")`. It is all or nothing: any failed status
   (404 included), an open circuit, an unreadable body, a missing `items`, a row missing a required
@@ -89,3 +92,22 @@
   the prize shape of `GET …/raffle` and through `/v1/files/{id}/content`: both sit on the fallback
   policy, which requires `platform:staff` or `platform:service` (ADR-0025, PGTI-126), and door staff
   hold neither. No raffle route needs its own read policy for it (spec 03 §7).
+
+## Draw options (off by default)
+
+Three per-raffle options on `raffle`, all off for new and existing raffles (migration
+`AddRaffleDrawOptions`), sent in the PATCH as nullable fields that keep the stored value when omitted:
+
+- **`segmentedRounds`**: a round may carry `segmentField` (`department` / `location` / `company`,
+  `RaffleGroupField`) and `segmentValue`; `EligiblePool.For` drops everyone else as
+  `excludedBySegment`. Department and location are **not** frozen: `QueryFrozenAttendeesAsync` joins
+  them from `raffle_participant` by `identity_key` on every read (shortcut: a roster edit after start
+  moves people between segments, and the frozen-attendees cache does not see it until a frozen row changes).
+- **`alternatesPerPrize`** (0–3): `PrizeDrawing.Draw` picks that many alternates with the winner,
+  stored on `prize_draw.alternate_attendee_ids` / `alternate_names`. After a void, the next draw of
+  the same prize goes to the first alternate still in the pool (`from_alternate = true`), without spinning.
+- **`groupPrizes`**: a prize with `groupField` is drawn among groups (uniform per group, then a
+  member uniformly), excluding groups that already hold a live group prize on the same field. The
+  member is the winner of record (handover, email, code); `winner_group` names the group.
+
+The acta prints the round segment, the winning group and the alternate promotion.

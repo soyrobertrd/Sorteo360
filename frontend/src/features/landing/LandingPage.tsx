@@ -1,18 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowRight, Pause, Plus, Play, Scale, WifiOff } from 'lucide-react'
 import {
-  ArrowRight,
-  FileCheck2,
-  Palette,
-  Pause,
-  Plus,
-  Play,
-  Presentation,
-  QrCode,
-  Scale,
-  Sheet,
-  WifiOff,
-} from 'lucide-react'
+  IconoActa,
+  IconoCheckInQr,
+  IconoImportar,
+  IconoMarca,
+  IconoProyector,
+} from '@/components/icons/sorteo360'
 import { cn } from '@/lib/utils'
 import { TableroGanadores } from '@/features/sorteo/components/TableroGanadores'
 import type { EstadoTablero } from '@/features/sorteo/tablero'
@@ -26,19 +21,19 @@ import { PlanesSeccion } from './PlanesSeccion'
 
 const FUNCIONES: { icono: ReactNode; titulo: string; texto: string }[] = [
   {
-    icono: <Presentation size={22} />,
+    icono: <IconoProyector size={22} />,
     titulo: 'Sorteo en pantalla grande',
     texto:
       'Ruleta o nombres pasando, a pantalla completa en el proyector del salón, controlado desde la consola del operador.',
   },
   {
-    icono: <Sheet size={22} />,
+    icono: <IconoImportar size={22} />,
     titulo: 'Padrón en minutos',
     texto:
       'Sube el listado en Excel, CSV o TXT, o conéctalo por API o webhook a tu sistema de personal. Cada fila con problema se informa sin frenar la carga.',
   },
   {
-    icono: <QrCode size={22} />,
+    icono: <IconoCheckInQr size={22} />,
     titulo: 'Check-in con QR',
     texto:
       'Gafetes con QR y número de boleto. El escáner de la puerta sigue leyendo si se cae el wifi y envía todo cuando vuelve la red.',
@@ -50,13 +45,13 @@ const FUNCIONES: { icono: ReactNode; titulo: string; texto: string }[] = [
       'Solo participa quien llegó. Un premio por persona o uno por departamento en cada ronda, exclusiones y anulaciones con motivo: el sistema las aplica en cada giro.',
   },
   {
-    icono: <FileCheck2 size={22} />,
+    icono: <IconoActa size={22} />,
     titulo: 'Acta y entrega con firma',
     texto:
       'Acta notarial en PDF, certificado para cada ganador y entrega del premio con firma y código de canje. Todo queda en la bitácora.',
   },
   {
-    icono: <Palette size={22} />,
+    icono: <IconoMarca size={22} />,
     titulo: 'Con la marca de tu empresa',
     texto:
       'Tus colores y tu logo en la plataforma, la pantalla del sorteo, los gafetes y los certificados.',
@@ -193,9 +188,13 @@ export function LandingPage() {
       <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center" aria-label="Sorteo360, inicio">
-            <img src="/logo-brand.svg" alt="Sorteo360" className="h-9 w-auto dark:hidden" />
             <img
-              src="/logo-brand-dark.svg"
+              src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg"
+              alt="Sorteo360"
+              className="h-9 w-auto dark:hidden"
+            />
+            <img
+              src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg"
               alt="Sorteo360"
               className="hidden h-9 w-auto dark:block"
             />

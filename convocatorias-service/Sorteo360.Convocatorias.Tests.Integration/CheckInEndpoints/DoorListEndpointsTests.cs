@@ -237,7 +237,7 @@ public sealed class DoorListEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     private async Task<SeededRegistration> SeedRegistrationAsync(Guid eventId, string firstName, string lastName)
     {
         var unique = Guid.NewGuid().ToString("N");
-        var registration = new SeededRegistration(Guid.CreateVersion7(), "MITUR-2026-" + unique, $"{unique}@acme.com");
+        var registration = new SeededRegistration(Guid.CreateVersion7(), "SORTEO360-2026-" + unique, $"{unique}@acme.com");
         await using var scope = _factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConvocatoriasDbContext>();
         await context.Database.ExecuteSqlAsync($"""

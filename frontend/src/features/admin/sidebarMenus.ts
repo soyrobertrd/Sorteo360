@@ -1,4 +1,5 @@
-import { LayoutGrid, Settings2, ToggleRight, type LucideIcon } from 'lucide-react'
+import { Settings2, ToggleRight, type LucideIcon } from 'lucide-react'
+import { IconoDashboard } from '@/components/icons/sorteo360'
 import { ROLES, type FunctionRole } from '@/auth/roles'
 import {
   moduleForPath,
@@ -32,7 +33,7 @@ export interface SidebarMenu {
 export function menuOf(module: CatalogueModule): SidebarMenu {
   return {
     heading: module.sidebarHeading,
-    dashboard: { to: module.route, label: 'Dashboard', icon: LayoutGrid },
+    dashboard: { to: module.route, label: 'Dashboard', icon: IconoDashboard },
     entries: sidebarEntries(module).map((feature) => ({
       to: feature.route,
       label: feature.label,

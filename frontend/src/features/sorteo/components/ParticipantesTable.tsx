@@ -6,24 +6,27 @@ import {
   ChevronDown,
   Clock,
   Download,
-  FileSpreadsheet,
   IdCard,
-  QrCode,
   RotateCcw,
   ScanLine,
   Search,
-  ShieldBan,
   ShieldCheck,
   Trash2,
   UserCheck,
   UserPlus,
-  Users,
-  Webhook,
   Shuffle,
   Copy,
   Pencil,
   Ticket,
 } from 'lucide-react'
+import {
+  IconoCheckInQr,
+  IconoConfirmado,
+  IconoExcluirParticipante,
+  IconoImportar,
+  IconoParticipantes,
+  IconoWebhooks,
+} from '@/components/icons/sorteo360'
 import type {
   AttendeeOverrideDecision,
   RaffleAttendeeResponse,
@@ -546,7 +549,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
                 title={actionDisabledReason}
                 className="text-xs font-semibold"
               >
-                <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" />
+                <IconoImportar className="mr-1.5 h-3.5 w-3.5" />
                 Cargar padrón
               </Button>
               <Button
@@ -614,7 +617,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
                     setShowIntegrationModal(true)
                   }}
                 >
-                  <Webhook className="h-3.5 w-3.5" /> Conexión API / Webhook
+                  <IconoWebhooks className="h-3.5 w-3.5" /> Conexión API / Webhook
                 </MenuItem>
                 <MenuSeparator />
               </>
@@ -689,7 +692,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
                   <td colSpan={5} className="px-4 py-10">
                     <EmptyState>
                       <div className="space-y-1 text-center">
-                        <Users className="w-6 h-6 text-slate-400 mx-auto" />
+                        <IconoParticipantes className="w-6 h-6 text-slate-400 mx-auto" />
                         <p className="font-semibold text-slate-700 dark:text-slate-200">
                           {unifiedRows.length === 0
                             ? 'Aún no hay participantes cargados en este sorteo.'
@@ -768,7 +771,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
                             >
                               {row.checkedIn ? (
                                 <>
-                                  <CheckCircle2 className="w-3 h-3" />
+                                  <IconoConfirmado className="w-3 h-3" />
                                   Check-in
                                 </>
                               ) : (
@@ -826,7 +829,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
                       <td className="px-4 py-3 align-top text-right whitespace-nowrap">
                         <RowActionMenu label={`Opciones de ${row.fullName}`} menuClassName="w-60">
                           <MenuItem onClick={() => setQrModalRow(row)}>
-                            <QrCode className="h-4 w-4" /> Ver QR
+                            <IconoCheckInQr className="h-4 w-4" /> Ver QR
                           </MenuItem>
                           {row.employeeCode && (
                             <MenuItem
@@ -858,7 +861,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
                                   </>
                                 ) : (
                                   <>
-                                    <CheckCircle2 className="h-4 w-4" /> Marcar check-in
+                                    <IconoConfirmado className="h-4 w-4" /> Marcar check-in
                                   </>
                                 )}
                               </MenuItem>
@@ -882,7 +885,8 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
                                     })
                                   }
                                 >
-                                  <ShieldBan className="h-4 w-4" /> Excluir del sorteo
+                                  <IconoExcluirParticipante className="h-4 w-4" /> Excluir del
+                                  sorteo
                                 </MenuItem>
                               ) : (
                                 <MenuItem

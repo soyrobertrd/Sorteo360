@@ -30,6 +30,20 @@
 	# Descomentar en red local cerrada / salón sin DNS público:
 	# tls internal
 
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# La consola de administración y el realm master no se publican (auditoría 2026-11): solo
+	# desde KEYCLOAK_ADMIN_ALLOWED_IPS. El login de la app usa /realms/sorteo360, que sigue abierto.
+	@consola {
+		path /admin* /realms/master*
+		not remote_ip {$KEYCLOAK_ADMIN_ALLOWED_IPS}
+	}
+	respond @consola 404
+
 	reverse_proxy keycloak:8080 {
 		header_up X-Forwarded-Proto {scheme}
 		header_up X-Forwarded-Host {host}

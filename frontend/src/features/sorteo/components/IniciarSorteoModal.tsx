@@ -2,13 +2,13 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import {
   Monitor,
   Maximize2,
-  Disc,
   CheckCircle2,
   Sparkles,
   ChevronLeft,
   ChevronRight,
   ListOrdered,
 } from 'lucide-react'
+import { IconoGirar, IconoRuleta } from '@/components/icons/sorteo360'
 import { Button } from '@/components/ui/Button'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
 import { Modal } from '@/components/ui/Modal'
@@ -174,7 +174,7 @@ function IniciarSorteoForm({
           >
             {ultimo ? (
               <>
-                <Sparkles className="mr-1.5 h-4 w-4" /> {textoBotonAccion}
+                <IconoGirar className="mr-1.5 h-4 w-4" /> {textoBotonAccion}
               </>
             ) : (
               <>
@@ -202,7 +202,7 @@ function IniciarSorteoForm({
                     activa={formato === 'roulette'}
                     disabled={!editable}
                     onClick={() => setFormato('roulette')}
-                    icono={<Disc className="h-5 w-5" />}
+                    icono={<IconoRuleta className="h-5 w-5" />}
                     titulo="Ruleta"
                     texto="Disco giratorio con los colores y el logo de la marca."
                   />

@@ -96,7 +96,8 @@ public sealed class PlanRequestEndpoints : IEndpoint
         [FromServices] IOptions<PlanBillingSettings> billing,
         CancellationToken cancellationToken)
     {
-        var accountId = ResolveAccountId(httpContext.User);
+        if (ResolveAccountId(httpContext.User) is not { } accountId)
+            return AccountRequired();
         var result = await service.ListForAccountAsync(accountId, cancellationToken);
         if (result.IsFailure)
             return result.Error.ToProblem();
@@ -121,7 +122,8 @@ public sealed class PlanRequestEndpoints : IEndpoint
         [FromServices] ICurrentUser currentUser,
         CancellationToken cancellationToken)
     {
-        var accountId = ResolveAccountId(httpContext.User);
+        if (ResolveAccountId(httpContext.User) is not { } accountId)
+            return AccountRequired();
         var requesterEmail = httpContext.User.FindFirstValue(ClaimTypes.Email)
             ?? httpContext.User.FindFirstValue("email");
 
@@ -149,7 +151,8 @@ public sealed class PlanRequestEndpoints : IEndpoint
         [FromServices] ICurrentUser currentUser,
         CancellationToken cancellationToken)
     {
-        var accountId = ResolveAccountId(httpContext.User);
+        if (ResolveAccountId(httpContext.User) is not { } accountId)
+            return AccountRequired();
         var result = await service.CancelAsync(accountId, id, currentUser.Id, cancellationToken);
         if (result.IsFailure)
             return result.Error.ToProblem();
@@ -203,13 +206,16 @@ public sealed class PlanRequestEndpoints : IEndpoint
         return Results.Ok(PlanRequestResponse.From(result.Value));
     }
 
-    private static Guid ResolveAccountId(ClaimsPrincipal user)
+    // Sin account_id no se cae a Banreservas: una cuenta de servicio (que se salta el middleware de
+    // cuenta) leía y tocaba sus solicitudes de plan y datos bancarios (auditoría 2026-11 run-2).
+    private static Guid? ResolveAccountId(ClaimsPrincipal user)
     {
         var raw = user.FindFirstValue("account_id");
-        return Guid.TryParse(raw, out var parsed) && parsed != Guid.Empty
-            ? parsed
-            : Account.DefaultBanreservasAccountId;
+        return Guid.TryParse(raw, out var parsed) && parsed != Guid.Empty ? parsed : null;
     }
+
+    private static IResult AccountRequired() =>
+        new BaseError("La operación necesita una cuenta.", "ACCOUNT_REQUIRED", ErrorKind.Forbidden).ToProblem();
 }
 
 public sealed record CreatePlanRequestHttpRequest(string? Plan, string? TransferReference = null);

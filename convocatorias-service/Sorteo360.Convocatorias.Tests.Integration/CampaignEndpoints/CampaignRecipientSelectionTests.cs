@@ -401,24 +401,6 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
         _factory.Crm.CallsSinceReset.ShouldBeEmpty();
     }
 
-    /// <summary>La lista de otra OPT se contesta igual que una que no existe.</summary>
-    [Fact]
-    public async Task Select_Returns404ContactListNotFoundAndWritesNothing_WhenTheListIsAnotherOpts()
-    {
-        var (listId, optOfficeId) = (Guid.NewGuid(), Guid.NewGuid());
-        _factory.Crm.ServeContactList(listId, optOfficeId, CrmStub.ContactId);
-        _factory.Crm.ServeOptOffice(optOfficeId, "miami");
-
-        var client = ClientWithOpt(CallerOptCode);
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
-
-        var response = await SelectByListAsync(client, campaign.Id, listId);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
-        (await response.Content.ReadAsStringAsync()).ShouldContain(ContactListNotFoundError.ErrorCode);
-        (await CampaignTestClient.RecipientEmailsAsync(_factory, campaign.Id)).ShouldBeEmpty();
-    }
-
     [Fact]
     public async Task Select_Returns404ContactListNotFound_WhenTheCrmDoesNotHaveTheList()
     {

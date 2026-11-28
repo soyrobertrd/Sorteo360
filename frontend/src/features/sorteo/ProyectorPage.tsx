@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Gift, Trophy, UserCheck } from 'lucide-react'
-import { useBranding } from '@/lib/branding'
+import { UserCheck } from 'lucide-react'
+import { IconoGanador, IconoPremio } from '@/components/icons/sorteo360'
+import { useBranding, useServerBranding } from '@/lib/branding'
 import { cssUrl } from '@/lib/safeUrl'
 import { RuletaAnimacion } from './components/RuletaAnimacion'
 import { TableroGanadores } from './components/TableroGanadores'
@@ -16,6 +17,7 @@ import { FotoPremio } from './components/FotoPremio'
  */
 export function ProyectorPage() {
   const { eventId = '' } = useParams<{ eventId: string }>()
+  useServerBranding(eventId)
   const branding = useBranding(eventId)
   const [estado, setEstado] = useState<MensajeProyector>({
     tipo: 'espera',
@@ -126,7 +128,7 @@ export function ProyectorPage() {
           <div className="w-full max-w-3xl overflow-hidden rounded-3xl border-4 border-brand bg-card text-card-foreground shadow-2xl">
             <div className="bg-brand px-8 py-8 text-center text-white">
               <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-brand-deep ring-4 ring-white">
-                <Trophy className="h-12 w-12 text-amber-300" />
+                <IconoGanador className="h-12 w-12 text-amber-300" />
               </div>
               <p className="mt-4 text-sm font-bold uppercase tracking-[0.3em]">¡Tenemos ganador!</p>
               <h2 className="mt-2 text-balance text-5xl font-black lg:text-7xl">
@@ -142,6 +144,9 @@ export function ProyectorPage() {
                   {estado.visible.identificador}
                 </p>
               )}
+              {estado.ganador.winnerGroup && (
+                <p className="mt-4 text-3xl font-black">Gana {estado.ganador.winnerGroup}</p>
+              )}
             </div>
             <div className="flex items-center justify-center gap-4 p-6">
               {estado.premio.imageUrl ? (
@@ -151,7 +156,7 @@ export function ProyectorPage() {
                   className="h-20 w-20 object-contain"
                 />
               ) : (
-                <Gift className="h-10 w-10 text-brand dark:text-brand-accent" />
+                <IconoPremio className="h-10 w-10 text-brand dark:text-brand-accent" />
               )}
               <p className="text-3xl font-black text-foreground">{estado.premio.name}</p>
             </div>

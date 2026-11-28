@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { freshCodes } from './repeatGuard'
 
 const A = 'RD-7K3M-9XQ2'
-const B = 'REF-2026-00427'
+const B = 'SORTEO360-2026-00427'
 
 /** Lo que pasa de cada fotograma, en orden, con un mismo `lastSeen` para toda la secuencia. */
 function frames(...seq: [number, string[]][]) {

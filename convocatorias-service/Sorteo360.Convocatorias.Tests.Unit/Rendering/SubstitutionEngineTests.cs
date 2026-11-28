@@ -27,7 +27,7 @@ public sealed class SubstitutionEngineTests
             ("enlace_registro", "https://app.example/r#t=abc"),
             ("qr", "https://app.example/qr/abc.png"),
             ("enlace_baja", "https://app.example/b#u=xyz"),
-            ("referencia", "REF-2026-00427"),
+            ("referencia", "SORTEO360-2026-00427"),
             ("enlace_entrada", "https://app.example/publico/entrada/abc"),
             ("asunto", "Novedades del roadshow"),
             ("mensaje", "Gracias por su interés."));

@@ -214,7 +214,7 @@ public sealed class TrackingEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     /// reconciliación, con al menos una fila en cada cubo para que la afirmación mire algo.
     /// </summary>
     [Fact]
-    public async Task GetTracking_ReturnsNoDeliveryFeedbackFieldHereOrInReconciliation_WhenEveryShapeHasARow()
+    public async Task GetTracking_ReturnsNoDeliveryFeedbackField_WhenEveryShapeHasARow()
     {
         var eventId = Guid.NewGuid();
         var sent = await SeedCampaignAsync(eventId, CampaignState.Sent, DateTimeOffset.UtcNow.AddHours(-2));
@@ -233,18 +233,8 @@ public sealed class TrackingEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
             eventId, EventsStub.EventName, EventsStub.PublicVisibility, EventsStub.EventLanguage,
             StubEventStatus.Cancelled));
 
-        var bodies = new List<string> { await ReadAsync(Route(eventId)), await ReadAsync("/v1/convocatorias/reconciliation") };
-        foreach (var path in new[]
-        {
-            "reconciliation/pending-registration-sync", "reconciliation/pending-unsubscribes",
-            "reconciliation/details-differ", "reconciliation/stranded-campaigns",
-            "reconciliation/uncancelled-notices", $"campaigns/{sent}/exclusions",
-        })
-        {
-            var page = await ReadAsync($"/v1/convocatorias/{path}");
-            JsonDocument.Parse(page).RootElement.GetProperty("items").GetArrayLength().ShouldBeGreaterThan(0, path);
-            bodies.Add(page);
-        }
+        // Las rutas de reconciliación se borraron (auditoría run-2: dependían del CRM); queda el resumen.
+        var bodies = new List<string> { await ReadAsync(Route(eventId)) };
 
         foreach (var unknowable in new[] { "delivered", "opened", "clicked", "bounced" })
             bodies.ShouldAllBe(body => !body.Contains(unknowable, StringComparison.OrdinalIgnoreCase));
@@ -340,7 +330,7 @@ public sealed class TrackingEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
                 (id, event_id, first_name, last_name, email, email_normalized, reference, qr_code,
                  crm_contact_id, crm_sync_failed_at, contact_details_differ, details_reviewed_at, created_at, updated_at)
             VALUES ({Guid.CreateVersion7()}, {eventId}, 'Luis', 'Peña', {email}, {email.Trim().ToLowerInvariant()},
-                    {"MITUR-2026-" + unique}, {unique}, {contactId}, {failedAt}, {detailsDiffer}, {reviewedAt}, now(), now())
+                    {"SORTEO360-2026-" + unique}, {unique}, {contactId}, {failedAt}, {detailsDiffer}, {reviewedAt}, now(), now())
             """);
     }
 

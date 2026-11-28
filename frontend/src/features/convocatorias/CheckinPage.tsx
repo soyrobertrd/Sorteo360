@@ -3,11 +3,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Search,
   UserCheck,
-  Users,
   UserX,
   Percent,
   QrCode,
-  Gift,
   Ban,
   ScanLine,
   CheckCircle2,
@@ -23,6 +21,7 @@ import {
   Sparkles,
   ExternalLink,
 } from 'lucide-react'
+import { IconoCheckInQr, IconoParticipantes, IconoPremio } from '@/components/icons/sorteo360'
 import jsPDF from 'jspdf'
 import QRCode from 'qrcode'
 import { Card } from '@/components/ui/Card'
@@ -320,7 +319,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                   disabled={invitadosEventoSeleccionado.length === 0}
                   className="cursor-pointer font-bold border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40"
                 >
-                  <QrCode size={14} className="mr-1.5" />
+                  <IconoCheckInQr size={14} className="mr-1.5" />
                   Gafetes QR ({invitadosEventoSeleccionado.length})
                 </Button>
               </div>
@@ -354,7 +353,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                 disabled={invitadosEventoSeleccionado.length === 0}
                 className="cursor-pointer font-bold border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40"
               >
-                <QrCode size={14} className="mr-1.5" />
+                <IconoCheckInQr size={14} className="mr-1.5" />
                 Gafetes QR ({invitadosEventoSeleccionado.length})
               </Button>
             </div>
@@ -363,14 +362,19 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
 
         {/* Tarjetas de Métricas de Asistencia */}
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-          <StatCard icon={Users} label="Registrados" value={String(registrados)} color="blue" />
+          <StatCard
+            icon={IconoParticipantes}
+            label="Registrados"
+            value={String(registrados)}
+            color="blue"
+          />
           <StatCard
             icon={UserCheck}
             label="Confirmados"
             value={String(confirmados)}
             color="violet"
           />
-          <StatCard icon={QrCode} label="Check-in" value={String(checkedIn)} color="teal" />
+          <StatCard icon={IconoCheckInQr} label="Check-in" value={String(checkedIn)} color="teal" />
           <StatCard icon={UserX} label="No asistió" value={String(noShow)} color="rose" />
           <StatCard
             icon={Percent}
@@ -385,7 +389,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900">
-                <Gift size={18} />
+                <IconoPremio size={18} />
               </div>
               <div>
                 <p className="text-xs font-bold text-slate-900 dark:text-white">
@@ -436,7 +440,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                 disabled={Boolean(ganador) || elegiblesRifa.length === 0}
                 className="cursor-pointer font-bold bg-amber-600 text-white hover:bg-amber-700"
               >
-                <Gift size={14} className="mr-1.5" />{' '}
+                <IconoPremio size={14} className="mr-1.5" />{' '}
                 {ganador ? 'Ganador elegido' : 'Elegir ganador'}
               </Button>
             </div>
@@ -1302,7 +1306,7 @@ function EventoCheckinActionsMenu({
             navigate(`/convocatorias/invitados/${eventoId}`)
           }}
         >
-          <Users size={14} className="text-blue-600" /> Ver Lista de Invitados
+          <IconoParticipantes size={14} className="text-blue-600" /> Ver Lista de Invitados
         </MenuItem>
 
         <MenuItem

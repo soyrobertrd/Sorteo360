@@ -1,5 +1,12 @@
 # Auditoría de seguridad — noviembre 2026 (run-1)
 
+> **Run-2 (2026-11-26/27):** perfil `standard`, 24 agentes. La cobertura quedó cerrada: el crítico
+> final no devolvió trabajo pendiente.
+> - **Informe:** en `C:\Users\Ro.Guzman\security-audit-skill\sorteo360\run-2\` (`REPORT.md`,
+>   `NEEDS-VALIDATION.md`, `QUALITY.md`).
+> - **Arreglos:** F1, F2 y NV1 a NV6 están aplicados en el árbol de trabajo, sin commit.
+> - **Sigue abierto:** la separación de cuentas dentro de convocatorias.
+
 > **Actualización 2026-11-24:** los 4 confirmados y los pendientes 2, 4, 5 y 7 ya están corregidos
 > (S1.3 y S1.4 en `plans/bloques-pendientes.md`). Siguen abiertos el 1, el 3 y el 6 (tarea S1.5).
 
@@ -8,6 +15,23 @@ Estado al 2026-11-23, para retomar en la próxima sesión. Es una revisión **pa
 - **Informe completo y evidencias:** fuera del repo, en `C:\Users\Ro.Guzman\security-audit-skill\sorteo360\run-1\` (`REPORT.md` en español, `FINDINGS-DETAIL.md`, `NEEDS-VALIDATION.md`, `findings.json`, `coverage-ledger.json`, `agents/sandbox-runner/artifacts/`).
 - **Código revisado:** el árbol de trabajo sobre el commit `6c77c011` (muchos cambios sin commitear).
 - **Sin revisar:** `crm-service/` y lo que solo existe en HEAD.
+
+## Estado al 2026-11-25
+
+- **Confirmados 1–4:** corregidos el 2026-11-24 (S1.3).
+- **Pendientes 2, 4, 5 y 7:** corregidos el 2026-11-24 con el filtro de cuenta (S1.4).
+- **Pendiente 1 (convocatorias sin cuentas):** mitigado. `account_admin` ya no trae roles de
+  convocatorias ni de check-in (realm JSON y `scripts/keycloak-endurecer.sh`), y el registro
+  anónimo está cerrado en el backend (S1.1). Separar cuentas dentro de convocatorias sigue sin hacer.
+- **Pendiente 3 (QR de otra persona):** corregido. Un reenvío responde 200 con
+  `alreadyRegistered: true` y sin referencia ni QR; la entrada le llega a su dueña por correo.
+- **Pendiente 6 (iframe):** corregido. Caddy y nginx mandan `X-Frame-Options: DENY` y
+  `frame-ancestors 'none'`.
+- **Endurecimiento:** cabeceras de seguridad en Caddy (también en el dominio de autenticación) y
+  nginx; consola de Keycloak cerrada al público; el cliente `sorteo360-app` sin `localhost` en
+  producción y con PKCE S256 obligatorio; `.env.prod` en `.gitignore`.
+- **Sigue abierto:** el 200 frente al 201 revela si un correo está inscrito; las imágenes sin fijar
+  por digest; los demás puntos de "Endurecimiento" de abajo.
 
 ## Resultado
 

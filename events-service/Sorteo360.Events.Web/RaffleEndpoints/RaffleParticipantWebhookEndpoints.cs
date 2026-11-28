@@ -104,7 +104,9 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             .MapToApiVersion(1)
             .WithName("GetRaffleParticipantsBadgesPdf")
             .WithSummary(RaffleParticipantEndpointsDescriptions.BadgesPdfSummary)
-            .Produces(StatusCodes.Status200OK, contentType: "application/pdf");
+            .RequireAuthorization(AuthorizationPolicies.RafflesWrite)
+            .Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+            .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapGet("audit", GetRaffleAudit)
             .MapToApiVersion(1)
@@ -119,10 +121,10 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             .WithSummary(RaffleParticipantEndpointsDescriptions.WebhookImportSummary)
             .WithDescription(RaffleParticipantEndpointsDescriptions.WebhookImportDescription)
             .AllowAnonymous()
-            .Produces<ImportRaffleParticipantsHttpResponse>()
-            .Produces(StatusCodes.Status400BadRequest)
-            .Produces(StatusCodes.Status413PayloadTooLarge)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .Produces<WebhookImportHttpResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
 
         group.MapPost("webhooks/check-in", WebhookCheckInParticipant)
             .MapToApiVersion(1)
@@ -130,10 +132,11 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             .WithSummary(RaffleParticipantEndpointsDescriptions.WebhookCheckInSummary)
             .WithDescription(RaffleParticipantEndpointsDescriptions.WebhookCheckInDescription)
             .AllowAnonymous()
-            .Produces<RaffleParticipantDto>()
-            .Produces(StatusCodes.Status400BadRequest)
-            .Produces(StatusCodes.Status413PayloadTooLarge)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .Produces<WebhookCheckInHttpResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge);
     }
 
     private static async Task<IResult> ListParticipants(
@@ -225,8 +228,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (checkInResult.Value.HasNoValue)
             return new BaseError("Participante no encontrado para check-in.", "REGISTRATION_NOT_FOUND", ErrorKind.NotFound).ToProblem();
 
-        var context = await LoadRaffleContextAsync(eventId, raffles, cancellationToken);
-        return Results.Ok(MapToDto(checkInResult.Value.Value, context));
+        var participant = checkInResult.Value.Value;
+        return Results.Ok(new WebhookCheckInHttpResponse(participant.CheckedIn, participant.CheckedInAt));
     }
 
     private static async Task<IResult> BulkCheckInParticipants(
@@ -297,6 +300,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         return Results.File(pngBytes, "image/png", $"{match.QrCode}.png");
     }
 
+    private const int MaxBadgesPerPdf = 2_000;
+
     private static async Task<IResult> GetParticipantsBadgesPdf(
         [FromRoute] Guid eventId,
         [FromServices] IRaffleParticipantRepository participants,
@@ -307,6 +312,17 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         var listResult = await participants.ListByEventIdAsync(eventId, cancellationToken);
         if (listResult.IsFailure)
             return listResult.Error.ToProblem();
+
+        // El PDF se arma entero en memoria (~5 ms y ~30 KB por gafete): un padrón enorme ocupaba el
+        // proceso que atiende los sorteos de todas las cuentas (auditoría run-2).
+        if (listResult.Value.Count > MaxBadgesPerPdf)
+        {
+            return Results.Problem(
+                title: "Demasiados gafetes para un solo PDF",
+                detail: $"El PDF de gafetes admite hasta {MaxBadgesPerPdf} participantes.",
+                statusCode: StatusCodes.Status409Conflict,
+                extensions: new Dictionary<string, object?> { ["code"] = "BADGES_ROSTER_TOO_LARGE", ["max"] = MaxBadgesPerPdf });
+        }
 
         var eventName = "Sorteo";
         var eventResult = await events.GetByIdAsync(eventId, cancellationToken);
@@ -379,7 +395,6 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         HttpContext httpContext,
         [FromRoute] Guid eventId,
         [FromServices] IRaffleParticipantRepository participants,
-        [FromServices] IRaffleRepository raffles,
         [FromServices] IPlanLimitGuard planLimits,
         [FromServices] IConfiguration configuration,
         [FromServices] TimeProvider clock,
@@ -397,7 +412,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         }
         catch (JsonException)
         {
-            return Results.BadRequest();
+            return WebhookInvalidJson();
         }
 
         using (document)
@@ -430,14 +445,9 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             if (importResult.IsFailure)
                 return importResult.Error.ToProblem();
 
-            var context = await LoadRaffleContextAsync(eventId, raffles, cancellationToken);
+            // Solo conteos: la clave del webhook es para mandar, no para leer el padrón (auditoría run-2, NV4).
             var res = importResult.Value;
-            return Results.Ok(new ImportRaffleParticipantsHttpResponse(
-                res.Imported,
-                res.Updated,
-                res.Total,
-                res.Participants.Select(p => MapToDto(p, context)).ToList(),
-                res.Rejected ?? []));
+            return Results.Ok(new WebhookImportHttpResponse(res.Imported, res.Updated, res.Total, res.Rejected ?? []));
         }
     }
 
@@ -445,7 +455,6 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         HttpContext httpContext,
         [FromRoute] Guid eventId,
         [FromServices] IRaffleParticipantRepository participants,
-        [FromServices] IRaffleRepository raffles,
         [FromServices] IPlanLimitGuard planLimits,
         [FromServices] IConfiguration configuration,
         [FromServices] TimeProvider clock,
@@ -463,11 +472,11 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         }
         catch (JsonException)
         {
-            return Results.BadRequest();
+            return WebhookInvalidJson();
         }
 
         if (request is null)
-            return Results.BadRequest();
+            return WebhookInvalidJson();
 
         var lookup = request.Code ?? request.RegistrationIdOrCode ?? request.QrCode ?? request.Email ?? request.EmployeeCode ?? string.Empty;
         var checkInResult = await participants.SetCheckInAsync(
@@ -484,8 +493,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (checkInResult.Value.HasNoValue)
             return new BaseError("Participante no encontrado para check-in.", "REGISTRATION_NOT_FOUND", ErrorKind.NotFound).ToProblem();
 
-        var context = await LoadRaffleContextAsync(eventId, raffles, cancellationToken);
-        return Results.Ok(MapToDto(checkInResult.Value.Value, context));
+        var participant = checkInResult.Value.Value;
+        return Results.Ok(new WebhookCheckInHttpResponse(participant.CheckedIn, participant.CheckedInAt));
     }
 
     private static async Task<(byte[]? Body, IResult? ErrorResult)> VerifyAndReadWebhookBodyAsync(
@@ -502,14 +511,12 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (accessResult.IsFailure)
             return (null, accessResult.Error.ToProblem());
 
+        // Un evento inexistente responde igual que una clave mala: el webhook anónimo no revela qué
+        // eventos existen ni qué plan tienen hasta que la clave cuadra (auditoría run-2).
         if (accessResult.Value.HasNoValue)
-            return (null, Sorteo360.Events.Core.Errors.EventImageErrors.EventNotFound().ToProblem());
+            return (null, WebhookUnauthorized());
 
         var access = accessResult.Value.Value;
-
-        var apiFeatureCheck = await planLimits.EnsureFeatureEnabledAsync(access.AccountId, "api", cancellationToken);
-        if (apiFeatureCheck.IsFailure)
-            return (null, apiFeatureCheck.Error.ToProblem());
 
         // Clave por evento primero; clave global solo como respaldo heredado para Banreservas si el evento no tiene clave propia.
         var expectedKey = !string.IsNullOrWhiteSpace(access.WebhookSecret)
@@ -520,14 +527,18 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
 
         var presentedKey = RaffleWebhookSignature.ReadPresentedKey(httpContext.Request.Headers);
         if (!RaffleWebhookSignature.KeyMatches(expectedKey, presentedKey))
-            return (null, Results.StatusCode(StatusCodes.Status401Unauthorized));
+            return (null, WebhookUnauthorized());
+
+        var apiFeatureCheck = await planLimits.EnsureFeatureEnabledAsync(access.AccountId, "api", cancellationToken);
+        if (apiFeatureCheck.IsFailure)
+            return (null, apiFeatureCheck.Error.ToProblem());
 
         if (httpContext.Request.ContentLength > RaffleWebhookSignature.MaxBodyBytes)
-            return (null, Results.StatusCode(StatusCodes.Status413PayloadTooLarge));
+            return (null, WebhookBodyTooLarge());
 
         var body = await ReadBodyAsync(httpContext.Request.Body, cancellationToken);
         if (body is null)
-            return (null, Results.StatusCode(StatusCodes.Status413PayloadTooLarge));
+            return (null, WebhookBodyTooLarge());
 
         var signingSecret = !string.IsNullOrWhiteSpace(access.WebhookSecret)
             ? null
@@ -538,11 +549,27 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         {
             var signatureHeader = RaffleWebhookSignature.ReadPresentedSignature(httpContext.Request.Headers);
             if (!RaffleWebhookSignature.SignatureMatches(signingSecret, signatureHeader, body, clock.GetUtcNow()))
-                return (null, Results.StatusCode(StatusCodes.Status401Unauthorized));
+                return (null, WebhookUnauthorized());
         }
 
         return (body, null);
     }
+
+    private static IResult WebhookUnauthorized() => Results.Problem(
+        title: "Webhook no autorizado",
+        statusCode: StatusCodes.Status401Unauthorized,
+        extensions: new Dictionary<string, object?> { ["code"] = "WEBHOOK_UNAUTHORIZED" });
+
+    private static IResult WebhookBodyTooLarge() => Results.Problem(
+        title: "Cuerpo de webhook demasiado grande",
+        detail: $"El webhook acepta como máximo {RaffleWebhookSignature.MaxBodyBytes} bytes.",
+        statusCode: StatusCodes.Status413PayloadTooLarge,
+        extensions: new Dictionary<string, object?> { ["code"] = "WEBHOOK_BODY_TOO_LARGE" });
+
+    private static IResult WebhookInvalidJson() => Results.Problem(
+        title: "JSON de webhook inválido",
+        statusCode: StatusCodes.Status400BadRequest,
+        extensions: new Dictionary<string, object?> { ["code"] = "WEBHOOK_INVALID_JSON" });
 
     private static async Task<byte[]?> ReadBodyAsync(Stream body, CancellationToken cancellationToken)
     {
@@ -939,6 +966,16 @@ public sealed class RaffleParticipantDto
     public string? Override { get; init; }
     public string? ExclusionReason { get; init; }
 }
+
+/// <summary>Lo que el webhook de importación le contesta al integrador: conteos y rechazos, sin datos del padrón.</summary>
+public sealed record WebhookImportHttpResponse(
+    int Imported,
+    int Updated,
+    int Total,
+    IReadOnlyList<RaffleParticipantImportRejection> Rejected);
+
+/// <summary>Lo que el webhook de check-in contesta: el estado que quedó, sin datos de la persona.</summary>
+public sealed record WebhookCheckInHttpResponse(bool CheckedIn, DateTimeOffset? CheckedInAt);
 
 public sealed record ImportRaffleParticipantsHttpResponse(
     int Imported,

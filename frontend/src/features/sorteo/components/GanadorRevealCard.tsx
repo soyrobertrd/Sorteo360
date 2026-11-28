@@ -1,14 +1,6 @@
 import { useState, useEffect } from 'react'
-import {
-  Trophy,
-  Gift,
-  Award,
-  CheckCircle2,
-  Building2,
-  Ban,
-  UserCheck,
-  Sparkles,
-} from 'lucide-react'
+import { Award, CheckCircle2, Building2, Ban, UserCheck, Sparkles } from 'lucide-react'
+import { IconoAnular, IconoGanador, IconoPremio } from '@/components/icons/sorteo360'
 import { Button } from '@/components/ui/Button'
 import type {
   PrizeDrawSummary,
@@ -124,7 +116,7 @@ export function GanadorRevealCard({
             </div>
 
             <div className="relative mx-auto mt-4 flex h-20 w-20 items-center justify-center rounded-full bg-brand-deep ring-4 ring-white">
-              <Trophy className="h-10 w-10 text-amber-300 drop-shadow" />
+              <IconoGanador className="h-10 w-10 text-amber-300 drop-shadow" />
             </div>
 
             <h2
@@ -144,13 +136,26 @@ export function GanadorRevealCard({
                 {visible.identificador}
               </p>
             )}
+            {ganador.winnerGroup && (
+              <p className="relative mt-3 text-lg font-black">
+                Gana {ganador.winnerGroup}
+                <span className="block text-xs font-semibold text-white/90">
+                  {visible.nombre} lo recibe en nombre del grupo
+                </span>
+              </p>
+            )}
+            {ganador.fromAlternate && (
+              <p className="relative mt-2 text-xs font-semibold text-white/90">
+                Pasa al suplente: el ganador anterior fue anulado
+              </p>
+            )}
           </div>
 
           <div className="space-y-4 p-5 sm:p-7">
             {/* El premio */}
             <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-muted p-4 dark:border-slate-700">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand text-white shadow-sm">
-                <Gift className="h-7 w-7" />
+                <IconoPremio className="h-7 w-7" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-brand dark:text-brand-accent">
@@ -178,6 +183,19 @@ export function GanadorRevealCard({
                 {ganador.redemptionCode}
               </span>
             </div>
+
+            {(ganador.alternateNames?.length ?? 0) > 0 && (
+              <div className="rounded-2xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-700">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Suplentes, en orden
+                </p>
+                <ol className="mt-1 list-decimal pl-5 font-semibold text-foreground">
+                  {ganador.alternateNames!.map((nombre, i) => (
+                    <li key={`${i}-${nombre}`}>{nombre}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
 
             {/* Presencia en sala */}
             {requiereConfirmarPresencia &&
@@ -269,7 +287,7 @@ export function GanadorRevealCard({
                   title={anularTitulo}
                   className="cursor-pointer text-sm font-semibold text-muted-foreground hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-50 sm:mr-auto"
                 >
-                  <Ban className="mr-1.5 h-4 w-4" /> Anular ganador
+                  <IconoAnular className="mr-1.5 h-4 w-4" /> Anular ganador
                 </Button>
               )}
               {!esUltimoPremio && onSiguientePremio && (

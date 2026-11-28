@@ -151,7 +151,7 @@ public sealed class PublicRegistrationTests : IClassFixture<RegistrationPortalFa
         response.StatusCode.ShouldBe(HttpStatusCode.Created);
 
         var body = await BodyAsync(response);
-        body.GetProperty("reference").GetString().ShouldStartWith($"REF-{DateTime.UtcNow.Year}-");
+        body.GetProperty("reference").GetString().ShouldStartWith($"SORTEO360-{DateTime.UtcNow.Year}-");
         body.GetProperty("qrCode").GetString()!.Length.ShouldBe(43);
         body.GetProperty("event").GetProperty("id").GetGuid().ShouldBe(publicEvent);
     }
@@ -266,9 +266,11 @@ public sealed class PublicRegistrationTests : IClassFixture<RegistrationPortalFa
 
         second.StatusCode.ShouldBe(HttpStatusCode.OK);
 
+        // Sin los códigos: quien sabe el correo de otra persona no saca su entrada.
         var body = await BodyAsync(second);
-        body.GetProperty("reference").GetString().ShouldBe(first.GetProperty("reference").GetString());
-        body.GetProperty("qrCode").GetString().ShouldBe(first.GetProperty("qrCode").GetString());
+        body.GetProperty("alreadyRegistered").GetBoolean().ShouldBeTrue();
+        body.GetRawText().ShouldNotContain(first.GetProperty("qrCode").GetString()!);
+        body.GetRawText().ShouldNotContain(first.GetProperty("reference").GetString()!);
 
         (await RegistrationTestClient.CountAsync(_factory, repeat)).ShouldBe(1);
         (await RegistrationTestClient.FirstNameAsync(_factory, repeat, email)).ShouldBe("Juan");
@@ -296,7 +298,8 @@ public sealed class PublicRegistrationTests : IClassFixture<RegistrationPortalFa
         second.StatusCode.ShouldBe(HttpStatusCode.OK);
 
         var body = await BodyAsync(second);
-        body.GetProperty("reference").GetString().ShouldBe(first.GetProperty("reference").GetString());
+        body.GetProperty("alreadyRegistered").GetBoolean().ShouldBeTrue();
+        body.GetRawText().ShouldNotContain(first.GetProperty("reference").GetString()!);
 
         (await RegistrationTestClient.CountAsync(_factory, privateEvent)).ShouldBe(1);
         (await RegistrationTestClient.FirstNameAsync(_factory, privateEvent, email)).ShouldBe("Ana");

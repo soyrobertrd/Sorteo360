@@ -37,8 +37,7 @@ public sealed class FeatureSwitchEndpoints : IEndpoint
             .MapToApiVersion(1)
             .WithName("ListFeatureSwitches")
             .WithSummary("Lista los interruptores de funciones configurados.")
-            .WithDescription("Devuelve las filas explícitamente configuradas en el servidor. Toda clave ausente se considera habilitada.")
-            .AllowAnonymous()
+            .WithDescription("Devuelve las filas explícitamente configuradas en el servidor, con quién las cambió. Toda clave ausente se considera habilitada.")
             .Produces<IReadOnlyList<FeatureSwitchHttpResponse>>(StatusCodes.Status200OK);
 
         group.MapPut("{key}", SetFeatureSwitch)
@@ -57,13 +56,27 @@ public sealed class FeatureSwitchEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
-        publicGroup.MapGet("", ListFeatureSwitches)
+        publicGroup.MapGet("", ListPublicFeatureSwitches)
             .MapToApiVersion(1)
             .WithName("ListPublicFeatureSwitches")
             .WithSummary("Lectura anónima de interruptores de funciones para el portal público.")
             .WithDescription("Permite al portal público conocer si el módulo de convocatorias está habilitado sin requerir sesión.")
             .AllowAnonymous()
-            .Produces<IReadOnlyList<FeatureSwitchHttpResponse>>(StatusCodes.Status200OK);
+            .Produces<IReadOnlyList<PublicFeatureSwitchHttpResponse>>(StatusCodes.Status200OK);
+    }
+
+    /// <summary>
+    /// La lectura anónima solo dice clave y estado: quién cambió cada interruptor (su id de Keycloak y
+    /// su nombre) no es asunto de internet (auditoría 2026-11 run-2).
+    /// </summary>
+    private static async Task<IResult> ListPublicFeatureSwitches(
+        [FromServices] IFeatureSwitchRepository repository,
+        CancellationToken cancellationToken)
+    {
+        var result = await repository.ListAsync(cancellationToken);
+        return result.IsFailure
+            ? result.Error.ToProblem()
+            : Results.Ok(result.Value.Select(s => new PublicFeatureSwitchHttpResponse(s.Key, s.Enabled)).ToList());
     }
 
     private static async Task<IResult> ListFeatureSwitches(
@@ -140,3 +153,4 @@ public sealed record FeatureSwitchHttpResponse(
         new(setting.Key, setting.Enabled, setting.ChangedById, setting.ChangedByName, setting.ChangedAt);
 }
 
+public sealed record PublicFeatureSwitchHttpResponse(string Key, bool Enabled);

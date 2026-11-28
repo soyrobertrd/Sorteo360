@@ -19,4 +19,7 @@ public record UpdatePrizeRequest
 
     /// <summary>Nombre libre del patrocinador para sorteos sin CRM.</summary>
     public string? SponsorName { get; init; }
+
+    /// <summary>Premio grupal: <c>department</c>, <c>location</c> o <c>company</c>. Omitido, premio individual.</summary>
+    public string? GroupField { get; init; }
 }

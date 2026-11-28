@@ -176,20 +176,24 @@ public sealed class PublicRegistrationEndpoints : IEndpoint
         // inesperada se traga: nada de un correo puede tumbar una inscripción que ya existe.
         await SendConfirmationAsync(confirmations, logger, result.Value, cancellationToken);
 
+        var eventDetail = PublicEventMapper.ToDetail(result.Value.Event);
+
+        // El reenvío (200) no devuelve los códigos: con solo saber un correo se sacaría la entrada
+        // de otra persona (auditoría 2026-11, pendiente 3). La confirmación ya salió a su dueña.
+        if (!result.Value.IsNew)
+            return Results.Ok(new RegistrationResponse { AlreadyRegistered = true, Event = eventDetail });
+
         var response = new RegistrationResponse
         {
             Reference = result.Value.Registration.Reference,
             QrCode    = result.Value.Registration.QrCode,
-            Event     = PublicEventMapper.ToDetail(result.Value.Event)
+            Event     = eventDetail
         };
 
         // El 201 apunta con `Location` a la página de la entrada, que ya existe. Es una ruta
         // relativa a propósito: la absoluta pediría el esquema y el host, y detrás de Traefik y
         // del nginx del frontend eso es justo lo que el servicio no conoce de sí mismo.
-        // El reenvío (200) no la lleva: no creó nada.
-        return result.Value.IsNew
-            ? Results.Created($"{httpContext.Request.Path}/{response.QrCode}", response)
-            : Results.Ok(response);
+        return Results.Created($"{httpContext.Request.Path}/{response.QrCode}", response);
     }
 
     /// <summary>

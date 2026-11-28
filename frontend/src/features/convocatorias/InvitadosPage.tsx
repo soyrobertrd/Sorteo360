@@ -7,11 +7,10 @@ import {
   Mail,
   Search,
   UserCheck,
-  Users,
   MoreVertical,
   ExternalLink,
-  QrCode,
 } from 'lucide-react'
+import { IconoCheckInQr, IconoParticipantes } from '@/components/icons/sorteo360'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { EmptyState, ErrorNote, Spinner } from '@/components/ui/Feedback'
@@ -133,7 +132,7 @@ export function InvitadosPage() {
           color="blue"
         />
         <StatCard
-          icon={Users}
+          icon={IconoParticipantes}
           label="Capacidad Total"
           value={cifra(metrics.totalCapacidad)}
           color="violet"
@@ -422,7 +421,7 @@ function EventoInvitadosActionsMenu({
           }}
           className="text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950/40 font-bold"
         >
-          <Users size={14} className="text-blue-600" /> Ver Lista de Invitados
+          <IconoParticipantes size={14} className="text-blue-600" /> Ver Lista de Invitados
         </MenuItem>
 
         <MenuItem
@@ -432,7 +431,7 @@ function EventoInvitadosActionsMenu({
           }}
           className="text-teal-700 hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-teal-950/40 font-semibold"
         >
-          <QrCode size={14} className="text-teal-600" /> Ir a Check-in & Acreditación
+          <IconoCheckInQr size={14} className="text-teal-600" /> Ir a Check-in & Acreditación
         </MenuItem>
 
         <MenuItem

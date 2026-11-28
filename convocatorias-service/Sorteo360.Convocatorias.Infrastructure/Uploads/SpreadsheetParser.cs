@@ -40,6 +40,9 @@ public sealed class SpreadsheetParser : ISpreadsheetParser
             : ParseCsv(content, format);
     }
 
+    /// <summary>Cuántas filas leídas (con datos o vacías) se toleran por cada fila del tope.</summary>
+    private const int EmptyRowSlack = 4;
+
     private async Task<Result<IReadOnlyList<ParsedUploadRow>, BaseError>> ParseXlsxAsync(
         Stream content,
         CancellationToken cancellationToken)
@@ -81,6 +84,19 @@ public sealed class SpreadsheetParser : ISpreadsheetParser
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 rowNumber++;
+
+                // MiniExcel inventa una fila vacía por cada salto en el índice: un libro de 1,6 KB con
+                // una celda en la fila 1.048.576 lo tuvo 35 s (auditoría run-2). Las vacías cuentan
+                // acá, con holgura para las filas con formato que deja Excel debajo de los datos.
+                if (rowNumber > _policy.Limits.MaxDataRows * EmptyRowSlack + 1)
+                {
+                    return Result.Failure<IReadOnlyList<ParsedUploadRow>, BaseError>(
+                        RecipientUploadErrors.TooManyRows(rowNumber - 1, _policy.Limits.MaxDataRows));
+                }
+
+                // Una fila de más ya basta para que el tope responda; no hace falta leer el resto.
+                if (rows.Count > _policy.Limits.MaxDataRows)
+                    break;
 
                 if (columns is null)
                 {

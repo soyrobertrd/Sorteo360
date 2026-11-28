@@ -58,6 +58,9 @@ public interface IEventService
     /// </summary>
     Task<Result<Maybe<EventWithCities>, BaseError>> CloseAsync(Guid id, Guid closedById, CancellationToken cancellationToken);
 
+    /// <summary>Borra el evento (soft-delete) con su sorteo, en cualquier estado. <c>false</c> si no existe.</summary>
+    Task<Result<bool, BaseError>> DeleteAsync(Guid id, Guid deletedById, CancellationToken cancellationToken);
+
     /// <summary>
     /// Lista eventos de forma paginada aplicando los filtros opcionales de <paramref nombre="filter"/>.
     /// Devuelve la página de eventos con su portada y el total de coincidencias, o un error de

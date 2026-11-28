@@ -76,6 +76,17 @@ public interface IEventRepository
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Borra el evento con soft-delete (<c>deleted_at</c>), en cualquier estado. Con él dejan de
+    /// verse su sorteo, sus premios y su acta: todo se lee a través del evento. <c>false</c> si el
+    /// evento no existe para la cuenta.
+    /// </summary>
+    Task<Result<bool, BaseError>> SoftDeleteAsync(
+        Guid eventId,
+        Guid deletedById,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Lista eventos de forma paginada aplicando los filtros opcionales de <paramref nombre="filter"/>
     /// (tipo, status o "activos", y ventana de fechas sobre <c>StartDate</c>), excluyendo los
     /// registros con soft-delete. Devuelve la página de eventos junto con el total de

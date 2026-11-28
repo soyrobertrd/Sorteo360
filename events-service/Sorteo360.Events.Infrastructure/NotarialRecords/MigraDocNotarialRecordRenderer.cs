@@ -294,6 +294,8 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
         foreach (var round in content.Rounds)
         {
             section.AddParagraph($"Ronda {round.Number}: {round.Name}", StyleNames.Heading2);
+            if (round.Segment is { } segment)
+                section.AddParagraph($"Participaron solo quienes tienen {FieldLabel(segment.Field)} «{segment.Value}».");
             if (round.Prizes.Count == 0)
                 section.AddParagraph("Sin premios.");
 
@@ -304,6 +306,8 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
                     name = $"{name}, patrocinado por {prize.SponsorCompany}";
                 var added = prize.AddedDuringRaffle ? " (añadido durante el sorteo)" : string.Empty;
                 var outcome = prize.WinnerName is null ? "no adjudicado" : Person(prize.WinnerName, prize.WinnerCompany);
+                if (prize.WinnerName is not null && prize.WinnerGroup is not null)
+                    outcome = $"grupo «{prize.WinnerGroup}», recibe {outcome}";
                 section.AddParagraph($"{name}{added}: {outcome}.");
             }
         }
@@ -311,6 +315,14 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
         section.AddParagraph(
             $"Premios adjudicados: {content.PrizesAwarded}. Premios no adjudicados: {content.PrizesNotAwarded}.");
     }
+
+    private static string FieldLabel(string field) => field switch
+    {
+        RaffleGroupField.Department => "departamento",
+        RaffleGroupField.Location => "ubicación",
+        RaffleGroupField.Company => "empresa",
+        _ => field,
+    };
 
     // ----- Punto 10: el registro cronológico -----
 
@@ -337,7 +349,12 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
             row.Cells[0].AddParagraph(clock.Time(line.DrawnAt));
             row.Cells[1].AddParagraph($"{line.RoundNumber}. {line.RoundName}");
             row.Cells[2].AddParagraph(line.PrizeName);
-            row.Cells[3].AddParagraph(Person(line.WinnerName, line.WinnerCompany));
+            var winner = Person(line.WinnerName, line.WinnerCompany);
+            if (line.WinnerGroup is not null)
+                winner = $"Grupo «{line.WinnerGroup}»: {winner}";
+            if (line.FromAlternate)
+                winner = $"{winner} (suplente del sorteo anulado)";
+            row.Cells[3].AddParagraph(winner);
             row.Cells[4].AddParagraph(FormatCount(line.EligiblePoolSize));
 
             if (line.VoidCode is not null)

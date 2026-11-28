@@ -1,5 +1,6 @@
 import { Link, Navigate } from 'react-router-dom'
-import { Calendar, FileText, Sparkles, ArrowRight, Lock, Settings2 } from 'lucide-react'
+import { FileText, ArrowRight, Lock, Settings2 } from 'lucide-react'
+import { IconoEvento, IconoRuleta } from '@/components/icons/sorteo360'
 import { Card } from '@/components/ui/Card'
 import { useAuth } from '@/auth/AuthProvider'
 import { ADMIN_ROLES, landsOnScanner } from '@/auth/roles'
@@ -115,7 +116,7 @@ export function PortalPage() {
       title: 'Rifas en vivo',
       description:
         'Arma la tómbola con tu padrón, recibe a los invitados con QR y gira cada premio en pantalla grande, con acta y entrega firmada.',
-      icon: Sparkles,
+      icon: IconoRuleta,
       colorScheme: 'amber' as const,
       to: '/sorteo',
       module: 'sorteo' as const,
@@ -125,7 +126,7 @@ export function PortalPage() {
       title: 'Agenda de eventos',
       description:
         'Las fiestas y actividades de la empresa en un calendario: fecha, lugar y estado de cada una.',
-      icon: Calendar,
+      icon: IconoEvento,
       colorScheme: 'blue' as const,
       to: '/eventos',
       module: 'events' as const,

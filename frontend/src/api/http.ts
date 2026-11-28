@@ -74,6 +74,8 @@ import type {
   UpdateEventoRequest,
 } from './types'
 import type { CampaignExclusionRow } from './types'
+import type { AccountUsersResponse, CreateAccountUserRequest } from './types'
+import type { BrandingResponse, UpdateBrandingRequest, UpdateEventBrandingRequest } from './types'
 import type {
   ActivateAccountRequest,
   ActivateAccountResponse,
@@ -273,6 +275,34 @@ export class HttpApiClient implements ApiClient {
     return request('/v1/public/feature-switches')
   }
 
+  // ---------- Usuarios de la cuenta (events-service) ----------
+
+  listAccountUsers(): Promise<AccountUsersResponse> {
+    return request('/v1/users')
+  }
+
+  async createAccountUser(body: CreateAccountUserRequest): Promise<void> {
+    await request('/v1/users', { method: 'POST', body: JSON.stringify(body) })
+  }
+
+  setAccountUserEnabled(userId: string, enabled: boolean): Promise<void> {
+    return request(`/v1/users/${encodeURIComponent(userId)}/enabled`, {
+      method: 'PUT',
+      body: JSON.stringify({ enabled }),
+    })
+  }
+
+  resetAccountUserPassword(userId: string, temporaryPassword: string): Promise<void> {
+    return request(`/v1/users/${encodeURIComponent(userId)}/password`, {
+      method: 'POST',
+      body: JSON.stringify({ temporaryPassword }),
+    })
+  }
+
+  deleteEvento(eventId: string): Promise<void> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}`, { method: 'DELETE' })
+  }
+
   // ---------- Cuentas (events-service, anónimas) ----------
   // Bajo /v1/accounts y no /v1/public: el proxy manda /v1/public/ a convocatorias-service.
 
@@ -293,6 +323,23 @@ export class HttpApiClient implements ApiClient {
 
   setFeatureSwitch(key: string, body: SetFeatureSwitchRequest): Promise<void> {
     return request(`/v1/feature-switches/${encodeURIComponent(key)}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  }
+
+  // ---------- Marca ----------
+
+  getBranding(eventId?: string): Promise<BrandingResponse> {
+    return request(`/v1/branding${eventId ? `?eventId=${encodeURIComponent(eventId)}` : ''}`)
+  }
+
+  updateBranding(body: UpdateBrandingRequest): Promise<void> {
+    return request('/v1/branding', { method: 'PUT', body: JSON.stringify(body) })
+  }
+
+  updateEventBranding(eventId: string, body: UpdateEventBrandingRequest): Promise<void> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/branding`, {
       method: 'PUT',
       body: JSON.stringify(body),
     })

@@ -21,6 +21,15 @@ public record UpdateRaffleRequest
     /// lo desvincula, como todo campo de este PATCH (ADR-0009).
     /// </summary>
     public Guid? LinkedEventId { get; init; }
+
+    /// <summary>Opción: rondas por segmento. Omitido conserva el valor guardado (apagado por omisión).</summary>
+    public bool? SegmentedRounds { get; init; }
+
+    /// <summary>Opción: suplentes por premio, de 0 (apagada) a 3. Omitido conserva el valor guardado.</summary>
+    public int? AlternatesPerPrize { get; init; }
+
+    /// <summary>Opción: premios grupales. Omitido conserva el valor guardado (apagado por omisión).</summary>
+    public bool? GroupPrizes { get; init; }
     public string? BoardTitle { get; init; }
     public string? BoardSubtitle { get; init; }
     public string? BoardIdentifier { get; init; }

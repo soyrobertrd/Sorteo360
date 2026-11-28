@@ -12,8 +12,8 @@ import {
   Lock,
   XCircle,
   AlertTriangle,
-  Mail,
 } from 'lucide-react'
+import { IconoCorreo } from '@/components/icons/sorteo360'
 import { useCreateEvento, useEvento, useEventosList, useUpdateEvento } from './hooks'
 import { sendCancellationNotice } from './cancellationNotice'
 import { EventoFormModal } from './components/EventoFormModal'
@@ -725,7 +725,7 @@ export function EventosListPage() {
             {cancelingEvento.externalUrl ? (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
                 <h5 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                  <Mail size={14} /> Notificación Automática de Cancelación
+                  <IconoCorreo size={14} /> Notificación Automática de Cancelación
                 </h5>
                 <p className="mt-1 text-xs leading-relaxed">
                   La campaña de este evento ya fue lanzada. Al confirmar la cancelación,{' '}

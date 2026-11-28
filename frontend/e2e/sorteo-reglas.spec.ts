@@ -15,7 +15,7 @@ import {
 const porPersona = (page: Page) => page.getByText('Un solo premio por persona (siempre)')
 const porEmpresa = (page: Page) =>
   page.getByRole('checkbox', { name: /Un solo premio por departamento/ })
-const avisoCambio = /^Un cambio aplica desde el próximo premio sorteado/
+const avisoCambio = /^Un cambio aplica desde el próximo premio sorteado; los ya sorteados/
 const elegibles = (page: Page) => page.getByText(/^\d+ participantes? elegibles?$/)
 
 /** Arranca el borrador `raffle-0001` de `ev-0001`: deja la pantalla de sorteo abierta. */

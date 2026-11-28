@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, CheckCircle2, Clock, Ban } from 'lucide-react'
+import { Search, CheckCircle2, Clock } from 'lucide-react'
+import { IconoAnular, IconoConfirmado } from '@/components/icons/sorteo360'
 import type { PrizeDrawLookupResponse, RaffleResponse } from '@/api/types'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -155,11 +156,11 @@ function ResultadoCodigo({
         </div>
         {resultado.status === 'voided' ? (
           <span className="px-2.5 py-1 text-xs font-bold rounded-md bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 flex items-center gap-1">
-            <Ban className="w-3.5 h-3.5" /> {prizeDrawStatusLabel.voided}
+            <IconoAnular className="w-3.5 h-3.5" /> {prizeDrawStatusLabel.voided}
           </span>
         ) : resultado.status === 'redeemed' ? (
           <span className="px-2.5 py-1 text-xs font-bold rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" /> {prizeDrawStatusLabel.redeemed}
+            <IconoConfirmado className="w-3.5 h-3.5" /> {prizeDrawStatusLabel.redeemed}
           </span>
         ) : (
           <span className="px-2.5 py-1 text-xs font-bold rounded-md bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 flex items-center gap-1">

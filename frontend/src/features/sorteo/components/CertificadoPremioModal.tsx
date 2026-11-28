@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { Award, Download, Printer } from 'lucide-react'
+import { Download, Printer } from 'lucide-react'
+import { IconoCertificado } from '@/components/icons/sorteo360'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Field, TextInput } from '@/components/ui/Field'
@@ -163,7 +164,7 @@ export function CertificadoPremioModal({
         {/* Acciones de cabecera */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50 dark:bg-amber-950/30 p-3.5 rounded-xl border border-amber-200 dark:border-amber-800">
           <div className="flex items-center gap-2.5 text-xs text-amber-900 dark:text-amber-200 font-semibold">
-            <Award className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+            <IconoCertificado className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
             <div>
               <p className="font-bold">Certificado Oficial Imprimible de Premio Ganador</p>
             </div>

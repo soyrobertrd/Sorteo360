@@ -53,10 +53,17 @@ public record EligibleParticipantResponse
     public string DisplayName { get; init; } = string.Empty;
     public string? Company { get; init; }
 
+    /// <summary>Para el modo de nombre de los campos visibles (§10): la pantalla arma el nombre.</summary>
+    public string? FirstName { get; init; }
+
+    public string? LastName { get; init; }
+
     public static EligibleParticipantResponse From(RaffleAttendee attendee) => new()
     {
         AttendeeId = attendee.Id,
         DisplayName = attendee.DisplayName,
         Company = attendee.Company,
+        FirstName = attendee.FirstName,
+        LastName = attendee.LastName,
     };
 }

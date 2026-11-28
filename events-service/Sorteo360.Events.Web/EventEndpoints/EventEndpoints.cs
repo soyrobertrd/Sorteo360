@@ -116,6 +116,18 @@ public sealed class EventEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        group.MapDelete("{id:guid}", DeleteEvent)
+            .MapToApiVersion(1)
+            .WithName("DeleteEvent")
+            .WithSummary("Borra un evento con su sorteo, en cualquier estado (solo administradores).")
+            .WithDescription(
+                "Soft-delete: el evento, su sorteo, sus premios y su acta dejan de verse en la API. " +
+                "Los datos quedan en la base para auditoría.")
+            .RequireAuthorization(AuthorizationPolicies.EventsDelete)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         group.MapPost("{id:guid}/close", CloseEvent)
             .MapToApiVersion(1)
             .WithName("CloseEvent")
@@ -154,9 +166,12 @@ public sealed class EventEndpoints : IEndpoint
 
     private static async Task<IResult> GetEventById(
         [FromRoute] Guid id,
+        HttpContext httpContext,
+        [FromServices] EventReadScope readScope,
         [FromServices] IEventService service,
         CancellationToken cancellationToken)
     {
+        OpenToServiceCaller(httpContext.User, readScope);
         var result = await service.GetByIdAsync(id, cancellationToken);
 
         if (result.IsFailure)
@@ -169,9 +184,13 @@ public sealed class EventEndpoints : IEndpoint
 
     private static async Task<IResult> ListEvents(
         [AsParameters] ListEventsRequest request,
+        HttpContext httpContext,
+        [FromServices] EventReadScope readScope,
         [FromServices] IEventService service,
         CancellationToken cancellationToken)
     {
+        OpenToServiceCaller(httpContext.User, readScope);
+
         if (!TryReadSort(request, out var sortField, out var sortOrder, out var sortError))
             return sortError!.ToProblem();
 
@@ -182,6 +201,18 @@ public sealed class EventEndpoints : IEndpoint
             return result.Error.ToProblem();
 
         return Results.Ok(MapToPagedResponse(result.Value));
+    }
+
+    /// <summary>
+    /// Una cuenta de servicio no tiene <c>account_id</c>, así que el filtro por cuenta le escondía
+    /// todos los eventos: el portal público, la inscripción y el lanzamiento de convocatorias
+    /// respondían 404 en producción (auditoría 2026-11 run-2). Solo estas dos lecturas se abren, y
+    /// solo para un servicio; una persona sigue viendo nada más su cuenta.
+    /// </summary>
+    private static void OpenToServiceCaller(System.Security.Claims.ClaimsPrincipal user, EventReadScope readScope)
+    {
+        if (user.IsInRole(AuthorizationPolicies.PlatformService) && user.FindFirst("account_id") is null)
+            readScope.AllAccounts = true;
     }
 
     private static async Task<IResult> ListDoorEvents(
@@ -254,6 +285,20 @@ public sealed class EventEndpoints : IEndpoint
         return result.Value.HasValue
             ? Results.Ok(MapToResponse(result.Value.Value))
             : Results.NotFound();
+    }
+
+    private static async Task<IResult> DeleteEvent(
+        [FromRoute] Guid id,
+        [FromServices] IEventService service,
+        [FromServices] ICurrentUser currentUser,
+        CancellationToken cancellationToken)
+    {
+        var result = await service.DeleteAsync(id, currentUser.Id, cancellationToken);
+
+        if (result.IsFailure)
+            return result.Error.ToProblem();
+
+        return result.Value ? Results.NoContent() : Results.NotFound();
     }
 
     private static async Task<IResult> CloseEvent(

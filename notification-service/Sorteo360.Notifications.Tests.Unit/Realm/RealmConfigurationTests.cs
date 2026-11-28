@@ -138,7 +138,7 @@ public sealed class RealmConfigurationTests
     }
 
     [Fact]
-    public void RealmJson_ReturnsSendAndRealmReadWithoutAdmin_WhenTheEventsServiceAccountIsRead()
+    public void RealmJson_ReturnsSendAndUserManagementWithoutAdmin_WhenTheEventsServiceAccountIsRead()
     {
         var realm = ReadRealm();
 
@@ -153,7 +153,8 @@ public sealed class RealmConfigurationTests
         var realmManagement = serviceAccount.GetProperty("clientRoles").GetProperty("realm-management")
             .EnumerateArray().Select(role => role.GetString()).ToArray();
 
-        realmManagement.ShouldBe(["view-realm", "view-users"], ignoreOrder: true);
+        // manage-users es para el panel de usuarios de events-service (/v1/users); realm-admin, nunca.
+        realmManagement.ShouldBe(["view-realm", "view-users", "manage-users"], ignoreOrder: true);
         realmManagement.ShouldNotContain("realm-admin");
     }
 

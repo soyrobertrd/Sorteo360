@@ -21,6 +21,9 @@ internal sealed class PrizeConfiguration : IEntityTypeConfiguration<PrizeData>
             t.HasCheckConstraint(
                 "ck_prize_sponsor_logo_needs_company",
                 "sponsor_logo_file_id IS NULL OR sponsor_company_id IS NOT NULL OR sponsor_name IS NOT NULL");
+            t.HasCheckConstraint(
+                "ck_prize_group_field",
+                "group_field IS NULL OR group_field IN ('department', 'location', 'company')");
         });
 
         builder.HasKey(p => p.Id);
@@ -51,6 +54,9 @@ internal sealed class PrizeConfiguration : IEntityTypeConfiguration<PrizeData>
 
         builder.Property(p => p.SponsorContactId)
             .HasColumnName("sponsor_contact_id");
+
+        builder.Property(p => p.GroupField)
+            .HasColumnName("group_field");
 
         builder.Property(p => p.SponsorName)
             .HasColumnName("sponsor_name")

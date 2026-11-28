@@ -24,4 +24,7 @@ public record UpdateRaffleDto(
     string? BoardSubtitle = null,
     string? BoardIdentifier = null,
     int? BoardBatchSize = null,
-    Guid? LinkedEventId = null);
+    Guid? LinkedEventId = null,
+    bool? SegmentedRounds = null,
+    int? AlternatesPerPrize = null,
+    bool? GroupPrizes = null);

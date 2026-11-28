@@ -19,7 +19,7 @@ services:
 
   convocatorias-service:
     environment:
-      NOTIFICATIONS_TRANSPORT: "stub"
+      Notifications__Transport: "stub"
 
   notification-service:
     environment:

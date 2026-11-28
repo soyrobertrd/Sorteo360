@@ -11,9 +11,9 @@ import {
   QrCode,
   Search,
   UserCheck,
-  Users,
   UserX,
 } from 'lucide-react'
+import { IconoCheckInQr, IconoParticipantes } from '@/components/icons/sorteo360'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -293,7 +293,7 @@ export function InvitadosEventoDetailPage({ embebido = false }: { embebido?: boo
                   variant="outline"
                   className="cursor-pointer text-xs font-bold"
                 >
-                  <QrCode size={14} className="mr-1.5" /> Ir a Check-in
+                  <IconoCheckInQr size={14} className="mr-1.5" /> Ir a Check-in
                 </Button>
               </Link>
               <Button
@@ -313,7 +313,7 @@ export function InvitadosEventoDetailPage({ embebido = false }: { embebido?: boo
       {/* Tarjetas de Métricas de Invitados */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
-          icon={Users}
+          icon={IconoParticipantes}
           label="Capacidad"
           value={cifra(evento.invitedCount)}
           iconClassName="border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300"

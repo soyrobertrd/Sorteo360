@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { MenuItem, MenuSeparator } from '@/components/ui/MenuItem'
 import { RowActionMenu } from '@/components/ui/RowActionMenu'
-import { ArrowRight, CalendarDays, FileText, QrCode, Search, Send, Users } from 'lucide-react'
+import { ArrowRight, CalendarDays, FileText, Search, Send } from 'lucide-react'
+import { IconoCheckInQr, IconoParticipantes } from '@/components/icons/sorteo360'
 import { useAuth } from '@/auth/AuthProvider'
 import { useFeatureSwitches } from '@/features/admin/hooks'
 import { Card } from '@/components/ui/Card'
@@ -54,7 +55,7 @@ const MODULE_LINKS = [
   {
     to: '/convocatorias/invitados',
     featureKey: 'convocatorias.guests',
-    icon: Users,
+    icon: IconoParticipantes,
     label: 'Invitados',
     description: 'Registro, RSVP, capacidad por segmento y scoring.',
     tone: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-900',
@@ -62,7 +63,7 @@ const MODULE_LINKS = [
   {
     to: '/convocatorias/checkin',
     featureKey: 'convocatorias.check-in',
-    icon: QrCode,
+    icon: IconoCheckInQr,
     label: 'Check-in',
     description: 'Ticket con QR, asistencia en vivo y sorteo.',
     tone: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-900',
@@ -216,11 +217,11 @@ export function ConvocatoriasDashboardPage() {
               {f.campanas > 0 ? 'Gestionar campañas' : 'Crear campaña'}
             </MenuItem>
             <MenuItem onClick={() => navigate(`/convocatorias/invitados?eventoId=${f.evento.id}`)}>
-              <Users size={14} className="text-violet-600 dark:text-violet-400" />
+              <IconoParticipantes size={14} className="text-violet-600 dark:text-violet-400" />
               Ver invitados
             </MenuItem>
             <MenuItem onClick={() => navigate(`/convocatorias/checkin?eventoId=${f.evento.id}`)}>
-              <QrCode size={14} className="text-emerald-600 dark:text-emerald-400" />
+              <IconoCheckInQr size={14} className="text-emerald-600 dark:text-emerald-400" />
               Check-in del evento
             </MenuItem>
             <MenuSeparator />

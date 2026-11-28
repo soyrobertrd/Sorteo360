@@ -13,11 +13,13 @@ public sealed class EventImageService : IEventImageService
     private readonly IEventImageRepository _repository;
     private readonly IFileStore _fileStore;
     private readonly IUploadPolicy _uploadPolicy;
+    private readonly TimeProvider _clock;
 
     public EventImageService(
         IEventImageRepository repository,
         IFileStore fileStore,
-        IUploadPolicy uploadPolicy)
+        IUploadPolicy uploadPolicy,
+        TimeProvider clock)
     {
         ArgumentNullException.ThrowIfNull(repository);
         ArgumentNullException.ThrowIfNull(fileStore);
@@ -25,6 +27,7 @@ public sealed class EventImageService : IEventImageService
         _repository = repository;
         _fileStore = fileStore;
         _uploadPolicy = uploadPolicy;
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     }
 
     /// <inheritdoc />
@@ -75,7 +78,7 @@ public sealed class EventImageService : IEventImageService
             return Result.Failure<Maybe<EventImageWithFile>, BaseError>(FileErrors.FileStoreUnavailable());
         }
 
-        var now = DateTimeOffset.UtcNow;
+        var now = _clock.GetUtcNow();
 
         var file = new StoredFile(
             id: Guid.NewGuid(),

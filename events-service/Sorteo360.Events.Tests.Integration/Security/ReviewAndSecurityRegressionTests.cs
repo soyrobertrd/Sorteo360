@@ -8,6 +8,7 @@ using Sorteo360.Events.Core.Accounts;
 using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Events.Infrastructure.Database;
 using Sorteo360.Events.Tests.Integration.Infrastructure;
+using Sorteo360.Events.Web.Auth;
 using Sorteo360.Events.Web.RaffleEndpoints;
 
 namespace Sorteo360.Events.Tests.Integration.Security;
@@ -122,10 +123,26 @@ public sealed class ReviewAndSecurityRegressionTests : IClassFixture<EventsApiDb
             new { participants = new[] { new { fullName = "Laura B", email = "laura@b.com", employeeCode = "B-01" } } });
         ownImport.StatusCode.ShouldBe(HttpStatusCode.OK);
 
+        // Auditoría run-2 (NV4): la clave es para mandar; la respuesta no trae datos del padrón.
+        var emptyImport = await anonWithKeyB.PostAsJsonAsync(
+            $"/v1/events/{eventB}/raffle/webhooks/participants",
+            new { participants = Array.Empty<object>() });
+        emptyImport.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var emptyBody = await emptyImport.Content.ReadAsStringAsync();
+        emptyBody.ShouldNotContain("laura@b.com");
+        emptyBody.ShouldNotContain("qrCode", Case.Insensitive);
+
         var ownCheckIn = await anonWithKeyB.PostAsJsonAsync(
             $"/v1/events/{eventB}/raffle/webhooks/check-in",
             new { email = "laura@b.com", checkedIn = true });
         ownCheckIn.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await ownCheckIn.Content.ReadAsStringAsync()).ShouldNotContain("laura@b.com");
+
+        // Un evento que no existe responde como una clave mala.
+        var unknownEvent = await anonWithKeyB.PostAsJsonAsync(
+            $"/v1/events/{Guid.NewGuid()}/raffle/webhooks/check-in",
+            new { email = "laura@b.com", checkedIn = true });
+        unknownEvent.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -282,6 +299,33 @@ public sealed class ReviewAndSecurityRegressionTests : IClassFixture<EventsApiDb
         sponsors.Count.ShouldBe(3);
         sponsors.Single(p => p.Name == "Bono").SponsorName.ShouldBeNull();
         sponsors.Where(p => p.Name == "Televisor").ShouldAllBe(p => p.SponsorName == "Brugal & Co.");
+    }
+
+    /// <summary>
+    /// Auditoría run-2: la cuenta de servicio de convocatorias no trae <c>account_id</c>, y el
+    /// filtro por cuenta le escondía todos los eventos (404 en el portal y en la inscripción). Las
+    /// dos lecturas de eventos la dejan ver cualquier cuenta; el resto sigue cerrado.
+    /// </summary>
+    [Fact]
+    public async Task ServiceCallerWithoutAccount_ReadsEventsOfEveryAccount_ButNothingElse()
+    {
+        var accountB = await SeedAccountAsync("Cuenta servicio B", PlanCatalog.Pro);
+        var eventB = await CreateEventAsync(accountB, "Evento leído por convocatorias");
+
+        using var service = _factory.CreateClient();
+        service.DefaultRequestHeaders.Add(TestAuthHandler.RolesHeader, AuthorizationPolicies.PlatformService);
+        service.DefaultRequestHeaders.Add(TestAuthHandler.AccountIdHeader, "none");
+
+        (await service.GetAsync($"/v1/events/{eventB}")).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var list = await service.GetStringAsync("/v1/events?visibility=private&page=1&pageSize=100");
+        list.ShouldContain(eventB.ToString("D"));
+
+        // Nada más se abre: el padrón del mismo evento sigue oculto para el servicio.
+        (await service.GetAsync($"/v1/events/{eventB}/raffle/participants")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+
+        // Una persona de otra cuenta sigue sin verlo.
+        using var otherAccount = ClientFor(Account.DefaultBanreservasAccountId);
+        (await otherAccount.GetAsync($"/v1/events/{eventB}")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
     private HttpClient ClientFor(Guid accountId)

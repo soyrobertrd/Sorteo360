@@ -1,4 +1,4 @@
-import { History } from 'lucide-react'
+import { IconoBitacora } from '@/components/icons/sorteo360'
 import { Card } from '@/components/ui/Card'
 import type { EventoDetail } from '@/api/types'
 
@@ -35,7 +35,7 @@ export function BitacoraEvento({ evento }: { evento: EventoDetail }) {
   return (
     <Card className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
       <h3 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-        <History size={15} /> Historial del evento
+        <IconoBitacora size={15} /> Historial del evento
       </h3>
       <ol className="relative ml-2 space-y-4 border-l-2 border-slate-200 pl-4 text-xs dark:border-slate-700">
         {entradas.map((e, i) => (

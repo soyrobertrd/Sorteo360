@@ -13,7 +13,7 @@ public sealed class ParticipantCsvTests
 
     private static readonly Participant Referred = new(
         "colega@empresa.com", "Luis", "Peña", "Empresa SRL", ParticipantOrigin.Referred, ParticipantSendStatus.None,
-        Registered: true, new DateTimeOffset(2026, 9, 2, 10, 14, 0, TimeSpan.Zero), "REF-2026-00427", "Ana Gómez",
+        Registered: true, new DateTimeOffset(2026, 9, 2, 10, 14, 0, TimeSpan.Zero), "SORTEO360-2026-00427", "Ana Gómez",
         [FirstCampaign, SecondCampaign], CrmSyncPending: true, DetailsDiffer: false)
     {
         CheckedInAt = new DateTimeOffset(2026, 9, 5, 18, 42, 11, 123, TimeSpan.Zero),
@@ -32,7 +32,7 @@ public sealed class ParticipantCsvTests
         Encoding.UTF8.GetString(bytes[3..]).ShouldBe(
             "Correo,Nombre,Apellido,Empresa,Origen,Estado de envío,Inscrito,Fecha de inscripción,Referencia," +
             "Referido por,Campañas,Sincronización CRM pendiente,Datos distintos,Fecha de check-in\r\n" +
-            "colega@empresa.com,Luis,Peña,Empresa SRL,referred,none,true,2026-09-02T10:14:00Z,REF-2026-00427," +
+            "colega@empresa.com,Luis,Peña,Empresa SRL,referred,none,true,2026-09-02T10:14:00Z,SORTEO360-2026-00427," +
             "Ana Gómez,0199a000-0000-7000-8000-000000000001 0199a000-0000-7000-8000-000000000002,true,false," +
             "2026-09-05T18:42:11Z\r\n" +
             "juan@empresa.com,Juan,Pérez,,invited,handed_off,false,,,,0199a000-0000-7000-8000-000000000001,false,true,\r\n");

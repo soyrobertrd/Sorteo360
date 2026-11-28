@@ -10,7 +10,7 @@ import { Callout } from '@/components/ui/Callout'
 import { Spinner } from '@/components/ui/Feedback'
 import { Field, TextInput } from '@/components/ui/Field'
 import { apiErrorCodeLabel } from '@/lib/labels'
-import { PortalEvent, PortalNotice, PortalPage, TicketQr } from './PortalParts'
+import { PortalEvent, PortalNotice, PortalPage, TicketQr, YaInscritoAviso } from './PortalParts'
 import { fieldError, hasCode, portalErrorMessage, useFragmentParam } from './portal'
 
 /**
@@ -50,6 +50,8 @@ export function RegistroInvitacionPage() {
         {portalErrorMessage(resolved.error)}
       </PortalNotice>
     )
+  } else if (registro?.alreadyRegistered) {
+    content = <YaInscritoAviso />
   } else if (registro) {
     content = <Confirmacion registro={registro} />
   } else {
@@ -178,7 +180,7 @@ function Confirmacion({ registro }: { registro: PublicRegistrationResponse }) {
         <Callout tone="success" title="¡Inscripción confirmada!">
           Te llegará una confirmación por correo. Presenta este código QR en la entrada.
         </Callout>
-        <TicketQr src={api.ticketQrUrl(registro.qrCode)} />
+        <TicketQr src={api.ticketQrUrl(registro.qrCode ?? '')} />
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Referencia:{' '}
           <span className="font-mono font-bold text-slate-900 dark:text-white">
@@ -186,7 +188,7 @@ function Confirmacion({ registro }: { registro: PublicRegistrationResponse }) {
           </span>
         </p>
         <Link
-          to={`/publico/entrada/${encodeURIComponent(registro.qrCode)}`}
+          to={`/publico/entrada/${encodeURIComponent(registro.qrCode ?? '')}`}
           className="inline-block text-sm font-bold text-blue-700 hover:underline dark:text-blue-400"
         >
           Ver mi entrada

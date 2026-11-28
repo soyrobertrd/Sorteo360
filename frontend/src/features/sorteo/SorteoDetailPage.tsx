@@ -6,22 +6,26 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   CalendarDays,
   Circle,
-  Gift,
-  Play,
   CheckCircle2,
-  FileText,
-  Download,
   ShieldCheck,
   MoreVertical,
   ChevronDown,
   Smartphone,
-  Ban,
-  Award,
   PackageCheck,
   Undo2,
-  QrCode,
   UserMinus,
 } from 'lucide-react'
+import {
+  IconoActa,
+  IconoAnular,
+  IconoCertificado,
+  IconoCheckInQr,
+  IconoConfirmado,
+  IconoExportar,
+  IconoGirar,
+  IconoPremio,
+  IconoRuleta,
+} from '@/components/icons/sorteo360'
 import { Tabs } from '@/components/ui/Tabs'
 import { Pagination } from '@/components/ui/Pagination'
 import { ApiError } from '@/api'
@@ -87,7 +91,8 @@ import { CamposVisiblesCard } from './components/CamposVisiblesCard'
 import { SorteosVinculadosCard } from './components/SorteosVinculadosCard'
 import { PRINCIPALES, SIMULACION, useCargarSimulacion } from './simulacion'
 import { ImportarPremiosModal } from './components/ImportarPremiosModal'
-import { ConfigurarRondaModal } from './components/ConfigurarRondaModal'
+import { ConfigurarRondaModal, type SegmentoRonda } from './components/ConfigurarRondaModal'
+import { ModalidadesSorteoCard } from './components/ModalidadesSorteoCard'
 import { IniciarSorteoModal } from './components/IniciarSorteoModal'
 import { ParticipantesTable } from './components/ParticipantesTable'
 import { ExcluirEnLoteModal } from './components/ExcluirEnLoteModal'
@@ -96,6 +101,7 @@ import { VoidDrawModal } from './components/VoidDrawModal'
 import { descargarBlob } from '@/lib/download'
 import { useBranding } from '@/lib/branding'
 import { PersonalizacionMarcaCard } from './components/PersonalizacionMarcaCard'
+import { csvCell } from '../../lib/csvCell'
 
 const menuItemClass =
   'w-full flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
@@ -304,7 +310,7 @@ export function SorteoDetailPage() {
       'Receptor de Entrega',
     ]
 
-    const csv = (texto: string) => `"${texto.replace(/"/g, '""')}"`
+    const csv = csvCell
     const rows = sorteo.rounds.flatMap((ronda) =>
       ronda.prizes.map((p) => {
         const draw = liveDraw(p)
@@ -412,9 +418,21 @@ export function SorteoDetailPage() {
     setShowRondaModal(true)
   }
 
-  const handleSaveRonda = (nombre: string, descripcion?: string) => {
+  const handleSaveRonda = (
+    nombre: string,
+    descripcion?: string,
+    segmento?: SegmentoRonda | null,
+  ) => {
     saveRound.mutate(
-      { roundId: editingRonda?.id, body: { name: nombre, description: descripcion ?? null } },
+      {
+        roundId: editingRonda?.id,
+        body: {
+          name: nombre,
+          description: descripcion ?? null,
+          segmentField: segmento?.field ?? null,
+          segmentValue: segmento?.value ?? null,
+        },
+      },
       {
         onSuccess: () => {
           setShowRondaModal(false)
@@ -450,7 +468,7 @@ export function SorteoDetailPage() {
                     className="h-full w-full object-contain"
                   />
                 ) : (
-                  <Gift className="h-7 w-7 text-brand" />
+                  <IconoRuleta className="h-7 w-7 text-brand" />
                 )}
               </div>
               <div className="min-w-0">
@@ -515,7 +533,7 @@ export function SorteoDetailPage() {
                       setShowIniciarModal(true)
                     }}
                   >
-                    <Play className="h-4 w-4" /> {textoBotonAccion}
+                    <IconoGirar className="h-4 w-4" /> {textoBotonAccion}
                   </MenuItem>
                 )}
                 <MenuItem
@@ -524,7 +542,7 @@ export function SorteoDetailPage() {
                     setShowEscaner(true)
                   }}
                 >
-                  <QrCode className="h-4 w-4" /> Canjear QR
+                  <IconoCheckInQr className="h-4 w-4" /> Canjear QR
                 </MenuItem>
                 {!sinPuerta(sorteo) && (
                   <MenuItem
@@ -542,7 +560,7 @@ export function SorteoDetailPage() {
                   title={actaVigente ? undefined : 'Se genera al completar el sorteo.'}
                   onClick={descargarActa}
                 >
-                  <FileText className="h-4 w-4" /> Descargar acta notarial
+                  <IconoActa className="h-4 w-4" /> Descargar acta notarial
                 </MenuItem>
                 <MenuItem
                   onClick={() => {
@@ -550,7 +568,7 @@ export function SorteoDetailPage() {
                     handleExportarCSV()
                   }}
                 >
-                  <Download className="h-4 w-4" /> Exportar resultados (CSV)
+                  <IconoExportar className="h-4 w-4" /> Exportar resultados (CSV)
                 </MenuItem>
                 {sorteo.state === 'in_progress' && (
                   <>
@@ -928,13 +946,13 @@ export function SorteoDetailPage() {
                                   className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-400 font-bold"
                                   title={draw.void.note ?? undefined}
                                 >
-                                  <Ban size={13} />
+                                  <IconoAnular size={13} />
                                   Anulado: {prizeDrawVoidCodeLabel[draw.void.code]}
                                 </span>
                               ) : entrega ? (
                                 <span className="text-emerald-700 dark:text-emerald-400 font-bold">
                                   <span className="inline-flex items-center gap-1">
-                                    <CheckCircle2 size={13} />
+                                    <IconoConfirmado size={13} />
                                     {prizeStateLabel.redeemed}
                                   </span>
                                   <span className="block text-[10px] font-normal text-slate-500 dark:text-slate-400">
@@ -984,7 +1002,7 @@ export function SorteoDetailPage() {
                                             }}
                                             className={menuItemClass}
                                           >
-                                            <Ban className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                                            <IconoAnular className="w-4 h-4 text-rose-600 dark:text-rose-400" />
                                             Anular ganador
                                           </button>
                                         )}
@@ -1033,7 +1051,7 @@ export function SorteoDetailPage() {
                                           }}
                                           className={menuItemClass}
                                         >
-                                          <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                                          <IconoCertificado className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                                           Certificado
                                         </button>
                                       </div>
@@ -1171,10 +1189,17 @@ export function SorteoDetailPage() {
                   </div>
                 </Card>
 
+                <ModalidadesSorteoCard
+                  sorteo={sorteo}
+                  disabled={!canSetup}
+                  title={setupTitle}
+                  onChange={saveChanges}
+                />
+
                 {/* Card Configuración de Testigos y Notario para Acta */}
                 <Card className="p-6 bg-white dark:bg-card border border-slate-200 dark:border-slate-800 space-y-4">
                   <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                    <IconoActa className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                     <h3 className="text-base font-bold text-slate-900 dark:text-white">
                       Autoridades y Testigos del Acta
                     </h3>
@@ -1228,7 +1253,7 @@ export function SorteoDetailPage() {
                 {/* Card Instrucciones de Retiro: van en el correo de cada ganador */}
                 <Card className="p-6 bg-white dark:bg-card border border-slate-200 dark:border-slate-800 space-y-4">
                   <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <Gift className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                    <IconoPremio className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                     <h3 className="text-base font-bold text-slate-900 dark:text-white">
                       Instrucciones de retiro de premios
                     </h3>
@@ -1285,7 +1310,7 @@ export function SorteoDetailPage() {
                 <div className="mt-3 space-y-3">
                   <div className="flex items-start gap-3">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand dark:text-brand-accent">
-                      <Gift className="h-5 w-5" />
+                      <IconoPremio className="h-5 w-5" />
                     </div>
                     <div className="min-w-0">
                       <p className="font-black leading-snug text-foreground">{nextPrize.name}</p>
@@ -1307,7 +1332,7 @@ export function SorteoDetailPage() {
                     title={iniciarTitle}
                     className="w-full cursor-pointer rounded-xl bg-brand py-2.5 text-sm font-black text-white hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    <Play className="mr-1.5 h-4 w-4 fill-current" /> Sortear en vivo
+                    <IconoGirar className="mr-1.5 h-4 w-4" /> Sortear en vivo
                   </Button>
                 </div>
               ) : sorteo.state === 'completed' ? (
@@ -1373,7 +1398,7 @@ export function SorteoDetailPage() {
                 onClick={handleExportarCSV}
                 className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
               >
-                <Download className="h-4 w-4 text-brand dark:text-brand-accent" /> Exportar
+                <IconoExportar className="h-4 w-4 text-brand dark:text-brand-accent" /> Exportar
                 resultados (CSV)
               </button>
               <button
@@ -1383,7 +1408,7 @@ export function SorteoDetailPage() {
                 onClick={descargarActa}
                 className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <FileText className="h-4 w-4 text-brand dark:text-brand-accent" /> Descargar acta
+                <IconoActa className="h-4 w-4 text-brand dark:text-brand-accent" /> Descargar acta
               </button>
             </section>
           </aside>
@@ -1396,6 +1421,12 @@ export function SorteoDetailPage() {
           numeroRonda={editingRonda ? editingRonda.number : sorteo.rounds.length + 1}
           initialNombre={editingRonda?.name}
           initialDescripcion={editingRonda?.description ?? undefined}
+          conSegmento={sorteo.segmentedRounds ?? false}
+          initialSegmento={
+            editingRonda?.segmentField && editingRonda.segmentValue
+              ? { field: editingRonda.segmentField, value: editingRonda.segmentValue }
+              : null
+          }
           saving={saveRound.isPending}
           error={saveRound.error}
           onClose={() => setShowRondaModal(false)}
@@ -1408,6 +1439,7 @@ export function SorteoDetailPage() {
         <ConfigurarPremiosModal
           rondas={sorteo.rounds}
           defaultRondaId={selectedRondaIdForPremio}
+          conPremiosGrupales={sorteo.groupPrizes ?? false}
           saving={createPrizes.isPending}
           error={createPrizes.error}
           onClose={() => setShowAddPremioModal(false)}

@@ -103,7 +103,7 @@ merged. `campaign_exclusion` is **not** in this list (§6.4).
   "registered": true,
   "registeredAt": "2026-09-02T10:14:00Z",
   "checkedInAt": null,              // the CheckIn, `09` §6. Null with no registration or no CheckIn
-  "reference": "MITUR-2026-00427",
+  "reference": "SORTEO360-2026-00427",
   "referredBy": null,               // { "name": "Ana Gómez" } on a referred row
   "campaignIds": ["…", "…"],
   "crmSyncPending": false,

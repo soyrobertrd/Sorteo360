@@ -38,7 +38,7 @@ public sealed class ParticipantMergeTests
         rows.ShouldHaveSingleItem().ShouldBe(new Participant(
             "luis@acme.com", "Luis", "Peña", "Empresa SRL",
             ParticipantOrigin.WalkIn, ParticipantSendStatus.None,
-            Registered: true, RegisteredAt: Now, Reference: "REF-2026-00427", ReferredByName: null,
+            Registered: true, RegisteredAt: Now, Reference: "SORTEO360-2026-00427", ReferredByName: null,
             CampaignIds: rows[0].CampaignIds, CrmSyncPending: false, DetailsDiffer: false));
         rows[0].CampaignIds.ShouldBeEmpty();
     }
@@ -74,7 +74,7 @@ public sealed class ParticipantMergeTests
         row.Origin.ShouldBe(ParticipantOrigin.Invited);
         row.SendStatus.ShouldBe(RecipientSendStatus.HandedOff);
         row.Registered.ShouldBeTrue();
-        row.Reference.ShouldBe("REF-2026-00427");
+        row.Reference.ShouldBe("SORTEO360-2026-00427");
         row.Company.ShouldBe("Empresa SRL");
         row.ReferredByName.ShouldBeNull();
         row.CampaignIds.ShouldBe([CampaignOne]);
@@ -174,6 +174,6 @@ public sealed class ParticipantMergeTests
         string? referredByName = null,
         string firstName = "Juan",
         string lastName = "Pérez") =>
-        new(firstName, lastName, email, "Empresa SRL", "REF-2026-00427", Now, referredByName,
+        new(firstName, lastName, email, "Empresa SRL", "SORTEO360-2026-00427", Now, referredByName,
             CrmSyncPending: false, DetailsDiffer: false);
 }

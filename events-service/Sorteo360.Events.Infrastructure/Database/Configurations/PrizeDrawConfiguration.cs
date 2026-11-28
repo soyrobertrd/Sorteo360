@@ -103,6 +103,27 @@ internal sealed class PrizeDrawConfiguration : IEntityTypeConfiguration<PrizeDra
         builder.Property(d => d.WinnerNotificationStatus)
             .HasColumnName("winner_notification_status");
 
+        builder.Property(d => d.WinnerGroupField)
+            .HasColumnName("winner_group_field");
+
+        builder.Property(d => d.WinnerGroup)
+            .HasColumnName("winner_group");
+
+        builder.Property(d => d.AlternateAttendeeIds)
+            .HasColumnName("alternate_attendee_ids")
+            .HasDefaultValueSql("'{}'::uuid[]")
+            .IsRequired();
+
+        builder.Property(d => d.AlternateNames)
+            .HasColumnName("alternate_names")
+            .HasDefaultValueSql("'{}'::text[]")
+            .IsRequired();
+
+        builder.Property(d => d.FromAlternate)
+            .HasColumnName("from_alternate")
+            .HasDefaultValue(false)
+            .IsRequired();
+
         // Restrict y no cascada: eliminar un premio sorteado borraría un sorteo que el acta atestigua.
         builder.HasOne<PrizeData>()
             .WithMany()

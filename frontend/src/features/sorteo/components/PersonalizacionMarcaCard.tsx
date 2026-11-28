@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { FileDropzone } from '@/components/ui/FileDropzone'
-import { Building2, CheckCircle2, RotateCcw } from 'lucide-react'
+import { CheckCircle2, RotateCcw } from 'lucide-react'
+import { IconoMarca } from '@/components/icons/sorteo360'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Field, TextInput } from '@/components/ui/Field'
@@ -76,7 +77,7 @@ export function PersonalizacionMarcaCard({ eventId, canEdit }: PersonalizacionMa
     <Card className="p-6 bg-white dark:bg-card border border-slate-200 dark:border-slate-800 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
         <div className="flex items-center gap-2">
-          <Building2 className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+          <IconoMarca className="w-5 h-5 text-blue-600 dark:text-blue-400" />
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Personalización / Marca del Sorteo (Logo y Empresa)
@@ -122,7 +123,7 @@ export function PersonalizacionMarcaCard({ eventId, canEdit }: PersonalizacionMa
                   setLogoUrl(e.target.value)
                 }}
                 disabled={!canEdit}
-                placeholder="/logo-brand.svg o https://..."
+                placeholder="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg o https://..."
                 className="flex-1"
               />
               <FileDropzone

@@ -59,7 +59,7 @@ public sealed record Registration
     public string? Country { get; init; }
 
     /// <summary>
-    /// <c>MITUR-&lt;año&gt;-&lt;secuencia&gt;</c>. Corto, humano, se imprime en la escarapela y se
+    /// <c>SORTEO360-&lt;año&gt;-&lt;secuencia&gt;</c>. Corto, humano, se imprime en la escarapela y se
     /// dicta por teléfono. <b>No autoriza nada</b>: quien lo tenga no puede hacer nada con él
     /// (spec <c>06</c> §2.3).
     /// </summary>

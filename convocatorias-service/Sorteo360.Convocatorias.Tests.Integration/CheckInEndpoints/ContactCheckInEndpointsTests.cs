@@ -155,7 +155,7 @@ public sealed class ContactCheckInEndpointsTests : IClassFixture<ConvocatoriasAp
                 (id, event_id, first_name, last_name, email, email_normalized, reference, qr_code,
                  contact_details_differ, crm_contact_id, checked_in_at, checked_in_by_id, created_at, updated_at)
             VALUES ({Guid.CreateVersion7()}, {eventId}, 'Ana', 'Gómez', {email}, {email},
-                    {"MITUR-2026-" + unique}, {unique}, false, {contactId}, {checkedInAt}, {checkedInById},
+                    {"SORTEO360-2026-" + unique}, {unique}, false, {contactId}, {checkedInAt}, {checkedInById},
                     now(), now())
             """);
     }

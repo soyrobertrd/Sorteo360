@@ -74,10 +74,10 @@ public sealed class CheckInRealmTests
             .Select(role => role.GetProperty("name").GetString())
             .ToList();
 
-        // `account_admin` (el administrador de una cuenta, plans/sorteo360.md §9.3) recibe todos los
-        // permisos de la plataforma dentro de su cuenta, también los de la puerta.
+        // `account_admin` no lleva la puerta: convocatorias no separa cuentas (auditoría 2026-11,
+        // pendiente 1), así que el administrador de una cuenta no recibe sus roles.
         holders.ShouldBe(
-            ["opt_coordinator", "opt_director", "central_admin", "event_staff", "account_admin"],
+            ["opt_coordinator", "opt_director", "central_admin", "event_staff"],
             ignoreOrder: true);
     }
 

@@ -10,4 +10,6 @@ public record UpdateRaffleRoundDto(
     Guid RoundId,
     string Name,
     string? Description,
-    Guid UpdatedById);
+    Guid UpdatedById,
+    string? SegmentField = null,
+    string? SegmentValue = null);

@@ -288,7 +288,7 @@ public sealed class CheckInServiceReadEndpointsTests : IClassFixture<Convocatori
                  reference, qr_code, contact_details_differ, crm_contact_id, crm_sync_failed_at,
                  checked_in_at, checked_in_by_id, created_at, updated_at)
             VALUES ({id}, {eventId}, {campaignRecipientId}, 'María', 'García', {email}, {email.Trim().ToLowerInvariant()},
-                    'Viajes del Caribe SRL', {"MITUR-2026-" + unique}, {unique}, false, {crmContactId},
+                    'Viajes del Caribe SRL', {"SORTEO360-2026-" + unique}, {unique}, false, {crmContactId},
                     {crmSyncFailedAt}, {checkedInAt}, {checkedInBy}, now(), now())
             """);
         return id;

@@ -8,4 +8,6 @@ public record CreateRaffleRoundDto(
     Guid EventId,
     string Name,
     string? Description,
-    Guid CreatedById);
+    Guid CreatedById,
+    string? SegmentField = null,
+    string? SegmentValue = null);

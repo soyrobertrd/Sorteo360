@@ -1,3 +1,4 @@
+import { YaInscritoAviso } from './portal/PortalParts'
 import { useState, FormEvent } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import {
@@ -264,7 +265,8 @@ export function RegistroEventoPublicoModal({
       }),
   })
   const registro = mutation.data ?? null
-  const submitted = registro !== null
+  const yaInscrito = Boolean(registro?.alreadyRegistered)
+  const submitted = registro !== null && !yaInscrito
   const regCode = registro?.reference ?? ''
   const nombreCompleto = `${nombre.trim()} ${apellido.trim()}`.trim()
   const err = mutation.error
@@ -346,7 +348,7 @@ export function RegistroEventoPublicoModal({
 
   // La imagen la genera convocatorias-service a partir del qrCode; nada del invitado sale a
   // un tercero (spec convocatorias/06 §4.5).
-  const qrUrl = registro ? api.ticketQrUrl(registro.qrCode) : ''
+  const qrUrl = registro?.qrCode ? api.ticketQrUrl(registro.qrCode) : ''
 
   const sede = evento.cities[0]
 
@@ -354,7 +356,9 @@ export function RegistroEventoPublicoModal({
 
   return (
     <Modal onClose={handleResetAndClose} title={t.title} width="max-w-2xl">
-      {!submitted ? (
+      {yaInscrito ? (
+        <YaInscritoAviso />
+      ) : !submitted ? (
         <div className="space-y-5 p-1">
           {/* Cabecera: a qué evento se inscribe, cuándo y dónde */}
           <div className="rounded-2xl bg-linear-to-br from-brand-deep to-brand p-4 text-white shadow-2xs">

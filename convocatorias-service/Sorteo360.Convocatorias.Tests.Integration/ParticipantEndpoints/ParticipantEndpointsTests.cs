@@ -161,7 +161,7 @@ public sealed class ParticipantEndpointsTests : IClassFixture<ConvocatoriasApiDb
         row.GetProperty("origin").GetString().ShouldBe("walk_in");
         row.GetProperty("sendStatus").GetString().ShouldBe("none");
         row.GetProperty("registered").GetBoolean().ShouldBeTrue();
-        row.GetProperty("reference").GetString().ShouldStartWith("REF-");
+        row.GetProperty("reference").GetString().ShouldStartWith("SORTEO360-");
         row.GetProperty("referredBy").ValueKind.ShouldBe(JsonValueKind.Null);
         row.GetProperty("crmSyncPending").GetBoolean().ShouldBeTrue();
 
@@ -505,7 +505,7 @@ public sealed class ParticipantEndpointsTests : IClassFixture<ConvocatoriasApiDb
                 (id, event_id, campaign_recipient_id, first_name, last_name, email, email_normalized,
                  reference, qr_code, contact_details_differ, crm_sync_failed_at, created_at, updated_at)
             VALUES ({Guid.CreateVersion7()}, {eventId}, {referringRecipientId}, 'Luis', 'Peña', {email},
-                    {email.Trim().ToLowerInvariant()}, {"MITUR-2026-" + unique}, {unique}, false, now(), now(), now())
+                    {email.Trim().ToLowerInvariant()}, {"SORTEO360-2026-" + unique}, {unique}, false, now(), now(), now())
             """);
     }
 

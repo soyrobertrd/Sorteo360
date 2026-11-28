@@ -13,8 +13,12 @@ namespace Sorteo360.Events.Infrastructure.Database;
 public sealed class EventsDbContext : DbContext
 {
     private readonly ICurrentAccount? _currentAccount;
+    private readonly EventReadScope? _eventReadScope;
 
     public Guid CurrentAccountId => _currentAccount?.AccountId ?? Account.DefaultBanreservasAccountId;
+
+    /// <summary>La petición lee eventos de todas las cuentas (ver <see cref="EventReadScope"/>).</summary>
+    public bool ReadsEventsOfAllAccounts => _eventReadScope?.AllAccounts == true;
     internal DbSet<EventData> Events { get; set; } = null!;
 
     internal DbSet<RoadshowCityData> RoadshowCities { get; set; } = null!;
@@ -59,10 +63,14 @@ public sealed class EventsDbContext : DbContext
     /// </summary>
     internal DbSet<NotificationTemplateData> NotificationTemplates { get; set; } = null!;
 
-    public EventsDbContext(DbContextOptions<EventsDbContext> options, ICurrentAccount? currentAccount = null)
+    public EventsDbContext(
+        DbContextOptions<EventsDbContext> options,
+        ICurrentAccount? currentAccount = null,
+        EventReadScope? eventReadScope = null)
         : base(options)
     {
         _currentAccount = currentAccount;
+        _eventReadScope = eventReadScope;
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -71,7 +79,7 @@ public sealed class EventsDbContext : DbContext
 
         // Aislamiento por cuenta (§9.4, R7, S4): eventos, marcas y archivos de otra cuenta quedan ocultos (404).
         modelBuilder.Entity<EventData>()
-            .HasQueryFilter(e => e.DeletedAt == null && e.AccountId == CurrentAccountId);
+            .HasQueryFilter(e => e.DeletedAt == null && (ReadsEventsOfAllAccounts || e.AccountId == CurrentAccountId));
 
         modelBuilder.Entity<BrandingSettingData>()
             .HasQueryFilter(b => b.AccountId == CurrentAccountId);

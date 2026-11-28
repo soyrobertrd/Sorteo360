@@ -13,9 +13,9 @@ import {
   MoreHorizontal,
   Settings,
   LogOut,
-  Trophy,
   X,
 } from 'lucide-react'
+import { IconoRuleta } from '@/components/icons/sorteo360'
 
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { useAuth } from '@/auth/AuthProvider'
@@ -24,7 +24,7 @@ import { useEventosList } from '@/features/eventos/hooks'
 import { useRaffleList } from '@/features/sorteo/hooks'
 import { useFeatureSwitches } from '@/features/admin/hooks'
 import { menuForPath } from '@/features/admin/sidebarMenus'
-import { useBranding } from '@/lib/branding'
+import { useBranding, useServerBranding } from '@/lib/branding'
 import { MobileMenuNav, MobileTabBar, SidebarMenuNav } from './ModuleMenu'
 import { useCabeEnPestanas } from './useModuleMenu'
 import { useSoloUnModulo } from '@/features/portal/modulosVisibles'
@@ -43,6 +43,7 @@ export function AppShell() {
   const { user, logout, canAccessModule } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  useServerBranding()
   const branding = useBranding()
   const [theme, toggleTheme] = useTheme()
   const isDark = theme === 'dark'
@@ -298,7 +299,7 @@ export function AppShell() {
                             className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                           >
                             {r.tipo === 'sorteo' ? (
-                              <Trophy size={15} className="shrink-0 text-slate-400" />
+                              <IconoRuleta size={15} className="shrink-0 text-slate-400" />
                             ) : (
                               <Calendar size={15} className="shrink-0 text-slate-400" />
                             )}

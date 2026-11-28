@@ -102,6 +102,11 @@ services:
       KC_HEALTH_ENABLED: "true"
       # El realm usa ${APP_DOMAIN} en los redirect URIs de sorteo360-app; sin esto el import falla.
       APP_DOMAIN: ${APP_DOMAIN:?Definí APP_DOMAIN en .env.prod}
+      # En producción el cliente sorteo360-app no acepta localhost: los tres valores de desarrollo
+      # del realm se reemplazan por el dominio real (solo rige en el primer import del realm).
+      DEV_REDIRECT_URI: "https://${APP_DOMAIN}/*"
+      DEV_WEB_ORIGIN: "https://${APP_DOMAIN}"
+      DEV_WEB_ORIGIN_VITE: "https://${APP_DOMAIN}"
       # Contraseña de admin/supervisor/sorteo: el default `localdev` no pasa la política length(10) del realm.
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?Definí DEMO_USER_PASSWORD en .env.prod (10+ caracteres, con un dígito)}
       EVENTS_SERVICE_CLIENT_SECRET: ${EVENTS_SERVICE_CLIENT_SECRET:?Definí EVENTS_SERVICE_CLIENT_SECRET en .env.prod}
@@ -150,6 +155,9 @@ services:
       App__BaseUrl: "https://${APP_DOMAIN:?Definí APP_DOMAIN en .env.prod}"
       Notifications__FromAddress: "${NOTIFICATIONS_FROM_ADDRESS:-no-reply@ejemplo.com}"
       RaffleAttendance__CacheTtlSeconds: "${RAFFLE_ATTENDANCE_CACHE_TTL_SECONDS:-30}"
+      # Respaldo heredado solo para eventos de Banreservas sin clave propia (cada evento genera la suya).
+      RaffleWebhooks__ApiKey: "${RAFFLE_WEBHOOK_API_KEY:-}"
+      RaffleWebhooks__SigningSecret: "${RAFFLE_WEBHOOK_SIGNING_SECRET:-}"
       FileStore__Provider: "filesystem"
       FileStore__Filesystem__RootPath: "/var/lib/sorteo360/files"
       FileStore__MaxSizeBytes: "${FILE_MAX_SIZE_BYTES:-26214400}"
@@ -270,6 +278,9 @@ services:
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?}
       AUTH_DOMAIN: ${AUTH_DOMAIN:?}
+      # IPs (separadas por espacio) que pueden abrir la consola de Keycloak por internet. Vacío:
+      # nadie; se administra con el panel de Usuarios o con kcadm dentro del contenedor.
+      KEYCLOAK_ADMIN_ALLOWED_IPS: ${KEYCLOAK_ADMIN_ALLOWED_IPS:-127.0.0.1/32}
     ports:
       - "80:80"
       - "443:443"

@@ -87,6 +87,7 @@ const PlantillasConvocatoriaPage = () =>
     'PlantillasConvocatoriaPage',
   )
 const AdminHubPage = () => lazyPage(() => import('@/features/admin/AdminHubPage'), 'AdminHubPage')
+const UsuariosPage = () => lazyPage(() => import('@/features/admin/UsuariosPage'), 'UsuariosPage')
 const FeatureSwitchesPage = () =>
   lazyPage(() => import('@/features/admin/FeatureSwitchesPage'), 'FeatureSwitchesPage')
 const ConfiguracionPage = () =>
@@ -218,6 +219,10 @@ const router = createBrowserRouter([
           {
             element: <RequireRole role={ROLES.featureSwitchesWrite} />,
             children: [{ path: '/admin/feature-switches', element: FeatureSwitchesPage() }],
+          },
+          {
+            element: <RequireRole role={ROLES.usersManage} />,
+            children: [{ path: '/admin/usuarios', element: UsuariosPage() }],
           },
         ],
       },

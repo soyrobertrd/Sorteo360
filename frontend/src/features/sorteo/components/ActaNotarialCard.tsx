@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Download, FileText, RefreshCw } from 'lucide-react'
+import { Download, RefreshCw } from 'lucide-react'
+import { IconoActa } from '@/components/icons/sorteo360'
 import type { NotarialRecordResponse, RaffleResponse } from '@/api/types'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
@@ -36,7 +37,7 @@ export function ActaNotarialCard({ eventId, raffle }: { eventId: string; raffle:
   return (
     <Card className="p-6 bg-white dark:bg-card border border-slate-200 dark:border-slate-800 space-y-4">
       <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-        <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+        <IconoActa className="w-5 h-5 text-blue-600 dark:text-blue-400" />
         <h3 className="text-base font-bold text-slate-900 dark:text-white">Acta notarial</h3>
       </div>
 

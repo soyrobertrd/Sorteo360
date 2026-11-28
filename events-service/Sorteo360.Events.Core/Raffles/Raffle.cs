@@ -40,6 +40,24 @@ public sealed record Raffle
     public bool OnePrizePerCompany { get; init; }
 
     /// <summary>
+    /// Opción: cada ronda puede limitar su bombo a un segmento del padrón (departamento, ubicación o
+    /// empresa). Apagada por omisión; apagada, el segmento guardado en las rondas no se aplica.
+    /// </summary>
+    public bool SegmentedRounds { get; init; }
+
+    /// <summary>
+    /// Opción: cuántos suplentes se sortean junto con cada ganador, de 0 (apagada, por omisión) a 3.
+    /// Si el ganador se anula, el próximo sorteo del premio pasa al primer suplente que siga elegible.
+    /// </summary>
+    public int AlternatesPerPrize { get; init; }
+
+    /// <summary>
+    /// Opción: un premio puede ser grupal, y entonces se sortea un grupo (departamento, ubicación o
+    /// empresa) y dentro de él quien lo recibe en su nombre. Apagada por omisión.
+    /// </summary>
+    public bool GroupPrizes { get; init; }
+
+    /// <summary>
     /// El evento al que pertenece este sorteo junto con otros (sorteos vinculados). Nulo si no se
     /// vinculó. Los sorteos de un mismo grupo (<see cref="GroupEventId"/>) no repiten ganadores: quien
     /// tiene un premio vivo en uno queda fuera del bombo de los demás. Editable salvo completado; rige
@@ -188,6 +206,9 @@ public sealed record Raffle
             // Siempre: quien gana no vuelve a entrar al bombo (EligiblePool), se pida lo que se pida.
             OnePrizePerPerson = true,
             OnePrizePerCompany = dto.OnePrizePerCompany,
+            SegmentedRounds = dto.SegmentedRounds ?? SegmentedRounds,
+            AlternatesPerPrize = dto.AlternatesPerPrize ?? AlternatesPerPrize,
+            GroupPrizes = dto.GroupPrizes ?? GroupPrizes,
             LinkedEventId = dto.LinkedEventId,
             BoardTitle = dto.BoardTitle ?? BoardTitle,
             BoardSubtitle = dto.BoardSubtitle ?? BoardSubtitle,

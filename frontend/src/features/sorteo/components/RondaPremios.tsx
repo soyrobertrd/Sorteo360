@@ -3,6 +3,7 @@ import { ChevronDown, Edit2, Plus, Trash2 } from 'lucide-react'
 import type { FotoElegida } from '../hooks'
 import type { PrizeResponse, RaffleRoundResponse } from '@/api/types'
 import { Button } from '@/components/ui/Button'
+import { raffleGroupFieldLabel } from '@/lib/labels'
 import { Pagination } from '@/components/ui/Pagination'
 import type { ViewMode } from '@/components/ui/ViewModeToggle'
 import { agruparPremios } from '../raffleView'
@@ -76,6 +77,12 @@ export function RondaPremios({
                 Ronda {ronda.number}
               </span>
               <span className="text-base font-bold text-foreground">{ronda.name}</span>
+              {ronda.segmentField && ronda.segmentValue && (
+                <span className="rounded bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                  Solo {raffleGroupFieldLabel[ronda.segmentField].toLowerCase()}:{' '}
+                  {ronda.segmentValue}
+                </span>
+              )}
             </span>
             {ronda.description && (
               <span className="mt-1 block text-xs text-muted-foreground">{ronda.description}</span>

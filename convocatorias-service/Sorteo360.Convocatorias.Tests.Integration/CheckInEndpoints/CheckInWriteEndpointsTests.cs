@@ -401,7 +401,7 @@ public sealed class CheckInWriteEndpointsTests : IClassFixture<ConvocatoriasApiD
     {
         var unique = Guid.NewGuid().ToString("N");
         var registration = new SeededRegistration(
-            Guid.CreateVersion7(), Guid.NewGuid(), unique, "MITUR-2026-" + unique, $"{unique}@acme.com");
+            Guid.CreateVersion7(), Guid.NewGuid(), unique, "SORTEO360-2026-" + unique, $"{unique}@acme.com");
         await using var scope = _factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConvocatoriasDbContext>();
         await context.Database.ExecuteSqlAsync($"""

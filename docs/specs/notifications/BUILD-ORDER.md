@@ -1,5 +1,9 @@
 # Notifications — Build Order
 
+> **Histórico (PGTI), no es trabajo pendiente.** Esta cola viene del sistema anterior: habla de
+> Dokploy, SendGrid, CRM, OPT y cotizaciones. Lo pendiente de Sorteo360 está en
+> `plans/bloques-pendientes.md`.
+
 Six tickets in dependency order. Read the specs for the *why* and the detail; this page is the
 order to build in and what "done" means for each step. Each ticket is sized to be finished, tested
 and reviewed on its own.

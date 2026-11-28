@@ -62,6 +62,12 @@ public sealed record RaffleAttendee(
     /// </summary>
     public string DisplayName => $"{FirstName} {LastName}".Trim();
 
+    /// <summary>Departamento del padrón, leído junto con la fila congelada (no se guarda en ella).</summary>
+    public string? Department { get; init; }
+
+    /// <summary>Ubicación del padrón, leída junto con la fila congelada (no se guarda en ella).</summary>
+    public string? Location { get; init; }
+
     /// <summary>El correo de la persona, o nulo si entró solo con su ID.</summary>
     public string? Email => PersonIdentity.EmailOf(IdentityKey);
 
