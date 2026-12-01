@@ -6,6 +6,61 @@ Armado el 2026-11-20 (viernes) para seguir en sesiones nuevas. La entrega a Banr
 Cada bloque tiene entre 2 y 5 tareas y cabe en una sesión. Para cada uno se indica la prioridad, si
 depende de otro bloque, los archivos que toca, cómo verificarlo y cuándo queda hecho.
 
+## Después del sorteo de Banreservas (anotado el 2026-12-01)
+
+**Leer esto primero.** Lo que quedó abierto al cerrar la preparación del sorteo. El estado de
+noviembre sigue abajo, en "Estado al 2026-11-24".
+
+**Sin commit en local (2026-12-01):** la libreta como único diseño (hoja única con foto, contador,
+nombre y área centrados para el premio principal; color del papel; adornos más grandes; se quitaron
+"papel crema" y "franja de color" con sus ajustes de títulos y color del premio) y el fijado de
+Serilog, SSH.NET y Scriban.Signed en `Directory.Packages.props` (0 avisos NU1603). Falta commit,
+push y reconstruir el **frontend** en Contabo.
+
+### Bloque E1: verificar producción (Contabo)
+
+- [ ] E1.1 Confirmar que en Contabo ya no quedan los contenedores del stack de desarrollo
+      (`sorteo360-*` sin `-prod`, imágenes `:local`). Se crearon el 2026-11-28 y usan contraseñas
+      `localdev`.
+- [ ] E1.2 Revisar si hay una marca guardada en `events.branding_setting` con el azul viejo
+      (`#0d3b7d`): manda sobre el verde por omisión. No se confirmó.
+- [ ] E1.3 Decidir si `convocatorias-service` y `notification-service` deben correr en Contabo
+      (hoy solo corren frontend, events-service, keycloak y postgres).
+- [ ] E1.4 Persistir las claves de Data Protection de events-service en un volumen: hoy se
+      regeneran en cada despliegue (aviso en los logs).
+- [ ] E1.5 Bajar la caché de los recursos del tema de Keycloak (hoy `max-age` de 30 días): quien
+      ya entró sigue viendo el login viejo hasta borrar la caché.
+
+### Bloque E2: deuda que quedó del tablero y la marca
+
+- [ ] E2.1 Guardar los ajustes del tablero en el servidor (color del papel, marco, adornos, lote,
+      cifras). Hoy viven en el `localStorage` de la laptop de la consola (`tablero.ts`, atajo A33).
+- [ ] E2.2 El logo de la libreta está fijo en Banreservas (`LOGO_LIBRETA` en `tablero.ts`):
+      hacerlo un ajuste antes de usar la libreta con otro cliente.
+- [ ] E2.3 El reinicio del sorteo (`POST …/raffle/reset`) no deja rastro en la bitácora. Decidir
+      si debe registrarse y si un sorteo completado se puede reiniciar (hoy no: tiene acta).
+- [ ] E2.4 `BrandingSettings` del servidor sigue con los logos viejos por omisión
+      (`/logo-brand.svg`); el frontend los traduce (`LOGOS_ANTERIORES` en `branding.ts`). Pasar
+      el servidor a `Sorteo360-logos/` y quitar la traducción.
+- [ ] E2.5 Decidir qué hacer con `frontend/public/linea grafica br/` (originales, ~7 MB, sin
+      commit). La app usa las copias reducidas de `frontend/public/tablero-libreta/`.
+
+### Bloque E3: mejoras de la auditoría de calidad (2026-12-01)
+
+- [ ] E3.1 Colores y radios sueltos (46 colores y 23 radios a mano): crear una escala de radios
+      (`--radius-sm/md/lg/xl`) y pasar los valores sueltos a variables, por partes y con captura
+      antes/después de cada pantalla.
+- [ ] E3.2 Cargar los modales de `SorteoDetailPage` (190 kB) y `CampanasPage` (84 kB) solo al
+      abrirlos (`lazy`). Después, partir los dos archivos en piezas.
+
+### Lo que sigue abierto de antes
+
+- Pendientes 1, 3 y 6 de la auditoría de seguridad (`docs/security-audit-2026-11.md`).
+- P2: bloques B6 (uso del plan), B7 ("Mi plan" y superadministrador) y D2.2 (imágenes base del
+  `frontend/Dockerfile`).
+- El `.env` local desapareció el 2026-11-28 y se rehízo desde `.env.example`; no se averiguó qué lo
+  borró (¿OneDrive?).
+
 ## Estado al 2026-11-24 y por dónde seguir
 
 **Leer esto primero.** Resume el estado de todas las sesiones hasta hoy; el detalle de cada cosa está
@@ -690,3 +745,4 @@ servicios, `shared/`, `infra/` y `docs/`, y el frontend solo `frontend/`.
   - Pruebas: raffles integración 437/437, unitarias 747/747; frontend 194/194, Playwright 36/36.
   - **No hecho:** B6/B7 (uso del plan y "Mi plan"), que solo hacen falta si se abre el registro.
 
+- 2026-12-01: se anotó lo pendiente para después del sorteo de Banreservas (bloques E1–E3, arriba de todo). Hechos desde el 2026-11-28 y ya en `development`: verde menta por omisión y login de Keycloak con el logo nuevo (`62ee04c3`); reiniciar sorteo, marco dorado, adornos y nombres en dos líneas (`cbb352a8`).

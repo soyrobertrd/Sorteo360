@@ -7,8 +7,7 @@ import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
 import { Button } from '@/components/ui/Button'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
-import { Field, Select, TextInput } from '@/components/ui/Field'
-import { useBranding } from '@/lib/branding'
+import { Field, Select } from '@/components/ui/Field'
 import { camposDe } from '../camposVisibles'
 import { useDrawPrizes, useRaffle } from '../hooks'
 import { liveDraw } from '../raffleView'
@@ -31,8 +30,9 @@ import {
   type AjustesTablero,
   type EstadoTablero,
   type FilaTablero,
-  type DisenoTablero,
   type Identificador,
+  FONDO_LIBRETA,
+  LOGO_LIBRETA,
 } from '../tablero'
 import { TableroGanadores } from './TableroGanadores'
 import { VoidDrawModal } from './VoidDrawModal'
@@ -43,16 +43,13 @@ import { VoidDrawModal } from './VoidDrawModal'
  * animación solo revela lo que él eligió.
  */
 export function TableroConsola({ eventId }: { eventId: string }) {
-  const branding = useBranding(eventId)
   const { data: sorteo, isLoading, error } = useRaffle(eventId)
   const drawPrizes = useDrawPrizes(eventId)
   const canDraw = useCan(ROLES.rafflesDraw)
   // Con el proyector abierto, esta ventana es el control remoto: no repite la pantalla del público.
   const control = useProyectorConectado(eventId)
 
-  const [ajustes, setAjustesState] = useState<AjustesTablero>(() =>
-    leerAjustes(eventId, branding.organizationName),
-  )
+  const [ajustes, setAjustesState] = useState<AjustesTablero>(() => leerAjustes(eventId))
   const [grupoElegido, setGrupoElegido] = useState<string | null>(null)
   const [filas, setFilas] = useState<FilaTablero[]>([])
   /** Los premios del último lote: desde aquí se anula a quien no se presentó. */
@@ -88,15 +85,12 @@ export function TableroConsola({ eventId }: { eventId: string }) {
   const enLote = Math.min(principal ? 1 : ajustes.porLote, MAX_POR_PANTALLA, quedan)
 
   const estado: EstadoTablero = {
-    titulo: ajustes.titulo,
-    subtitulo: ajustes.subtitulo,
     ronda: grupo?.ronda ?? null,
     premioNombre: grupo?.nombre ?? null,
     premioPatrocinador: grupo?.patrocinador ?? null,
-    colorPremio: ajustes.colorPremio,
     navidad: ajustes.navidad,
-    diseno: ajustes.diseno,
     libretaBorde: ajustes.libretaBorde,
+    colorFondo: ajustes.colorFondo,
     premioImagen,
     principal,
     total: grupo?.premios.length ?? 0,
@@ -283,18 +277,6 @@ export function TableroConsola({ eventId }: { eventId: string }) {
             Ajustes de la pantalla
           </summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label="Título (izquierda)">
-              <TextInput
-                value={ajustes.titulo}
-                onChange={(e) => setAjustes({ titulo: e.target.value })}
-              />
-            </Field>
-            <Field label="Título (derecha)">
-              <TextInput
-                value={ajustes.subtitulo}
-                onChange={(e) => setAjustes({ subtitulo: e.target.value })}
-              />
-            </Field>
             <Field label="Número que se muestra">
               <Select
                 value={ajustes.identificador}
@@ -304,36 +286,35 @@ export function TableroConsola({ eventId }: { eventId: string }) {
                 <option value="boleto">Número de boleto</option>
               </Select>
             </Field>
-            <Field label="Color del premio">
-              <input
-                type="color"
-                value={ajustes.colorPremio}
-                onChange={(e) => setAjustes({ colorPremio: e.target.value })}
-                className="h-10.5 w-full cursor-pointer rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900"
-              />
+            <Field label="Color del papel">
+              <div className="flex gap-2">
+                <input
+                  type="color"
+                  value={ajustes.colorFondo}
+                  onChange={(e) => setAjustes({ colorFondo: e.target.value })}
+                  aria-label="Color del papel de la libreta"
+                  className="h-10.5 min-w-0 flex-1 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={ajustes.colorFondo === FONDO_LIBRETA}
+                  onClick={() => setAjustes({ colorFondo: FONDO_LIBRETA })}
+                >
+                  Marfil
+                </Button>
+              </div>
             </Field>
-            <Field label="Diseño">
-              <Select
-                value={ajustes.diseno}
-                onChange={(e) => setAjustes({ diseno: e.target.value as DisenoTablero })}
-              >
-                <option value="libreta">Libreta (papel crema)</option>
-                <option value="marfil">Libreta (blanco marfil)</option>
-                <option value="franja">Franja de color</option>
-              </Select>
+            <Field label="Libreta">
+              <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={ajustes.libretaBorde}
+                  onChange={(e) => setAjustes({ libretaBorde: e.target.checked })}
+                />
+                Mostrar el marco dorado
+              </label>
             </Field>
-            {ajustes.diseno !== 'franja' && (
-              <Field label="Libreta">
-                <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={ajustes.libretaBorde}
-                    onChange={(e) => setAjustes({ libretaBorde: e.target.checked })}
-                  />
-                  Mostrar el marco dorado
-                </label>
-              </Field>
-            )}
             <Field label="Decoración">
               <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
                 <input
@@ -372,7 +353,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
               lo que ve el público
             </summary>
             <div className="mt-2 overflow-hidden rounded-lg border border-border bg-white">
-              <TableroGanadores estado={estado} logoUrl={branding.logoDarkUrl} />
+              <TableroGanadores estado={estado} logoUrl={LOGO_LIBRETA} />
             </div>
           </details>
         </section>
@@ -387,11 +368,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
           }}
           className="overflow-hidden rounded-2xl border border-border bg-white [&:fullscreen]:rounded-none [&:fullscreen]:border-0"
         >
-          <TableroGanadores
-            estado={estado}
-            logoUrl={branding.logoDarkUrl}
-            llenar={enPantallaCompleta}
-          />
+          <TableroGanadores estado={estado} logoUrl={LOGO_LIBRETA} llenar={enPantallaCompleta} />
         </div>
       )}
 

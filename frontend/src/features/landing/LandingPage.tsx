@@ -60,11 +60,8 @@ const FUNCIONES: { icono: ReactNode; titulo: string; texto: string }[] = [
 
 /** El tablero de verdad, en miniatura, para la función principal del landing. Datos de muestra. */
 const TABLERO_MUESTRA: EstadoTablero = {
-  titulo: 'Rifa Electrónica',
-  subtitulo: 'Tu empresa',
   ronda: 1,
   premioNombre: '10,000',
-  colorPremio: '#01AEF0',
   navidad: false,
   principal: false,
   premioImagen: null,

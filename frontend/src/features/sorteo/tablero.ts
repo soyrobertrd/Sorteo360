@@ -15,40 +15,40 @@ import { liveDraw } from './raffleView'
 
 export type Identificador = 'empleado' | 'boleto'
 
-/** La franja de color arriba, o la libreta abierta (papel crema o blanco marfil). */
-export type DisenoTablero = 'franja' | 'libreta' | 'marfil'
+/** El papel de la libreta por omisión: blanco marfil. */
+export const FONDO_LIBRETA = '#ffffe3'
+
+/**
+ * El logo de la libreta, la plantilla de Banreservas: su isotipo a color, no el de la marca.
+ * shortcut: logo fijo; si la libreta se usa para otro cliente, hacerlo un ajuste del tablero.
+ */
+export const LOGO_LIBRETA = '/logo-banreservas.png'
 
 export interface AjustesTablero {
-  titulo: string
-  subtitulo: string
   identificador: Identificador
   /** Premios que se sortean con un solo botón (las filas del tablero). */
   porLote: number
   /** Cifras del número; se rellena con ceros a la izquierda. */
   cifras: number
-  /** El color del nombre del premio. Lo elige quien arma el tablero, como los de la marca. */
-  colorPremio: string
-  /** Bolas y ramas de pino alrededor del tablero. */
+  /** Estrellas y esferas sobre las hojas. */
   navidad: boolean
-  diseno: DisenoTablero
-  /** La tapa de cuero alrededor de la libreta; sin ella, las hojas llegan al borde. */
+  /** El marco dorado alrededor de la libreta; sin él, las hojas llegan al borde. */
   libretaBorde: boolean
+  /** El color del papel de la libreta. */
+  colorFondo: string
 }
 
 /** Como máximo 10 premios por pantalla (decisión de Robert, 2026-11-19). */
 export const MAX_POR_PANTALLA = 10
 export const LOTES = [1, 2, 3, 5, 10] as const
 
-export const ajustesPorDefecto = (organizacion: string): AjustesTablero => ({
-  titulo: 'Rifa Electrónica',
-  subtitulo: organizacion,
+export const ajustesPorDefecto = (): AjustesTablero => ({
   identificador: 'empleado',
   porLote: 10,
   cifras: 7,
-  colorPremio: '#01AEF0',
   navidad: true,
-  diseno: 'libreta',
   libretaBorde: true,
+  colorFondo: FONDO_LIBRETA,
 })
 
 const claveAjustes = (eventId: string) => `sorteo360.tablero.${eventId}`
@@ -56,8 +56,8 @@ const claveFormato = (eventId: string) => `sorteo360.formato.${eventId}`
 
 // shortcut: ajustes y formato guardados en este navegador; pasan al servicio con A33
 // (`visualStyle: 'winner_board'` y los ajustes del tablero en el sorteo).
-export function leerAjustes(eventId: string, organizacion: string): AjustesTablero {
-  const base = ajustesPorDefecto(organizacion)
+export function leerAjustes(eventId: string): AjustesTablero {
+  const base = ajustesPorDefecto()
   try {
     const raw = localStorage.getItem(claveAjustes(eventId))
     const guardados = raw ? { ...base, ...(JSON.parse(raw) as Partial<AjustesTablero>) } : base
@@ -166,24 +166,21 @@ export interface FilaTablero {
 
 /** Todo lo que pinta el tablero; viaja tal cual al proyector. */
 export interface EstadoTablero {
-  titulo: string
-  subtitulo: string
   ronda: number | null
   /**
-   * Premio principal: el grupo tiene foto y se sortea uno a uno, con la foto grande y el ganador
-   * debajo. Sin foto, lista de hasta 10 por pantalla.
+   * Premio principal: el grupo tiene foto y se sortea uno a uno, en una sola hoja con la foto, el
+   * contador, el nombre y el área centrados. Sin foto, lista de hasta 10 por pantalla en dos hojas.
    */
   principal: boolean
   /** Solo el nombre, sin el valor: en un premio en efectivo el nombre es el monto ("10,000"). */
   premioNombre: string | null
   /** "Cortesía de …" bajo el nombre del premio; nulo u omitido sin patrocinador. */
   premioPatrocinador?: string | null
-  colorPremio: string
   navidad: boolean
-  /** Sin él, la franja. */
-  diseno?: DisenoTablero
-  /** Sin él, con tapa. */
+  /** Sin él, con marco. */
   libretaBorde?: boolean
+  /** Sin él, blanco marfil. */
+  colorFondo?: string
   /** La foto del grupo: la primera que tenga alguno de sus premios. */
   premioImagen: string | null
   total: number

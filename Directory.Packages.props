@@ -33,6 +33,9 @@
     <PackageVersion Include="Serilog.Exceptions" Version="8.4.0" />
     <PackageVersion Include="Serilog.Expressions" Version="5.0.0" />
     <PackageVersion Include="Serilog.Sinks.Async" Version="2.1.0" />
+    <!-- Fijado por transitive pinning: Serilog.AspNetCore pide >= 4.3.0, que no está publicada, y
+         NuGet avisaba NU1603 en cada proyecto al resolver 4.3.1. -->
+    <PackageVersion Include="Serilog" Version="4.3.1" />
   </ItemGroup>
   <!-- API versioning / docs -->
   <ItemGroup>
@@ -94,5 +97,9 @@
     <PackageVersion Include="WireMock.Net" Version="2.11.0" />
     <PackageVersion Include="coverlet.collector" Version="10.0.1" />
     <PackageVersion Include="coverlet.msbuild" Version="10.0.1" />
+    <!-- Fijados por transitive pinning por la misma razón que Serilog (NU1603): Testcontainers pide
+         SSH.NET >= 2025.1.0 y WireMock.Net Scriban.Signed >= 7.2.0, y ninguna de las dos existe. -->
+    <PackageVersion Include="SSH.NET" Version="2026.0.0" />
+    <PackageVersion Include="Scriban.Signed" Version="7.4.0" />
   </ItemGroup>
 </Project>

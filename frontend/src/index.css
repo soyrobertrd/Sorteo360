@@ -387,11 +387,8 @@ dialog::backdrop {
 @theme {
   --font-premio: 'freight_sansbold', sans-serif;
   --font-libreta: 'Poppins', sans-serif;
-  /* El tablero en libreta: tapa de cuero, papel crema o blanco marfil y la mesa detrás. */
-  --color-libreta-cuero: #9a7b56;
+  /* El tablero en libreta: la costura del lomo y la mesa detrás. El papel lo elige la consola. */
   --color-libreta-costura: #2f2318;
-  --color-libreta-papel: #e4cfa9;
-  --color-libreta-marfil: #ffffe3;
   --color-libreta-mesa: #241f1c;
   --color-libreta-tinta: #24538c;
 }
