@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Smartphone,
   PackageCheck,
+  RotateCcw,
   Undo2,
   UserMinus,
 } from 'lucide-react'
@@ -62,6 +63,7 @@ import {
   useRaffle,
   useRaffleParticipants,
   useReopenRaffle,
+  useResetRaffle,
   useSaveRaffleRound,
   useUpdateRaffle,
 } from './hooks'
@@ -133,6 +135,7 @@ export function SorteoDetailPage() {
   // La lista (tabla) por omisión: más compacta con muchos premios; la cuadrícula es la alternativa.
   const [vistaPremios, setVistaPremios] = useState<ViewMode>('list')
   const reopenRaffle = useReopenRaffle(eventId)
+  const resetRaffle = useResetRaffle(eventId)
 
   const [searchParams, setSearchParams] = useSearchParams()
   const solicitada = searchParams.get('tab')
@@ -160,6 +163,7 @@ export function SorteoDetailPage() {
   const accionesRef = useRef<HTMLButtonElement>(null)
   const [showAccionesPremios, setShowAccionesPremios] = useState(false)
   const [showReopen, setShowReopen] = useState(false)
+  const [showReset, setShowReset] = useState(false)
   const [showCompletar, setShowCompletar] = useState(false)
   const [actaError, setActaError] = useState<unknown>(null)
   const [voiding, setVoiding] = useState<{
@@ -593,6 +597,18 @@ export function SorteoDetailPage() {
                       }}
                     >
                       <Undo2 className="h-4 w-4" /> Reabrir sorteo
+                    </MenuItem>
+                    <MenuItem
+                      tone="danger"
+                      disabled={!canDraw.allowed}
+                      title={canDraw.allowed ? undefined : canDraw.title}
+                      onClick={() => {
+                        setShowSecondaryMenu(false)
+                        resetRaffle.reset()
+                        setShowReset(true)
+                      }}
+                    >
+                      <RotateCcw className="h-4 w-4" /> Reiniciar sorteo
                     </MenuItem>
                   </>
                 )}
@@ -1597,6 +1613,34 @@ export function SorteoDetailPage() {
           <p>
             El sorteo vuelve a borrador y se descarta la lista congelada al iniciarlo. Los ajustes a
             mano se conservan, y al iniciar de nuevo se vuelve a leer la puerta.
+          </p>
+        </ConfirmDialog>
+      )}
+      {showReset && (
+        <ConfirmDialog
+          title="Reiniciar el sorteo"
+          confirmLabel="Reiniciar sorteo"
+          destructive
+          pending={resetRaffle.isPending}
+          error={resetRaffle.error}
+          onConfirm={() =>
+            resetRaffle.mutate(undefined, {
+              onSuccess: () => {
+                setShowReset(false)
+                toast.success('Sorteo reiniciado: todos los premios quedan por sortear.')
+              },
+            })
+          }
+          onCancel={() => setShowReset(false)}
+        >
+          <p>
+            Se borran <strong>todos los ganadores, anulaciones y entregas</strong>, y todos los
+            participantes vuelven al bombo, también los excluidos a mano. Los premios quedan
+            disponibles para sortear y entregar.
+          </p>
+          <p className="mt-2">
+            El sorteo vuelve a borrador; para sortear, hay que iniciarlo de nuevo. Esto no se puede
+            deshacer.
           </p>
         </ConfirmDialog>
       )}

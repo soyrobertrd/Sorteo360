@@ -242,6 +242,10 @@ internal sealed class RaffleTestApi
 
     public Task<HttpResponseMessage> ReopenAsync(Guid eventId) => _client.PostAsync(ReopenUrl(eventId), content: null);
 
+    public static string ResetUrl(Guid eventId) => $"{RaffleUrl(eventId)}/reset";
+
+    public Task<HttpResponseMessage> ResetAsync(Guid eventId) => _client.PostAsync(ResetUrl(eventId), content: null);
+
     public static string CompleteUrl(Guid eventId) => $"{RaffleUrl(eventId)}/complete";
 
     /// <summary>

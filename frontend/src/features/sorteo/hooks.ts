@@ -318,6 +318,15 @@ export function useReopenRaffle(eventId: string) {
   })
 }
 
+/** Reinicia el sorteo: todos los premios sin sortear y todos los participantes al bombo. */
+export function useResetRaffle(eventId: string) {
+  const invalidate = useInvalidateRaffles()
+  return useMutation({
+    mutationFn: () => api.resetRaffle(eventId),
+    onSettled: invalidate,
+  })
+}
+
 /** Cierra el sorteo: genera el acta y avisa a los ganadores. Lo que devuelve es el sorteo completado. */
 export function useCompleteRaffle(eventId: string) {
   const invalidate = useInvalidateRaffles()

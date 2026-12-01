@@ -480,6 +480,33 @@ public sealed class RaffleService : IRaffleService
     }
 
     /// <summary>
+    /// Como <see cref="ReopenAsync"/>, pero borrando lo sorteado: todos los premios vuelven a estar sin
+    /// sortear y todos los participantes al bombo. Solo en curso; un completado ya tiene acta.
+    /// </summary>
+    public async Task<Result<RaffleDetail, BaseError>> ResetAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        var statusResult = await GetEventStatusAsync(eventId, cancellationToken);
+        if (statusResult.IsFailure)
+            return Result.Failure<RaffleDetail, BaseError>(statusResult.Error);
+
+        var loadResult = await LoadAsync(eventId, cancellationToken);
+        if (loadResult.IsFailure)
+            return Result.Failure<RaffleDetail, BaseError>(loadResult.Error);
+
+        if (!EventStatus.Active.Contains(statusResult.Value))
+            return Result.Failure<RaffleDetail, BaseError>(QuoteErrors.EventNoEditable());
+
+        var writeResult = await _repository.ResetAsync(
+            loadResult.Value.Id,
+            locked => locked.Reopen(),
+            cancellationToken);
+        if (writeResult.IsFailure)
+            return Result.Failure<RaffleDetail, BaseError>(writeResult.Error);
+
+        return await GetAsync(eventId, cancellationToken);
+    }
+
+    /// <summary>
     /// En el orden de siempre: que existan el evento y el sorteo, que el evento admita escrituras y que
     /// el sorteo siga en draft; el repositorio lo vuelve a mirar bajo el bloqueo, por si arrancó entre
     /// tanto.

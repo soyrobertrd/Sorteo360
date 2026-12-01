@@ -187,19 +187,16 @@ function FilaLibreta({ fila, orden, lote }: { fila: FilaTablero; orden: number; 
   const aparece = cn('transition-opacity duration-500', visible ? 'opacity-100' : 'opacity-0')
   return (
     <li className="flex min-w-0 flex-col justify-end border-b-[0.13cqw] border-brand-deep pb-[0.7cqw] text-center text-brand-deep">
-      {/* El número gira solo y centrado; al detenerse, el nombre se abre a su derecha y lo empuja. */}
-      <p className="truncate whitespace-nowrap text-[1.75cqw] font-extrabold leading-tight tracking-tight">
+      {/* El número gira solo y centrado; al detenerse aparece el nombre a su derecha. */}
+      {/* Nombre y área caben en dos líneas cada uno (el renglón mide ~6.7cqw): un nombre largo se
+          parte en vez de cortarse. */}
+      <p className="line-clamp-2 text-[1.5cqw] font-extrabold leading-[1.15] tracking-tight">
         <span className="tabular-nums">{numero}</span>
-        <span
-          className={cn(
-            'inline-block overflow-hidden whitespace-pre align-bottom transition-[max-width,opacity] duration-700 ease-out',
-            visible ? 'max-w-[45cqw] opacity-100' : 'max-w-0 opacity-0',
-          )}
-        >
-          {`: ${fila.nombre}`}
-        </span>
+        {visible && (
+          <span className="transition-opacity duration-700 starting:opacity-0">{`: ${fila.nombre}`}</span>
+        )}
       </p>
-      <p className={cn('truncate text-[1.5cqw] leading-tight', aparece)}>{fila.detalle ?? ' '}</p>
+      <p className={cn('line-clamp-2 text-[1.25cqw] leading-[1.15]', aparece)}>{fila.detalle ?? ' '}</p>
     </li>
   )
 }
@@ -215,37 +212,31 @@ function HojaFilas({ filas, desde, lote }: { filas: FilaTablero[]; desde: number
   )
 }
 
-// Los adornos sueltos de la plantilla; solo decoran.
-const ROJO_ADORNO = 'oklch(0.5 0.17 27)'
-const DORADO_ADORNO = 'oklch(0.75 0.12 85)'
-const NARANJA_ADORNO = 'oklch(0.66 0.15 60)'
-const ARBOL = 'M18 3L7 17h6l-4 8h7v5h4v-5h7l-4-8h6L18 3z'
-const ESTRELLA =
-  'M12 1l3.09 6.26L22 8.27l-5 4.87 1.18 6.88L12 16.77l-6.18 3.25L7 13.14 2 8.27l6.91-1.01L12 1z'
-const COPO =
-  'M11 2h2v4.17l2.59-2.58L17 5l-4 4v2h2l4-4 1.41 1.41L17.83 11H22v2h-4.17l2.58 2.59L19 17l-4-4h-2v2l4 4-1.41 1.41L13 17.83V22h-2v-4.17l-2.59 2.58L7 19l4-4v-2H9l-4 4-1.41-1.41L6.17 13H2v-2h4.17L3.59 8.41 5 7l4 4h2V9L7 5l1.41-1.41L11 6.17V2z'
-const BASTON = 'M12 2a5 5 0 0 0-5 5v3h3.2V7a1.8 1.8 0 1 1 3.6 0v13H17V7a5 5 0 0 0-5-5z'
+// Los adornos de la línea gráfica de Banreservas (public/tablero-libreta); solo decoran.
+const ADORNOS = '/tablero-libreta'
 
-function Adorno({
-  d,
-  caja,
-  color,
-  className,
-}: {
-  d: string
-  caja: number
-  color: string
-  className: string
-}) {
+function Adorno({ src, className }: { src: string; className: string }) {
   return (
-    <svg
-      viewBox={`0 0 ${caja} ${caja}`}
+    <img
+      src={`${ADORNOS}/${src}`}
+      alt=""
       aria-hidden
-      className={cn('pointer-events-none absolute', className)}
-    >
-      <path d={d} fill={color} />
-    </svg>
+      draggable={false}
+      className={cn('pointer-events-none absolute h-auto select-none', className)}
+    />
   )
+}
+
+/**
+ * El marco dorado como `border-image`: las esquinas no se deforman aunque la pantalla no tenga la
+ * proporción de la imagen. 230 px de la imagen (3072 de ancho) cubren la esquina redondeada; la
+ * línea dorada queda entre 0.25 y 0.6cqw del borde.
+ */
+const MARCO_DORADO: CSSProperties = {
+  borderStyle: 'solid',
+  borderWidth: '2.37cqw',
+  borderImageSource: `url('${ADORNOS}/marco-dorado.png')`,
+  borderImageSlice: 230,
 }
 
 /**
@@ -265,33 +256,22 @@ function TableroLibreta({ estado, marfil }: { estado: EstadoTablero; marfil: boo
     // La tinta de la libreta reemplaza al azul de la marca en todo lo que pinta dentro.
     <div
       className={cn(
-        'flex aspect-video w-full overflow-hidden font-libreta [--color-brand-deep:var(--color-libreta-tinta)]',
-        borde && 'rounded-[1.2cqw] bg-libreta-cuero p-[0.8cqw]',
+        'relative flex aspect-video w-full overflow-hidden font-libreta [--color-brand-deep:var(--color-libreta-tinta)]',
+        // Las hojas llegan hasta justo dentro de la línea dorada, con sus esquinas por dentro del arco.
+        borde && 'p-[0.75cqw]',
       )}
     >
+      {borde && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-10" style={MARCO_DORADO} />
+      )}
       <section
-        className={cn(hoja, 'hoja-izquierda', borde && 'rounded-l-[0.8cqw] rounded-r-[0.2cqw]')}
+        className={cn(hoja, 'hoja-izquierda', borde && 'rounded-l-[1.45cqw] rounded-r-[0.2cqw]')}
       >
         {estado.navidad && (
           <>
-            <Adorno
-              d={ARBOL}
-              caja={36}
-              color={ROJO_ADORNO}
-              className="right-[3.5cqw] top-[2cqw] w-[3cqw] rotate-[72deg]"
-            />
-            <Adorno
-              d={ARBOL}
-              caja={36}
-              color={NARANJA_ADORNO}
-              className="bottom-[14cqw] left-[1cqw] w-[2cqw] -rotate-12"
-            />
-            <Adorno
-              d={ESTRELLA}
-              caja={24}
-              color={ROJO_ADORNO}
-              className="-bottom-[0.6cqw] right-[1cqw] w-[2.8cqw]"
-            />
+            <Adorno src="estrella-colgando.png" className="right-[2.6cqw] top-0 w-[2.4cqw]" />
+            <Adorno src="esfera-roja.png" className="bottom-[14cqw] left-[0.5cqw] w-[2.2cqw]" />
+            <Adorno src="esfera-champana-1.png" className="bottom-[0.4cqw] right-[1cqw] w-[2.4cqw]" />
           </>
         )}
         <header className="h-[7cqw] shrink-0 pr-[5cqw] text-brand-deep">
@@ -329,34 +309,14 @@ function TableroLibreta({ estado, marfil }: { estado: EstadoTablero; marfil: boo
       </div>
 
       <section
-        className={cn(hoja, 'hoja-derecha', borde && 'rounded-l-[0.2cqw] rounded-r-[0.8cqw]')}
+        className={cn(hoja, 'hoja-derecha', borde && 'rounded-l-[0.2cqw] rounded-r-[1.45cqw]')}
       >
         {estado.navidad && (
           <>
-            <Adorno
-              d={BASTON}
-              caja={24}
-              color={DORADO_ADORNO}
-              className="left-[4cqw] top-[1.3cqw] w-[1.8cqw] -rotate-[24deg]"
-            />
-            <Adorno
-              d={COPO}
-              caja={24}
-              color={ROJO_ADORNO}
-              className="right-[14cqw] top-[1.6cqw] w-[1.8cqw]"
-            />
-            <Adorno
-              d={ARBOL}
-              caja={36}
-              color={DORADO_ADORNO}
-              className="-right-[0.6cqw] top-[12cqw] w-[2.2cqw] rotate-45"
-            />
-            <Adorno
-              d={COPO}
-              caja={24}
-              color={DORADO_ADORNO}
-              className="-bottom-[0.5cqw] left-[11cqw] w-[2cqw]"
-            />
+            <Adorno src="esfera-verde.png" className="left-[4cqw] top-0 w-[2cqw]" />
+            <Adorno src="estrella-dorada.png" className="right-[14cqw] top-[1.6cqw] w-[2cqw]" />
+            <Adorno src="esfera-plateada.png" className="right-[0.4cqw] top-[12cqw] w-[2cqw]" />
+            <Adorno src="esfera-champana-2.png" className="bottom-[0.4cqw] left-[11cqw] w-[2.2cqw]" />
           </>
         )}
         <header className="flex h-[7cqw] shrink-0 justify-end">

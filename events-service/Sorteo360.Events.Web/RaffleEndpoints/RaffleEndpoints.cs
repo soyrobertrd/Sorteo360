@@ -111,6 +111,18 @@ public sealed class RaffleEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        // Como reopen, pero borrando lo sorteado: misma política y misma respuesta.
+        group.MapPost("reset", ResetRaffle)
+            .MapToApiVersion(1)
+            .WithName("ResetRaffle")
+            .WithSummary(RaffleEndpointsDescriptions.ResetRaffleSummary)
+            .WithDescription(RaffleEndpointsDescriptions.ResetRaffleDescription)
+            .AddEndpointFilter<CrmDirectoryStatusFilter>()
+            .RequireAuthorization(AuthorizationPolicies.RafflesDraw)
+            .Produces<RaffleResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         // El cierre: sin cuerpo, con la política de la noche del sorteo y la misma respuesta. El 503
         // es el almacenamiento de archivos, donde queda el acta.
         group.MapPost("complete", CompleteRaffle)
@@ -380,6 +392,22 @@ public sealed class RaffleEndpoints : IEndpoint
         CancellationToken cancellationToken)
     {
         var result = await service.ReopenAsync(eventId, cancellationToken);
+
+        if (result.IsFailure)
+            return result.Error.ToProblem();
+
+        return Results.Ok(await RaffleResponse.FromAsync(result.Value, companyDirectory, contactNames, operators, cancellationToken));
+    }
+
+    private static async Task<IResult> ResetRaffle(
+        [FromRoute] Guid eventId,
+        [FromServices] IRaffleService service,
+        [FromServices] ICompanyDirectory companyDirectory,
+        [FromServices] IContactNameDirectory contactNames,
+        [FromServices] IRaffleOperatorNames operators,
+        CancellationToken cancellationToken)
+    {
+        var result = await service.ResetAsync(eventId, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToProblem();

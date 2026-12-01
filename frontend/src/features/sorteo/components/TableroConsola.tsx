@@ -330,7 +330,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
                     checked={ajustes.libretaBorde}
                     onChange={(e) => setAjustes({ libretaBorde: e.target.checked })}
                   />
-                  Mostrar el borde
+                  Mostrar el marco dorado
                 </label>
               </Field>
             )}

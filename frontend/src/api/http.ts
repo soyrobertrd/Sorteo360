@@ -685,6 +685,10 @@ export class HttpApiClient implements ApiClient {
     return request(`/v1/events/${eventId}/raffle/reopen`, { method: 'POST' })
   }
 
+  resetRaffle(eventId: string): Promise<RaffleResponse> {
+    return request(`/v1/events/${eventId}/raffle/reset`, { method: 'POST' })
+  }
+
   completeRaffle(eventId: string): Promise<RaffleResponse> {
     return request(`/v1/events/${eventId}/raffle/complete`, { method: 'POST' })
   }

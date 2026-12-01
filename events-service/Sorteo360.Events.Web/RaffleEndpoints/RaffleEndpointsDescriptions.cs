@@ -219,6 +219,22 @@ internal static class RaffleEndpointsDescriptions
         él: entra antes, o espera y responde `RAFFLE_HAS_DRAWS`.
         """;
 
+    public const string ResetRaffleSummary =
+        "Reinicia un sorteo en curso: todos los premios sin sortear y todos los participantes al bombo.";
+
+    public const string ResetRaffleDescription =
+        """
+        Para volver a empezar después de un ensayo. Pasa el sorteo de `in_progress` a `draft` y borra
+        todos sus sorteos de premio (vivos o anulados) con sus entregas, las exclusiones manuales y la
+        lista congelada de la puerta. Las inclusiones manuales se conservan. Al iniciar de nuevo se
+        vuelve a leer la puerta. No lleva cuerpo. Responde con el sorteo, igual que su lectura,
+        patrocinadores y cabecera `X-Crm-Directory-Status` incluidos.
+
+        Las comprobaciones van en este orden y responde la primera que falla: el evento cerrado o
+        cancelado (`EVENT_NOT_EDITABLE`), el sorteo en `draft` (`RAFFLE_NOT_IN_PROGRESS`) o
+        completado (`RAFFLE_COMPLETED`): un sorteo completado ya tiene acta y no se reinicia.
+        """;
+
     public const string DrawPrizeSummary =
         "Sortea el premio y devuelve al ganador.";
 

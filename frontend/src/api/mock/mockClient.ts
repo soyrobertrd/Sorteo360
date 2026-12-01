@@ -3032,6 +3032,28 @@ export class MockApiClient implements ApiClient {
     return this.getRaffle(eventId)
   }
 
+  async resetRaffle(eventId: string): Promise<RaffleResponse> {
+    await this.delay()
+    const raffle = this.findRaffleForLifecycle(eventId, ROLES.rafflesDraw)
+    if (raffle.state === 'completed') throw rechazo('RAFFLE_COMPLETED')
+    if (raffle.state !== 'in_progress') throw rechazo('RAFFLE_NOT_IN_PROGRESS')
+    for (const prize of raffle.rounds.flatMap((r) => r.prizes)) prize.draws = []
+    this.raffleOverrides[eventId] = (this.raffleOverrides[eventId] ?? []).filter(
+      (o) => o.decision !== 'excluded',
+    )
+    Object.assign(raffle, {
+      state: 'draft',
+      startedAt: null,
+      startedById: null,
+      awardsBatchId: null,
+      reinstatedAttendeeIds: [],
+    })
+    delete this.frozenAttendees[raffle.id]
+    delete this.raffleQualifiedCounts[raffle.id]
+    this.persistState()
+    return this.getRaffle(eventId)
+  }
+
   /** Como el servicio, ignora el estado del evento: un sorteo que arrancó siempre puede cerrarse. */
   async completeRaffle(eventId: string): Promise<RaffleResponse> {
     await this.delay()

@@ -1458,6 +1458,58 @@ public sealed class RaffleRepository : IRaffleRepository
         return result.IsSuccess ? UnitResult.Success<BaseError>() : UnitResult.Failure(result.Error);
     }
 
+    public async Task<UnitResult<BaseError>> ResetAsync(
+        Guid raffleId,
+        Func<Raffle, Result<Raffle, BaseError>> decide,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(decide);
+
+        var result = await DbResult.TryResultAsync<bool>(_logger, "reiniciar el sorteo", async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            var locked = await LockExistingRaffleAsync(raffleId, cancellationToken);
+            if (locked.IsFailure)
+                return Result.Failure<bool, BaseError>(locked.Error);
+
+            var data = await _context.Raffles
+                .Where(r => r.Id == raffleId)
+                .SingleAsync(cancellationToken);
+
+            var decided = decide(MapToRaffle(data));
+            if (decided.IsFailure)
+                return Result.Failure<bool, BaseError>(decided.Error);
+
+            var drawIds = from d in _context.PrizeDraws
+                          join p in _context.Prizes on d.PrizeId equals p.Id
+                          join r in _context.RaffleRounds on p.RoundId equals r.Id
+                          where r.RaffleId == raffleId
+                          select d.Id;
+
+            // En el orden de las claves foráneas: entregas → sorteos → lista congelada.
+            await _context.PrizeHandovers
+                .Where(h => drawIds.Contains(h.PrizeDrawId))
+                .ExecuteDeleteAsync(cancellationToken);
+            await _context.PrizeDraws
+                .Where(d => drawIds.Contains(d.Id))
+                .ExecuteDeleteAsync(cancellationToken);
+            await _context.RaffleAttendeeOverrides
+                .Where(o => o.RaffleId == raffleId && o.Decision == AttendeeOverrideDecision.Excluded)
+                .ExecuteDeleteAsync(cancellationToken);
+            await _context.RaffleAttendees
+                .Where(a => a.RaffleId == raffleId)
+                .ExecuteDeleteAsync(cancellationToken);
+
+            CopyToData(decided.Value, data);
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Success<bool, BaseError>(true);
+        });
+
+        return result.IsSuccess ? UnitResult.Success<BaseError>() : UnitResult.Failure(result.Error);
+    }
+
     public async Task<UnitResult<BaseError>> ReinstateAttendeeAsync(
         Guid raffleId,
         Guid attendeeId,
