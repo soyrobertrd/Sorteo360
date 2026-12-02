@@ -31,6 +31,8 @@ import {
   type EstadoTablero,
   type FilaTablero,
   type Identificador,
+  type Pantalla,
+  FONDO_BLANCO,
   FONDO_LIBRETA,
   LOGO_LIBRETA,
 } from '../tablero'
@@ -89,8 +91,10 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     premioNombre: grupo?.nombre ?? null,
     premioPatrocinador: grupo?.patrocinador ?? null,
     navidad: ajustes.navidad,
-    libretaBorde: ajustes.libretaBorde,
+    pantalla: ajustes.pantalla,
+    marco: ajustes.marco,
     colorFondo: ajustes.colorFondo,
+    tipoTitulo: ajustes.tipoTitulo,
     premioImagen,
     principal,
     total: grupo?.premios.length ?? 0,
@@ -286,13 +290,22 @@ export function TableroConsola({ eventId }: { eventId: string }) {
                 <option value="boleto">Número de boleto</option>
               </Select>
             </Field>
-            <Field label="Color del papel">
+            <Field label="Diseño">
+              <Select
+                value={ajustes.pantalla}
+                onChange={(e) => setAjustes({ pantalla: e.target.value as Pantalla })}
+              >
+                <option value="clasica">Clásica</option>
+                <option value="libreta">Libreta</option>
+              </Select>
+            </Field>
+            <Field label="Color del fondo">
               <div className="flex gap-2">
                 <input
                   type="color"
                   value={ajustes.colorFondo}
                   onChange={(e) => setAjustes({ colorFondo: e.target.value })}
-                  aria-label="Color del papel de la libreta"
+                  aria-label="Color del fondo de la pantalla"
                   className="h-10.5 min-w-0 flex-1 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900"
                 />
                 <Button
@@ -303,28 +316,48 @@ export function TableroConsola({ eventId }: { eventId: string }) {
                 >
                   Marfil
                 </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={ajustes.colorFondo === FONDO_BLANCO}
+                  onClick={() => setAjustes({ colorFondo: FONDO_BLANCO })}
+                >
+                  Blanco
+                </Button>
               </div>
             </Field>
-            <Field label="Libreta">
+            <Field label="Marco">
               <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
-                  checked={ajustes.libretaBorde}
-                  onChange={(e) => setAjustes({ libretaBorde: e.target.checked })}
+                  checked={ajustes.marco}
+                  onChange={(e) => setAjustes({ marco: e.target.checked })}
                 />
-                Mostrar el marco dorado
+                {ajustes.pantalla === 'libreta' ? 'Mostrar el marco dorado' : 'Mostrar el marco navideño'}
               </label>
             </Field>
-            <Field label="Decoración">
+            <Field label="Nombres">
               <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
                 <input
                   type="checkbox"
-                  checked={ajustes.navidad}
-                  onChange={(e) => setAjustes({ navidad: e.target.checked })}
+                  checked={ajustes.tipoTitulo}
+                  onChange={(e) => setAjustes({ tipoTitulo: e.target.checked })}
                 />
-                Navideña
+                Nombre y área en tipo título
               </label>
             </Field>
+            {ajustes.pantalla === 'libreta' && (
+              <Field label="Decoración">
+                <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={ajustes.navidad}
+                    onChange={(e) => setAjustes({ navidad: e.target.checked })}
+                  />
+                  Adornos navideños
+                </label>
+              </Field>
+            )}
           </div>
         </details>
       </section>

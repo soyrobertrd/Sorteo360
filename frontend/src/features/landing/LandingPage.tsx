@@ -63,6 +63,8 @@ const TABLERO_MUESTRA: EstadoTablero = {
   ronda: 1,
   premioNombre: '10,000',
   navidad: false,
+  // El marco es de Banreservas: el landing muestra la pantalla sin él.
+  marco: false,
   principal: false,
   premioImagen: null,
   total: 83,

@@ -5,6 +5,7 @@ import {
   GIRO_INICIAL_MS,
   GIRO_PRINCIPAL_MS,
   PASO_FILA_MS,
+  tipoTitulo,
   type EstadoTablero,
   type FilaTablero,
 } from '../tablero'
@@ -52,13 +53,35 @@ function ContadorGrande({
   // Un ID largo (cédula, "EMP-0124") encoge cada casilla para caber en el mismo ancho que 7 cifras.
   const ancho = (base: number, total: number) => `${Math.min(base, total / mostrado.length)}cqw`
   return (
-    <span className="inline-flex rounded-[2.2cqw] bg-brand-deep p-[1.1cqw] shadow-[0_0.8cqw_2cqw_rgb(0_0_0/0.25)]">
-      <span className="flex overflow-hidden rounded-[1.2cqw] bg-linear-to-b from-black/45 via-black/20 to-black/45">
+    // Caja verde con borde dorado y las cifras sobre rojo, como la pastilla de la ronda del marco.
+    <span className="inline-flex rounded-[1.8cqw] border-[0.3cqw] border-contador-dorado bg-contador-verde p-[0.7cqw] shadow-[0_0.8cqw_2cqw_rgb(0_0_0/0.25)]">
+      <span className="flex overflow-hidden rounded-[1cqw] bg-contador-rojo bg-linear-to-b from-black/30 via-transparent to-black/30">
         {[...mostrado].map((c, i) => (
           <span
             key={i}
-            style={{ width: ancho(5.2, 48), fontSize: ancho(6.4, 59) }}
-            className="border-l border-white/10 py-[0.6cqw] text-center font-extralight leading-none text-white tabular-nums first:border-l-0"
+            style={{ width: ancho(4.2, 39), fontSize: ancho(5.2, 48) }}
+            className="border-l border-contador-dorado/40 py-[0.5cqw] text-center font-extralight leading-none text-white tabular-nums first:border-l-0"
+          >
+            {c}
+          </span>
+        ))}
+      </span>
+    </span>
+  )
+}
+
+/** El contador de una fila de la pantalla clásica: casillas pequeñas en una pastilla. */
+function ContadorFila({ valor, detieneEn, lote }: { valor: string; detieneEn: number; lote: number }) {
+  const mostrado = useRodante(valor, detieneEn, lote)
+  const ancho = (base: number, total: number) => `${Math.min(base, total / mostrado.length)}cqw`
+  return (
+    <span className="flex h-full items-center justify-center rounded-[0.6cqw] border-[0.15cqw] border-contador-dorado bg-contador-verde px-[1cqw] shadow-[inset_0_-0.3cqw_0_rgb(0_0_0/0.25)]">
+      <span className="flex gap-[0.3cqw] rounded-[0.4cqw] bg-contador-rojo px-[0.5cqw] py-[0.15cqw]">
+        {[...mostrado].map((c, i) => (
+          <span
+            key={i}
+            style={{ width: ancho(1.55, 12), fontSize: ancho(2.15, 16.6) }}
+            className="text-center font-mono font-bold leading-none text-white tabular-nums"
           >
             {c}
           </span>
@@ -96,7 +119,8 @@ function PremioPrincipal({
 }) {
   const visible = useAparece(GIRO_PRINCIPAL_MS, lote)
   return (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center text-center text-brand-deep">
+    // Pegado arriba, justo bajo el encabezado: el aire que sobra queda abajo, no repartido.
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-start text-center text-brand-deep">
       {imagen && (
         <div className="mb-[1.5cqw] flex h-[16cqw] w-[44cqw] shrink-0 items-center justify-center">
           <FotoPremio
@@ -120,7 +144,7 @@ function PremioPrincipal({
         )}
       >
         {/* Hasta dos líneas cada uno: un nombre largo se parte en vez de cortarse. */}
-        <p className="line-clamp-2 text-balance text-[2.8cqw] font-black leading-[1.15] tracking-tight">
+        <p className="line-clamp-2 text-balance text-[3.4cqw] font-black leading-[1.15] tracking-tight">
           {fila?.nombre}
         </p>
         {fila?.detalle && (
@@ -245,7 +269,7 @@ function Encabezado({ estado, conLogo }: { estado: EstadoTablero; conLogo: boole
  * contador, el nombre y el área centrados. El papel es del color que se elija; la tinta, #24538C.
  */
 function TableroLibreta({ estado, logoUrl }: { estado: EstadoTablero; logoUrl: string }) {
-  const borde = estado.libretaBorde ?? true
+  const borde = estado.marco ?? true
   const hoja =
     'papel-libreta relative flex min-w-0 flex-1 flex-col bg-(--libreta-fondo) px-[3.2cqw] pb-[2.6cqw] pt-[2.4cqw]'
   const logo = logoUrl && (
@@ -255,8 +279,9 @@ function TableroLibreta({ estado, logoUrl }: { estado: EstadoTablero; logoUrl: s
       className="absolute right-[2.6cqw] top-[1.6cqw] h-[7cqw] w-auto object-contain"
     />
   )
-  const izquierda = estado.filas.slice(0, Math.ceil(estado.filas.length / 2))
-  const derecha = estado.filas.slice(izquierda.length)
+  const filas = estado.filas
+  const izquierda = filas.slice(0, Math.ceil(filas.length / 2))
+  const derecha = filas.slice(izquierda.length)
   return (
     // La tinta de la libreta reemplaza al azul de la marca en todo lo que pinta dentro.
     <div
@@ -282,7 +307,7 @@ function TableroLibreta({ estado, logoUrl }: { estado: EstadoTablero; logoUrl: s
           <PremioPrincipal
             imagen={estado.premioImagen}
             nombrePremio={estado.premioNombre ?? ''}
-            fila={estado.filas[0]}
+            fila={filas[0]}
             lote={estado.lote}
           />
         </section>
@@ -318,13 +343,135 @@ function TableroLibreta({ estado, logoUrl }: { estado: EstadoTablero; logoUrl: s
   )
 }
 
+/** Una fila de la pantalla clásica: el contador y, al detenerse, el nombre y el área. */
+function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; lote: number }) {
+  const detieneEn = GIRO_INICIAL_MS + orden * PASO_FILA_MS
+  const visible = useAparece(detieneEn, lote)
+  return (
+    <li className="grid h-[3.3cqw] grid-cols-[17cqw_1fr] items-center gap-[2cqw]">
+      <ContadorFila valor={fila.numero} detieneEn={detieneEn} lote={lote} />
+      <div
+        className={cn(
+          'min-w-0 transition-all duration-500',
+          visible ? 'translate-x-0 opacity-100' : '-translate-x-[1cqw] opacity-0',
+        )}
+      >
+        {/* Una línea cada uno (10 filas no dejan para dos): un nombre muy largo baja de tamaño. */}
+        <p
+          className={cn(
+            'truncate font-black leading-[1.15] text-brand-deep',
+            fila.nombre.length > 34 ? 'text-[1.3cqw]' : 'text-[1.55cqw]',
+          )}
+        >
+          {fila.nombre}
+        </p>
+        {fila.detalle && (
+          <p className="truncate text-[1.05cqw] font-semibold leading-[1.15] text-brand-deep/70">
+            {fila.detalle}
+          </p>
+        )}
+      </div>
+    </li>
+  )
+}
+
+// El marco de Banreservas, Navidad 2026: opaco alrededor y transparente en el panel del centro.
+const MARCO_CLASICO = '/tablero-clasico/marco.png'
+
+/**
+ * La pantalla clásica (plantilla de Banreservas): ronda, cantidad y monto del premio a la izquierda
+ * y los ganadores con su contador a la derecha. Con marco, todo va dentro del panel del marco y la
+ * ronda en su pastilla; el panel es un contenedor propio, así que el contenido se escala con él.
+ */
+function TableroClasico({ estado }: { estado: EstadoTablero }) {
+  const marco = estado.marco ?? true
+  return (
+    <div
+      className="relative aspect-video w-full overflow-hidden bg-(--tablero-fondo) text-slate-900 [--color-brand-deep:var(--color-libreta-tinta)]"
+      style={{ '--tablero-fondo': estado.colorFondo ?? FONDO_LIBRETA } as CSSProperties}
+    >
+      {marco && (
+        <>
+          <img
+            src={MARCO_CLASICO}
+            alt=""
+            aria-hidden
+            draggable={false}
+            className="pointer-events-none absolute inset-0 size-full select-none"
+          />
+          {/* La pastilla de la ronda del marco (1205–1478 × 84–150 px de 1672 × 941). */}
+          {estado.ronda != null && (
+            <p className="absolute left-[72.07%] top-[8.93%] flex h-[7.01%] w-[16.33%] items-center justify-center font-libreta text-[2.6cqw] font-bold leading-none text-tablero-crema">
+              RONDA {String(estado.ronda).padStart(2, '0')}
+            </p>
+          )}
+        </>
+      )}
+      <div
+        className={cn(
+          'absolute [container-type:inline-size]',
+          // El panel transparente del marco (130–1545 × 232–866 px).
+          marco ? 'bottom-[7.97%] left-[7.78%] right-[7.6%] top-[24.65%]' : 'inset-0',
+        )}
+      >
+        <div className="grid h-full grid-cols-[36%_1fr] content-center gap-[4cqw] px-[3cqw] py-[2cqw]">
+          <aside className="flex min-h-0 flex-col items-end text-right">
+            {!marco && estado.ronda != null && (
+              <p className="text-[1.5cqw] font-semibold text-slate-700">Ronda No. {estado.ronda}</p>
+            )}
+            {estado.total > 0 && (
+              <p className="mt-[0.4cqw] text-[2.1cqw] text-slate-500">
+                {estado.total} premio(s) de:
+              </p>
+            )}
+            {/* La tipografía de la plantilla de Banreservas: 56 px sobre 1490 de ancho = 3,75cqw. */}
+            <p className="mt-[0.6cqw] break-words font-premio text-[3.75cqw] font-extralight leading-[0.93] text-tablero-premio">
+              {estado.premioNombre ?? ''}
+            </p>
+            {estado.premioPatrocinador && (
+              <p className="mt-[0.8cqw] text-[1.5cqw] font-semibold text-slate-500">
+                Cortesía de {estado.premioPatrocinador}
+              </p>
+            )}
+            {estado.total > 0 && (
+              <p className="mt-[1.2cqw] text-[1.9cqw] text-slate-500">
+                {estado.quedan === 0
+                  ? 'Grupo completo.'
+                  : estado.quedan === 1
+                    ? 'Queda 1 premio.'
+                    : `Quedan ${estado.quedan} premios.`}
+              </p>
+            )}
+          </aside>
+
+          {estado.principal ? (
+            <PremioPrincipal
+              imagen={estado.premioImagen}
+              nombrePremio={estado.premioNombre ?? ''}
+              fila={estado.filas[0]}
+              lote={estado.lote}
+            />
+          ) : (
+            // Diez filas fijas de alto: la lista no salta aunque el lote traiga menos.
+            <ol className="flex h-[39.3cqw] flex-col gap-[0.7cqw]" aria-live="polite">
+              {estado.filas.map((f, i) => (
+                <FilaClasica key={`${estado.lote}-${f.id}`} fila={f} orden={i} lote={estado.lote} />
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /**
  * La pantalla del tablero, con medidas relativas a su ancho: se ve igual en la vista previa de la
- * consola y en el proyector. En la vista previa es 16:9; con `llenar` ocupa toda la pantalla, con la
- * libreta centrada sobre la mesa. `logoUrl` vacío: sin logo.
+ * consola y en el proyector. En la vista previa es 16:9; con `llenar` ocupa toda la pantalla, con el
+ * tablero centrado. `logoUrl` vacío: sin logo (solo la libreta lo lleva).
  */
 export function TableroGanadores({
-  estado,
+  estado: crudo,
   logoUrl,
   llenar = false,
   className,
@@ -334,25 +481,49 @@ export function TableroGanadores({
   llenar?: boolean
   className?: string
 }) {
-  const libreta = (
+  // Las filas llegan en mayúsculas; el tipo título se aplica al pintar, así el ajuste rige al instante.
+  const estado = crudo.tipoTitulo
+    ? {
+        ...crudo,
+        filas: crudo.filas.map((f) => ({
+          ...f,
+          nombre: tipoTitulo(f.nombre),
+          detalle: f.detalle && tipoTitulo(f.detalle),
+        })),
+      }
+    : crudo
+  const libreta = estado.pantalla === 'libreta'
+  const tablero = (
     <div
       className={cn(
         '[container-type:inline-size]',
         llenar ? 'w-[min(100vw,177.78dvh)]' : className,
       )}
     >
-      <TableroLibreta estado={estado} logoUrl={logoUrl} />
+      {libreta ? (
+        <TableroLibreta estado={estado} logoUrl={logoUrl} />
+      ) : (
+        <TableroClasico estado={estado} />
+      )}
     </div>
   )
-  if (!llenar) return libreta
+  if (!llenar) return tablero
+  // Fuera del 16:9: la mesa bajo la libreta, negro alrededor del marco o el fondo sin marco.
+  const fondo = libreta
+    ? 'bg-libreta-mesa'
+    : (estado.marco ?? true)
+      ? 'bg-black'
+      : 'bg-(--tablero-fondo)'
   return (
     <div
       className={cn(
-        'flex h-full w-full items-center justify-center overflow-hidden bg-libreta-mesa',
+        'flex h-full w-full items-center justify-center overflow-hidden',
+        fondo,
         className,
       )}
+      style={{ '--tablero-fondo': estado.colorFondo ?? FONDO_LIBRETA } as CSSProperties}
     >
-      {libreta}
+      {tablero}
     </div>
   )
 }

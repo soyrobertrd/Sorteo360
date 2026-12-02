@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import type { PrizeResponse } from '@/api/types'
-import { barajar, gruposDePremios, numeroVisible, pendientes } from './tablero'
+import { barajar, gruposDePremios, numeroVisible, pendientes, tipoTitulo } from './tablero'
+
+describe('tipoTitulo', () => {
+  it('pone en mayúscula la primera letra de cada palabra y deja las partículas en minúscula', () => {
+    expect(tipoTitulo('CARLOS MÉNDEZ DE LOS SANTOS')).toBe('Carlos Méndez de los Santos')
+    expect(tipoTitulo('DIRECCIÓN DE TECNOLOGÍA Y COMUNICACIONES')).toBe(
+      'Dirección de Tecnología y Comunicaciones',
+    )
+  })
+
+  it('pone en mayúscula una partícula al principio y respeta guiones y acentos', () => {
+    expect(tipoTitulo('DE LA CRUZ, ÁNGELA')).toBe('De la Cruz, Ángela')
+    expect(tipoTitulo('MARÍA-JOSÉ NÚÑEZ')).toBe('María-José Núñez')
+  })
+})
 
 const premio = (id: string, name: string, value: string | null, drawn = false) =>
   ({ id, name, value, state: drawn ? 'drawn' : 'undrawn', draws: [] }) as unknown as PrizeResponse

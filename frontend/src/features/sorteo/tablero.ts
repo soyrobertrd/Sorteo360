@@ -15,8 +15,15 @@ import { liveDraw } from './raffleView'
 
 export type Identificador = 'empleado' | 'boleto'
 
-/** El papel de la libreta por omisión: blanco marfil. */
+/**
+ * Clásica: la plantilla de Banreservas (premio a la izquierda, ganadores con su contador a la
+ * derecha) dentro del marco navideño. Libreta: dos hojas con el marco dorado.
+ */
+export type Pantalla = 'clasica' | 'libreta'
+
+/** El fondo por omisión: blanco marfil. */
 export const FONDO_LIBRETA = '#ffffe3'
+export const FONDO_BLANCO = '#ffffff'
 
 /**
  * El logo de la libreta, la plantilla de Banreservas: su isotipo a color, no el de la marca.
@@ -26,16 +33,19 @@ export const LOGO_LIBRETA = '/logo-banreservas.png'
 
 export interface AjustesTablero {
   identificador: Identificador
+  pantalla: Pantalla
   /** Premios que se sortean con un solo botón (las filas del tablero). */
   porLote: number
   /** Cifras del número; se rellena con ceros a la izquierda. */
   cifras: number
-  /** Estrellas y esferas sobre las hojas. */
+  /** Estrellas y esferas sobre las hojas de la libreta. */
   navidad: boolean
-  /** El marco dorado alrededor de la libreta; sin él, las hojas llegan al borde. */
-  libretaBorde: boolean
-  /** El color del papel de la libreta. */
+  /** El marco de la pantalla (navideño en la clásica, dorado en la libreta); sin él, a sangre. */
+  marco: boolean
+  /** El color del fondo (el papel, en la libreta). */
   colorFondo: string
+  /** Nombre y área en tipo título ("Ana de la Cruz") en vez de mayúsculas. */
+  tipoTitulo: boolean
 }
 
 /** Como máximo 10 premios por pantalla (decisión de Robert, 2026-11-19). */
@@ -44,12 +54,32 @@ export const LOTES = [1, 2, 3, 5, 10] as const
 
 export const ajustesPorDefecto = (): AjustesTablero => ({
   identificador: 'empleado',
+  pantalla: 'clasica',
   porLote: 10,
   cifras: 7,
   navidad: true,
-  libretaBorde: true,
+  marco: true,
   colorFondo: FONDO_LIBRETA,
+  tipoTitulo: true,
 })
+
+// Las partículas de un nombre o un área que van en minúscula salvo al principio.
+const MINUSCULAS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e', 'o', 'u', 'a', 'al', 'en'])
+
+/**
+ * "CARLOS MÉNDEZ DE LOS SANTOS" → "Carlos Méndez de los Santos". Cada palabra con su primera letra
+ * en mayúscula, menos las partículas. Una sigla escrita en mayúsculas (TI, RR. HH.) no se distingue
+ * de una palabra: también pasa a "Ti".
+ */
+export function tipoTitulo(texto: string): string {
+  return texto
+    .toLocaleLowerCase('es-DO')
+    .replace(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu, (palabra, posicion: number) =>
+      posicion > 0 && MINUSCULAS.has(palabra)
+        ? palabra
+        : palabra[0].toLocaleUpperCase('es-DO') + palabra.slice(1),
+    )
+}
 
 const claveAjustes = (eventId: string) => `sorteo360.tablero.${eventId}`
 const claveFormato = (eventId: string) => `sorteo360.formato.${eventId}`
@@ -177,10 +207,14 @@ export interface EstadoTablero {
   /** "Cortesía de …" bajo el nombre del premio; nulo u omitido sin patrocinador. */
   premioPatrocinador?: string | null
   navidad: boolean
+  /** Sin ella, la clásica. */
+  pantalla?: Pantalla
   /** Sin él, con marco. */
-  libretaBorde?: boolean
+  marco?: boolean
   /** Sin él, blanco marfil. */
   colorFondo?: string
+  /** Sin él, en mayúsculas como vienen las filas. */
+  tipoTitulo?: boolean
   /** La foto del grupo: la primera que tenga alguno de sus premios. */
   premioImagen: string | null
   total: number
