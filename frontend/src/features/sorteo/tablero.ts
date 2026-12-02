@@ -46,6 +46,8 @@ export interface AjustesTablero {
   colorFondo: string
   /** Nombre y área en tipo título ("Ana de la Cruz") en vez de mayúsculas. */
   tipoTitulo: boolean
+  /** Las cifras de los contadores en dorado en vez de blanco. */
+  cifrasDoradas: boolean
 }
 
 /** Como máximo 10 premios por pantalla (decisión de Robert, 2026-11-19). */
@@ -61,6 +63,7 @@ export const ajustesPorDefecto = (): AjustesTablero => ({
   marco: true,
   colorFondo: FONDO_LIBRETA,
   tipoTitulo: true,
+  cifrasDoradas: false,
 })
 
 // Las partículas de un nombre o un área que van en minúscula salvo al principio.
@@ -215,6 +218,8 @@ export interface EstadoTablero {
   colorFondo?: string
   /** Sin él, en mayúsculas como vienen las filas. */
   tipoTitulo?: boolean
+  /** Sin él, cifras blancas. */
+  cifrasDoradas?: boolean
   /** La foto del grupo: la primera que tenga alguno de sus premios. */
   premioImagen: string | null
   total: number

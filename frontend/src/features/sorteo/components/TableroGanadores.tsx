@@ -54,13 +54,13 @@ function ContadorGrande({
   const ancho = (base: number, total: number) => `${Math.min(base, total / mostrado.length)}cqw`
   return (
     // Caja verde con borde dorado y las cifras sobre rojo, como la pastilla de la ronda del marco.
-    <span className="inline-flex rounded-[1.8cqw] border-[0.3cqw] border-contador-dorado bg-contador-verde p-[0.7cqw] shadow-[0_0.8cqw_2cqw_rgb(0_0_0/0.25)]">
+    <span className="inline-flex rounded-[1.8cqw] border-[0.3cqw] border-contador-dorado bg-contador-verde p-[0.4cqw] shadow-[0_0.8cqw_2cqw_rgb(0_0_0/0.25)]">
       <span className="flex overflow-hidden rounded-[1cqw] bg-contador-rojo bg-linear-to-b from-black/30 via-transparent to-black/30">
         {[...mostrado].map((c, i) => (
           <span
             key={i}
             style={{ width: ancho(4.2, 39), fontSize: ancho(5.2, 48) }}
-            className="border-l border-contador-dorado/40 py-[0.5cqw] text-center font-extralight leading-none text-white tabular-nums first:border-l-0"
+            className="border-l border-contador-dorado/40 py-[0.5cqw] text-center font-extralight leading-none text-(--cifra) tabular-nums first:border-l-0"
           >
             {c}
           </span>
@@ -75,13 +75,14 @@ function ContadorFila({ valor, detieneEn, lote }: { valor: string; detieneEn: nu
   const mostrado = useRodante(valor, detieneEn, lote)
   const ancho = (base: number, total: number) => `${Math.min(base, total / mostrado.length)}cqw`
   return (
-    <span className="flex h-full items-center justify-center rounded-[0.6cqw] border-[0.15cqw] border-contador-dorado bg-contador-verde px-[1cqw] shadow-[inset_0_-0.3cqw_0_rgb(0_0_0/0.25)]">
-      <span className="flex gap-[0.3cqw] rounded-[0.4cqw] bg-contador-rojo px-[0.5cqw] py-[0.15cqw]">
+    // El rojo llena la caja menos un filo verde parejo: todas las cajas se ven iguales.
+    <span className="flex h-full rounded-[0.6cqw] border-[0.15cqw] border-contador-dorado bg-contador-verde p-[0.3cqw] shadow-[inset_0_-0.3cqw_0_rgb(0_0_0/0.25)]">
+      <span className="flex flex-1 items-center justify-center gap-[0.3cqw] rounded-[0.4cqw] bg-contador-rojo">
         {[...mostrado].map((c, i) => (
           <span
             key={i}
             style={{ width: ancho(1.55, 12), fontSize: ancho(2.15, 16.6) }}
-            className="text-center font-mono font-bold leading-none text-white tabular-nums"
+            className="text-center font-mono font-bold leading-none text-(--cifra) tabular-nums"
           >
             {c}
           </span>
@@ -414,9 +415,11 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
           marco ? 'bottom-[7.97%] left-[7.78%] right-[7.6%] top-[24.65%]' : 'inset-0',
         )}
       >
-        <div className="grid h-full grid-cols-[36%_1fr] content-center gap-[4cqw] px-[3cqw] py-[2cqw]">
-          <aside className="flex min-h-0 flex-col items-end text-right">
-            {!marco && estado.ronda != null && (
+        {/* Columnas a su ancho y el conjunto centrado: el mismo aire a la izquierda y a la derecha.
+            Un nombre que no cabe encoge su columna y se corta, nunca empuja fuera del panel. */}
+        <div className="grid h-full grid-cols-[auto_minmax(0,max-content)] content-center justify-center gap-[4cqw] px-[3cqw] py-[2cqw]">
+          <aside className="flex min-h-0 max-w-[30cqw] flex-col items-end text-right">
+            {estado.ronda != null && (
               <p className="text-[1.5cqw] font-semibold text-slate-700">Ronda No. {estado.ronda}</p>
             )}
             {estado.total > 0 && (
@@ -425,7 +428,7 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
               </p>
             )}
             {/* La tipografía de la plantilla de Banreservas: 56 px sobre 1490 de ancho = 3,75cqw. */}
-            <p className="mt-[0.6cqw] break-words font-premio text-[3.75cqw] font-extralight leading-[0.93] text-tablero-premio">
+            <p className="mt-[0.6cqw] wrap-break-word font-premio text-[3.75cqw] font-bold leading-[0.93] text-tablero-premio">
               {estado.premioNombre ?? ''}
             </p>
             {estado.premioPatrocinador && (
@@ -497,6 +500,10 @@ export function TableroGanadores({
     <div
       className={cn(
         '[container-type:inline-size]',
+        // El color de las cifras de los contadores.
+        estado.cifrasDoradas
+          ? '[--cifra:var(--color-contador-dorado)]'
+          : '[--cifra:var(--color-white)]',
         llenar ? 'w-[min(100vw,177.78dvh)]' : className,
       )}
     >

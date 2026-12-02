@@ -95,6 +95,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     marco: ajustes.marco,
     colorFondo: ajustes.colorFondo,
     tipoTitulo: ajustes.tipoTitulo,
+    cifrasDoradas: ajustes.cifrasDoradas,
     premioImagen,
     principal,
     total: grupo?.premios.length ?? 0,
@@ -288,6 +289,15 @@ export function TableroConsola({ eventId }: { eventId: string }) {
               >
                 <option value="empleado">ID de empleado</option>
                 <option value="boleto">Número de boleto</option>
+              </Select>
+            </Field>
+            <Field label="Color de las cifras">
+              <Select
+                value={ajustes.cifrasDoradas ? 'dorado' : 'blanco'}
+                onChange={(e) => setAjustes({ cifrasDoradas: e.target.value === 'dorado' })}
+              >
+                <option value="blanco">Blanco</option>
+                <option value="dorado">Dorado</option>
               </Select>
             </Field>
             <Field label="Diseño">
