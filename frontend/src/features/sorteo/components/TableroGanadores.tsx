@@ -73,7 +73,9 @@ function ContadorGrande({
 /** El contador de una fila de la pantalla clásica: casillas pequeñas en una pastilla. */
 function ContadorFila({ valor, detieneEn, lote }: { valor: string; detieneEn: number; lote: number }) {
   const mostrado = useRodante(valor, detieneEn, lote)
-  const ancho = (base: number, total: number) => `${Math.min(base, total / mostrado.length)}cqw`
+  // Escala con `--k`: sin marco, la pantalla clásica va más grande.
+  const anchoK = (base: number, total: number) =>
+    `calc(${Math.min(base, total / mostrado.length)}cqw * var(--k, 1))`
   return (
     // El rojo llena la caja menos un filo verde parejo: todas las cajas se ven iguales.
     <span className="flex h-full rounded-[0.6cqw] border-[0.15cqw] border-contador-dorado bg-contador-verde p-[0.3cqw] shadow-[inset_0_-0.3cqw_0_rgb(0_0_0/0.25)]">
@@ -81,7 +83,7 @@ function ContadorFila({ valor, detieneEn, lote }: { valor: string; detieneEn: nu
         {[...mostrado].map((c, i) => (
           <span
             key={i}
-            style={{ width: ancho(1.55, 12), fontSize: ancho(2.15, 16.6) }}
+            style={{ width: anchoK(1.55, 12), fontSize: anchoK(2.15, 16.6) }}
             className="text-center font-mono font-bold leading-none text-(--cifra) tabular-nums"
           >
             {c}
@@ -349,7 +351,7 @@ function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; 
   const detieneEn = GIRO_INICIAL_MS + orden * PASO_FILA_MS
   const visible = useAparece(detieneEn, lote)
   return (
-    <li className="grid h-[3.3cqw] grid-cols-[17cqw_1fr] items-center gap-[2cqw]">
+    <li className="grid h-[calc(3.3cqw*var(--k,1))] grid-cols-[calc(17cqw*var(--k,1))_1fr] items-center gap-[2cqw]">
       <ContadorFila valor={fila.numero} detieneEn={detieneEn} lote={lote} />
       <div
         className={cn(
@@ -361,13 +363,15 @@ function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; 
         <p
           className={cn(
             'truncate font-black leading-[1.15] text-brand-deep',
-            fila.nombre.length > 34 ? 'text-[1.3cqw]' : 'text-[1.55cqw]',
+            fila.nombre.length > 34
+              ? 'text-[calc(1.3cqw*var(--k,1))]'
+              : 'text-[calc(1.55cqw*var(--k,1))]',
           )}
         >
           {fila.nombre}
         </p>
         {fila.detalle && (
-          <p className="truncate text-[1.05cqw] font-semibold leading-[1.15] text-brand-deep/70">
+          <p className="truncate text-[calc(1.05cqw*var(--k,1))] font-semibold leading-[1.15] text-brand-deep/70">
             {fila.detalle}
           </p>
         )}
@@ -411,33 +415,42 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
       <div
         className={cn(
           'absolute [container-type:inline-size]',
-          // El panel transparente del marco (130–1545 × 232–866 px).
-          marco ? 'bottom-[7.97%] left-[7.78%] right-[7.6%] top-[24.65%]' : 'inset-0',
+          // Con marco: el panel transparente (130–1545 × 232–866 px). Sin marco: toda la pantalla
+          // con el mismo margen a los cuatro lados, y todo un 15 % más grande (`--k`).
+          marco
+            ? 'bottom-[7.97%] left-[7.78%] right-[7.6%] top-[24.65%] [--k:1]'
+            : 'inset-[3cqw] [--k:1.15]',
         )}
       >
-        {/* Columnas a su ancho y el conjunto centrado: el mismo aire a la izquierda y a la derecha.
-            Un nombre que no cabe encoge su columna y se corta, nunca empuja fuera del panel. */}
-        <div className="grid h-full grid-cols-[auto_minmax(0,max-content)] content-center justify-center gap-[4cqw] px-[3cqw] py-[2cqw]">
-          <aside className="flex min-h-0 max-w-[30cqw] flex-col items-end text-right">
+        {/* Columnas de ancho fijo: la pantalla no se mueve entre el inicio, los lotes y el premio
+            con foto. Las filas reparten el alto, así que llegan hasta abajo. */}
+        <div
+          className={cn(
+            'grid h-full grid-cols-[calc(28cqw*var(--k))_minmax(0,1fr)] gap-x-[3cqw]',
+            marco ? 'px-[2cqw] py-[1.5cqw]' : 'p-[1cqw]',
+          )}
+        >
+          <aside className="flex min-h-0 flex-col items-end text-right">
             {estado.ronda != null && (
-              <p className="text-[1.5cqw] font-semibold text-slate-700">Ronda No. {estado.ronda}</p>
+              <p className="text-[calc(2cqw*var(--k))] font-semibold text-slate-700">
+                Ronda No. {estado.ronda}
+              </p>
             )}
             {estado.total > 0 && (
-              <p className="mt-[0.4cqw] text-[2.1cqw] text-slate-500">
+              <p className="mt-[0.4cqw] text-[calc(2.6cqw*var(--k))] text-slate-500">
                 {estado.total} premio(s) de:
               </p>
             )}
-            {/* La tipografía de la plantilla de Banreservas: 56 px sobre 1490 de ancho = 3,75cqw. */}
-            <p className="mt-[0.6cqw] wrap-break-word font-premio text-[3.75cqw] font-bold leading-[0.93] text-tablero-premio">
+            <p className="mt-[0.6cqw] wrap-break-word font-premio text-[calc(4.4cqw*var(--k))] font-bold leading-[0.95] text-tablero-premio">
               {estado.premioNombre ?? ''}
             </p>
             {estado.premioPatrocinador && (
-              <p className="mt-[0.8cqw] text-[1.5cqw] font-semibold text-slate-500">
+              <p className="mt-[0.8cqw] text-[calc(1.8cqw*var(--k))] font-semibold text-slate-500">
                 Cortesía de {estado.premioPatrocinador}
               </p>
             )}
             {estado.total > 0 && (
-              <p className="mt-[1.2cqw] text-[1.9cqw] text-slate-500">
+              <p className="mt-[1.2cqw] text-[calc(2.4cqw*var(--k))] text-slate-500">
                 {estado.quedan === 0
                   ? 'Grupo completo.'
                   : estado.quedan === 1
@@ -455,8 +468,8 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
               lote={estado.lote}
             />
           ) : (
-            // Diez filas fijas de alto: la lista no salta aunque el lote traiga menos.
-            <ol className="flex h-[39.3cqw] flex-col gap-[0.7cqw]" aria-live="polite">
+            // Diez renglones fijos: la lista no salta aunque el lote traiga menos.
+            <ol className="grid h-full grid-rows-[repeat(10,minmax(0,1fr))] items-center" aria-live="polite">
               {estado.filas.map((f, i) => (
                 <FilaClasica key={`${estado.lote}-${f.id}`} fila={f} orden={i} lote={estado.lote} />
               ))}
