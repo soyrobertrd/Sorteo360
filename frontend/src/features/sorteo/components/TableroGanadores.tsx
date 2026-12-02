@@ -79,12 +79,13 @@ function ContadorFila({ valor, detieneEn, lote }: { valor: string; detieneEn: nu
   return (
     // El rojo llena la caja menos un filo verde parejo: todas las cajas se ven iguales.
     <span className="flex h-full rounded-[0.6cqw] border-[0.15cqw] border-contador-dorado bg-contador-verde p-[0.3cqw] shadow-[inset_0_-0.3cqw_0_rgb(0_0_0/0.25)]">
-      <span className="flex flex-1 items-center justify-center gap-[0.3cqw] rounded-[0.4cqw] bg-contador-rojo">
+      <span className="flex flex-1 justify-center overflow-hidden rounded-[0.4cqw] bg-contador-rojo">
+        {/* Una línea dorada entre casilla y casilla, como en el contador del premio con foto. */}
         {[...mostrado].map((c, i) => (
           <span
             key={i}
-            style={{ width: anchoK(1.55, 12), fontSize: anchoK(2.15, 16.6) }}
-            className="text-center font-mono font-bold leading-none text-(--cifra) tabular-nums"
+            style={{ width: anchoK(1.85, 14.2), fontSize: anchoK(2.15, 16.6) }}
+            className="flex items-center justify-center border-l border-contador-dorado/40 font-mono font-bold leading-none text-(--cifra) tabular-nums first:border-l-0"
           >
             {c}
           </span>
@@ -147,11 +148,11 @@ function PremioPrincipal({
         )}
       >
         {/* Hasta dos líneas cada uno: un nombre largo se parte en vez de cortarse. */}
-        <p className="line-clamp-2 text-balance text-[3.4cqw] font-black leading-[1.15] tracking-tight">
+        <p className="line-clamp-2 text-balance text-[4.2cqw] font-black leading-[1.15] tracking-tight">
           {fila?.nombre}
         </p>
         {fila?.detalle && (
-          <p className="mt-[0.5cqw] line-clamp-2 text-balance text-[2cqw] font-bold leading-[1.15] tracking-tight opacity-75">
+          <p className="mt-[0.5cqw] line-clamp-2 text-balance text-[2.6cqw] font-bold leading-[1.15] tracking-tight opacity-75">
             {fila.detalle}
           </p>
         )}
@@ -219,6 +220,15 @@ const ADORNOS_PRINCIPAL: AdornoPuesto[] = [
   ['esfera-plateada.png', 'right-[0.2cqw] top-[14cqw] w-[3cqw]'],
   ['esfera-champana-1.png', 'bottom-[0.3cqw] right-[3cqw] w-[3.4cqw]'],
   ['esfera-champana-2.png', 'bottom-[0.3cqw] left-[3cqw] w-[3.2cqw]'],
+]
+
+// La pantalla clásica: en las esquinas del panel, donde no hay texto.
+const ADORNOS_CLASICA: AdornoPuesto[] = [
+  ['estrella-colgando.png', 'left-[1cqw] top-0 w-[6cqw]'],
+  ['esfera-verde.png', 'left-[8cqw] top-0 w-[4.5cqw]'],
+  ['esfera-roja.png', 'bottom-[6cqw] left-[1cqw] w-[5cqw]'],
+  ['esfera-champana-1.png', 'bottom-0 left-[6cqw] w-[5.4cqw]'],
+  ['estrella-dorada.png', 'bottom-[1cqw] left-[12.5cqw] w-[4.2cqw]'],
 ]
 
 function Adornos({ puestos }: { puestos: AdornoPuesto[] }) {
@@ -363,15 +373,15 @@ function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; 
         <p
           className={cn(
             'truncate font-black leading-[1.15] text-brand-deep',
-            fila.nombre.length > 34
-              ? 'text-[calc(1.3cqw*var(--k,1))]'
-              : 'text-[calc(1.55cqw*var(--k,1))]',
+            fila.nombre.length > 30
+              ? 'text-[calc(1.45cqw*var(--k,1))]'
+              : 'text-[calc(1.8cqw*var(--k,1))]',
           )}
         >
           {fila.nombre}
         </p>
         {fila.detalle && (
-          <p className="truncate text-[calc(1.05cqw*var(--k,1))] font-semibold leading-[1.15] text-brand-deep/70">
+          <p className="truncate text-[calc(1.2cqw*var(--k,1))] font-semibold leading-[1.15] text-brand-deep/70">
             {fila.detalle}
           </p>
         )}
@@ -422,12 +432,14 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
             : 'inset-[3cqw] [--k:1.15]',
         )}
       >
+        {estado.navidad && <Adornos puestos={ADORNOS_CLASICA} />}
         {/* Columnas de ancho fijo: la pantalla no se mueve entre el inicio, los lotes y el premio
             con foto. Las filas reparten el alto, así que llegan hasta abajo. */}
         <div
           className={cn(
             'grid h-full grid-cols-[calc(28cqw*var(--k))_minmax(0,1fr)] gap-x-[3cqw]',
-            marco ? 'px-[2cqw] py-[1.5cqw]' : 'p-[1cqw]',
+            // Con marco, todo ~20 px (de 1920) más a la derecha que el centro del panel.
+            marco ? 'py-[1.5cqw] pl-[3.2cqw] pr-[0.8cqw]' : 'p-[1cqw]',
           )}
         >
           <aside className="flex min-h-0 flex-col items-end text-right">

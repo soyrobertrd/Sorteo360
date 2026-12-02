@@ -38,7 +38,7 @@ export interface AjustesTablero {
   porLote: number
   /** Cifras del número; se rellena con ceros a la izquierda. */
   cifras: number
-  /** Estrellas y esferas sobre las hojas de la libreta. */
+  /** Estrellas y esferas sobre la pantalla (las hojas de la libreta o el panel de la clásica). */
   navidad: boolean
   /** El marco de la pantalla (navideño en la clásica, dorado en la libreta); sin él, a sangre. */
   marco: boolean

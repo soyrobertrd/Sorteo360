@@ -356,18 +356,16 @@ export function TableroConsola({ eventId }: { eventId: string }) {
                 Nombre y área en tipo título
               </label>
             </Field>
-            {ajustes.pantalla === 'libreta' && (
-              <Field label="Decoración">
-                <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={ajustes.navidad}
-                    onChange={(e) => setAjustes({ navidad: e.target.checked })}
-                  />
-                  Adornos navideños
-                </label>
-              </Field>
-            )}
+            <Field label="Decoración">
+              <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={ajustes.navidad}
+                  onChange={(e) => setAjustes({ navidad: e.target.checked })}
+                />
+                Adornos navideños
+              </label>
+            </Field>
           </div>
         </details>
       </section>
