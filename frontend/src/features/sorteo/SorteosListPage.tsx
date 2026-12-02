@@ -6,7 +6,6 @@ import { IconoEnVivo, IconoRuleta } from '@/components/icons/sorteo360'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
 import { TextInput } from '@/components/ui/Field'
 import { DataTable, type Column } from '@/components/ui/DataTable'
@@ -20,14 +19,14 @@ import { ROLES } from '@/auth/roles'
 import { formatDate } from '@/lib/format'
 import { raffleStateLabel } from '@/lib/labels'
 import { getBranding } from '@/lib/branding'
-import { useDeleteRaffle, useRaffleList } from './hooks'
+import { useRaffleList } from './hooks'
+import { AccionSorteoModal } from './components/AccionSorteoModal'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { NuevoSorteoModal } from './components/NuevoSorteoModal'
 
 export function SorteosListPage() {
   const navigate = useNavigate()
   const { data, isLoading, error } = useRaffleList()
-  const deleteRaffle = useDeleteRaffle()
   const canWrite = useCan(ROLES.rafflesWrite)
   const canDeleteAny = useCan(ROLES.eventsDelete)
   const [viewMode, setViewMode] = useState<ViewMode>('list')
@@ -392,36 +391,15 @@ export function SorteosListPage() {
       )}
 
       {sorteoABorrar && (
-        <ConfirmDialog
-          title="Eliminar sorteo"
-          confirmLabel="Eliminar sorteo"
-          destructive
-          pending={deleteRaffle.isPending}
-          error={deleteRaffle.error}
-          onCancel={() => {
-            deleteRaffle.reset()
-            setSorteoABorrar(null)
+        <AccionSorteoModal
+          eventId={sorteoABorrar.eventId}
+          accion={{
+            tipo: 'eliminar',
+            nombreEvento: sorteoABorrar.eventName,
+            conEvento: conEvento(sorteoABorrar),
           }}
-          onConfirm={() =>
-            deleteRaffle.mutate(
-              { eventId: sorteoABorrar.eventId, conEvento: conEvento(sorteoABorrar) },
-              { onSuccess: () => setSorteoABorrar(null) },
-            )
-          }
-        >
-          {conEvento(sorteoABorrar) ? (
-            <p>
-              El sorteo de <strong>{sorteoABorrar.eventName}</strong> ya empezó: se eliminará junto
-              con su evento, sus ganadores y su acta. Dejarán de verse en la plataforma, pero los
-              datos quedan guardados para auditoría.
-            </p>
-          ) : (
-            <p>
-              Se eliminará el sorteo de <strong>{sorteoABorrar.eventName}</strong> con sus rondas y
-              premios. El evento podrá tener un sorteo nuevo.
-            </p>
-          )}
-        </ConfirmDialog>
+          onClose={() => setSorteoABorrar(null)}
+        />
       )}
     </div>
   )

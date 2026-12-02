@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import {
+  CIFRAS_ID,
   FONDO_LIBRETA,
   GIRO_INICIAL_MS,
   GIRO_PRINCIPAL_MS,
@@ -9,91 +10,9 @@ import {
   type EstadoTablero,
   type FilaTablero,
 } from '../tablero'
+import { ContadorId } from './ContadorId'
+import { sinMovimiento, useRodante } from './rodante'
 import { FotoPremio } from './FotoPremio'
-
-const sinMovimiento = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-/** Cifras al azar que se detienen en `valor` a los `detieneEn` ms; quietas con "menos movimiento". */
-function useRodante(valor: string, detieneEn: number, lote: number): string {
-  const [mostrado, setMostrado] = useState(valor)
-  useEffect(() => {
-    if (sinMovimiento()) {
-      setMostrado(valor)
-      return
-    }
-    const azar = () => valor.replace(/\d/g, () => String(Math.floor(Math.random() * 10)))
-    const id = window.setInterval(() => setMostrado(azar()), 70)
-    const fin = window.setTimeout(() => {
-      window.clearInterval(id)
-      setMostrado(valor)
-    }, detieneEn)
-    return () => {
-      window.clearInterval(id)
-      window.clearTimeout(fin)
-    }
-  }, [valor, detieneEn, lote])
-  return mostrado
-}
-
-/**
- * El contador del premio principal: casillas grandes con cifras finas que giran al azar y se
- * detienen en el número. Con "menos movimiento" aparece quieto.
- */
-function ContadorGrande({
-  valor,
-  detieneEn,
-  lote,
-}: {
-  valor: string
-  detieneEn: number
-  lote: number
-}) {
-  const mostrado = useRodante(valor, detieneEn, lote)
-  // Un ID largo (cédula, "EMP-0124") encoge cada casilla para caber en el mismo ancho que 7 cifras.
-  const ancho = (base: number, total: number) => `${Math.min(base, total / mostrado.length)}cqw`
-  return (
-    // Caja verde con borde dorado y las cifras sobre rojo, como la pastilla de la ronda del marco.
-    <span className="inline-flex rounded-[1.8cqw] border-[0.3cqw] border-contador-dorado bg-contador-verde p-[0.4cqw] shadow-[0_0.8cqw_2cqw_rgb(0_0_0/0.25)]">
-      <span className="flex overflow-hidden rounded-[1cqw] bg-contador-rojo bg-linear-to-b from-black/30 via-transparent to-black/30">
-        {[...mostrado].map((c, i) => (
-          <span
-            key={i}
-            style={{ width: ancho(4.2, 39), fontSize: ancho(5.2, 48) }}
-            className="border-l border-contador-dorado/40 py-[0.5cqw] text-center font-extralight leading-none text-(--cifra) tabular-nums first:border-l-0"
-          >
-            {c}
-          </span>
-        ))}
-      </span>
-    </span>
-  )
-}
-
-/** El contador de una fila de la pantalla clásica: casillas pequeñas en una pastilla. */
-function ContadorFila({ valor, detieneEn, lote }: { valor: string; detieneEn: number; lote: number }) {
-  const mostrado = useRodante(valor, detieneEn, lote)
-  // Escala con `--k`: sin marco, la pantalla clásica va más grande.
-  const anchoK = (base: number, total: number) =>
-    `calc(${Math.min(base, total / mostrado.length)}cqw * var(--k, 1))`
-  return (
-    // El rojo llena la caja menos un filo verde parejo: todas las cajas se ven iguales.
-    <span className="flex h-full rounded-[0.6cqw] border-[0.15cqw] border-contador-dorado bg-contador-verde p-[0.3cqw] shadow-[inset_0_-0.3cqw_0_rgb(0_0_0/0.25)]">
-      <span className="flex flex-1 justify-center overflow-hidden rounded-[0.4cqw] bg-contador-rojo">
-        {/* Una línea dorada entre casilla y casilla, como en el contador del premio con foto. */}
-        {[...mostrado].map((c, i) => (
-          <span
-            key={i}
-            style={{ width: anchoK(1.85, 14.2), fontSize: anchoK(2.15, 16.6) }}
-            className="flex items-center justify-center border-l border-contador-dorado/40 font-mono font-bold leading-none text-(--cifra) tabular-nums first:border-l-0"
-          >
-            {c}
-          </span>
-        ))}
-      </span>
-    </span>
-  )
-}
 
 /** Si ya pasó `ms` desde que empezó el lote: el nombre aparece cuando su número se detiene. */
 function useAparece(ms: number, lote: number): boolean {
@@ -135,8 +54,9 @@ function PremioPrincipal({
         </div>
       )}
       <div aria-live="polite">
-        <ContadorGrande
-          valor={fila?.numero ?? '-'.repeat(7)}
+        <ContadorId
+          tamano="grande"
+          valor={fila?.numero ?? '-'.repeat(CIFRAS_ID)}
           detieneEn={fila ? GIRO_PRINCIPAL_MS : 0}
           lote={lote}
         />
@@ -362,22 +282,16 @@ function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; 
   const visible = useAparece(detieneEn, lote)
   return (
     <li className="grid h-[calc(3.3cqw*var(--k,1))] grid-cols-[calc(17cqw*var(--k,1))_1fr] items-center gap-[2cqw]">
-      <ContadorFila valor={fila.numero} detieneEn={detieneEn} lote={lote} />
+      <ContadorId tamano="fila" valor={fila.numero} detieneEn={detieneEn} lote={lote} />
       <div
         className={cn(
           'min-w-0 transition-all duration-500',
           visible ? 'translate-x-0 opacity-100' : '-translate-x-[1cqw] opacity-0',
         )}
       >
-        {/* Una línea cada uno (10 filas no dejan para dos): un nombre muy largo baja de tamaño. */}
-        <p
-          className={cn(
-            'truncate font-black leading-[1.15] text-brand-deep',
-            fila.nombre.length > 30
-              ? 'text-[calc(1.45cqw*var(--k,1))]'
-              : 'text-[calc(1.8cqw*var(--k,1))]',
-          )}
-        >
+        {/* Una línea cada uno (10 filas no dejan para dos), todos del mismo tamaño: un nombre
+            que no cabe se corta con puntos suspensivos. */}
+        <p className="truncate text-[calc(1.6cqw*var(--k,1))] font-black leading-[1.15] text-brand-deep">
           {fila.nombre}
         </p>
         {fila.detalle && (
@@ -481,7 +395,10 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
             />
           ) : (
             // Diez renglones fijos: la lista no salta aunque el lote traiga menos.
-            <ol className="grid h-full grid-rows-[repeat(10,minmax(0,1fr))] items-center" aria-live="polite">
+            <ol
+              className="grid h-full grid-rows-[repeat(10,minmax(0,1fr))] items-center"
+              aria-live="polite"
+            >
               {estado.filas.map((f, i) => (
                 <FilaClasica key={`${estado.lote}-${f.id}`} fila={f} orden={i} lote={estado.lote} />
               ))}

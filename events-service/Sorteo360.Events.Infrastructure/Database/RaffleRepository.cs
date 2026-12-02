@@ -1460,6 +1460,7 @@ public sealed class RaffleRepository : IRaffleRepository
 
     public async Task<UnitResult<BaseError>> ResetAsync(
         Guid raffleId,
+        bool keepExclusions,
         Func<Raffle, Result<Raffle, BaseError>> decide,
         CancellationToken cancellationToken)
     {
@@ -1493,9 +1494,10 @@ public sealed class RaffleRepository : IRaffleRepository
             await _context.PrizeDraws
                 .Where(d => drawIds.Contains(d.Id))
                 .ExecuteDeleteAsync(cancellationToken);
-            await _context.RaffleAttendeeOverrides
-                .Where(o => o.RaffleId == raffleId && o.Decision == AttendeeOverrideDecision.Excluded)
-                .ExecuteDeleteAsync(cancellationToken);
+            if (!keepExclusions)
+                await _context.RaffleAttendeeOverrides
+                    .Where(o => o.RaffleId == raffleId && o.Decision == AttendeeOverrideDecision.Excluded)
+                    .ExecuteDeleteAsync(cancellationToken);
             await _context.RaffleAttendees
                 .Where(a => a.RaffleId == raffleId)
                 .ExecuteDeleteAsync(cancellationToken);

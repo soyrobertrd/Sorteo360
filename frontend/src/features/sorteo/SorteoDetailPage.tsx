@@ -63,7 +63,6 @@ import {
   useRaffle,
   useRaffleParticipants,
   useReopenRaffle,
-  useResetRaffle,
   useSaveRaffleRound,
   useUpdateRaffle,
 } from './hooks'
@@ -85,6 +84,7 @@ import { EntregaPremioModal } from './components/EntregaPremioModal'
 import { EscanerCanjeModal } from './components/EscanerCanjeModal'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { FirmantesCertificadoCard } from './components/FirmantesCertificadoCard'
+import { AccionSorteoModal } from './components/AccionSorteoModal'
 import { RondaPremios } from './components/RondaPremios'
 import { rutaProyector } from './proyeccion'
 import { ViewModeToggle, type ViewMode } from '@/components/ui/ViewModeToggle'
@@ -135,7 +135,6 @@ export function SorteoDetailPage() {
   // La lista (tabla) por omisión: más compacta con muchos premios; la cuadrícula es la alternativa.
   const [vistaPremios, setVistaPremios] = useState<ViewMode>('list')
   const reopenRaffle = useReopenRaffle(eventId)
-  const resetRaffle = useResetRaffle(eventId)
 
   const [searchParams, setSearchParams] = useSearchParams()
   const solicitada = searchParams.get('tab')
@@ -604,7 +603,6 @@ export function SorteoDetailPage() {
                       title={canDraw.allowed ? undefined : canDraw.title}
                       onClick={() => {
                         setShowSecondaryMenu(false)
-                        resetRaffle.reset()
                         setShowReset(true)
                       }}
                     >
@@ -818,14 +816,13 @@ export function SorteoDetailPage() {
                 </div>
               )}
 
-              {/* Rondas como acordeón: se abren la primera y las que tienen premios por sortear */}
+              {/* Rondas como acordeón, todas cerradas al entrar */}
               <div className="space-y-4">
-                {sorteo.rounds.map((ronda, i) => (
+                {sorteo.rounds.map((ronda) => (
                   <RondaPremios
                     key={ronda.id}
                     ronda={ronda}
                     vista={vistaPremios}
-                    inicialmenteAbierta={i === 0 || ronda.prizes.some((p) => p.state === 'undrawn')}
                     canSetup={canSetup}
                     setupTitle={setupTitle}
                     onEditar={() => handleOpenEditRonda(ronda)}
@@ -1617,32 +1614,11 @@ export function SorteoDetailPage() {
         </ConfirmDialog>
       )}
       {showReset && (
-        <ConfirmDialog
-          title="Reiniciar el sorteo"
-          confirmLabel="Reiniciar sorteo"
-          destructive
-          pending={resetRaffle.isPending}
-          error={resetRaffle.error}
-          onConfirm={() =>
-            resetRaffle.mutate(undefined, {
-              onSuccess: () => {
-                setShowReset(false)
-                toast.success('Sorteo reiniciado: todos los premios quedan por sortear.')
-              },
-            })
-          }
-          onCancel={() => setShowReset(false)}
-        >
-          <p>
-            Se borran <strong>todos los ganadores, anulaciones y entregas</strong>, y todos los
-            participantes vuelven al bombo, también los excluidos a mano. Los premios quedan
-            disponibles para sortear y entregar.
-          </p>
-          <p className="mt-2">
-            El sorteo vuelve a borrador; para sortear, hay que iniciarlo de nuevo. Esto no se puede
-            deshacer.
-          </p>
-        </ConfirmDialog>
+        <AccionSorteoModal
+          eventId={eventId}
+          accion={{ tipo: 'reiniciar' }}
+          onClose={() => setShowReset(false)}
+        />
       )}
     </div>
   )

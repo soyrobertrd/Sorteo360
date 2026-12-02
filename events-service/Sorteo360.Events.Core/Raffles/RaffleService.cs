@@ -483,7 +483,7 @@ public sealed class RaffleService : IRaffleService
     /// Como <see cref="ReopenAsync"/>, pero borrando lo sorteado: todos los premios vuelven a estar sin
     /// sortear y todos los participantes al bombo. Solo en curso; un completado ya tiene acta.
     /// </summary>
-    public async Task<Result<RaffleDetail, BaseError>> ResetAsync(Guid eventId, CancellationToken cancellationToken)
+    public async Task<Result<RaffleDetail, BaseError>> ResetAsync(Guid eventId, bool keepExclusions, CancellationToken cancellationToken)
     {
         var statusResult = await GetEventStatusAsync(eventId, cancellationToken);
         if (statusResult.IsFailure)
@@ -498,6 +498,7 @@ public sealed class RaffleService : IRaffleService
 
         var writeResult = await _repository.ResetAsync(
             loadResult.Value.Id,
+            keepExclusions,
             locked => locked.Reopen(),
             cancellationToken);
         if (writeResult.IsFailure)

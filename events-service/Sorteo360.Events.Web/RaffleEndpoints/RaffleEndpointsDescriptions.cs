@@ -226,7 +226,8 @@ internal static class RaffleEndpointsDescriptions
         """
         Para volver a empezar después de un ensayo. Pasa el sorteo de `in_progress` a `draft` y borra
         todos sus sorteos de premio (vivos o anulados) con sus entregas, las exclusiones manuales y la
-        lista congelada de la puerta. Las inclusiones manuales se conservan. Al iniciar de nuevo se
+        lista congelada de la puerta. Las inclusiones manuales se conservan; con
+        `?keepExclusions=true` también las exclusiones manuales, y esas personas siguen fuera. Al iniciar de nuevo se
         vuelve a leer la puerta. No lleva cuerpo. Responde con el sorteo, igual que su lectura,
         patrocinadores y cabecera `X-Crm-Directory-Status` incluidos.
 

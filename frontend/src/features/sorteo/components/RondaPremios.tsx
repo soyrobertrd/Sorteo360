@@ -14,13 +14,12 @@ import { PremiosAgrupados } from './PremiosAgrupados'
 const POR_PAGINA: Record<ViewMode, number> = { list: 10, grid: 9 }
 
 /**
- * Una ronda como acordeón: el encabezado la abre y la cierra, y sus premios se paginan para que
+ * Una ronda como acordeón, cerrada al entrar: el encabezado la abre y la cierra, y sus premios se paginan para que
  * una ronda grande no empuje a las demás fuera de la pantalla.
  */
 export function RondaPremios({
   ronda,
   vista,
-  inicialmenteAbierta,
   canSetup,
   setupTitle,
   onEditar,
@@ -31,7 +30,6 @@ export function RondaPremios({
 }: {
   ronda: RaffleRoundResponse
   vista: ViewMode
-  inicialmenteAbierta: boolean
   canSetup: boolean
   setupTitle?: string
   onEditar: () => void
@@ -41,7 +39,7 @@ export function RondaPremios({
   /** Pone o quita la foto; quien la recibe la aplica a los premios iguales de la ronda. */
   onImagenPremio?: (premio: PrizeResponse, foto: FotoElegida) => void
 }) {
-  const [abierta, setAbierta] = useState(inicialmenteAbierta)
+  const [abierta, setAbierta] = useState(false)
   const [pagina, setPagina] = useState(1)
   const cuerpoId = useId()
 

@@ -36,8 +36,6 @@ export interface AjustesTablero {
   pantalla: Pantalla
   /** Premios que se sortean con un solo botón (las filas del tablero). */
   porLote: number
-  /** Cifras del número; se rellena con ceros a la izquierda. */
-  cifras: number
   /** Estrellas y esferas sobre la pantalla (las hojas de la libreta o el panel de la clásica). */
   navidad: boolean
   /** El marco de la pantalla (navideño en la clásica, dorado en la libreta); sin él, a sangre. */
@@ -58,7 +56,6 @@ export const ajustesPorDefecto = (): AjustesTablero => ({
   identificador: 'empleado',
   pantalla: 'clasica',
   porLote: 10,
-  cifras: 7,
   navidad: true,
   marco: true,
   colorFondo: FONDO_LIBRETA,
@@ -171,14 +168,17 @@ export function gruposDePremios(raffle: Pick<RaffleResponse, 'rounds'>): GrupoPr
 
 export const pendientes = (g: GrupoPremios) => g.premios.filter((p) => p.state === 'undrawn')
 
+/** Casillas del contador en todos los sorteos, con foto o sin ella (decisión de Robert, 2026-12-02). */
+export const CIFRAS_ID = 8
+
 /**
- * El número del tablero. Un ID solo de cifras se rellena con ceros ("0029370"); uno con letras o
- * guiones (cédula, "EMP-0124") va tal cual, porque es el ID del empleado. Sin dato, guiones.
+ * El número del tablero. Un ID solo de cifras se rellena con ceros a la izquierda hasta 8
+ * ("00029370"), lo que no cambia su valor; uno con letras o guiones (cédula, "EMP-0124") va tal
+ * cual, porque es el ID del empleado. Sin dato, guiones.
  */
 export function numeroVisible(
   draw: Pick<PrizeDrawSummary, 'winnerEmployeeCode' | 'winnerTicketNumber'>,
   identificador: Identificador,
-  cifras: number,
 ): string {
   const crudo =
     identificador === 'empleado'
@@ -187,7 +187,7 @@ export function numeroVisible(
   const limpio = (crudo ?? '').trim().toUpperCase()
   if (identificador === 'empleado' && /\D/.test(limpio) && /\d/.test(limpio)) return limpio
   const digitos = limpio.replace(/\D/g, '')
-  return digitos ? digitos.padStart(cifras, '0') : '-'.repeat(cifras)
+  return digitos ? digitos.padStart(CIFRAS_ID, '0') : '-'.repeat(CIFRAS_ID)
 }
 
 export interface FilaTablero {
@@ -224,7 +224,6 @@ export interface EstadoTablero {
   premioImagen: string | null
   total: number
   quedan: number
-  cifras: number
   filas: FilaTablero[]
   /** Cambia en cada lote: reinicia la animación de los números. */
   lote: number
@@ -243,7 +242,7 @@ export function filaDe(
   if (!d) return null
   return {
     id: d.id,
-    numero: numeroVisible(d, ajustes.identificador, ajustes.cifras),
+    numero: numeroVisible(d, ajustes.identificador),
     nombre: nombreVisible(d, campos.name).toLocaleUpperCase('es-DO'),
     detalle: detalleVisible(d, campos.detail)?.toLocaleUpperCase('es-DO') ?? null,
   }

@@ -57,8 +57,9 @@ public interface IRaffleService
     /// Devuelve a draft un sorteo en curso aunque ya haya sorteado: borra sus sorteos de premio y sus
     /// entregas, las exclusiones manuales y el bombo congelado. Todos los premios quedan sin sortear y
     /// todos los participantes vuelven al bombo. No sobre un completado ni sobre un evento cerrado.
+    /// Con <paramref name="keepExclusions"/> las exclusiones manuales se conservan.
     /// </summary>
-    Task<Result<RaffleDetail, BaseError>> ResetAsync(Guid eventId, CancellationToken cancellationToken);
+    Task<Result<RaffleDetail, BaseError>> ResetAsync(Guid eventId, bool keepExclusions, CancellationToken cancellationToken);
 
     /// <summary>
     /// Reemplaza la representación editable completa del sorteo (ADR-0009). No sobre un evento

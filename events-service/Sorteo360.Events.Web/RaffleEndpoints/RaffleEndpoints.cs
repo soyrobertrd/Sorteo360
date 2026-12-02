@@ -401,13 +401,14 @@ public sealed class RaffleEndpoints : IEndpoint
 
     private static async Task<IResult> ResetRaffle(
         [FromRoute] Guid eventId,
+        [FromQuery] bool? keepExclusions,
         [FromServices] IRaffleService service,
         [FromServices] ICompanyDirectory companyDirectory,
         [FromServices] IContactNameDirectory contactNames,
         [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
-        var result = await service.ResetAsync(eventId, cancellationToken);
+        var result = await service.ResetAsync(eventId, keepExclusions ?? false, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToProblem();

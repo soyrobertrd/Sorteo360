@@ -372,11 +372,13 @@ public interface IRaffleRepository
     /// <summary>
     /// Reinicia el sorteo en una transacción bajo el bloqueo de su fila: escribe el sorteo que devuelva
     /// <paramref name="decide"/> y borra todos sus sorteos de premio con sus entregas, las exclusiones
-    /// manuales y las filas que congeló el arranque. Las inclusiones manuales se conservan. Si
-    /// <paramref name="decide"/> falla no se escribe nada y vuelve su error.
+    /// manuales (salvo con <paramref name="keepExclusions"/>) y las filas que congeló el arranque.
+    /// Las inclusiones manuales se conservan. Si <paramref name="decide"/> falla no se escribe nada y
+    /// vuelve su error.
     /// </summary>
     Task<UnitResult<BaseError>> ResetAsync(
         Guid raffleId,
+        bool keepExclusions,
         Func<Raffle, Result<Raffle, BaseError>> decide,
         CancellationToken cancellationToken);
 

@@ -44,17 +44,15 @@ describe('tablero', () => {
 
   it('muestra el número relleno', () => {
     expect(
-      numeroVisible({ winnerEmployeeCode: '29370', winnerTicketNumber: '482-917' }, 'empleado', 7),
-    ).toBe('0029370')
+      numeroVisible({ winnerEmployeeCode: '29370', winnerTicketNumber: '482-917' }, 'empleado'),
+    ).toBe('00029370')
     expect(
-      numeroVisible({ winnerEmployeeCode: null, winnerTicketNumber: '482-917' }, 'boleto', 7),
-    ).toBe('0482917')
-    expect(numeroVisible({}, 'boleto', 4)).toBe('----')
+      numeroVisible({ winnerEmployeeCode: null, winnerTicketNumber: '482-917' }, 'boleto'),
+    ).toBe('00482917')
+    expect(numeroVisible({}, 'boleto')).toBe('--------')
     // El ID del empleado con letras o guiones se muestra completo.
-    expect(numeroVisible({ winnerEmployeeCode: 'emp-0124' }, 'empleado', 7)).toBe('EMP-0124')
-    expect(numeroVisible({ winnerEmployeeCode: '001-1234567-8' }, 'empleado', 7)).toBe(
-      '001-1234567-8',
-    )
+    expect(numeroVisible({ winnerEmployeeCode: 'emp-0124' }, 'empleado')).toBe('EMP-0124')
+    expect(numeroVisible({ winnerEmployeeCode: '001-1234567-8' }, 'empleado')).toBe('001-1234567-8')
   })
 
   it('baraja un lote sin perder ni repetir filas', () => {

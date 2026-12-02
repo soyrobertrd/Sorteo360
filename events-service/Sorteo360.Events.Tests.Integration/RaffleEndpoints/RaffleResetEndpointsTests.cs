@@ -58,6 +58,28 @@ public sealed class RaffleResetEndpointsTests : IClassFixture<RaffleAttendanceAp
     }
 
     [Fact]
+    public async Task Reset_KeepsManualExclusions_WhenKeepExclusionsIsTrue()
+    {
+        var eventId = await _api.CreateEventWithRaffleAsync();
+        var door = FakeAttendanceSource.Invitees(3);
+        _factory.Attendance.SetDoor(eventId, door);
+        (await _api.SetOverrideAsync(eventId, door[0].IdentityKey, AttendeeOverrideDecision.Excluded, "Personal"))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var prizes = (await _api.CreatePrizesAsync(eventId, await _api.CreateRoundAsync(eventId), quantity: 1))
+            .Select(p => p.Id).ToList();
+        (await _api.StartAsync(eventId)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await _api.DrawAsync(eventId, prizes[0])).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var response = await _api.ResetAsync(eventId, keepExclusions: true);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        (await _api.GetStoredDrawsAsync(eventId)).ShouldBeEmpty();
+        var kept = (await _api.GetStoredOverridesAsync(eventId)).ShouldHaveSingleItem();
+        kept.Email.ShouldBe(door[0].IdentityKey);
+        kept.Decision.ShouldBe(AttendeeOverrideDecision.Excluded);
+    }
+
+    [Fact]
     public async Task Start_DrawsAgainFromTheFullDoor_WhenTheRaffleWasReset()
     {
         var (eventId, prizes) = await _api.StartedRaffleAsync(_factory.Attendance, people: 2, prizes: 1);

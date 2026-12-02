@@ -269,10 +269,11 @@ export interface ApiClient {
   /** La vuelta atrás de `start`, solo sin ningún sorteo de premio. Exige `raffles:draw`. */
   reopenRaffle(eventId: string): Promise<RaffleResponse>
   /**
-   * Vuelve a borrador aunque ya se haya sorteado: borra sorteos, entregas y exclusiones manuales.
-   * Todos los premios quedan sin sortear y todos al bombo. Exige `raffles:draw`.
+   * Vuelve a borrador aunque ya se haya sorteado: borra sorteos, entregas y, salvo con
+   * `keepExclusions`, las exclusiones manuales. Todos los premios quedan sin sortear. Exige
+   * `raffles:draw`.
    */
-  resetRaffle(eventId: string): Promise<RaffleResponse>
+  resetRaffle(eventId: string, keepExclusions?: boolean): Promise<RaffleResponse>
   /**
    * Cierra el sorteo: genera el acta, versión 1, y después avisa por correo a cada ganador vivo.
    * Exige las seis autoridades y las instrucciones de retiro, y `raffles:draw`.

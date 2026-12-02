@@ -100,7 +100,6 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     principal,
     total: grupo?.premios.length ?? 0,
     quedan,
-    cifras: ajustes.cifras,
     filas,
     lote,
   }
@@ -343,7 +342,9 @@ export function TableroConsola({ eventId }: { eventId: string }) {
                   checked={ajustes.marco}
                   onChange={(e) => setAjustes({ marco: e.target.checked })}
                 />
-                {ajustes.pantalla === 'libreta' ? 'Mostrar el marco dorado' : 'Mostrar el marco navideño'}
+                {ajustes.pantalla === 'libreta'
+                  ? 'Mostrar el marco dorado'
+                  : 'Mostrar el marco navideño'}
               </label>
             </Field>
             <Field label="Nombres">

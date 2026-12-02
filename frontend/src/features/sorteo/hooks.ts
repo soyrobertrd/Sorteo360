@@ -318,11 +318,11 @@ export function useReopenRaffle(eventId: string) {
   })
 }
 
-/** Reinicia el sorteo: todos los premios sin sortear y todos los participantes al bombo. */
+/** Reinicia el sorteo: todos los premios sin sortear; los excluidos a mano, fuera o al bombo. */
 export function useResetRaffle(eventId: string) {
   const invalidate = useInvalidateRaffles()
   return useMutation({
-    mutationFn: () => api.resetRaffle(eventId),
+    mutationFn: (keepExclusions: boolean) => api.resetRaffle(eventId, keepExclusions),
     onSettled: invalidate,
   })
 }
