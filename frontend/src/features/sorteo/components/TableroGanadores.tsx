@@ -42,10 +42,11 @@ function PremioPrincipal({
 }) {
   const visible = useAparece(GIRO_PRINCIPAL_MS, lote)
   return (
-    // Pegado arriba, justo bajo el encabezado: el aire que sobra queda abajo, no repartido.
+    // Pegado arriba, justo bajo el encabezado: el aire que sobra queda abajo, no repartido. La foto
+    // sube 1.5cqw sobre el relleno y baja hasta el borde del contador: crece sin moverlo.
     <div className="flex min-h-0 flex-1 flex-col items-center justify-start text-center text-brand-deep">
       {imagen && (
-        <div className="mb-[1.5cqw] flex h-[16cqw] w-[44cqw] shrink-0 items-center justify-center">
+        <div className="-mt-[1.5cqw] -mb-[0.4cqw] flex h-[19.4cqw] w-[58cqw] max-w-full shrink-0 items-end justify-center">
           <FotoPremio
             src={imagen}
             alt={nombrePremio}
