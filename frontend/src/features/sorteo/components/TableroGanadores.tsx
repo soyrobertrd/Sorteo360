@@ -45,14 +45,9 @@ function PremioPrincipal({
 }) {
   const visible = useAparece(GIRO_PRINCIPAL_MS, lote)
   return (
-    // Pegado arriba, justo bajo el encabezado: el aire que sobra queda abajo, no repartido. Entre la
-    // foto y el marco queda el relleno del panel (1.5cqw, ~24 px de 1920); abajo llega al contador.
-    <div
-      className={cn(
-        'flex min-h-0 flex-1 flex-col items-center text-center text-brand-deep',
-        centrado ? 'h-full justify-center' : 'justify-start',
-      )}
-    >
+    // Centrado en alto: el mismo aire entre la foto y el marco (o el borde) que entre la ubicación
+    // y el marco. Abajo la foto llega al contador.
+    <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center text-center text-brand-deep">
       {imagen && (
         <div className="-mb-[0.4cqw] flex h-[19.4cqw] w-[58cqw] max-w-full shrink-0 items-end justify-center">
           <FotoPremio
@@ -78,13 +73,22 @@ function PremioPrincipal({
           fila && visible ? 'translate-y-0 opacity-100' : 'translate-y-[1cqw] opacity-0',
         )}
       >
-        {/* Hasta dos líneas cada uno: un nombre largo se parte en vez de cortarse. */}
+        {/* Hasta dos líneas cada uno: un nombre largo se parte en vez de cortarse. Antes de sortear
+            se reserva el alto de un nombre de dos líneas y su área, para que la foto no salte. */}
         <p className="line-clamp-2 text-balance text-[4.2cqw] font-black leading-[1.15] tracking-tight">
-          {fila?.nombre}
+          {fila ? (
+            fila.nombre
+          ) : (
+            <>
+              &nbsp;
+              <br />
+              &nbsp;
+            </>
+          )}
         </p>
-        {fila?.detalle && (
+        {(!fila || fila.detalle) && (
           <p className="mt-[0.5cqw] line-clamp-2 text-balance text-[2.6cqw] font-bold leading-[1.15] tracking-tight opacity-75">
-            {fila.detalle}
+            {fila ? fila.detalle : ' '}
           </p>
         )}
       </div>

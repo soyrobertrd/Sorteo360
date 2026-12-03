@@ -25,6 +25,34 @@ export function exportToExcel<T>(
   XLSX.writeFile(workbook, `${filename}.xlsx`)
 }
 
+export interface HojaExcel {
+  name: string
+  headers: string[]
+  rows: (string | number)[][]
+}
+
+/**
+ * Exporta varias hojas a un solo .xlsx. Excel limita el nombre de una hoja a 31 caracteres sin
+ * `[]:*?/\` y sin repetirse: se limpia, se corta y, si choca, se numera.
+ */
+export function exportSheetsToExcel(filename: string, sheets: HojaExcel[]): void {
+  const workbook = XLSX.utils.book_new()
+  const usados = new Set<string>()
+  for (const hoja of sheets) {
+    const base =
+      hoja.name
+        .replace(/[[\]:*?/\\]/g, ' ')
+        .trim()
+        .slice(0, 31) || 'Hoja'
+    let nombre = base
+    for (let n = 2; usados.has(nombre.toLowerCase()); n++) nombre = `${base.slice(0, 27)} (${n})`
+    usados.add(nombre.toLowerCase())
+    const worksheet = XLSX.utils.aoa_to_sheet([hoja.headers, ...hoja.rows])
+    XLSX.utils.book_append_sheet(workbook, worksheet, nombre)
+  }
+  XLSX.writeFile(workbook, `${filename}.xlsx`)
+}
+
 /** Exporta filas a un .pdf en horizontal, con título y fecha de generación sobre la tabla. */
 export function exportToPdf<T>(
   filename: string,

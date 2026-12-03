@@ -135,6 +135,9 @@ export function ExcluirEnLoteModal({ eventId, onClose }: { eventId: string; onCl
               title={archivo?.nombre || 'Excel, CSV o TXT con correos o IDs'}
               hint="Columnas Correo o ID (Código, Cédula…), o un valor por línea"
             />
+            <p className="text-xs text-slate-500">
+              Sirve el archivo de «Acciones → Exportar ganadores para excluir» de otro sorteo.
+            </p>
             {errorLectura && <ErrorNote error={new Error(errorLectura)} />}
             {archivo && (
               <div className="space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/40">

@@ -85,6 +85,7 @@ import { EscanerCanjeModal } from './components/EscanerCanjeModal'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { FirmantesCertificadoCard } from './components/FirmantesCertificadoCard'
 import { AccionSorteoModal } from './components/AccionSorteoModal'
+import { leerEtiquetas } from './etiquetasPadron'
 import { RondaPremios } from './components/RondaPremios'
 import { rutaProyector } from './proyeccion'
 import { ViewModeToggle, type ViewMode } from '@/components/ui/ViewModeToggle'
@@ -101,6 +102,7 @@ import { ExcluirEnLoteModal } from './components/ExcluirEnLoteModal'
 import { RevertirEntregaModal } from './components/RevertirEntregaModal'
 import { VoidDrawModal } from './components/VoidDrawModal'
 import { descargarBlob } from '@/lib/download'
+import { exportSheetsToExcel } from '@/lib/exportUtils'
 import { useBranding } from '@/lib/branding'
 import { PersonalizacionMarcaCard } from './components/PersonalizacionMarcaCard'
 import { csvCell } from '../../lib/csvCell'
@@ -296,47 +298,101 @@ export function SorteoDetailPage() {
       : undefined
 
   const saveChanges = (changes: RaffleChanges) => updateRaffle.mutate(changes)
+  // Los nombres de las columnas del colaborador, como se llaman en el padrón de este sorteo.
+  const etiquetas = leerEtiquetas(eventId)
 
-  // Exportar resultados oficiales a CSV
-  const handleExportarCSV = () => {
-    const headers = [
-      'Premio',
-      'Ronda',
-      'Valor Estimado',
-      'Ganador(a)',
-      'Empresa',
-      'Codigo de Canje',
-      'Fecha Sorteado',
-      'Un premio por persona',
-      'Un premio por empresa',
-      'Estado Entrega',
-      'Receptor de Entrega',
-    ]
-
-    const csv = csvCell
-    const rows = sorteo.rounds.flatMap((ronda) =>
-      ronda.prizes.map((p) => {
+  // Los resultados oficiales: las mismas columnas en el CSV y en el Excel.
+  const encabezadosResultados = [
+    'Premio',
+    'Ronda',
+    'Valor Estimado',
+    etiquetas.employeeCode,
+    'Ganador(a)',
+    etiquetas.location,
+    'Codigo de Canje',
+    'Fecha Sorteado',
+    'Un premio por persona',
+    'Un premio por empresa',
+    'Estado Entrega',
+    'Receptor de Entrega',
+  ]
+  const resultadosPorRonda = () =>
+    sorteo.rounds.map((ronda) => ({
+      ronda,
+      filas: ronda.prizes.map((p) => {
         const draw = liveDraw(p)
         const entrega = draw?.handovers.find((h) => h.reversedAt === null)
         return [
-          csv(p.name),
-          csv(ronda.name),
-          csv(p.value || 'N/D'),
-          csv(draw?.winnerName || 'Sin ganador'),
-          csv(draw?.winnerCompany || 'N/D'),
-          csv(draw?.redemptionCode || 'N/D'),
-          csv(draw ? new Date(draw.drawnAt).toLocaleString() : 'Pendiente'),
-          csv(draw ? (draw.onePrizePerPerson ? 'Sí' : 'No') : 'N/D'),
-          csv(draw ? (draw.onePrizePerCompany ? 'Sí' : 'No') : 'N/D'),
-          csv(prizeStateLabel[p.state]),
-          csv(entrega?.receiverName || 'N/D'),
-        ].join(',')
+          p.name,
+          ronda.name,
+          p.value || 'N/D',
+          draw?.winnerEmployeeCode || 'N/D',
+          draw?.winnerName || 'Sin ganador',
+          // La ubicación cae al departamento y a la empresa, como en la pantalla del sorteo.
+          draw?.winnerLocation || draw?.winnerDepartment || draw?.winnerCompany || 'N/D',
+          draw?.redemptionCode || 'N/D',
+          draw ? new Date(draw.drawnAt).toLocaleString() : 'Pendiente',
+          draw ? (draw.onePrizePerPerson ? 'Sí' : 'No') : 'N/D',
+          draw ? (draw.onePrizePerCompany ? 'Sí' : 'No') : 'N/D',
+          prizeStateLabel[p.state],
+          entrega?.receiverName || 'N/D',
+        ]
+      }),
+    }))
+  const archivoResultados = `Sorteo_${nombreEvento.replace(/[^a-zA-Z0-9]/g, '_')}_Resultados`
+
+  const handleExportarCSV = () => {
+    const rows = resultadosPorRonda().flatMap((r) => r.filas.map((f) => f.map(csvCell).join(',')))
+    const csvContent = '﻿' + [encabezadosResultados.join(','), ...rows].join('\n')
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    descargarBlob(blob, `${archivoResultados}.csv`)
+  }
+
+  // Una hoja con todos los ganadores y una más por ronda.
+  const handleExportarExcel = () => {
+    const rondas = resultadosPorRonda()
+    exportSheetsToExcel(archivoResultados, [
+      {
+        name: 'Todos los ganadores',
+        headers: encabezadosResultados,
+        rows: rondas.flatMap((r) => r.filas),
+      },
+      ...rondas.map((r) => ({
+        name: `Ronda ${r.ronda.number} - ${r.ronda.name}`,
+        headers: encabezadosResultados,
+        rows: r.filas,
+      })),
+    ])
+  }
+
+  // Los ganadores vivos con su ID, en el formato que lee «Excluir en lote» de otro sorteo.
+  const handleExportarParaExcluir = () => {
+    const ganadores = sorteo.rounds.flatMap((ronda) =>
+      ronda.prizes.flatMap((p) => {
+        const draw = liveDraw(p)
+        return draw ? [{ draw, premio: p.name, ronda: ronda.name }] : []
       }),
     )
-
-    const csvContent = '﻿' + [headers.join(','), ...rows].join('\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    descargarBlob(blob, `Sorteo_${nombreEvento.replace(/[^a-zA-Z0-9]/g, '_')}_Resultados.csv`)
+    const conId = ganadores.filter((g) => g.draw.winnerEmployeeCode?.trim())
+    if (conId.length === 0) {
+      toast.error('Este sorteo no tiene ganadores con ID para exportar.')
+      return
+    }
+    exportSheetsToExcel(`${archivoResultados.replace(/_Resultados$/, '')}_Ganadores_para_excluir`, [
+      {
+        name: 'Ganadores',
+        // «ID de empleado» es el encabezado que reconoce la exclusión en lote.
+        headers: ['ID de empleado', 'Nombre', 'Premio', 'Ronda'],
+        rows: conId.map((g) => [
+          g.draw.winnerEmployeeCode!.trim(),
+          g.draw.winnerName,
+          g.premio,
+          g.ronda,
+        ]),
+      },
+    ])
+    const sinId = ganadores.length - conId.length
+    if (sinId > 0) toast.warning(`${sinId} ganador(es) sin ID no se incluyeron en el archivo.`)
   }
 
   // Determinar texto dinámico del botón de acción
@@ -572,6 +628,22 @@ export function SorteoDetailPage() {
                   }}
                 >
                   <IconoExportar className="h-4 w-4" /> Exportar resultados (CSV)
+                </MenuItem>
+                <MenuItem
+                  onClick={() => {
+                    setShowSecondaryMenu(false)
+                    handleExportarExcel()
+                  }}
+                >
+                  <IconoExportar className="h-4 w-4" /> Exportar resultados (Excel)
+                </MenuItem>
+                <MenuItem
+                  onClick={() => {
+                    setShowSecondaryMenu(false)
+                    handleExportarParaExcluir()
+                  }}
+                >
+                  <IconoExportar className="h-4 w-4" /> Exportar ganadores para excluir
                 </MenuItem>
                 {sorteo.state === 'in_progress' && (
                   <>
@@ -1413,6 +1485,14 @@ export function SorteoDetailPage() {
               >
                 <IconoExportar className="h-4 w-4 text-brand dark:text-brand-accent" /> Exportar
                 resultados (CSV)
+              </button>
+              <button
+                type="button"
+                onClick={handleExportarExcel}
+                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
+              >
+                <IconoExportar className="h-4 w-4 text-brand dark:text-brand-accent" /> Exportar
+                resultados (Excel)
               </button>
               <button
                 type="button"

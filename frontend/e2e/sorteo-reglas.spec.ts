@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import * as XLSX from 'xlsx'
 import {
   abrir,
   accion,
@@ -101,4 +102,38 @@ test('un sorteo completado no deja cambiar las reglas y su CSV lleva las de cada
   const [cabecera, primera] = (await readFile(await (await descarga).path(), 'utf8')).split('\n')
   expect(cabecera).toContain('Un premio por persona,Un premio por empresa')
   expect(primera).toContain('"Sí","Sí"')
+})
+
+test('el Excel de resultados lleva una hoja con todos los ganadores y una por ronda', async ({
+  page,
+}) => {
+  await abrir(page, '/sorteo/sorteos/ev-0003')
+  const descarga = page.waitForEvent('download')
+  await accion(page, 'Exportar resultados (Excel)')
+  const libro = XLSX.read(await readFile(await (await descarga).path()))
+
+  expect(libro.SheetNames[0]).toBe('Todos los ganadores')
+  expect(libro.SheetNames.slice(1).every((n) => n.startsWith('Ronda '))).toBe(true)
+  const [cabecera] = XLSX.utils.sheet_to_json<string[]>(libro.Sheets['Todos los ganadores'], {
+    header: 1,
+  })
+  expect(cabecera).toContain('ID de empleado')
+  expect(cabecera).toContain('Ubicación')
+  expect(cabecera).not.toContain('Empresa')
+})
+
+test('los ganadores se exportan con su ID para excluirlos en otro sorteo', async ({ page }) => {
+  await iniciarSorteo(page)
+  await sortear(page)
+  await salir(page)
+  const descarga = page.waitForEvent('download')
+  await accion(page, 'Exportar ganadores para excluir')
+  const libro = XLSX.read(await readFile(await (await descarga).path()))
+  const [cabecera, ...filas] = XLSX.utils.sheet_to_json<string[]>(libro.Sheets.Ganadores, {
+    header: 1,
+  })
+
+  expect(cabecera).toEqual(['ID de empleado', 'Nombre', 'Premio', 'Ronda'])
+  expect(filas.length).toBeGreaterThan(0)
+  expect(filas.every((f) => String(f[0]).trim() !== '')).toBe(true)
 })
