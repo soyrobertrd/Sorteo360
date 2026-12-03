@@ -49,7 +49,7 @@ function PremioPrincipal({
     // y el marco. Abajo la foto llega al contador.
     <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center text-center text-brand-deep">
       {imagen && (
-        <div className="-mb-[0.4cqw] flex h-[19.4cqw] w-[58cqw] max-w-full shrink-0 items-end justify-center">
+        <div className="-mb-[0.4cqw] flex h-[calc(19.4cqw*var(--k,1))] w-[calc(58cqw*var(--k,1))] max-w-full shrink-0 items-end justify-center">
           <FotoPremio
             src={imagen}
             alt={nombrePremio}
@@ -69,13 +69,13 @@ function PremioPrincipal({
         className={cn(
           'mt-[1.2cqw] w-full transition-all duration-700',
           // Sin la columna de la ronda, el nombre no llega a los adornos de los lados.
-          centrado && 'max-w-[68cqw]',
+          centrado && 'max-w-[calc(68cqw*var(--k,1))]',
           fila && visible ? 'translate-y-0 opacity-100' : 'translate-y-[1cqw] opacity-0',
         )}
       >
         {/* Hasta dos líneas cada uno: un nombre largo se parte en vez de cortarse. Antes de sortear
             se reserva el alto de un nombre de dos líneas y su área, para que la foto no salte. */}
-        <p className="line-clamp-2 text-balance text-[4.2cqw] font-black leading-[1.15] tracking-tight">
+        <p className="line-clamp-2 text-balance text-[calc(4.2cqw*var(--k,1))] font-black leading-[1.15] tracking-tight">
           {fila ? (
             fila.nombre
           ) : (
@@ -87,7 +87,7 @@ function PremioPrincipal({
           )}
         </p>
         {(!fila || fila.detalle) && (
-          <p className="mt-[0.5cqw] line-clamp-2 text-balance text-[2.6cqw] font-bold leading-[1.15] tracking-tight opacity-75">
+          <p className="mt-[0.5cqw] line-clamp-2 text-balance text-[calc(2.6cqw*var(--k,1))] font-bold leading-[1.15] tracking-tight opacity-75">
             {fila ? fila.detalle : ' '}
           </p>
         )}
@@ -357,10 +357,10 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
         className={cn(
           'absolute [container-type:inline-size]',
           // Con marco: el panel transparente (130–1545 × 232–866 px). Sin marco: toda la pantalla
-          // con el mismo margen a los cuatro lados, y todo un 15 % más grande (`--k`).
+          // con el mismo margen a los cuatro lados, y todo un 25 % más grande (`--k`).
           marco
             ? 'bottom-[7.97%] left-[7.78%] right-[7.6%] top-[24.65%] [--k:1]'
-            : 'inset-[3cqw] [--k:1.15]',
+            : 'inset-[1.5cqw] [--k:1.25]',
         )}
       >
         {estado.navidad && <Adornos puestos={ADORNOS_CLASICA} />}
@@ -369,7 +369,12 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
         <div
           className={cn(
             'grid h-full',
-            solo ? 'grid-cols-1' : 'grid-cols-[calc(28cqw*var(--k))_minmax(0,1fr)] gap-x-[3cqw]',
+            solo
+              ? 'grid-cols-1'
+              : marco
+                ? 'grid-cols-[28cqw_minmax(0,1fr)] gap-x-[3cqw]'
+                : // Sin marco la columna de la ronda crece menos que el resto: el espacio va a los nombres.
+                  'grid-cols-[29cqw_minmax(0,1fr)] gap-x-[3cqw]',
             // Con marco, todo ~20 px (de 1920) más a la derecha que el centro del panel.
             marco && !solo
               ? 'py-[1.5cqw] pl-[3.2cqw] pr-[0.8cqw]'
@@ -389,7 +394,7 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
                 {estado.total} premio(s) de:
               </p>
             )}
-            <p className="mt-[0.6cqw] wrap-break-word font-premio text-[calc(4.4cqw*var(--k))] font-bold leading-[0.95] text-tablero-premio">
+            <p className="mt-[0.6cqw] wrap-break-word font-premio text-[calc(4.4cqw*var(--k))] font-bold leading-[0.95] text-contador-verde">
               {estado.premioNombre ?? ''}
             </p>
             {estado.premioPatrocinador && (

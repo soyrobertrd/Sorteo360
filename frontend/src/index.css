@@ -392,7 +392,6 @@ dialog::backdrop {
   --color-libreta-mesa: #241f1c;
   --color-libreta-tinta: #24538c;
   /* La pantalla clásica: el monto del premio (celeste de Banreservas) y la ronda en el marco. */
-  --color-tablero-premio: #01aef0;
   --color-tablero-crema: #fbefd5;
   /* La caja del contador, con los colores del marco navideño. */
   --color-contador-verde: #013310;
