@@ -34,19 +34,27 @@ function PremioPrincipal({
   nombrePremio,
   fila,
   lote,
+  centrado = false,
 }: {
   imagen: string | null
   nombrePremio: string
   fila: FilaTablero | undefined
   lote: number
+  /** Solo foto, contador y ganador: al centro de la pantalla, también en alto. */
+  centrado?: boolean
 }) {
   const visible = useAparece(GIRO_PRINCIPAL_MS, lote)
   return (
-    // Pegado arriba, justo bajo el encabezado: el aire que sobra queda abajo, no repartido. La foto
-    // sube 1.5cqw sobre el relleno y baja hasta el borde del contador: crece sin moverlo.
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-start text-center text-brand-deep">
+    // Pegado arriba, justo bajo el encabezado: el aire que sobra queda abajo, no repartido. Entre la
+    // foto y el marco queda el relleno del panel (1.5cqw, ~24 px de 1920); abajo llega al contador.
+    <div
+      className={cn(
+        'flex min-h-0 flex-1 flex-col items-center text-center text-brand-deep',
+        centrado ? 'h-full justify-center' : 'justify-start',
+      )}
+    >
       {imagen && (
-        <div className="-mt-[1.5cqw] -mb-[0.4cqw] flex h-[19.4cqw] w-[58cqw] max-w-full shrink-0 items-end justify-center">
+        <div className="-mb-[0.4cqw] flex h-[19.4cqw] w-[58cqw] max-w-full shrink-0 items-end justify-center">
           <FotoPremio
             src={imagen}
             alt={nombrePremio}
@@ -65,6 +73,8 @@ function PremioPrincipal({
       <div
         className={cn(
           'mt-[1.2cqw] w-full transition-all duration-700',
+          // Sin la columna de la ronda, el nombre no llega a los adornos de los lados.
+          centrado && 'max-w-[68cqw]',
           fila && visible ? 'translate-y-0 opacity-100' : 'translate-y-[1cqw] opacity-0',
         )}
       >
@@ -315,6 +325,8 @@ const MARCO_CLASICO = '/tablero-clasico/marco.png'
  */
 function TableroClasico({ estado }: { estado: EstadoTablero }) {
   const marco = estado.marco ?? true
+  // El premio con foto sin la columna de la ronda: foto, contador y ganador al centro.
+  const solo = estado.principal && !!estado.principalSolo
   return (
     <div
       className="relative aspect-video w-full overflow-hidden bg-(--tablero-fondo) text-slate-900 [--color-brand-deep:var(--color-libreta-tinta)]"
@@ -352,12 +364,17 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
             con foto. Las filas reparten el alto, así que llegan hasta abajo. */}
         <div
           className={cn(
-            'grid h-full grid-cols-[calc(28cqw*var(--k))_minmax(0,1fr)] gap-x-[3cqw]',
+            'grid h-full',
+            solo ? 'grid-cols-1' : 'grid-cols-[calc(28cqw*var(--k))_minmax(0,1fr)] gap-x-[3cqw]',
             // Con marco, todo ~20 px (de 1920) más a la derecha que el centro del panel.
-            marco ? 'py-[1.5cqw] pl-[3.2cqw] pr-[0.8cqw]' : 'p-[1cqw]',
+            marco && !solo
+              ? 'py-[1.5cqw] pl-[3.2cqw] pr-[0.8cqw]'
+              : marco
+                ? 'p-[1.5cqw]'
+                : 'p-[1cqw]',
           )}
         >
-          <aside className="flex min-h-0 flex-col items-end text-right">
+          <aside className={cn('flex min-h-0 flex-col items-end text-right', solo && 'hidden')}>
             {estado.ronda != null && (
               <p className="text-[calc(2cqw*var(--k))] font-semibold text-slate-700">
                 Ronda No. {estado.ronda}
@@ -393,6 +410,7 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
               nombrePremio={estado.premioNombre ?? ''}
               fila={estado.filas[0]}
               lote={estado.lote}
+              centrado={solo}
             />
           ) : (
             // Diez renglones fijos: la lista no salta aunque el lote traiga menos.

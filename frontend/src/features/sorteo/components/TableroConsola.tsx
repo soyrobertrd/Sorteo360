@@ -96,6 +96,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     colorFondo: ajustes.colorFondo,
     tipoTitulo: ajustes.tipoTitulo,
     cifrasDoradas: ajustes.cifrasDoradas,
+    principalSolo: ajustes.principalSolo,
     premioImagen,
     principal,
     total: grupo?.premios.length ?? 0,
@@ -308,6 +309,17 @@ export function TableroConsola({ eventId }: { eventId: string }) {
                 <option value="libreta">Libreta</option>
               </Select>
             </Field>
+            {ajustes.pantalla === 'clasica' && (
+              <Field label="Premio con foto">
+                <Select
+                  value={ajustes.principalSolo ? 'solo' : 'completo'}
+                  onChange={(e) => setAjustes({ principalSolo: e.target.value === 'solo' })}
+                >
+                  <option value="completo">Con la ronda y el premio</option>
+                  <option value="solo">Solo foto y ganador, al centro</option>
+                </Select>
+              </Field>
+            )}
             <Field label="Color del fondo">
               <div className="flex gap-2">
                 <input

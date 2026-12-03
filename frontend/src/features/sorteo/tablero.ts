@@ -46,6 +46,8 @@ export interface AjustesTablero {
   tipoTitulo: boolean
   /** Las cifras de los contadores en dorado en vez de blanco. */
   cifrasDoradas: boolean
+  /** Premio con foto en la clásica: solo la foto, la cajita del ID y el ganador, al centro. */
+  principalSolo: boolean
 }
 
 /** Como máximo 10 premios por pantalla (decisión de Robert, 2026-11-19). */
@@ -61,6 +63,7 @@ export const ajustesPorDefecto = (): AjustesTablero => ({
   colorFondo: FONDO_LIBRETA,
   tipoTitulo: true,
   cifrasDoradas: false,
+  principalSolo: false,
 })
 
 // Las partículas de un nombre o un área que van en minúscula salvo al principio.
@@ -222,6 +225,8 @@ export interface EstadoTablero {
   tipoTitulo?: boolean
   /** Sin él, cifras blancas. */
   cifrasDoradas?: boolean
+  /** Sin él, el premio con foto lleva la ronda y el premio a la izquierda. */
+  principalSolo?: boolean
   /** La foto del grupo: la primera que tenga alguno de sus premios. */
   premioImagen: string | null
   total: number
