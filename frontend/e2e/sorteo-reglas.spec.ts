@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import ExcelJS from 'exceljs'
 import * as XLSX from 'xlsx'
 import {
   abrir,
@@ -110,7 +111,13 @@ test('el Excel de resultados lleva una hoja con todos los ganadores y una por ro
   await abrir(page, '/sorteo/sorteos/ev-0003')
   const descarga = page.waitForEvent('download')
   await accion(page, 'Exportar resultados (Excel)')
-  const libro = XLSX.read(await readFile(await (await descarga).path()))
+  const archivo = await readFile(await (await descarga).path())
+  const libro = XLSX.read(archivo)
+
+  // Cada hoja es una tabla de Excel.
+  const conTablas = new ExcelJS.Workbook()
+  await conTablas.xlsx.load(archivo)
+  expect(conTablas.worksheets.every((h) => h.getTables().length === 1)).toBe(true)
 
   expect(libro.SheetNames[0]).toBe('Todos los ganadores')
   expect(libro.SheetNames.slice(1).every((n) => n.startsWith('Ronda '))).toBe(true)

@@ -333,7 +333,7 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
   const solo = estado.principal && !!estado.principalSolo
   return (
     <div
-      className="relative aspect-video w-full overflow-hidden bg-(--tablero-fondo) text-slate-900 [--color-brand-deep:var(--color-libreta-tinta)]"
+      className="relative aspect-video w-full overflow-hidden bg-(--tablero-fondo) text-slate-900 [--color-brand-deep:var(--color-contador-verde)]"
       style={{ '--tablero-fondo': estado.colorFondo ?? FONDO_LIBRETA } as CSSProperties}
     >
       {marco && (

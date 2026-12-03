@@ -1,4 +1,5 @@
-import * as XLSX from 'xlsx'
+import { toast } from 'sonner'
+import { descargarBlob } from './download'
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 
@@ -14,15 +15,13 @@ export function exportToExcel<T>(
   columns: ReportColumn<T>[],
   rows: T[],
 ): void {
-  const data = rows.map((row) => {
-    const record: Record<string, string | number> = {}
-    for (const col of columns) record[col.header] = col.accessor(row)
-    return record
-  })
-  const worksheet = XLSX.utils.json_to_sheet(data)
-  const workbook = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName.slice(0, 31))
-  XLSX.writeFile(workbook, `${filename}.xlsx`)
+  exportSheetsToExcel(filename, [
+    {
+      name: sheetName,
+      headers: columns.map((c) => c.header),
+      rows: rows.map((row) => columns.map((c) => c.accessor(row))),
+    },
+  ])
 }
 
 export interface HojaExcel {
@@ -31,26 +30,57 @@ export interface HojaExcel {
   rows: (string | number)[][]
 }
 
-/**
- * Exporta varias hojas a un solo .xlsx. Excel limita el nombre de una hoja a 31 caracteres sin
- * `[]:*?/\` y sin repetirse: se limpia, se corta y, si choca, se numera.
- */
-export function exportSheetsToExcel(filename: string, sheets: HojaExcel[]): void {
-  const workbook = XLSX.utils.book_new()
+/** El nombre de hoja que Excel acepta: sin `[]:*?/\`, hasta 31 caracteres y sin repetirse. */
+export function nombresDeHoja(nombres: string[]): string[] {
   const usados = new Set<string>()
-  for (const hoja of sheets) {
+  return nombres.map((n) => {
     const base =
-      hoja.name
+      n
         .replace(/[[\]:*?/\\]/g, ' ')
         .trim()
         .slice(0, 31) || 'Hoja'
     let nombre = base
-    for (let n = 2; usados.has(nombre.toLowerCase()); n++) nombre = `${base.slice(0, 27)} (${n})`
+    for (let i = 2; usados.has(nombre.toLowerCase()); i++) nombre = `${base.slice(0, 27)} (${i})`
     usados.add(nombre.toLowerCase())
-    const worksheet = XLSX.utils.aoa_to_sheet([hoja.headers, ...hoja.rows])
-    XLSX.utils.book_append_sheet(workbook, worksheet, nombre)
-  }
-  XLSX.writeFile(workbook, `${filename}.xlsx`)
+    return nombre
+  })
+}
+
+/**
+ * Exporta varias hojas a un solo .xlsx, cada una como tabla de Excel (encabezado con filtros y
+ * filas en franjas). ExcelJS se carga solo al exportar: SheetJS gratis no escribe tablas.
+ */
+export function exportSheetsToExcel(filename: string, sheets: HojaExcel[]): void {
+  void (async () => {
+    const { default: ExcelJS } = await import('exceljs')
+    const libro = new ExcelJS.Workbook()
+    const nombres = nombresDeHoja(sheets.map((h) => h.name))
+    sheets.forEach((hoja, i) => {
+      const ws = libro.addWorksheet(nombres[i])
+      // Una tabla sin filas no abre en Excel: se deja una vacía.
+      const filas = hoja.rows.length > 0 ? hoja.rows : [hoja.headers.map(() => '')]
+      ws.addTable({
+        name: `Tabla${i + 1}`,
+        ref: 'A1',
+        headerRow: true,
+        style: { theme: 'TableStyleMedium2', showRowStripes: true },
+        columns: hoja.headers.map((h) => ({ name: h, filterButton: true })),
+        rows: filas,
+      })
+      ws.views = [{ state: 'frozen', ySplit: 1 }]
+      hoja.headers.forEach((h, c) => {
+        const largo = Math.max(h.length, ...filas.map((f) => String(f[c] ?? '').length))
+        ws.getColumn(c + 1).width = Math.min(60, largo + 3)
+      })
+    })
+    const datos = await libro.xlsx.writeBuffer()
+    descargarBlob(
+      new Blob([datos], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      }),
+      `${filename}.xlsx`,
+    )
+  })().catch(() => toast.error('No se pudo generar el Excel.'))
 }
 
 /** Exporta filas a un .pdf en horizontal, con título y fecha de generación sobre la tabla. */
