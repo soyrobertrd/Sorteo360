@@ -5,7 +5,7 @@ import { useRodante } from './rodante'
 // Medidas fijas de cada tamaño, en cqw del contenedor (`--k` agranda la clásica sin marco).
 const TAMANOS = {
   fila: {
-    caja: 'h-[calc(3cqw*var(--k,1))] w-[calc(16cqw*var(--k,1))] rounded-[0.6cqw] border-[0.15cqw] p-[0.3cqw] shadow-[inset_0_-0.3cqw_0_rgb(0_0_0/0.25)]',
+    caja: 'h-[calc(3.7cqw*var(--k,1))] w-[calc(16cqw*var(--k,1))] rounded-[0.6cqw] border-[0.15cqw] p-[0.3cqw] shadow-[inset_0_-0.3cqw_0_rgb(0_0_0/0.25)]',
     rojo: 'rounded-[0.4cqw]',
     cifra: 'font-mono font-bold',
     letra: 2.1,

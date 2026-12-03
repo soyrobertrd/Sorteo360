@@ -281,7 +281,7 @@ function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; 
   const detieneEn = GIRO_INICIAL_MS + orden * PASO_FILA_MS
   const visible = useAparece(detieneEn, lote)
   return (
-    <li className="grid h-[calc(3.3cqw*var(--k,1))] grid-cols-[calc(17cqw*var(--k,1))_1fr] items-center gap-[2cqw]">
+    <li className="grid h-[calc(3.9cqw*var(--k,1))] grid-cols-[calc(17cqw*var(--k,1))_1fr] items-center gap-[2cqw]">
       <ContadorId tamano="fila" valor={fila.numero} detieneEn={detieneEn} lote={lote} />
       <div
         className={cn(
@@ -291,11 +291,11 @@ function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; 
       >
         {/* Una línea cada uno (10 filas no dejan para dos), todos del mismo tamaño: un nombre
             que no cabe se corta con puntos suspensivos. */}
-        <p className="truncate text-[calc(1.6cqw*var(--k,1))] font-black leading-[1.15] text-brand-deep">
+        <p className="truncate text-[calc(1.85cqw*var(--k,1))] font-black leading-[1.15] text-brand-deep">
           {fila.nombre}
         </p>
         {fila.detalle && (
-          <p className="truncate text-[calc(1.2cqw*var(--k,1))] font-semibold leading-[1.15] text-brand-deep/70">
+          <p className="truncate text-[calc(1.4cqw*var(--k,1))] font-semibold leading-[1.15] text-brand-deep/70">
             {fila.detalle}
           </p>
         )}

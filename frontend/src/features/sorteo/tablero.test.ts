@@ -52,6 +52,7 @@ describe('tablero', () => {
     expect(numeroVisible({}, 'boleto')).toBe('--------')
     // El ID del empleado con letras o guiones se muestra completo.
     expect(numeroVisible({ winnerEmployeeCode: 'emp-0124' }, 'empleado')).toBe('EMP-0124')
+    expect(numeroVisible({ winnerEmployeeCode: '2417a' }, 'empleado')).toBe('0002417A')
     expect(numeroVisible({ winnerEmployeeCode: '001-1234567-8' }, 'empleado')).toBe('001-1234567-8')
   })
 

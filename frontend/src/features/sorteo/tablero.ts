@@ -173,8 +173,9 @@ export const CIFRAS_ID = 8
 
 /**
  * El número del tablero. Un ID solo de cifras se rellena con ceros a la izquierda hasta 8
- * ("00029370"), lo que no cambia su valor; uno con letras o guiones (cédula, "EMP-0124") va tal
- * cual, porque es el ID del empleado. Sin dato, guiones.
+ * ("00029370"), lo que no cambia su valor. Uno con letras o guiones es el ID del empleado y no
+ * pierde nada: también se completa con ceros hasta 8 ("2417A" → "0002417A"), y uno más largo (una
+ * cédula) va tal cual. Sin dato, guiones.
  */
 export function numeroVisible(
   draw: Pick<PrizeDrawSummary, 'winnerEmployeeCode' | 'winnerTicketNumber'>,
@@ -185,7 +186,8 @@ export function numeroVisible(
       ? (draw.winnerEmployeeCode ?? draw.winnerTicketNumber)
       : (draw.winnerTicketNumber ?? draw.winnerEmployeeCode)
   const limpio = (crudo ?? '').trim().toUpperCase()
-  if (identificador === 'empleado' && /\D/.test(limpio) && /\d/.test(limpio)) return limpio
+  if (identificador === 'empleado' && /\D/.test(limpio) && /\d/.test(limpio))
+    return limpio.padStart(CIFRAS_ID, '0')
   const digitos = limpio.replace(/\D/g, '')
   return digitos ? digitos.padStart(CIFRAS_ID, '0') : '-'.repeat(CIFRAS_ID)
 }
