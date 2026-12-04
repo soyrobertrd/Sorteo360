@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 import {
   CIFRAS_ID,
@@ -69,7 +69,7 @@ function PremioPrincipal({
         className={cn(
           // Alto fijo (dos líneas de nombre y una de área): la foto y el contador no se mueven
           // al salir un nombre corto o largo. Un área de dos líneas sobra por abajo.
-          'mt-[1.2cqw] h-[calc(12.65cqw*var(--k,1)+0.5cqw)] w-full transition-all duration-700',
+          'mt-[1.2cqw] h-[calc(12.65cqw*var(--k,1)+0.5cqw)] w-full font-banco transition-all duration-700',
           // Sin la columna de la ronda, el nombre no llega a los adornos de los lados.
           centrado && 'max-w-[calc(68cqw*var(--k,1))]',
           fila && visible ? 'translate-y-0 opacity-100' : 'translate-y-[1cqw] opacity-0',
@@ -77,11 +77,11 @@ function PremioPrincipal({
       >
         {fila && (
           <>
-            <p className="line-clamp-2 text-balance text-[calc(4.2cqw*var(--k,1))] font-black leading-[1.15] tracking-tight">
+            <p className="line-clamp-2 text-balance text-[calc(3.75cqw*var(--k,1))] font-black leading-[1.15] tracking-tight">
               {fila.nombre}
             </p>
             {fila.detalle && (
-              <p className="mt-[0.5cqw] line-clamp-2 text-balance text-[calc(2.6cqw*var(--k,1))] font-bold leading-[1.15] tracking-tight opacity-75">
+              <p className="mt-[0.5cqw] line-clamp-2 text-balance text-[calc(2.3cqw*var(--k,1))] font-bold leading-[1.15] tracking-tight opacity-75">
                 {fila.detalle}
               </p>
             )}
@@ -287,26 +287,63 @@ function TableroLibreta({ estado, logoUrl }: { estado: EstadoTablero; logoUrl: s
   )
 }
 
+/**
+ * Achica la letra de una línea que no cabe en su ancho, hasta el 60 % del tamaño de su clase.
+ * Se recalcula si cambia el ancho (otra pantalla) o cuando cargan las fuentes.
+ */
+function useCabe(texto: string | null) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let ancho = -1
+    const ajustar = () => {
+      el.style.fontSize = ''
+      ancho = el.clientWidth
+      if (el.scrollWidth <= ancho) return
+      const base = parseFloat(getComputedStyle(el).fontSize)
+      el.style.fontSize = `${base * Math.max(0.6, (ancho / el.scrollWidth) * 0.98)}px`
+    }
+    ajustar()
+    // Solo el ancho importa: el cambio de alto que causa el ajuste no lo dispara otra vez.
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth !== ancho) ajustar()
+    })
+    ro.observe(el)
+    void document.fonts?.ready.then(ajustar)
+    return () => ro.disconnect()
+  }, [texto])
+  return ref
+}
+
 /** Una fila de la pantalla clásica: el contador y, al detenerse, el nombre y el área. */
 function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; lote: number }) {
   const detieneEn = GIRO_INICIAL_MS + orden * PASO_FILA_MS
   const visible = useAparece(detieneEn, lote)
+  const refNombre = useCabe(fila.nombre)
+  const refDetalle = useCabe(fila.detalle)
   return (
     <li className="grid h-[calc(3.9cqw*var(--k,1))] grid-cols-[calc(17cqw*var(--k,1))_1fr] items-center gap-[2cqw]">
       <ContadorId tamano="fila" valor={fila.numero} detieneEn={detieneEn} lote={lote} />
       <div
         className={cn(
-          'min-w-0 transition-all duration-500',
+          'min-w-0 font-banco transition-all duration-500',
           visible ? 'translate-x-0 opacity-100' : '-translate-x-[1cqw] opacity-0',
         )}
       >
-        {/* Una línea cada uno (10 filas no dejan para dos), todos del mismo tamaño: un nombre
-            que no cabe se corta con puntos suspensivos. */}
-        <p className="truncate text-[calc(1.85cqw*var(--k,1))] font-black leading-[1.15] text-brand-deep">
+        {/* Una línea cada uno (10 filas no dejan para dos): un nombre que no cabe se achica hasta
+            el 60 %, y solo si aun así no cabe se corta con puntos suspensivos. */}
+        <p
+          ref={refNombre}
+          className="truncate text-[calc(1.65cqw*var(--k,1))] font-black leading-[1.15] text-brand-deep"
+        >
           {fila.nombre}
         </p>
         {fila.detalle && (
-          <p className="truncate text-[calc(1.4cqw*var(--k,1))] font-semibold leading-[1.15] text-brand-deep/70">
+          <p
+            ref={refDetalle}
+            className="truncate text-[calc(1.25cqw*var(--k,1))] font-semibold leading-[1.15] text-brand-deep/70"
+          >
             {fila.detalle}
           </p>
         )}
@@ -325,6 +362,7 @@ const MARCO_CLASICO = '/tablero-clasico/marco.png'
  */
 function TableroClasico({ estado }: { estado: EstadoTablero }) {
   const marco = estado.marco ?? true
+  const refPremio = useCabe(estado.premioNombre)
   // El premio con foto sin la columna de la ronda: foto, contador y ganador al centro.
   const solo = estado.principal && !!estado.principalSolo
   return (
@@ -369,17 +407,17 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
               ? 'grid-cols-1'
               : marco
                 ? 'grid-cols-[28cqw_minmax(0,1fr)] gap-x-[3cqw]'
-                : // Sin marco la columna de la ronda crece menos que el resto: el espacio va a los nombres.
-                  'grid-cols-[29cqw_minmax(0,1fr)] gap-x-[3cqw]',
+                : // Sin marco el monto a 1.25× necesita ~34cqw ("RD$20,000.00"); más estrecha se corta.
+                  'grid-cols-[36cqw_minmax(0,1fr)] gap-x-[3cqw]',
             // Con marco, todo ~20 px (de 1920) más a la derecha que el centro del panel.
             marco && !solo
               ? 'py-[1.5cqw] pl-[3.2cqw] pr-[0.8cqw]'
               : marco
                 ? 'p-[1.5cqw]'
-                : 'p-[1cqw]',
+                : 'pb-[1cqw] pl-[2.5cqw] pr-[1cqw] pt-[2.5cqw]',
           )}
         >
-          <aside className={cn('flex min-h-0 flex-col items-end text-right', solo && 'hidden')}>
+          <aside className={cn('flex min-h-0 flex-col items-end text-right font-banco', solo && 'hidden')}>
             {estado.ronda != null && (
               <p className="text-[calc(2cqw*var(--k))] font-semibold text-slate-700">
                 Ronda No. {estado.ronda}
@@ -390,7 +428,11 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
                 {estado.total} premio(s) de:
               </p>
             )}
-            <p className="mt-[0.6cqw] wrap-break-word font-premio text-[calc(4.4cqw*var(--k))] font-bold leading-[0.95] text-contador-verde">
+            {/* Parte entre palabras, nunca dentro de una cifra: si una palabra no cabe, se achica. */}
+            <p
+              ref={refPremio}
+              className="mt-[0.6cqw] max-w-full text-[calc(3.9cqw*var(--k))] font-bold leading-[0.95] text-contador-verde"
+            >
               {estado.premioNombre ?? ''}
             </p>
             {estado.premioPatrocinador && (
