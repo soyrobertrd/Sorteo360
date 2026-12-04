@@ -20,6 +20,8 @@ import { useRaffle, useRaffleAttendees, useStartRaffle, useUpdateRaffle } from '
 import type { RaffleChanges } from '../raffleRequest'
 import { DoorListStatus } from './DoorListStatus'
 import { marcarTablero, usaTablero } from '../tablero'
+import { guardarSegundosPresencia, leerSegundosPresencia, minutosYSegundos } from '../presencia'
+import { TiempoPresencia } from './TiempoPresencia'
 import { useEstilosClasicos } from '@/features/admin/hooks'
 
 type ModoPantalla = 'misma_pantalla' | 'proyector'
@@ -106,12 +108,16 @@ function IniciarSorteoForm({
   const [mostrarPremio, setMostrarPremio] = useState(raffle.showPrizeOnScreen)
   const [confirmarPresencia, setConfirmarPresencia] = useState(raffle.requiresPresenceConfirmation)
   const [duracion, setDuracion] = useState(raffle.animationSeconds)
+  const [segundosPresencia, setSegundosPresencia] = useState(() =>
+    leerSegundosPresencia(raffle.eventId),
+  )
 
   const pending = updateRaffle.isPending || startRaffle.isPending
   const ultimo = paso === PASOS.length
 
   const lanzar = () => {
     marcarTablero(raffle.eventId, formato === 'tablero')
+    guardarSegundosPresencia(raffle.eventId, segundosPresencia)
     const changes: RaffleChanges = {
       // shortcut: el servicio todavía no conoce 'winner_board' (A33); el tablero se guarda en
       // este navegador y el sorteo queda como nombres pasando.
@@ -276,9 +282,18 @@ function IniciarSorteoForm({
                   checked={confirmarPresencia}
                   disabled={!editable}
                   onChange={setConfirmarPresencia}
-                  titulo="Confirmar presencia en sala (60 s)"
-                  texto="Al salir el ganador corre una cuenta de 60 segundos; si no aparece, se anula y se vuelve a sortear."
+                  titulo={`Confirmar presencia en sala (${minutosYSegundos(segundosPresencia)})`}
+                  texto="Al salir el ganador corre una cuenta; si no aparece a tiempo, se anula y se vuelve a sortear."
                 />
+                {confirmarPresencia && (
+                  <div className="pl-7">
+                    <TiempoPresencia
+                      valor={segundosPresencia}
+                      onChange={setSegundosPresencia}
+                      disabled={!editable}
+                    />
+                  </div>
+                )}
               </div>
             </Seccion>
 

@@ -26,6 +26,7 @@ import {
 } from './raffleView'
 import { RuletaAnimacion } from './components/RuletaAnimacion'
 import { GanadorRevealCard } from './components/GanadorRevealCard'
+import { leerSegundosPresencia, minutosYSegundos } from './presencia'
 import { camposDe, ganadorVisible, nombreVisible, participanteVisible } from './camposVisibles'
 
 import { VoidDrawModal } from './components/VoidDrawModal'
@@ -134,11 +135,12 @@ function SorteoEjecucionClasica() {
   /** Releyendo tras una respuesta perdida: no se vuelve a pulsar hasta saber qué pasó. */
   const [recovering, setRecovering] = useState(false)
   const [voiding, setVoiding] = useState<{ code?: PrizeDrawVoidCode } | null>(null)
-  /** El premio que se vuelve a sortear solo, porque su ganador no apareció en 60 segundos. */
+  /** El premio que se vuelve a sortear solo, porque su ganador no apareció a tiempo. */
   const [reSortear, setReSortear] = useState<string | null>(null)
+  const segundosPresencia = leerSegundosPresencia(eventId)
 
   /**
-   * Se acabaron los 60 segundos sin que el ganador apareciera: se anula por ausente sin preguntar.
+   * Se acabó el tiempo sin que el ganador apareciera: se anula por ausente sin preguntar.
    * El premio vuelve a quedar disponible y, como todo anulado, la persona sale de los premios
    * siguientes hasta que un administrador la reactive desde el detalle del sorteo.
    */
@@ -148,7 +150,10 @@ function SorteoEjecucionClasica() {
     voidDraw.mutate(
       {
         prizeId: prize.id,
-        body: { code: 'absent', note: 'No confirmó su presencia en los 60 segundos.' },
+        body: {
+          code: 'absent',
+          note: `No confirmó su presencia en ${minutosYSegundos(segundosPresencia)} min.`,
+        },
       },
       {
         onSuccess: () => {
@@ -443,6 +448,7 @@ function SorteoEjecucionClasica() {
             campos={camposDe(sorteo)}
             premio={turn.prize}
             requiereConfirmarPresencia={sorteo.requiresPresenceConfirmation}
+            segundosPresencia={segundosPresencia}
             onTiempoAgotado={canDraw.allowed ? anularPorAusencia : undefined}
             onPresenciaConfirmada={() =>
               canalProyector?.postMessage({ tipo: 'presencia', confirmada: true })

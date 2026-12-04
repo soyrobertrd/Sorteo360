@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { minutosYSegundos } from '../presencia'
 import { Award, CheckCircle2, Building2, Ban, UserCheck, Sparkles } from 'lucide-react'
 import { IconoAnular, IconoGanador, IconoPremio } from '@/components/icons/sorteo360'
 import { Button } from '@/components/ui/Button'
@@ -27,6 +28,8 @@ interface GanadorRevealCardProps {
   voidTitle?: string
   esUltimoPremio?: boolean
   requiereConfirmarPresencia?: boolean
+  /** Segundos que tiene el ganador para aparecer en la sala. */
+  segundosPresencia?: number
   /**
    * Se llama una vez cuando la cuenta llega a cero sin confirmar la presencia: quien la recibe
    * anula al ganador por ausente y el premio vuelve a quedar disponible.
@@ -35,9 +38,6 @@ interface GanadorRevealCardProps {
   /** Se llama al confirmar la presencia (el proyector lo muestra). */
   onPresenciaConfirmada?: () => void
 }
-
-/** Segundos que tiene el ganador para aparecer en la sala. */
-const SEGUNDOS_PRESENCIA = 60
 
 export function GanadorRevealCard({
   ganador,
@@ -52,18 +52,19 @@ export function GanadorRevealCard({
   voidTitle,
   esUltimoPremio = false,
   requiereConfirmarPresencia = false,
+  segundosPresencia = 60,
   onTiempoAgotado,
   onPresenciaConfirmada,
 }: GanadorRevealCardProps) {
   const visible = ganadorVisible(ganador, campos)
-  const [segundos, setSegundos] = useState(SEGUNDOS_PRESENCIA)
+  const [segundos, setSegundos] = useState(segundosPresencia)
   const [confirmado, setConfirmado] = useState(!requiereConfirmarPresencia)
 
   // Cada ganador nuevo reinicia la cuenta.
   useEffect(() => {
-    setSegundos(SEGUNDOS_PRESENCIA)
+    setSegundos(segundosPresencia)
     setConfirmado(!requiereConfirmarPresencia)
-  }, [ganador.id, premio.id, requiereConfirmarPresencia])
+  }, [ganador.id, premio.id, requiereConfirmarPresencia, segundosPresencia])
 
   const contando = requiereConfirmarPresencia && !confirmado && segundos > 0
   useEffect(() => {
@@ -92,7 +93,7 @@ export function GanadorRevealCard({
   const anularTitulo = voidTitle ?? 'Anular este ganador: el premio vuelve a quedar por sortear'
   // El anillo de la cuenta: su largo es la fracción de tiempo que queda.
   const circunferencia = 2 * Math.PI * 26
-  const avance = (segundos / SEGUNDOS_PRESENCIA) * circunferencia
+  const avance = (segundos / segundosPresencia) * circunferencia
 
   return (
     // La imagen de fondo del sorteo sigue a la vista; el color va en la tarjeta, que es sólida.
@@ -179,7 +180,7 @@ export function GanadorRevealCard({
 
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-slate-300 px-4 py-3 dark:border-slate-700">
               <span className="text-xs font-semibold text-muted-foreground">Código de canje</span>
-              <span className="font-mono text-lg font-black tracking-widest text-foreground">
+              <span className="font-mono text-base font-black tracking-widest text-foreground">
                 {ganador.redemptionCode}
               </span>
             </div>
@@ -235,11 +236,11 @@ export function GanadorRevealCard({
                       />
                     </svg>
                     <span
-                      className={`absolute inset-0 flex items-center justify-center font-mono text-lg font-black ${
+                      className={`absolute inset-0 flex items-center justify-center font-mono text-base font-black ${
                         urgente ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'
                       }`}
                     >
-                      {segundos}
+                      {minutosYSegundos(segundos)}
                     </span>
                   </div>
                   <div className="flex-1 text-center sm:text-left">

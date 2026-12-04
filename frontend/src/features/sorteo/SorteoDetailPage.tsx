@@ -103,6 +103,8 @@ import { RevertirEntregaModal } from './components/RevertirEntregaModal'
 import { VoidDrawModal } from './components/VoidDrawModal'
 import { descargarBlob } from '@/lib/download'
 import { exportSheetsToExcel } from '@/lib/exportUtils'
+import { guardarSegundosPresencia, leerSegundosPresencia } from './presencia'
+import { TiempoPresencia } from './components/TiempoPresencia'
 import { useBranding } from '@/lib/branding'
 import { PersonalizacionMarcaCard } from './components/PersonalizacionMarcaCard'
 import { csvCell } from '../../lib/csvCell'
@@ -127,6 +129,7 @@ export function SorteoDetailPage() {
   const { data: evento } = useEvento(eventId)
   const canWrite = useCan(ROLES.rafflesWrite)
   const [excluirEnLote, setExcluirEnLote] = useState(false)
+  const [segundosPresencia, setSegundosPresencia] = useState(() => leerSegundosPresencia(eventId))
   const canDraw = useCan(ROLES.rafflesDraw)
   const updateRaffle = useUpdateRaffle(eventId)
   const saveRound = useSaveRaffleRound(eventId)
@@ -1263,14 +1266,26 @@ export function SorteoDetailPage() {
                       />
                       <div>
                         <span className="text-sm font-bold text-slate-900 dark:text-white block">
-                          Temporizador de Confirmación de Presencia en Sala (60s)
+                          Temporizador de Confirmación de Presencia en Sala
                         </span>
                         <span className="text-xs text-slate-500 block">
-                          Muestra un contador de 60 segundos en la pantalla del ganador para
-                          confirmar que se encuentra presente.
+                          Muestra una cuenta regresiva en la pantalla del ganador para confirmar que
+                          se encuentra presente.
                         </span>
                       </div>
                     </label>
+                    {sorteo.requiresPresenceConfirmation && (
+                      <div className="pl-7">
+                        <TiempoPresencia
+                          valor={segundosPresencia}
+                          disabled={!canSetup}
+                          onChange={(s) => {
+                            setSegundosPresencia(s)
+                            guardarSegundosPresencia(eventId, s)
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
                 </Card>
 

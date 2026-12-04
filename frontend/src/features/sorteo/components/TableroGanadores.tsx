@@ -67,29 +67,25 @@ function PremioPrincipal({
       </div>
       <div
         className={cn(
-          'mt-[1.2cqw] w-full transition-all duration-700',
+          // Alto fijo (dos líneas de nombre y una de área): la foto y el contador no se mueven
+          // al salir un nombre corto o largo. Un área de dos líneas sobra por abajo.
+          'mt-[1.2cqw] h-[calc(12.65cqw*var(--k,1)+0.5cqw)] w-full transition-all duration-700',
           // Sin la columna de la ronda, el nombre no llega a los adornos de los lados.
           centrado && 'max-w-[calc(68cqw*var(--k,1))]',
           fila && visible ? 'translate-y-0 opacity-100' : 'translate-y-[1cqw] opacity-0',
         )}
       >
-        {/* Hasta dos líneas cada uno: un nombre largo se parte en vez de cortarse. Antes de sortear
-            se reserva el alto de un nombre de dos líneas y su área, para que la foto no salte. */}
-        <p className="line-clamp-2 text-balance text-[calc(4.2cqw*var(--k,1))] font-black leading-[1.15] tracking-tight">
-          {fila ? (
-            fila.nombre
-          ) : (
-            <>
-              &nbsp;
-              <br />
-              &nbsp;
-            </>
-          )}
-        </p>
-        {(!fila || fila.detalle) && (
-          <p className="mt-[0.5cqw] line-clamp-2 text-balance text-[calc(2.6cqw*var(--k,1))] font-bold leading-[1.15] tracking-tight opacity-75">
-            {fila ? fila.detalle : ' '}
-          </p>
+        {fila && (
+          <>
+            <p className="line-clamp-2 text-balance text-[calc(4.2cqw*var(--k,1))] font-black leading-[1.15] tracking-tight">
+              {fila.nombre}
+            </p>
+            {fila.detalle && (
+              <p className="mt-[0.5cqw] line-clamp-2 text-balance text-[calc(2.6cqw*var(--k,1))] font-bold leading-[1.15] tracking-tight opacity-75">
+                {fila.detalle}
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>

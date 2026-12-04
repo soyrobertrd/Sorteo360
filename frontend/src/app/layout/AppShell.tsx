@@ -217,14 +217,14 @@ export function AppShell() {
         >
           <img
             src={branding.logoUrl}
-            alt={branding.organizationName}
+            alt={branding.appName}
             className={`w-auto shrink-0 object-contain dark:hidden ${
               collapsed ? 'h-7 max-w-[48px]' : 'h-8 max-w-[190px]'
             }`}
           />
           <img
             src={branding.logoDarkUrl}
-            alt={branding.organizationName}
+            alt={branding.appName}
             className={`hidden w-auto shrink-0 object-contain dark:block ${
               collapsed ? 'h-7 max-w-[48px]' : 'h-8 max-w-[190px]'
             }`}
@@ -404,12 +404,12 @@ export function AppShell() {
             >
               <img
                 src={branding.logoUrl}
-                alt={branding.organizationName}
+                alt={branding.appName}
                 className="h-7 w-auto max-w-[40vw] object-contain dark:hidden"
               />
               <img
                 src={branding.logoDarkUrl}
-                alt={branding.organizationName}
+                alt={branding.appName}
                 className="hidden h-7 w-auto max-w-[40vw] object-contain dark:block"
               />
             </Link>

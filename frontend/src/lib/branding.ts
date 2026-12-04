@@ -167,7 +167,11 @@ export async function syncBrandingFromServer(eventId?: string): Promise<void> {
     for (const [id, ev] of Object.entries(res.byEvent ?? {})) {
       byEvent[id] = { companyName: ev.companyName ?? undefined, logoUrl: ev.logoUrl ?? undefined }
     }
-    writeStore({ global: { ...DEFAULT_GLOBAL_BRANDING, ...res.global }, byEvent })
+    const global = { ...DEFAULT_GLOBAL_BRANDING, ...res.global }
+    // El servidor aún guarda los logos viejos por omisión (/logo-brand.svg), que ya no existen.
+    global.logoUrl = logoVigente(global.logoUrl || DEFAULT_GLOBAL_BRANDING.logoUrl)
+    global.logoDarkUrl = logoVigente(global.logoDarkUrl || DEFAULT_GLOBAL_BRANDING.logoDarkUrl)
+    writeStore({ global, byEvent })
   } catch {
     // Sin red o sin permiso: se sigue con la copia local.
   }
