@@ -47,7 +47,7 @@ function PremioPrincipal({
   return (
     // Centrado en alto: el mismo aire entre la foto y el marco (o el borde) que entre la ubicación
     // y el marco. Abajo la foto llega al contador.
-    <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center text-center text-brand-deep">
+    <div className="flex h-full min-h-0 flex-1 flex-col items-center justify-center text-center font-banco text-brand-deep">
       {imagen && (
         <div className="-mb-[0.4cqw] flex h-[calc(19.4cqw*var(--k,1))] w-[calc(58cqw*var(--k,1))] max-w-full shrink-0 items-end justify-center">
           <FotoPremio
@@ -69,7 +69,7 @@ function PremioPrincipal({
         className={cn(
           // Alto fijo (dos líneas de nombre y una de área): la foto y el contador no se mueven
           // al salir un nombre corto o largo. Un área de dos líneas sobra por abajo.
-          'mt-[1.2cqw] h-[calc(12.65cqw*var(--k,1)+0.5cqw)] w-full font-banco transition-all duration-700',
+          'mt-[1.2cqw] h-[calc(12.65cqw*var(--k,1)+0.5cqw)] w-full transition-all duration-700',
           // Sin la columna de la ronda, el nombre no llega a los adornos de los lados.
           centrado && 'max-w-[calc(68cqw*var(--k,1))]',
           fila && visible ? 'translate-y-0 opacity-100' : 'translate-y-[1cqw] opacity-0',
@@ -407,41 +407,53 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
               ? 'grid-cols-1'
               : marco
                 ? 'grid-cols-[28cqw_minmax(0,1fr)] gap-x-[3cqw]'
-                : // Sin marco el monto a 1.25× necesita ~34cqw ("RD$20,000.00"); más estrecha se corta.
-                  'grid-cols-[36cqw_minmax(0,1fr)] gap-x-[3cqw]',
+                : estado.principal
+                  ? // Sin marco el monto a 1.25× necesita ~31cqw ("RD$20,000.00").
+                    'grid-cols-[36cqw_minmax(0,1fr)] gap-x-[3cqw]'
+                  : // En la lista la letra es menor: lo que sobra va a la cajita y los nombres.
+                    'grid-cols-[29cqw_minmax(0,1fr)] gap-x-[2.5cqw]',
             // Con marco, todo ~20 px (de 1920) más a la derecha que el centro del panel.
             marco && !solo
               ? 'py-[1.5cqw] pl-[3.2cqw] pr-[0.8cqw]'
               : marco
                 ? 'p-[1.5cqw]'
-                : 'pb-[1cqw] pl-[2.5cqw] pr-[1cqw] pt-[2.5cqw]',
+                : estado.principal
+                  ? 'pb-[1cqw] pl-[2.5cqw] pr-[1cqw] pt-[2.5cqw]'
+                  : 'pb-[1cqw] pl-[1cqw] pr-[1cqw] pt-[2.5cqw]',
           )}
         >
-          <aside className={cn('flex min-h-0 flex-col items-end text-right font-banco', solo && 'hidden')}>
+          <aside
+            className={cn(
+              'flex min-h-0 flex-col items-end text-right font-banco',
+              solo && 'hidden',
+              // En la lista de 10: letra un 15 % menor y menos aire entre líneas.
+              estado.principal ? '[--e:1] [--t:1]' : '[--e:0.4] [--t:0.85] leading-tight',
+            )}
+          >
             {estado.ronda != null && (
-              <p className="text-[calc(2cqw*var(--k))] font-semibold text-slate-700">
+              <p className="text-[calc(2cqw*var(--k)*var(--t))] font-semibold text-slate-700">
                 Ronda No. {estado.ronda}
               </p>
             )}
             {estado.total > 0 && (
-              <p className="mt-[0.4cqw] text-[calc(2.6cqw*var(--k))] text-slate-500">
+              <p className="mt-[calc(0.4cqw*var(--e))] text-[calc(2.6cqw*var(--k)*var(--t))] text-slate-500">
                 {estado.total} premio(s) de:
               </p>
             )}
             {/* Parte entre palabras, nunca dentro de una cifra: si una palabra no cabe, se achica. */}
             <p
               ref={refPremio}
-              className="mt-[0.6cqw] max-w-full text-[calc(3.9cqw*var(--k))] font-bold leading-[0.95] text-contador-verde"
+              className="mt-[calc(0.6cqw*var(--e))] max-w-full text-[calc(3.9cqw*var(--k)*var(--t))] font-bold leading-[0.95] text-contador-verde"
             >
               {estado.premioNombre ?? ''}
             </p>
             {estado.premioPatrocinador && (
-              <p className="mt-[0.8cqw] text-[calc(1.8cqw*var(--k))] font-semibold text-slate-500">
+              <p className="mt-[calc(0.8cqw*var(--e))] text-[calc(1.8cqw*var(--k)*var(--t))] font-semibold text-slate-500">
                 Cortesía de {estado.premioPatrocinador}
               </p>
             )}
             {estado.total > 0 && (
-              <p className="mt-[1.2cqw] text-[calc(2.4cqw*var(--k))] text-slate-500">
+              <p className="mt-[calc(1.2cqw*var(--e))] text-[calc(2.4cqw*var(--k)*var(--t))] text-slate-500">
                 {estado.quedan === 0
                   ? 'Grupo completo.'
                   : estado.quedan === 1
