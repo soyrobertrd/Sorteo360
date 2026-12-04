@@ -24,6 +24,8 @@ export type Pantalla = 'clasica' | 'libreta'
 /** El fondo por omisión: blanco marfil. */
 export const FONDO_LIBRETA = '#ffffe3'
 export const FONDO_BLANCO = '#ffffff'
+/** El verde de la cajita (`--color-contador-verde`): las letras de la clásica por defecto. */
+export const LETRAS_VERDE = '#013310'
 
 /**
  * El logo de la libreta, la plantilla de Banreservas: su isotipo a color, no el de la marca.
@@ -42,6 +44,8 @@ export interface AjustesTablero {
   marco: boolean
   /** El color del fondo (el papel, en la libreta). */
   colorFondo: string
+  /** El color de los nombres, las áreas y el premio en la clásica. */
+  colorLetras: string
   /** Nombre y área en tipo título ("Ana de la Cruz") en vez de mayúsculas. */
   tipoTitulo: boolean
   /** Las cifras de los contadores en dorado en vez de blanco. */
@@ -61,6 +65,7 @@ export const ajustesPorDefecto = (): AjustesTablero => ({
   navidad: true,
   marco: true,
   colorFondo: FONDO_LIBRETA,
+  colorLetras: LETRAS_VERDE,
   tipoTitulo: true,
   cifrasDoradas: false,
   principalSolo: false,
@@ -221,6 +226,8 @@ export interface EstadoTablero {
   marco?: boolean
   /** Sin él, blanco marfil. */
   colorFondo?: string
+  /** Sin él, el verde de la cajita. */
+  colorLetras?: string
   /** Sin él, en mayúsculas como vienen las filas. */
   tipoTitulo?: boolean
   /** Sin él, cifras blancas. */

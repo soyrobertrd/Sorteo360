@@ -34,6 +34,7 @@ import {
   type Pantalla,
   FONDO_BLANCO,
   FONDO_LIBRETA,
+  LETRAS_VERDE,
   LOGO_LIBRETA,
 } from '../tablero'
 import { TableroGanadores } from './TableroGanadores'
@@ -94,6 +95,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     pantalla: ajustes.pantalla,
     marco: ajustes.marco,
     colorFondo: ajustes.colorFondo,
+    colorLetras: ajustes.colorLetras,
     tipoTitulo: ajustes.tipoTitulo,
     cifrasDoradas: ajustes.cifrasDoradas,
     principalSolo: ajustes.principalSolo,
@@ -347,6 +349,27 @@ export function TableroConsola({ eventId }: { eventId: string }) {
                 </Button>
               </div>
             </Field>
+            {ajustes.pantalla === 'clasica' && (
+              <Field label="Color de las letras">
+                <div className="flex gap-2">
+                  <input
+                    type="color"
+                    value={ajustes.colorLetras}
+                    onChange={(e) => setAjustes({ colorLetras: e.target.value })}
+                    aria-label="Color de los nombres y el premio"
+                    className="h-10.5 min-w-0 flex-1 cursor-pointer rounded-lg border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={ajustes.colorLetras === LETRAS_VERDE}
+                    onClick={() => setAjustes({ colorLetras: LETRAS_VERDE })}
+                  >
+                    Verde
+                  </Button>
+                </div>
+              </Field>
+            )}
             <Field label="Marco">
               <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
                 <input

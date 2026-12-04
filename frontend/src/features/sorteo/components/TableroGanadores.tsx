@@ -5,6 +5,7 @@ import {
   FONDO_LIBRETA,
   GIRO_INICIAL_MS,
   GIRO_PRINCIPAL_MS,
+  LETRAS_VERDE,
   PASO_FILA_MS,
   tipoTitulo,
   type EstadoTablero,
@@ -369,8 +370,13 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
   const solo = estado.principal && !!estado.principalSolo
   return (
     <div
-      className="relative aspect-video w-full overflow-hidden bg-(--tablero-fondo) text-slate-900 [--color-brand-deep:var(--color-contador-verde)]"
-      style={{ '--tablero-fondo': estado.colorFondo ?? FONDO_LIBRETA } as CSSProperties}
+      className="relative aspect-video w-full overflow-hidden bg-(--tablero-fondo) text-slate-900 [--color-brand-deep:var(--tablero-letras)]"
+      style={
+        {
+          '--tablero-fondo': estado.colorFondo ?? FONDO_LIBRETA,
+          '--tablero-letras': estado.colorLetras ?? LETRAS_VERDE,
+        } as CSSProperties
+      }
     >
       {marco && (
         <>
@@ -445,7 +451,7 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
             {/* Parte entre palabras, nunca dentro de una cifra: si una palabra no cabe, se achica. */}
             <p
               ref={refPremio}
-              className="mt-[calc(0.6cqw*var(--e))] max-w-full text-[calc(3.9cqw*var(--k)*var(--t))] font-bold leading-[0.95] text-contador-verde"
+              className="mt-[calc(0.6cqw*var(--e))] max-w-full text-[calc(3.9cqw*var(--k)*var(--t))] font-bold leading-[0.95] text-(--tablero-letras)"
             >
               {estado.premioNombre ?? ''}
             </p>
