@@ -97,7 +97,8 @@ export function Modal({
       ref={dialogRef}
       {...({ closedby: 'any' } as Record<string, unknown>)}
       aria-labelledby={title ? titleId : undefined}
-      className={`m-0 w-full max-w-none bg-transparent p-0 backdrop:bg-slate-900/50 backdrop:backdrop-blur-xs open:flex ${
+      // `max-sm:`: un `max-w-none` sin prefijo le ganaba en el CSS a un `width` como `max-w-md`.
+      className={`m-0 w-full max-sm:max-w-none bg-transparent p-0 backdrop:bg-slate-900/50 backdrop:backdrop-blur-xs open:flex ${
         sheet
           ? 'mt-auto mb-0 items-end justify-center'
           : 'mx-auto mt-auto mb-0 sm:my-auto items-end sm:items-center justify-center sm:p-4'

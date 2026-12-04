@@ -153,14 +153,16 @@ const ADORNOS_PRINCIPAL: AdornoPuesto[] = [
   ['esfera-champana-2.png', 'bottom-[0.3cqw] left-[3cqw] w-[3.2cqw]'],
 ]
 
-// La pantalla clásica: en las esquinas del panel, donde no hay texto.
-const ADORNOS_CLASICA: AdornoPuesto[] = [
-  ['estrella-colgando.png', 'left-[1cqw] top-0 w-[6cqw]'],
-  ['esfera-verde.png', 'left-[8cqw] top-0 w-[4.5cqw]'],
-  ['esfera-roja.png', 'bottom-[6cqw] left-[1cqw] w-[5cqw]'],
-  ['esfera-champana-1.png', 'bottom-0 left-[6cqw] w-[5.4cqw]'],
-  ['estrella-dorada.png', 'bottom-[1cqw] left-[12.5cqw] w-[4.2cqw]'],
-]
+// La pantalla clásica: colgando del borde de arriba, donde no hay texto. Sin marco el panel
+// empieza 1.5cqw (de la pantalla) más abajo: suben eso para que el hilo salga del borde.
+function adornosClasica(marco: boolean): AdornoPuesto[] {
+  const arriba = marco ? 'top-0' : '-top-[1.55cqw]'
+  return [
+    ['estrella-colgando.png', `${arriba} left-[1cqw] w-[6cqw]`],
+    ['esfera-verde.png', `${arriba} left-[8cqw] w-[4.5cqw]`],
+    ['esfera-champana-1.png', `${arriba} right-[1cqw] w-[4.5cqw]`],
+  ]
+}
 
 function Adornos({ puestos }: { puestos: AdornoPuesto[] }) {
   return puestos.map(([archivo, clases]) => (
@@ -397,7 +399,7 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
             : 'inset-[1.5cqw] [--k:1.25]',
         )}
       >
-        {estado.navidad && <Adornos puestos={ADORNOS_CLASICA} />}
+        {estado.navidad && <Adornos puestos={adornosClasica(marco)} />}
         {/* Columnas de ancho fijo: la pantalla no se mueve entre el inicio, los lotes y el premio
             con foto. Las filas reparten el alto, así que llegan hasta abajo. */}
         <div
