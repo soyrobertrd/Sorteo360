@@ -52,6 +52,8 @@ export interface AjustesTablero {
   cifrasDoradas: boolean
   /** Premio con foto en la clásica: solo la foto, la cajita del ID y el ganador, al centro. */
   principalSolo: boolean
+  /** La cuenta de presencia también en la pantalla del público, no solo en la consola. */
+  presenciaEnPantalla: boolean
 }
 
 /** Como máximo 10 premios por pantalla (decisión de Robert, 2026-11-19). */
@@ -69,6 +71,7 @@ export const ajustesPorDefecto = (): AjustesTablero => ({
   tipoTitulo: true,
   cifrasDoradas: false,
   principalSolo: false,
+  presenciaEnPantalla: true,
 })
 
 // Las partículas de un nombre o un área que van en minúscula salvo al principio.
@@ -228,6 +231,8 @@ export interface EstadoTablero {
   colorFondo?: string
   /** Sin él, el verde de la cajita. */
   colorLetras?: string
+  /** Hasta cuándo (ms de época) tienen los ganadores para presentarse; sin él, no hay cuenta. */
+  presenciaHasta?: number | null
   /** Sin él, en mayúsculas como vienen las filas. */
   tipoTitulo?: boolean
   /** Sin él, cifras blancas. */

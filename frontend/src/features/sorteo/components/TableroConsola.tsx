@@ -39,6 +39,8 @@ import {
 } from '../tablero'
 import { TableroGanadores } from './TableroGanadores'
 import { VoidDrawModal } from './VoidDrawModal'
+import { PresenciaLote } from './PresenciaLote'
+import { leerSegundosPresencia } from '../presencia'
 
 /**
  * La consola del tablero de ganadores: elige el grupo de premios, sortea un lote con un botón y
@@ -58,6 +60,9 @@ export function TableroConsola({ eventId }: { eventId: string }) {
   /** Los premios del último lote: desde aquí se anula a quien no se presentó. */
   const [delLote, setDelLote] = useState<PrizeResponse[]>([])
   const [anulando, setAnulando] = useState<PrizeResponse | null>(null)
+  /** Esperando a que los ganadores del lote se presenten en la sala (si el sorteo lo pide). */
+  const [presenciaHasta, setPresenciaHasta] = useState<number | null>(null)
+  const esperandoPresencia = presenciaHasta !== null
   const [lote, setLote] = useState(0)
   const [ocupado, setOcupado] = useState(false)
   const [drawError, setDrawError] = useState<unknown>(null)
@@ -99,6 +104,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     tipoTitulo: ajustes.tipoTitulo,
     cifrasDoradas: ajustes.cifrasDoradas,
     principalSolo: ajustes.principalSolo,
+    presenciaHasta: ajustes.presenciaEnPantalla ? presenciaHasta : null,
     premioImagen,
     principal,
     total: grupo?.premios.length ?? 0,
@@ -148,13 +154,30 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     setFilas(barajar(nuevas))
     setDelLote(drawn)
     setLote((n) => n + 1)
+    // La cuenta de presencia empieza cuando el público ya ve los nombres.
     window.setTimeout(
-      () => setOcupado(false),
+      () => {
+        setOcupado(false)
+        if (sorteo?.requiresPresenceConfirmation && nuevas.length)
+          setPresenciaHasta(Date.now() + leerSegundosPresencia(eventId) * 1000)
+      },
       nuevas.length ? duracionLote(nuevas.length, principal) : 0,
     )
   }
 
-  const puedeSortear = sorteo?.state === 'in_progress' && canDraw.allowed && !ocupado && enLote > 0
+  /** Un anulado sale de la pantalla y su premio vuelve al grupo. */
+  const quitarDelLote = (premio: PrizeResponse) => {
+    const drawId = liveDraw(premio)?.id
+    setFilas((fs) => fs.filter((f) => f.id !== drawId))
+    setDelLote((ps) => ps.filter((p) => p.id !== premio.id))
+  }
+
+  const puedeSortear =
+    sorteo?.state === 'in_progress' &&
+    canDraw.allowed &&
+    !ocupado &&
+    !esperandoPresencia &&
+    enLote > 0
   // En pantalla completa no hay botones: Enter o la barra espaciadora sortean el lote.
   const pantallaCompleta = () => {
     void pantallaRef.current?.requestFullscreen?.()
@@ -264,9 +287,11 @@ export function TableroConsola({ eventId }: { eventId: string }) {
             <IconoGirar className="mr-1.5 h-4 w-4" />
             {ocupado
               ? 'Sorteando…'
-              : enLote === 0
-                ? 'Grupo completo'
-                : `Sortear ${enLote} premio${enLote === 1 ? '' : 's'}`}
+              : esperandoPresencia
+                ? 'Esperando presencia…'
+                : enLote === 0
+                  ? 'Grupo completo'
+                  : `Sortear ${enLote} premio${enLote === 1 ? '' : 's'}`}
           </Button>
         </div>
         <p className="mt-3 text-sm text-muted-foreground" aria-live="polite">
@@ -368,6 +393,18 @@ export function TableroConsola({ eventId }: { eventId: string }) {
                     Verde
                   </Button>
                 </div>
+              </Field>
+            )}
+            {sorteo.requiresPresenceConfirmation && (
+              <Field label="Cuenta de presencia">
+                <label className="flex h-10.5 cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={ajustes.presenciaEnPantalla}
+                    onChange={(e) => setAjustes({ presenciaEnPantalla: e.target.checked })}
+                  />
+                  Mostrarla también en la pantalla
+                </label>
               </Field>
             )}
             <Field label="Marco">
@@ -486,6 +523,18 @@ export function TableroConsola({ eventId }: { eventId: string }) {
         </section>
       )}
 
+      {presenciaHasta !== null && (
+        <PresenciaLote
+          eventId={eventId}
+          premios={delLote}
+          filas={filas}
+          hasta={presenciaHasta}
+          segundosPresencia={leerSegundosPresencia(eventId)}
+          onAnulado={(p) => quitarDelLote(p)}
+          onListo={() => setPresenciaHasta(null)}
+        />
+      )}
+
       {anulando && liveDraw(anulando) && (
         <VoidDrawModal
           eventId={eventId}
@@ -493,9 +542,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
           draw={liveDraw(anulando)!}
           initialCode="absent"
           onVoided={() => {
-            const drawId = liveDraw(anulando)?.id
-            setFilas((fs) => fs.filter((f) => f.id !== drawId))
-            setDelLote((ps) => ps.filter((p) => p.id !== anulando.id))
+            quitarDelLote(anulando)
             setAnulando(null)
           }}
           onClose={() => setAnulando(null)}

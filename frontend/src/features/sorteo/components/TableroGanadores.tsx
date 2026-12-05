@@ -14,6 +14,7 @@ import {
 import { ContadorId } from './ContadorId'
 import { sinMovimiento, useRodante } from './rodante'
 import { FotoPremio } from './FotoPremio'
+import { minutosYSegundos, useSegundosHasta } from '../presencia'
 
 /** Si ya pasó `ms` desde que empezó el lote: el nombre aparece cuando su número se detiene. */
 function useAparece(ms: number, lote: number): boolean {
@@ -319,6 +320,26 @@ function useCabe(texto: string | null) {
   return ref
 }
 
+/** La cuenta para que los ganadores se presenten en la sala, en la pantalla del público. */
+function CuentaPresencia({ hasta, className }: { hasta: number; className?: string }) {
+  const segundos = useSegundosHasta(hasta)
+  return (
+    <div role="timer" aria-live="off" className={cn('font-banco leading-tight', className)}>
+      <p className="text-[calc(1.8cqw*var(--k))] font-semibold text-slate-500">
+        ¿Están en la sala?
+      </p>
+      <p
+        className={cn(
+          'text-[calc(4.4cqw*var(--k))] font-black tabular-nums leading-none',
+          segundos <= 15 ? 'text-rose-700' : 'text-(--tablero-letras)',
+        )}
+      >
+        {minutosYSegundos(segundos)}
+      </p>
+    </div>
+  )
+}
+
 /** Una fila de la pantalla clásica: el contador y, al detenerse, el nombre y el área. */
 function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; lote: number }) {
   const detieneEn = GIRO_INICIAL_MS + orden * PASO_FILA_MS
@@ -406,6 +427,13 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
         )}
       >
         {estado.navidad && <Adornos puestos={adornosClasica(marco)} />}
+        {/* Sin la columna de la ronda, la cuenta va abajo a la izquierda, donde no hay nada. */}
+        {solo && estado.presenciaHasta != null && (
+          <CuentaPresencia
+            hasta={estado.presenciaHasta}
+            className="absolute bottom-[2cqw] left-[2cqw] z-10"
+          />
+        )}
         {/* Columnas de ancho fijo: la pantalla no se mueve entre el inicio, los lotes y el premio
             con foto. Las filas reparten el alto, así que llegan hasta abajo. */}
         <div
@@ -468,6 +496,12 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
                     ? 'Queda 1 premio.'
                     : `Quedan ${estado.quedan} premios.`}
               </p>
+            )}
+            {estado.presenciaHasta != null && (
+              <CuentaPresencia
+                hasta={estado.presenciaHasta}
+                className="mb-[1cqw] mt-auto text-right"
+              />
             )}
           </aside>
 
