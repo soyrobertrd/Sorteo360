@@ -13,6 +13,8 @@ public sealed class BrandingSettingsTests
         var defaults = GlobalBrandingSettings.Defaults(now);
 
         defaults.AppName.ShouldBe("Sorteo360");
+        defaults.LogoUrl.ShouldBe("/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg");
+        defaults.LogoDarkUrl.ShouldBe("/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg");
         defaults.PrimaryColor.ShouldBe("#087f75");
         defaults.AccentColor.ShouldBe("#5eead4");
         defaults.UpdatedAt.ShouldBe(now);

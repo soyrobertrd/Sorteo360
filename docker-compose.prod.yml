@@ -100,6 +100,8 @@ services:
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
+      # E1.5: bajar caché de recursos estáticos del tema (por defecto 30 días) a 1 hora.
+      KC_SPI_THEME_STATIC_MAX_AGE: "${KEYCLOAK_THEME_MAX_AGE:-3600}"
       # El realm usa ${APP_DOMAIN} en los redirect URIs de sorteo360-app; sin esto el import falla.
       APP_DOMAIN: ${APP_DOMAIN:?Definí APP_DOMAIN en .env.prod}
       # En producción el cliente sorteo360-app no acepta localhost: los tres valores de desarrollo
@@ -163,8 +165,10 @@ services:
       FileStore__Filesystem__RootPath: "/var/lib/sorteo360/files"
       FileStore__MaxSizeBytes: "${FILE_MAX_SIZE_BYTES:-26214400}"
       FileStore__MaxGalleryImagesPerEvent: "${FILE_MAX_GALLERY_IMAGES_PER_EVENT:-20}"
+      DataProtection__KeysPath: "/var/lib/sorteo360/dataprotection"
     volumes:
       - events-files:/var/lib/sorteo360/files
+      - events-dataprotection:/var/lib/sorteo360/dataprotection
       - postgres-ca:/etc/postgresql-ca:ro
     depends_on:
       postgres-roles:
@@ -312,6 +316,7 @@ volumes:
   postgres-tls:
   postgres-ca:
   events-files:
+  events-dataprotection:
   caddy-data:
   caddy-config:
 

@@ -39,6 +39,45 @@ public sealed class DoorServiceTests
     }
 
     [Fact]
+    public async Task WalkIn_IsRefused_WhenTheEventListIsClosed()
+    {
+        _repository.ModulesOfAsync(Roster, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<string>?, BaseError>(["access"]));
+        var sut = new DoorService(_repository, new TestTimeProvider(), null, Substitute.For<Sorteo360.Events.Core.Database.IRaffleParticipantRepository>());
+
+        var result = await sut.WalkInAsync(Event, "Ana Pérez", "001-1234567-8", null, null, Guid.NewGuid(), null, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("DOOR_WALK_INS_CLOSED");
+    }
+
+    [Fact]
+    public async Task WalkIn_AddsThePersonWithSourceDoor_WhenTheEventAllowsIt()
+    {
+        _repository.ModulesOfAsync(Roster, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<string>?, BaseError>(["access", "walk_ins"]));
+        var participants = Substitute.For<Sorteo360.Events.Core.Database.IRaffleParticipantRepository>();
+        participants.ImportAsync(default, default!, default, default, default!, default, default)
+            .ReturnsForAnyArgs(Result.Success<Sorteo360.Events.Core.DTOs.RaffleParticipantImportResult, BaseError>(new(1, 0, 1, [])));
+        var ana = Person("Ana");
+        _repository.FindByCodeAsync(Roster, "001-1234567-8", Arg.Any<CancellationToken>())
+            .Returns(
+                Result.Success<IReadOnlyList<DoorPerson>, BaseError>([]),
+                Result.Success<IReadOnlyList<DoorPerson>, BaseError>([ana]));
+        _repository.FindByCodeAsync(Roster, ana.Id.ToString(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<DoorPerson>, BaseError>([ana]));
+        _repository.CheckInAsync(default, default, default, default!, default, default, default, default)
+            .ReturnsForAnyArgs(Result.Success<Guid?, BaseError>(Guid.NewGuid()));
+        var sut = new DoorService(_repository, new TestTimeProvider(), null, participants);
+
+        var result = await sut.WalkInAsync(Event, "Ana", "001-1234567-8", null, null, Guid.NewGuid(), null, CancellationToken.None);
+
+        result.Value.Status.ShouldBe(DoorCheckInStatus.Entered);
+        await participants.Received(1).ImportAsync(
+            Roster, Arg.Is<IReadOnlyList<Sorteo360.Events.Core.DTOs.RaffleParticipantInput>>(l => l[0].EmployeeCode == "001-1234567-8"),
+            false, false, "door", Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task CheckIn_RefusesParticipants_AtAVendorsOnlyDoor()
     {
         var door = new Door(Guid.NewGuid(), Roster, "Carga", true, null, DateTimeOffset.UtcNow, DoorAudience.Vendors);

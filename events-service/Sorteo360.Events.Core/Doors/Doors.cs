@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
 using CSharpFunctionalExtensions;
+using Sorteo360.Events.Core.Database;
+using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Platform.Errors;
 
 namespace Sorteo360.Events.Core.Doors;
@@ -125,6 +127,9 @@ public static class DoorErrors
     public static BaseError NotFound() => new("La puerta no existe.", "DOOR_NOT_FOUND", ErrorKind.NotFound);
     public static BaseError NameTaken() => new("Ya hay una puerta con ese nombre.", "DOOR_NAME_TAKEN", ErrorKind.Conflict);
     public static BaseError Inactive() => new("La puerta está desactivada.", "DOOR_INACTIVE", ErrorKind.Conflict);
+    public static BaseError WalkInsClosed() => new(
+        "La lista de este evento es cerrada: en la puerta no se registra a quien no está en ella.",
+        "DOOR_WALK_INS_CLOSED", ErrorKind.Conflict);
     public static BaseError VendorsOnly() => new(
         "Esta puerta es solo para proveedores: los participantes entran por otra.", "DOOR_VENDORS_ONLY", ErrorKind.Conflict);
     public static BaseError CheckInNotFound() => new("Esa entrada no existe o ya se deshizo.", "CHECK_IN_NOT_FOUND", ErrorKind.NotFound);
@@ -166,6 +171,9 @@ public interface IDoorRepository
     Task<Result<bool, BaseError>> UndoAsync(Guid rosterId, Guid checkInId, DateTimeOffset now, CancellationToken cancellationToken);
 
     Task<Result<DoorSummary, BaseError>> SummaryAsync(Guid rosterId, CancellationToken cancellationToken);
+
+    /// <summary>Los módulos del evento dueño del padrón; nulo en los eventos de antes.</summary>
+    Task<Result<IReadOnlyList<string>?, BaseError>> ModulesOfAsync(Guid rosterId, CancellationToken cancellationToken);
 }
 
 /// <summary>Las puertas del evento y la entrada de cada persona.</summary>
@@ -185,12 +193,60 @@ public sealed class DoorService
     private readonly IDoorRepository _repository;
     private readonly TimeProvider _clock;
     private readonly IDoorLookup? _lookup;
+    private readonly IRaffleParticipantRepository? _participants;
 
-    public DoorService(IDoorRepository repository, TimeProvider clock, IDoorLookup? lookup = null)
+    public DoorService(
+        IDoorRepository repository, TimeProvider clock, IDoorLookup? lookup = null,
+        IRaffleParticipantRepository? participants = null)
     {
         _repository = repository;
         _clock = clock;
         _lookup = lookup;
+        _participants = participants;
+    }
+
+    /// <summary>
+    /// Registra en la puerta a quien no está en la lista, si el evento lo permite (módulo
+    /// <c>walk_ins</c>): lo agrega con su nombre y su ID (origen <c>door</c>) y registra su entrada.
+    /// Si el ID ya está en la lista, solo registra la entrada.
+    /// </summary>
+    public async Task<Result<DoorCheckInResult, BaseError>> WalkInAsync(
+        Guid eventId, string? fullName, string? idNumber, string? email, Guid? doorId,
+        Guid byId, string? byName, CancellationToken cancellationToken)
+    {
+        var name = fullName?.Trim() ?? string.Empty;
+        var id = idNumber?.Trim() ?? string.Empty;
+        if (name.Length is 0 or > 120 || id.Length is 0 or > 30)
+            return Result.Failure<DoorCheckInResult, BaseError>(DoorErrors.Invalid("Hacen falta el nombre y el ID (cédula o pasaporte)."));
+        var roster = await RosterAsync(eventId, cancellationToken);
+        if (roster.IsFailure)
+            return Result.Failure<DoorCheckInResult, BaseError>(roster.Error);
+        var modules = await _repository.ModulesOfAsync(roster.Value, cancellationToken);
+        if (modules.IsFailure)
+            return Result.Failure<DoorCheckInResult, BaseError>(modules.Error);
+        if (modules.Value?.Contains(Events.EventModule.WalkIns) != true || _participants is null)
+            return Result.Failure<DoorCheckInResult, BaseError>(DoorErrors.WalkInsClosed());
+
+        var found = await _repository.FindByCodeAsync(roster.Value, id, cancellationToken);
+        if (found.IsFailure)
+            return Result.Failure<DoorCheckInResult, BaseError>(found.Error);
+        if (found.Value.Count == 0)
+        {
+            var mail = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
+            var added = await _participants.ImportAsync(
+                roster.Value, [new RaffleParticipantInput(name, Email: mail, EmployeeCode: id)],
+                replaceExisting: false, markCheckedIn: false, source: "door", now: _clock.GetUtcNow(),
+                cancellationToken: cancellationToken);
+            if (added.IsFailure)
+                return Result.Failure<DoorCheckInResult, BaseError>(added.Error);
+            found = await _repository.FindByCodeAsync(roster.Value, id, cancellationToken);
+            if (found.IsFailure)
+                return Result.Failure<DoorCheckInResult, BaseError>(found.Error);
+        }
+        if (found.Value.Count != 1)
+            return new DoorCheckInResult(DoorCheckInStatus.Ambiguous, null, null, found.Value);
+        return await CheckInAsync(
+            eventId, null, found.Value[0].Id, doorId, CheckInMethod.Manual, byId, byName, cancellationToken);
     }
 
     private async Task<Result<Guid, BaseError>> RosterAsync(Guid eventId, CancellationToken cancellationToken)

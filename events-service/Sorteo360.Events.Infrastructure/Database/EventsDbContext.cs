@@ -53,6 +53,8 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<RaffleData> Raffles { get; set; } = null!;
 
+    internal DbSet<RaffleResetData> RaffleResets { get; set; } = null!;
+
     internal DbSet<RaffleRoundData> RaffleRounds { get; set; } = null!;
 
     internal DbSet<PrizeData> Prizes { get; set; } = null!;

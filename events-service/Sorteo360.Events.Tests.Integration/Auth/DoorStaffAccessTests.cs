@@ -25,7 +25,7 @@ public sealed class DoorStaffAccessTests : IClassFixture<EventsApiFactory>
 
         authorized.Order().ShouldBe(
             [
-                "DoorCheckIn", "DoorSummary", "ListDoorEvents", "ListEventDoors", "ListEventSessions",
+                "DoorCheckIn", "DoorSummary", "DoorWalkIn", "ListDoorEvents", "ListEventDoors", "ListEventSessions",
                 "RegisterInEventSessions", "RegisterVendorAccess", "SearchDoorPeople", "UndoDoorCheckIn", "UnregisterFromEventSession",
             ]);
     }

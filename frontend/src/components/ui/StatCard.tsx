@@ -134,23 +134,23 @@ export function StatCard({
     <>
       <span
         className={cn(
-          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border sm:h-12 sm:w-12 transition-transform duration-200 group-hover:scale-105',
-          iconClassName || colorPreset.iconWrapper,
+          'inline-flex shrink-0 items-center justify-center text-slate-500 dark:text-slate-400',
+          iconClassName,
         )}
       >
-        <Icon size={20} className="stroke-[2.2] sm:size-[22px]" />
+        <Icon size={20} aria-hidden />
       </span>
 
       <span className="min-w-0 flex-1">
         <span
           className={cn(
-            'block font-sans text-xl font-extrabold tracking-tight sm:text-2xl',
+            'block font-sans text-xl font-bold tracking-tight tabular-nums sm:text-2xl',
             colorPreset.numberText,
           )}
         >
           {value}
         </span>
-        <span className="block truncate font-body text-xs font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
+        <span className="mt-0.5 block truncate font-body text-xs font-medium text-slate-500 dark:text-slate-400">
           {label}
         </span>
         {hint && (
@@ -163,21 +163,21 @@ export function StatCard({
       {interactive && showArrow && layout !== 'vertical' && (
         <ArrowRight
           size={16}
-          className="hidden shrink-0 sm:block text-slate-300 transition-colors group-hover:text-slate-500 dark:text-slate-600 dark:group-hover:text-slate-400"
+          aria-hidden
+          className="hidden shrink-0 text-slate-300 transition-colors group-hover:text-slate-500 sm:block dark:text-slate-600 dark:group-hover:text-slate-400"
         />
       )}
     </>
   )
 
   const baseClasses = cn(
-    'min-w-0 rounded-2xl border bg-white p-4 shadow-2xs transition-all sm:p-5 dark:bg-slate-900',
-    colorPreset.cardBorder,
+    'min-w-0 rounded-lg border border-slate-200/80 bg-white p-4 transition-colors sm:p-5 dark:border-slate-800 dark:bg-slate-900',
     layout === 'vertical'
       ? 'flex flex-col items-start justify-between gap-3'
       : // En el teléfono, apilada: así caben dos por fila.
         'flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4',
     interactive &&
-      'group cursor-pointer hover:-translate-y-0.5 hover:shadow-md dark:hover:bg-slate-800/40',
+      'group cursor-pointer hover:border-slate-300 hover:bg-slate-50/60 dark:hover:border-slate-700 dark:hover:bg-slate-800/40',
     className,
   )
 

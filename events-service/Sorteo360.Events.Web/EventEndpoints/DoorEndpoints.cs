@@ -83,6 +83,16 @@ public sealed class DoorEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        door.MapPost("walk-in", WalkIn)
+            .MapToApiVersion(1)
+            .WithName("DoorWalkIn")
+            .WithSummary("Registra en la puerta a quien no está en la lista, si el evento lo permite.")
+            .WithDescription("Agrega a la persona con su nombre y su ID (origen door) y registra su entrada. Con la lista cerrada responde 409 DOOR_WALK_INS_CLOSED.")
+            .RequireAuthorization(AuthorizationPolicies.CheckInWrite)
+            .Produces<DoorCheckInResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         door.MapPost("check-in/{checkInId:guid}/undo", UndoCheckIn)
             .MapToApiVersion(1)
             .WithName("UndoDoorCheckIn")
@@ -149,6 +159,20 @@ public sealed class DoorEndpoints : IEndpoint
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(DoorCheckInResponse.From(result.Value));
     }
 
+    private static async Task<IResult> WalkIn(
+        [FromRoute] Guid eventId,
+        [FromBody] DoorWalkInRequest request,
+        HttpContext httpContext,
+        [FromServices] DoorService service,
+        [FromServices] ICurrentUser currentUser,
+        CancellationToken ct)
+    {
+        var result = await service.WalkInAsync(
+            eventId, request.FullName, request.IdNumber, request.Email, request.DoorId,
+            currentUser.Id, OperatorName(httpContext.User), ct);
+        return result.IsFailure ? result.Error.ToProblem() : Results.Ok(DoorCheckInResponse.From(result.Value));
+    }
+
     private static async Task<IResult> UndoCheckIn(
         [FromRoute] Guid eventId, [FromRoute] Guid checkInId, [FromServices] DoorService service, CancellationToken ct)
     {
@@ -188,6 +212,8 @@ public sealed record DoorResponse(Guid Id, string Name, bool Active, Guid? Sessi
 {
     public static DoorResponse From(Door d) => new(d.Id, d.Name, d.Active, d.SessionId, d.Audience);
 }
+
+public sealed record DoorWalkInRequest(string? FullName, string? IdNumber, string? Email, Guid? DoorId);
 
 public sealed record DoorCheckInRequest(string? Code, Guid? ParticipantId, Guid? DoorId, string? Method);
 

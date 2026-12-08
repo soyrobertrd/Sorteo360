@@ -20,7 +20,6 @@ import { useRaffleList, useRaffleTotals } from './hooks'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { NuevoSorteoModal } from './components/NuevoSorteoModal'
 import { IniciarSorteoModal } from './components/IniciarSorteoModal'
-import { UsoPlanCard } from '@/features/cuenta/UsoPlanCard'
 
 export function SorteoDashboardPage() {
   const { data } = useRaffleList()
@@ -65,11 +64,9 @@ export function SorteoDashboardPage() {
         </div>
       </div>
 
-      <UsoPlanCard />
-
       {/* Banner Sorteo Listo Para Ejecutar */}
       {proximoSorteo && (
-        <div className="relative overflow-hidden rounded-2xl bg-brand-deep p-5 sm:p-6 shadow-md">
+        <div className="relative overflow-hidden rounded-lg bg-brand-deep p-5 sm:p-6">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="space-y-2">
               <div className="flex items-center gap-2 flex-wrap">

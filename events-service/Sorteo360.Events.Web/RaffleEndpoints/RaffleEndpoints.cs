@@ -403,12 +403,13 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromRoute] Guid eventId,
         [FromQuery] bool? keepExclusions,
         [FromServices] IRaffleService service,
+        [FromServices] ICurrentUser currentUser,
         [FromServices] ICompanyDirectory companyDirectory,
         [FromServices] IContactNameDirectory contactNames,
         [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
-        var result = await service.ResetAsync(eventId, keepExclusions ?? false, cancellationToken);
+        var result = await service.ResetAsync(eventId, keepExclusions ?? false, currentUser.Id, cancellationToken);
 
         if (result.IsFailure)
             return result.Error.ToProblem();

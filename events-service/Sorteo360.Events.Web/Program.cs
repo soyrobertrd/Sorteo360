@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Reflection;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,16 @@ builder.Services.AddScoped<IAccountAccessChecker, DatabaseAccountAccessChecker>(
 
 // Register data services: PostgreSQL, in-memory cache and health checks.
 builder.Services.AddDataServices<EventsDbContext>(builder.Configuration);
+
+// E1.4: persistir claves de Data Protection en volumen cuando se configura la ruta (producción).
+var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
+if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
+{
+    Directory.CreateDirectory(dataProtectionKeysPath);
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Sorteo360.Events")
+        .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+}
 
 // Register domain services: repositories and application services.
 builder.Services.AddDomainServices(builder.Configuration);

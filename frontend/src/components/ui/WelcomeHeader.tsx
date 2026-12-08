@@ -19,10 +19,10 @@ export function WelcomeHeader({ subtitle }: WelcomeHeaderProps) {
 
   return (
     <div className="mb-6">
-      <h1 className="font-sans text-2xl font-extrabold tracking-tight text-brand-deep sm:text-3xl lg:text-4xl dark:text-white">
+      <h1 className="font-sans text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
         {getGreeting()}, {userName}
       </h1>
-      <p className="mt-1 font-body text-xs font-medium text-slate-500 sm:text-sm lg:text-base dark:text-slate-400">
+      <p className="mt-1 font-body text-sm text-slate-500 dark:text-slate-400">
         {subtitle || defaultSubtitle}
       </p>
     </div>

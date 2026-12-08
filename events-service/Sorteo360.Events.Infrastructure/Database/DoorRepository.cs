@@ -32,6 +32,10 @@ public sealed class DoorRepository : IDoorRepository
             return found is null ? Maybe<Guid>.None : Maybe.From(found.ParentEventId ?? eventId);
         });
 
+    public Task<Result<IReadOnlyList<string>?, BaseError>> ModulesOfAsync(Guid rosterId, CancellationToken cancellationToken) =>
+        DbResult.TryAsync<IReadOnlyList<string>?>(_logger, "leer los módulos del evento", async () =>
+            await _context.Events.AsNoTracking().Where(e => e.Id == rosterId).Select(e => e.Modules).FirstOrDefaultAsync(cancellationToken));
+
     private static Door Map(EventDoorData d) => new(d.Id, d.EventId, d.Name, d.Active, d.SessionId, d.CreatedAt, d.Audience);
 
     public Task<Result<IReadOnlyList<Door>, BaseError>> ListAsync(Guid rosterId, CancellationToken cancellationToken) =>

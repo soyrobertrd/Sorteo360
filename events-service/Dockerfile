@@ -51,7 +51,7 @@ EXPOSE 8080
 # correcto, porque Docker inicializa un volumen nombrado a partir de lo que la imagen tenga
 # en ese punto de montaje: si no existiera, el volumen nacería propiedad de root y el
 # usuario no-root no podría escribir.
-RUN mkdir -p /var/lib/sorteo360/files && chown -R $APP_UID:$APP_UID /var/lib/sorteo360
+RUN mkdir -p /var/lib/sorteo360/files /var/lib/sorteo360/dataprotection && chown -R $APP_UID:$APP_UID /var/lib/sorteo360
 
 # Ejecutar como usuario no-root provisto por la imagen base de .NET.
 USER $APP_UID

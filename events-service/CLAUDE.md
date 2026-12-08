@@ -67,6 +67,9 @@ dotnet ef migrations add <Name> \
 
 - Doors (`DoorService`) check people in atomically; a code not in the roster asks the client's system
   through `IDoorLookup` (the `lookup` connector, 3 s timeout) before answering `not_found`.
+  By default the roster is closed; if the event enables the `walk_ins` module (absent when `modules`
+  is null on legacy events), `POST /v1/events/{eventId}/door/walk-in` (`check-in:write`) registers
+  the person with `source: "door"` and checks them in, otherwise returns `DOOR_WALK_INS_CLOSED` (409).
 - Connectors (`ConnectorService`): `lookup` and `roster_url` per event, https only. `ConnectorHttp`
   blocks private/loopback/link-local IPs after DNS, follows no redirects and caps bodies at 5 MB.
   Secrets are AES-GCM encrypted with `Connectors__SecretKey` (32 bytes base64); without it no secret

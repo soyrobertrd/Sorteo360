@@ -46,6 +46,12 @@ public static class EventModule
     public const string Vendors = "vendors";
     public const string Connectors = "connectors";
 
+    /// <summary>
+    /// La puerta puede registrar a quien no está en la lista (nombre e ID). Sin él, la lista es
+    /// cerrada. A diferencia del resto, un evento sin lista de módulos NO lo tiene.
+    /// </summary>
+    public const string WalkIns = "walk_ins";
+
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
-        { Raffles, Sessions, Access, Vendors, Connectors };
+        { Raffles, Sessions, Access, Vendors, Connectors, WalkIns };
 }

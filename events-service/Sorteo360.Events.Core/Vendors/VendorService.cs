@@ -417,6 +417,19 @@ public sealed class VendorService
 
     // ---------- Fotos del personal y documentos del proveedor ----------
 
+    /// <summary>Tope de espacio por proveedor (fotos del personal + documentos): 50 MB.</summary>
+    public const long MaxStorageBytesPerVendor = 50L * 1024 * 1024;
+
+    private async Task<Result<long, BaseError>> CheckStorageQuotaAsync(Guid vendorId, CancellationToken ct)
+    {
+        var used = await _repository.StorageUsedBytesAsync(vendorId, ct);
+        if (used.IsFailure)
+            return used;
+        return used.Value >= MaxStorageBytesPerVendor
+            ? Result.Failure<long, BaseError>(VendorErrors.StorageQuotaExceeded(MaxStorageBytesPerVendor))
+            : used;
+    }
+
     /// <summary>
     /// Revisa el archivo por sus bytes (foto: solo imagen; documento: PDF o imagen) y lo guarda. Quien
     /// llama enlaza la ficha y, si el enlace falla, descarta los bytes.
@@ -457,16 +470,26 @@ public sealed class VendorService
     private async Task<Result<VendorStaff, BaseError>> PhotoAsync(
         Guid vendorId, Guid staffId, VendorUpload upload, Guid uploadedById, CancellationToken ct)
     {
+        var quota = await CheckStorageQuotaAsync(vendorId, ct);
+        if (quota.IsFailure)
+            return Result.Failure<VendorStaff, BaseError>(quota.Error);
         var saved = await SaveAsync(upload, imageOnly: true, uploadedById, ct);
         if (saved.IsFailure)
             return Result.Failure<VendorStaff, BaseError>(saved.Error);
+        if (quota.Value + saved.Value.File.SizeBytes > MaxStorageBytesPerVendor)
+        {
+            await _fileStore!.DiscardOrphanBytesAsync(saved.Value.StorageKey);
+            return Result.Failure<VendorStaff, BaseError>(VendorErrors.StorageQuotaExceeded(MaxStorageBytesPerVendor));
+        }
         var set = await _repository.SetStaffPhotoAsync(vendorId, staffId, saved.Value.File, ct);
         if (set.IsFailure || set.Value.HasNoValue)
         {
             await _fileStore!.DiscardOrphanBytesAsync(saved.Value.StorageKey);
             return Result.Failure<VendorStaff, BaseError>(set.IsFailure ? set.Error : VendorErrors.StaffNotFound());
         }
-        return set.Value.Value;
+        if (set.Value.Value.ReplacedPhotoStorageKey is { } oldKey && _fileStore is not null)
+            await _fileStore.DiscardOrphanBytesAsync(oldKey);
+        return set.Value.Value.Staff;
     }
 
     public async Task<Result<VendorStaff, BaseError>> SetStaffPhotoAsync(
@@ -476,7 +499,7 @@ public sealed class VendorService
         return found.IsFailure ? Result.Failure<VendorStaff, BaseError>(found.Error) : await PhotoAsync(vendorId, staffId, upload, uploadedById, ct);
     }
 
-    /// <summary>Quita el enlace; los bytes se quedan para la purga, como el resto de los archivos.</summary>
+    /// <summary>Quita el enlace y descarta los bytes de la foto anterior.</summary>
     public async Task<Result<VendorStaff, BaseError>> RemoveStaffPhotoAsync(Guid eventId, Guid vendorId, Guid staffId, CancellationToken ct)
     {
         var found = await FindAsync(eventId, vendorId, ct);
@@ -485,7 +508,11 @@ public sealed class VendorService
         var set = await _repository.SetStaffPhotoAsync(vendorId, staffId, null, ct);
         if (set.IsFailure)
             return Result.Failure<VendorStaff, BaseError>(set.Error);
-        return set.Value.HasValue ? set.Value.Value : Result.Failure<VendorStaff, BaseError>(VendorErrors.StaffNotFound());
+        if (set.Value.HasNoValue)
+            return Result.Failure<VendorStaff, BaseError>(VendorErrors.StaffNotFound());
+        if (set.Value.Value.ReplacedPhotoStorageKey is { } oldKey && _fileStore is not null)
+            await _fileStore.DiscardOrphanBytesAsync(oldKey);
+        return set.Value.Value.Staff;
     }
 
     /// <summary>El proveedor sube la foto de alguien de su lista mientras el enlace sirva; nunca de alguien revocado o rechazado.</summary>
@@ -520,9 +547,17 @@ public sealed class VendorService
             return Result.Failure<VendorDocument, BaseError>(existing.Error);
         if (existing.Value.Count >= MaxDocuments)
             return Result.Failure<VendorDocument, BaseError>(VendorErrors.TooManyDocuments(MaxDocuments));
+        var quota = await CheckStorageQuotaAsync(vendorId, ct);
+        if (quota.IsFailure)
+            return Result.Failure<VendorDocument, BaseError>(quota.Error);
         var saved = await SaveAsync(upload, imageOnly: false, uploadedById, ct);
         if (saved.IsFailure)
             return Result.Failure<VendorDocument, BaseError>(saved.Error);
+        if (quota.Value + saved.Value.File.SizeBytes > MaxStorageBytesPerVendor)
+        {
+            await _fileStore!.DiscardOrphanBytesAsync(saved.Value.StorageKey);
+            return Result.Failure<VendorDocument, BaseError>(VendorErrors.StorageQuotaExceeded(MaxStorageBytesPerVendor));
+        }
         var file = saved.Value.File;
         var document = new VendorDocument(Guid.NewGuid(), vendorId, title, expiresOn, file.Id, file.FileName, file.ContentType, file.CreatedAt);
         var added = await _repository.AddDocumentAsync(document, file, ct);

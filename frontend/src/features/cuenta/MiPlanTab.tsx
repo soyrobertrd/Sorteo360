@@ -165,18 +165,6 @@ export function MiPlanTab() {
             </p>
           </div>
         </div>
-
-        <div className="flex flex-wrap gap-2 pt-1 text-xs">
-          <Badge variant={account.features.projector ? 'emerald' : 'slate'}>
-            {account.features.projector ? 'Proyector incluido' : 'Sin proyector'}
-          </Badge>
-          <Badge variant={account.features.branding ? 'emerald' : 'slate'}>
-            {account.features.branding ? 'Marca propia incluida' : 'Sin marca propia'}
-          </Badge>
-          <Badge variant={account.features.api ? 'emerald' : 'slate'}>
-            {account.features.api ? 'API / Webhooks incluidos' : 'Sin API'}
-          </Badge>
-        </div>
       </Card>
 
       {/* Solicitud pendiente o formulario para pedir cambio de plan */}

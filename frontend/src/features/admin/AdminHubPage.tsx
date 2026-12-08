@@ -4,7 +4,6 @@ import {
   Building2,
   CreditCard,
   Inbox,
-  Settings2,
   ToggleRight,
   Users,
   type LucideIcon,
@@ -82,11 +81,10 @@ export function AdminHubPage() {
     <div className="space-y-6">
       <Breadcrumbs items={[{ label: 'Administración' }]} />
       <div>
-        <h1 className="flex items-center gap-2.5 font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-          <Settings2 className="h-7 w-7 text-brand-deep dark:text-blue-400" />
-          <span>Administración</span>
+        <h1 className="font-sans text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Administración
         </h1>
-        <p className="mt-1 font-body text-xs text-slate-500 sm:text-sm dark:text-slate-400">
+        <p className="mt-1 font-body text-sm text-slate-500 dark:text-slate-400">
           Herramientas para configurar la plataforma.
         </p>
       </div>
@@ -94,13 +92,13 @@ export function AdminHubPage() {
         {visibles.map((h) => (
           <Card
             key={h.to}
-            className="relative flex flex-col justify-between p-5 transition-all hover:-translate-y-1 hover:shadow-lg"
+            className="relative flex flex-col justify-between p-5 transition-colors hover:border-slate-300 dark:hover:border-slate-700"
           >
             <div>
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-muted text-brand-deep dark:border-slate-700 dark:bg-blue-950/50 dark:text-blue-300">
-                <h.icon size={24} />
+              <div className="mb-3 inline-flex text-slate-500 dark:text-slate-400">
+                <h.icon size={20} aria-hidden />
               </div>
-              <h2 className="mb-1 font-sans text-lg font-extrabold text-brand-deep dark:text-white">
+              <h2 className="mb-1 font-sans text-base font-bold text-slate-900 dark:text-white">
                 {h.title}
               </h2>
               <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">{h.description}</p>
@@ -108,9 +106,9 @@ export function AdminHubPage() {
             <Link
               to={h.to}
               aria-label={`Abrir ${h.title}`}
-              className="inline-flex items-center gap-2 text-sm font-bold text-slate-900 hover:text-brand-deep dark:text-white"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand transition-colors hover:text-brand-deep dark:text-brand-accent"
             >
-              Abrir <ArrowRight size={16} />
+              Abrir <ArrowRight size={15} aria-hidden />
             </Link>
           </Card>
         ))}

@@ -392,6 +392,8 @@ public interface IRaffleRepository
     Task<UnitResult<BaseError>> ResetAsync(
         Guid raffleId,
         bool keepExclusions,
+        Guid resetById,
+        DateTimeOffset now,
         Func<Raffle, Result<Raffle, BaseError>> decide,
         CancellationToken cancellationToken);
 

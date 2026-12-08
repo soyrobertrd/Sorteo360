@@ -354,17 +354,42 @@ public sealed class VendorRepository : IVendorRepository
         _context.StoredFiles.Add(data);
     }
 
-    public Task<Result<Maybe<VendorStaff>, BaseError>> SetStaffPhotoAsync(Guid vendorId, Guid staffId, StoredFile? photo, CancellationToken ct) =>
-        DbResult.TryAsync<Maybe<VendorStaff>>(_logger, "poner la foto de una persona del proveedor", async () =>
+    public Task<Result<Maybe<(VendorStaff Staff, string? ReplacedPhotoStorageKey)>, BaseError>> SetStaffPhotoAsync(
+        Guid vendorId, Guid staffId, StoredFile? photo, CancellationToken ct) =>
+        DbResult.TryAsync<Maybe<(VendorStaff, string?)>>(_logger, "poner la foto de una persona del proveedor", async () =>
         {
             var s = await _context.VendorStaff.FirstOrDefaultAsync(x => x.VendorId == vendorId && x.Id == staffId, ct);
             if (s is null)
-                return Maybe<VendorStaff>.None;
+                return Maybe<(VendorStaff, string?)>.None;
+            string? previousKey = null;
+            if (s.PhotoFileId is { } prevId)
+            {
+                previousKey = await _context.StoredFiles.IgnoreQueryFilters().AsNoTracking()
+                    .Where(f => f.Id == prevId)
+                    .Select(f => f.StorageKey)
+                    .FirstOrDefaultAsync(ct);
+            }
             if (photo is not null)
                 await AddFileAsync(vendorId, photo, ct);
             s.PhotoFileId = photo?.Id;
             await _context.SaveChangesAsync(ct);
-            return Maybe.From(Map(s));
+            return Maybe.From((Map(s), previousKey));
+        });
+
+    public Task<Result<long, BaseError>> StorageUsedBytesAsync(Guid vendorId, CancellationToken ct) =>
+        DbResult.TryAsync<long>(_logger, "calcular el espacio ocupado por un proveedor", async () =>
+        {
+            var photoBytes = await (
+                from s in _context.VendorStaff.AsNoTracking()
+                join f in _context.StoredFiles.IgnoreQueryFilters().AsNoTracking() on s.PhotoFileId equals f.Id
+                where s.VendorId == vendorId
+                select (long?)f.SizeBytes).SumAsync(ct) ?? 0L;
+            var docBytes = await (
+                from d in _context.VendorDocuments.AsNoTracking()
+                join f in _context.StoredFiles.IgnoreQueryFilters().AsNoTracking() on d.StoredFileId equals f.Id
+                where d.VendorId == vendorId
+                select (long?)f.SizeBytes).SumAsync(ct) ?? 0L;
+            return photoBytes + docBytes;
         });
 
     public Task<Result<IReadOnlyList<VendorDocument>, BaseError>> ListDocumentsAsync(Guid vendorId, CancellationToken ct) =>

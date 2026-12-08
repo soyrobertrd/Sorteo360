@@ -17,7 +17,7 @@ export function CuentaLayout({ titulo, children }: { titulo: string; children: R
           className="hidden h-10 w-auto dark:block"
         />
       </Link>
-      <main className="mx-auto mt-8 w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-sm sm:p-8">
+      <main className="mx-auto mt-8 w-full max-w-md rounded-lg border border-border bg-card p-6 sm:p-8">
         <h1 className="text-2xl font-black text-balance">{titulo}</h1>
         <div className="mt-6">{children}</div>
       </main>

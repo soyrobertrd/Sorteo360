@@ -6,6 +6,8 @@ Armado el 2026-11-20 (viernes) para seguir en sesiones nuevas. La entrega a Banr
 Cada bloque tiene entre 2 y 5 tareas y cabe en una sesión. Para cada uno se indica la prioridad, si
 depende de otro bloque, los archivos que toca, cómo verificarlo y cuándo queda hecho.
 
+> **2026-12-08:** las tareas abiertas están en bloques en `plans/tareas-2026-12-08.md`. Empezar por ahí.
+
 ## Estado al 2026-12-07: plataforma para cualquier evento
 
 **Leer esto primero.** Los bloques 0 a 11 de `plans/checkin-puertas-presencia.md` están construidos
@@ -63,22 +65,26 @@ push y reconstruir el **frontend** en Contabo.
       (`#0d3b7d`): manda sobre el verde por omisión. No se confirmó.
 - [ ] E1.3 Decidir si `convocatorias-service` y `notification-service` deben correr en Contabo
       (hoy solo corren frontend, events-service, keycloak y postgres).
-- [ ] E1.4 Persistir las claves de Data Protection de events-service en un volumen: hoy se
-      regeneran en cada despliegue (aviso en los logs).
-- [ ] E1.5 Bajar la caché de los recursos del tema de Keycloak (hoy `max-age` de 30 días): quien
-      ya entró sigue viendo el login viejo hasta borrar la caché.
+- [x] E1.4 Persistir las claves de Data Protection de events-service en un volumen: hoy se
+      regeneran en cada despliegue (aviso en los logs). (2026-12-08: volumen `events-dataprotection`
+      en `docker-compose.prod.yml` y `DataProtection__KeysPath` en `Program.cs`.)
+- [x] E1.5 Bajar la caché de los recursos del tema de Keycloak (hoy `max-age` de 30 días): quien
+      ya entró sigue viendo el login viejo hasta borrar la caché. (2026-12-08: `KC_SPI_THEME_STATIC_MAX_AGE=3600`
+      en `docker-compose.prod.yml`; `favicon.ico` presente en el tema.)
 
 ### Bloque E2: deuda que quedó del tablero y la marca
 
-- [ ] E2.1 Guardar los ajustes del tablero en el servidor (color del papel, marco, adornos, lote,
-      cifras). Hoy viven en el `localStorage` de la laptop de la consola (`tablero.ts`, atajo A33).
-- [ ] E2.2 El logo de la libreta está fijo en Banreservas (`LOGO_LIBRETA` en `tablero.ts`):
-      hacerlo un ajuste antes de usar la libreta con otro cliente.
-- [ ] E2.3 El reinicio del sorteo (`POST …/raffle/reset`) no deja rastro en la bitácora. Decidir
-      si debe registrarse y si un sorteo completado se puede reiniciar (hoy no: tiene acta).
-- [ ] E2.4 `BrandingSettings` del servidor sigue con los logos viejos por omisión
-      (`/logo-brand.svg`); el frontend los traduce (`LOGOS_ANTERIORES` en `branding.ts`). Pasar
-      el servidor a `Sorteo360-logos/` y quitar la traducción.
+- [x] E2.1 Guardar los ajustes del tablero en el servidor (color del papel, marco, adornos, lote,
+      cifras). Ya persistido en `displaySettings.tablero` desde `TableroConsola.tsx`.
+- [x] E2.2 El logo de la libreta está fijo en Banreservas (`LOGO_LIBRETA` en `tablero.ts`):
+      ya resuelto; `TableroGanadores` usa `logoUrl` desde `useBranding(eventId)`.
+- [x] E2.3 El reinicio del sorteo (`POST …/raffle/reset`) no deja rastro en la bitácora. Hecho
+      el 2026-12-08: tabla `events.raffle_reset` (migración `AddRaffleResetLog`), expuesta en
+      `RaffleResponse.resets` con nombre de operador y mostrada en `bitacora.ts`; un sorteo
+      completado sigue sin poderse reiniciar.
+- [x] E2.4 `BrandingSettings` del servidor sigue con los logos viejos por omisión
+      (`/logo-brand.svg`); el frontend los traduce (`LOGOS_ANTERIORES` en `branding.ts`). Hecho
+      el 2026-12-08: servidor en `Sorteo360-logos/` y traducción eliminada en `branding.ts`.
 - [ ] E2.5 Decidir qué hacer con `frontend/public/linea grafica br/` (originales, ~7 MB, sin
       commit). La app usa las copias reducidas de `frontend/public/tablero-libreta/`.
 
@@ -331,10 +337,11 @@ Detalle, archivos y pruebas de cada uno en `docs/security-audit-2026-11.md`.
       Hecho el 2026-11-24 para 2, 4, 5 y 7 (`EventChildTenantIsolationTests`). **Siguen abiertos
       el 1 (convocatorias sin tenants) y el 3 (QR de otra persona)**: no son filtros de EF, son
       decisiones de diseño; Banreservas no usa convocatorias.
-- [ ] S1.5 Corregir después de las pruebas los pendientes que siguen abiertos (anotado el
-      2026-11-24, al hacer público el repo): el 1 (convocatorias sin tenants), el 3 (una
-      inscripción repetida devuelve el QR de otra persona) y el 6 (el SPA se puede meter en un
-      iframe: falta `X-Frame-Options`/`frame-ancestors` en Caddy y nginx).
+- [x] S1.5 Corregir después de las pruebas los pendientes que siguen abiertos (anotado el
+      2026-11-24, al hacer público el repo): el 1 (convocatorias sin tenants — mitigado: `account_admin`
+      sin roles de convocatorias y signup cerrado), el 3 (una inscripción repetida devuelve
+      `alreadyRegistered: true` sin referencia ni QR) y el 6 (`X-Frame-Options: DENY` y
+      `frame-ancestors 'none'` en Caddy y nginx). Verificado y cerrado el 2026-12-08.
 
 ### Bloque D4: CI (2 tareas)
 

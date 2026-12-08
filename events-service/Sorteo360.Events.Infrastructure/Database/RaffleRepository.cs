@@ -289,7 +289,15 @@ public sealed class RaffleRepository : IRaffleRepository
                 .Select(n => new NotarialRecord(n.Id, n.RaffleId, n.Version, n.StoredFileId, n.GeneratedAt, n.GeneratedById))
                 .ToListAsync(cancellationToken);
 
-            return Maybe.From(withRounds with { NotarialRecords = records });
+            var resets = await _context.RaffleResets
+                .AsNoTracking()
+                .Where(r => r.RaffleId == raffleData.Id)
+                .OrderByDescending(r => r.ResetAt)
+                .ThenByDescending(r => r.Id)
+                .Select(r => new RaffleResetRecord(r.Id, r.RaffleId, r.ResetAt, r.ResetById, r.DrawsCleared, r.KeptExclusions))
+                .ToListAsync(cancellationToken);
+
+            return Maybe.From(withRounds with { NotarialRecords = records, Resets = resets });
         });
     }
 
@@ -1513,6 +1521,8 @@ public sealed class RaffleRepository : IRaffleRepository
     public async Task<UnitResult<BaseError>> ResetAsync(
         Guid raffleId,
         bool keepExclusions,
+        Guid resetById,
+        DateTimeOffset now,
         Func<Raffle, Result<Raffle, BaseError>> decide,
         CancellationToken cancellationToken)
     {
@@ -1543,7 +1553,7 @@ public sealed class RaffleRepository : IRaffleRepository
             await _context.PrizeHandovers
                 .Where(h => drawIds.Contains(h.PrizeDrawId))
                 .ExecuteDeleteAsync(cancellationToken);
-            await _context.PrizeDraws
+            var drawsCleared = await _context.PrizeDraws
                 .Where(d => drawIds.Contains(d.Id))
                 .ExecuteDeleteAsync(cancellationToken);
             if (!keepExclusions)
@@ -1553,6 +1563,16 @@ public sealed class RaffleRepository : IRaffleRepository
             await _context.RaffleAttendees
                 .Where(a => a.RaffleId == raffleId)
                 .ExecuteDeleteAsync(cancellationToken);
+
+            _context.RaffleResets.Add(new RaffleResetData
+            {
+                Id = Guid.NewGuid(),
+                RaffleId = raffleId,
+                ResetAt = now,
+                ResetById = resetById,
+                DrawsCleared = drawsCleared,
+                KeptExclusions = keepExclusions,
+            });
 
             CopyToData(decided.Value, data);
 

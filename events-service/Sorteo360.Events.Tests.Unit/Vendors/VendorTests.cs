@@ -236,4 +236,48 @@ public sealed class VendorTests
         var salida = await sut.AccessAsync(eventId, "V-ABCDEFGHJK", DoorA, VendorDirection.Out, false, null, Guid.NewGuid(), null, CancellationToken.None);
         salida.Value.Result.ShouldBe(VendorAccessResult.Allowed);
     }
+
+    [Fact]
+    public async Task Portal_StopsAtStorageQuota_BeforeStoringBytes()
+    {
+        var vendor = Vendor(VendorStatus.Invited) with { PortalTokenExpiresAt = Now.AddDays(1) };
+        var staff = Staff(VendorStaffStatus.Pending);
+        Service(vendor);
+        _repo.ListStaffAsync(default, default).ReturnsForAnyArgs(Result.Success<IReadOnlyList<VendorStaff>, BaseError>([staff]));
+        _repo.ListDocumentsAsync(default, default).ReturnsForAnyArgs(Result.Success<IReadOnlyList<VendorDocument>, BaseError>([]));
+        _repo.StorageUsedBytesAsync(default, default).ReturnsForAnyArgs(Result.Success<long, BaseError>(VendorService.MaxStorageBytesPerVendor));
+        var store = Substitute.For<IFileStore>();
+        var sut = new VendorService(_repo, _doors, Clock(), null, store, Substitute.For<IUploadPolicy>());
+
+        var photoResult = await sut.PortalSetStaffPhotoAsync("token", staff.Id, new VendorUpload(new MemoryStream([1]), "a.jpg", "image/jpeg"), CancellationToken.None);
+        var docResult = await sut.PortalAddDocumentAsync("token", "Seguro", null, new VendorUpload(new MemoryStream([1]), "s.pdf", "application/pdf"), CancellationToken.None);
+
+        photoResult.Error.Code.ShouldBe("VENDOR_STORAGE_LIMIT");
+        docResult.Error.Code.ShouldBe("VENDOR_STORAGE_LIMIT");
+        await store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default!, default!, default);
+    }
+
+    [Fact]
+    public async Task Portal_DiscardsPreviousPhotoBytes_WhenPhotoIsReplaced()
+    {
+        var vendor = Vendor(VendorStatus.Invited) with { PortalTokenExpiresAt = Now.AddDays(1) };
+        var staff = Staff(VendorStaffStatus.Pending);
+        Service(vendor);
+        _repo.ListStaffAsync(default, default).ReturnsForAnyArgs(Result.Success<IReadOnlyList<VendorStaff>, BaseError>([staff]));
+        _repo.StorageUsedBytesAsync(default, default).ReturnsForAnyArgs(Result.Success<long, BaseError>(1024));
+        _repo.SetStaffPhotoAsync(default, default, default, default).ReturnsForAnyArgs(
+            Result.Success<Maybe<(VendorStaff, string?)>, BaseError>(Maybe.From<(VendorStaff, string?)>((staff, "old-photo-key"))));
+        var store = Substitute.For<IFileStore>();
+        store.SaveAsync(default!, default!, default!, default).ReturnsForAnyArgs(
+            new StoredFileLocation("filesystem", "new-photo-key", 2048, "sha256-abc"));
+        var uploads = Substitute.For<IUploadPolicy>();
+        uploads.InspectImageAsync(default!, default!, default!, default).ReturnsForAnyArgs(
+            Result.Success<FileSignature, BaseError>(FileSignatures.Jpeg));
+        var sut = new VendorService(_repo, _doors, Clock(), null, store, uploads);
+
+        var r = await sut.PortalSetStaffPhotoAsync("token", staff.Id, new VendorUpload(new MemoryStream([1]), "a.jpg", "image/jpeg"), CancellationToken.None);
+
+        r.IsSuccess.ShouldBeTrue();
+        await store.Received(1).DeleteAsync("old-photo-key", Arg.Any<CancellationToken>());
+    }
 }

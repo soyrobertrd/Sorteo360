@@ -159,7 +159,7 @@ export function PwaScannerPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center pb-6 font-sans">
-      <header className="w-full max-w-md px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 backdrop-blur-md sticky top-0 z-30 shadow-xs">
+      <header className="w-full max-w-md px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white sticky top-0 z-30">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-brand-deep flex items-center justify-center text-white shadow-sm shrink-0">
             <IconoCheckInQr className="w-4 h-4" />

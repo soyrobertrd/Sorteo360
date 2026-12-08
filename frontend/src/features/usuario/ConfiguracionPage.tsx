@@ -231,20 +231,10 @@ export function ConfiguracionPage() {
           </div>
 
           <div className="text-center sm:text-left space-y-1.5 flex-1">
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-              <h1 className="font-sans text-2xl font-black text-slate-900 dark:text-white">
-                {nombre}
-              </h1>
-              <span className="rounded-md bg-emerald-100 px-2.5 py-0.5 text-xs font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 inline-flex items-center gap-1">
-                <CheckCircle2 size={12} /> Cuenta Oficial Verificada
-              </span>
-              {outlook.isConnected && (
-                <span className="rounded-md bg-blue-100 px-2.5 py-0.5 text-xs font-extrabold text-blue-900 dark:bg-blue-950 dark:text-blue-300 inline-flex items-center gap-1 border border-blue-200 dark:border-blue-900">
-                  <Mail size={12} className="text-blue-600" /> Outlook Conectado (Graph API)
-                </span>
-              )}
-            </div>
-            <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">{cargo}</p>
+            <h1 className="font-sans text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              {nombre}
+            </h1>
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">{cargo}</p>
             <p className="text-xs text-slate-500 flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-1">
               <span className="flex items-center gap-1">
                 <Building2 size={13} /> {departamento}

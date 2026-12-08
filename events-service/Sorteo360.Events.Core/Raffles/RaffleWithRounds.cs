@@ -32,6 +32,11 @@ public sealed record RaffleWithRounds
     public IReadOnlyList<NotarialRecord> NotarialRecords { get; init; } = [];
 
     /// <summary>
+    /// Los reinicios del sorteo en curso, del más nuevo al más viejo, para la bitácora.
+    /// </summary>
+    public IReadOnlyList<RaffleResetRecord> Resets { get; init; } = [];
+
+    /// <summary>
     /// La ficha del archivo de cada logo de patrocinador enlazado, sin orden. Un archivo que el
     /// almacenamiento perdió sigue acá, con su <c>MissingSince</c>.
     /// </summary>

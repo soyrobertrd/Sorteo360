@@ -244,7 +244,7 @@ export function ConvocatoriasDashboardPage() {
       <Breadcrumbs items={[{ label: 'Invitaciones' }]} />
 
       {/* Saludo de Bienvenida al Usuario */}
-      <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xs">
+      <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-lg">
         <div className="flex items-center gap-4">
           <div className="h-14 w-14 rounded-full bg-brand-deep text-white font-black text-xl flex items-center justify-center border-2 border-white shadow-md shrink-0">
             {user?.nombre
@@ -271,7 +271,7 @@ export function ConvocatoriasDashboardPage() {
         {MODULE_LINKS.filter((link) => isEnabled(link.featureKey)).map(
           ({ to, icon: Icon, label, description, tone }) => (
             <Link key={to} to={to}>
-              <Card className="group flex h-full items-start gap-3.5 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-2xs transition-all hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-900 dark:border-slate-800">
+              <Card className="group flex h-full items-start gap-3.5 bg-white p-5 rounded-lg border border-slate-200/80 transition-colors hover:border-slate-300 dark:bg-slate-900 dark:border-slate-800 dark:hover:border-slate-700">
                 <div
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${tone}`}
                 >

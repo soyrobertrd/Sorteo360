@@ -175,6 +175,8 @@ public static class VendorErrors
     public static BaseError DocumentNotFound() => new("Ese documento no existe.", "VENDOR_DOCUMENT_NOT_FOUND", ErrorKind.NotFound);
     public static BaseError TooManyDocuments(int max) => new(
         $"El proveedor puede subir hasta {max} documentos.", "VENDOR_DOCUMENT_LIMIT", ErrorKind.Invalid);
+    public static BaseError StorageQuotaExceeded(long maxBytes) => new(
+        $"El proveedor alcanzó el tope de espacio ({maxBytes / (1024 * 1024)} MB).", "VENDOR_STORAGE_LIMIT", ErrorKind.Invalid);
     public static BaseError DuplicateId(string id) => new(
         $"El ID {id} ya está registrado en este evento.", "VENDOR_STAFF_DUPLICATE_ID", ErrorKind.Conflict);
 }
@@ -312,8 +314,11 @@ public interface IVendorRepository
     /// </summary>
     Task<Result<(int Count, IReadOnlyList<string> PhotoKeys), BaseError>> PurgePersonalDataAsync(DateOnly cutoff, CancellationToken ct);
 
-    /// <summary>Pone (o quita, con <c>null</c>) la foto de una persona; el archivo nuevo se da de alta en la misma transacción.</summary>
-    Task<Result<Maybe<VendorStaff>, BaseError>> SetStaffPhotoAsync(Guid vendorId, Guid staffId, StoredFile? photo, CancellationToken ct);
+    /// <summary>Pone (o quita, con <c>null</c>) la foto de una persona; el archivo nuevo se da de alta en la misma transacción y devuelve la clave de la foto reemplazada si había.</summary>
+    Task<Result<Maybe<(VendorStaff Staff, string? ReplacedPhotoStorageKey)>, BaseError>> SetStaffPhotoAsync(Guid vendorId, Guid staffId, StoredFile? photo, CancellationToken ct);
+
+    /// <summary>Espacio ocupado (en bytes) por las fotos del personal y los documentos activos del proveedor.</summary>
+    Task<Result<long, BaseError>> StorageUsedBytesAsync(Guid vendorId, CancellationToken ct);
 
     Task<Result<IReadOnlyList<VendorDocument>, BaseError>> ListDocumentsAsync(Guid vendorId, CancellationToken ct);
     Task<UnitResult<BaseError>> AddDocumentAsync(VendorDocument document, StoredFile file, CancellationToken ct);

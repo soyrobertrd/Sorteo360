@@ -18,8 +18,8 @@ public sealed partial record GlobalBrandingSettings(
     public const string DefaultAppName = "Sorteo360";
     public const string DefaultAppSubtitle = "Plataforma de Rifas y Check-in QR";
     public const string DefaultOrganizationName = "Empresa Anfitriona";
-    public const string DefaultLogoUrl = "/logo-brand.svg";
-    public const string DefaultLogoDarkUrl = "/logo-brand-dark.svg";
+    public const string DefaultLogoUrl = "/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg";
+    public const string DefaultLogoDarkUrl = "/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg";
     public const string DefaultPrimaryColor = "#087f75";
     public const string DefaultAccentColor = "#5eead4";
 

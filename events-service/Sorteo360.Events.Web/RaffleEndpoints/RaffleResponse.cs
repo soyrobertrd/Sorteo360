@@ -89,6 +89,11 @@ public record RaffleResponse
     /// </summary>
     public IReadOnlyList<NotarialRecordResponse> NotarialRecords { get; init; } = [];
 
+    /// <summary>
+    /// Los reinicios del sorteo en curso, del más nuevo al más viejo, para la bitácora.
+    /// </summary>
+    public IReadOnlyList<RaffleResetResponse> Resets { get; init; } = [];
+
     /// <summary>Las rondas del sorteo, en el orden en que corren, cada una con sus premios.</summary>
     public IReadOnlyList<RaffleRoundResponse> Rounds { get; init; } = [];
 
@@ -129,7 +134,7 @@ public record RaffleResponse
     {
         var sponsorNames = await RaffleSponsorNames.ResolveAsync(
             detail.Raffle, companyDirectory, contactNames, cancellationToken);
-        var operatorNames = await ResolveOperatorNamesAsync(detail.Raffle.Draws, operators, cancellationToken);
+        var operatorNames = await ResolveOperatorNamesAsync(detail.Raffle.Draws, operators, cancellationToken, detail.Raffle.Resets);
         return From(detail, sponsorNames, operatorNames);
     }
 
@@ -143,9 +148,10 @@ public record RaffleResponse
     internal static async Task<IReadOnlyDictionary<Guid, string?>?> ResolveOperatorNamesAsync(
         IReadOnlyList<PrizeDraw> draws,
         IRaffleOperatorDirectory? operators,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<RaffleResetRecord>? resets = null)
     {
-        if (operators is null || draws.Count == 0)
+        if (operators is null || (draws.Count == 0 && (resets is null || resets.Count == 0)))
             return null;
 
         var ids = new HashSet<Guid>();
@@ -156,6 +162,12 @@ public record RaffleResponse
                 ids.Add(draw.VoidedById.Value);
             foreach (var handover in draw.Handovers)
                 ids.Add(handover.RedeemedById);
+        }
+
+        if (resets is not null)
+        {
+            foreach (var reset in resets)
+                ids.Add(reset.ResetById);
         }
 
         if (ids.Count == 0)
@@ -174,6 +186,7 @@ public record RaffleResponse
         BlockingReasons = detail.Readiness.BlockingReasons,
         Warnings = detail.Readiness.Warnings,
         NotarialRecords = detail.Raffle.NotarialRecords.Select(NotarialRecordResponse.From).ToList(),
+        Resets = detail.Raffle.Resets.Select(r => RaffleResetResponse.From(r, operatorNames)).ToList(),
         ReinstatedAttendeeIds = detail.Raffle.ReinstatedAttendeeIds,
     };
 
@@ -240,6 +253,29 @@ public record NotarialRecordResponse
         StoredFileId = record.StoredFileId,
         GeneratedAt = record.GeneratedAt,
         GeneratedById = record.GeneratedById,
+    };
+}
+
+/// <summary>Registro de un reinicio del sorteo en curso para la bitácora.</summary>
+public record RaffleResetResponse
+{
+    public Guid Id { get; init; }
+    public DateTimeOffset ResetAt { get; init; }
+    public Guid ResetById { get; init; }
+    public string? ResetByName { get; init; }
+    public int DrawsCleared { get; init; }
+    public bool KeptExclusions { get; init; }
+
+    public static RaffleResetResponse From(
+        RaffleResetRecord record,
+        IReadOnlyDictionary<Guid, string?>? operatorNames = null) => new()
+    {
+        Id = record.Id,
+        ResetAt = record.ResetAt,
+        ResetById = record.ResetById,
+        ResetByName = operatorNames is not null && operatorNames.TryGetValue(record.ResetById, out var name) ? name : null,
+        DrawsCleared = record.DrawsCleared,
+        KeptExclusions = record.KeptExclusions,
     };
 }
 

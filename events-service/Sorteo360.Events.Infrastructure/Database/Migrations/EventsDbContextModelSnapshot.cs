@@ -1824,6 +1824,44 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                     b.ToTable("raffle_participant", "events");
                 });
 
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleResetData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DrawsCleared")
+                        .HasColumnType("integer")
+                        .HasColumnName("draws_cleared");
+
+                    b.Property<bool>("KeptExclusions")
+                        .HasColumnType("boolean")
+                        .HasColumnName("kept_exclusions");
+
+                    b.Property<Guid>("RaffleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("raffle_id");
+
+                    b.Property<DateTimeOffset>("ResetAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reset_at");
+
+                    b.Property<Guid>("ResetById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reset_by_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RaffleId", "ResetAt")
+                        .HasDatabaseName("ix_raffle_reset_raffle_id_reset_at");
+
+                    b.ToTable("raffle_reset", "events", t =>
+                        {
+                            t.HasCheckConstraint("ck_raffle_reset_draws_cleared", "draws_cleared >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleRoundData", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2763,6 +2801,16 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_raffle_participant_event");
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleResetData", b =>
+                {
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.RaffleData", null)
+                        .WithMany()
+                        .HasForeignKey("RaffleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_raffle_reset_raffle");
                 });
 
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleRoundData", b =>
