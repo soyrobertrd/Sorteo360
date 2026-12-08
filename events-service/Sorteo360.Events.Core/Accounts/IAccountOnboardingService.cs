@@ -124,13 +124,16 @@ public interface IKeycloakAccountProvisioner
     /// se persiste ni registra), el atributo <c>account_id</c> y el rol compuesto
     /// <c>account_admin</c> (§9.3). Si Keycloak rechaza la contraseña por política del realm,
     /// devuelve <see cref="AccountErrors.PasswordPolicyRejected"/> y el token NO se quema.
+    /// Con <paramref name="temporaryPassword"/> Keycloak obliga a cambiarla en el primer inicio
+    /// de sesión (alta por <c>platform-admin</c>).
     /// </summary>
     Task<Result<Guid, BaseError>> CreateAccountAdminAsync(
         string email,
         string fullName,
         string password,
         Guid accountId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        bool temporaryPassword = false);
 }
 
 public interface IAccountOnboardingNotifier

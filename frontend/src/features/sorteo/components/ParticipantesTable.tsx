@@ -95,6 +95,9 @@ interface UnifiedParticipantRow {
   source: RaffleParticipantItem['source']
   checkedIn: boolean
   checkedInAt: string | null
+  /** Por qué puerta y quién registró la entrada. */
+  checkedInDoorName: string | null
+  checkedInByName: string | null
   qualified: boolean
   exclusionReason: RaffleExclusionReason | null
   manualDecision: AttendeeOverrideDecision | null
@@ -155,6 +158,8 @@ function filaDeParticipante(
     source: p.source,
     checkedIn: p.checkedIn,
     checkedInAt: p.checkedInAt,
+    checkedInDoorName: p.checkedInDoorName ?? null,
+    checkedInByName: p.checkedInByName ?? null,
     qualified,
     exclusionReason,
     manualDecision,
@@ -204,6 +209,8 @@ function filaDeAsistente(
     source: p?.source ?? 'convocatoria',
     checkedIn: p ? p.checkedIn : true,
     checkedInAt: p?.checkedInAt ?? null,
+    checkedInDoorName: p?.checkedInDoorName ?? null,
+    checkedInByName: p?.checkedInByName ?? null,
     qualified: att.qualified,
     exclusionReason: att.exclusionReason,
     manualDecision: att.manualDecision,
@@ -756,7 +763,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
                               title={
                                 actionDisabledReason ??
                                 (row.checkedIn
-                                  ? `Llegó ${row.checkedInAt ? formatDateTime(row.checkedInAt) : ''} · clic para retirar el check-in`
+                                  ? `Llegó ${row.checkedInAt ? formatDateTime(row.checkedInAt) : ''}${row.checkedInDoorName ? ` por ${row.checkedInDoorName}` : ''}${row.checkedInByName ? ` · registró ${row.checkedInByName}` : ''} · clic para retirar el check-in`
                                   : 'Clic para marcar el check-in')
                               }
                               className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold border transition-colors ${

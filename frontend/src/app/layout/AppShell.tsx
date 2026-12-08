@@ -29,6 +29,7 @@ import { MobileMenuNav, MobileTabBar, SidebarMenuNav } from './ModuleMenu'
 import { useCabeEnPestanas } from './useModuleMenu'
 import { useSoloUnModulo } from '@/features/portal/modulosVisibles'
 import { SidebarTooltip } from './SidebarNav'
+import { CuentaActivaBanner } from '@/features/admin/CuentaActivaBanner'
 
 const esMac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform)
 
@@ -474,6 +475,8 @@ export function AppShell() {
             </span>
           </div>
         )}
+
+        <CuentaActivaBanner />
 
         {/* Contenido Principal */}
         <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">

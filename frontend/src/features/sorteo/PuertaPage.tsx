@@ -1,0 +1,558 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useParams } from 'react-router-dom'
+import { Camera, Keyboard, Search, Undo2 } from 'lucide-react'
+import { api } from '@/api'
+import type {
+  DoorCheckInMethod,
+  DoorCheckInResponse,
+  DoorPerson,
+  VendorAccessResponse,
+  VendorDirection,
+} from '@/api/types'
+import { useEvento } from '@/features/eventos/hooks'
+import { ScannerCamera } from '@/features/scanner/ScannerCamera'
+import { FORMATOS_PUERTA } from '@/features/scanner/formatos'
+import { ErrorNote } from '@/components/ui/Feedback'
+import { formatDateTime } from '@/lib/format'
+import { cn } from '@/lib/utils'
+import { esCredencialDeProveedor } from './proveedores'
+import { FotoPersona } from './components/ArchivosProveedor'
+
+type Modo = 'lector' | 'camara' | 'nombre'
+
+const clavePuerta = (eventId: string) => `sorteo360.puerta.${eventId}`
+
+/** Cuántos segundos se ofrece deshacer una entrada recién hecha. */
+const DESHACER_S = 8
+
+/**
+ * `/puerta/:eventId`: la entrada al evento desde un teléfono, una tableta o una laptop. Se elige la
+ * puerta (se recuerda en el equipo) y se identifica a cada persona por QR, código de barras, un
+ * lector físico (escribe como teclado y termina en Enter), su ID o cédula tecleados, o su nombre.
+ */
+export function PuertaPage() {
+  const { eventId = '' } = useParams<{ eventId: string }>()
+  const { data: evento } = useEvento(eventId)
+  const { data: puertas } = useQuery({
+    queryKey: ['puertas', eventId],
+    queryFn: () => api.listDoors(eventId),
+  })
+  const activas = (puertas ?? []).filter((p) => p.active)
+  const [puertaId, setPuertaId] = useState(() => localStorage.getItem(clavePuerta(eventId)) ?? '')
+  const puerta = activas.find((p) => p.id === puertaId) ?? null
+  const elegirPuerta = (id: string) => {
+    setPuertaId(id)
+    localStorage.setItem(clavePuerta(eventId), id)
+  }
+
+  const [modo, setModo] = useState<Modo>('lector')
+  const [resultado, setResultado] = useState<DoorCheckInResponse | null>(null)
+  const [deshacible, setDeshacible] = useState(0)
+  const [sentido, setSentido] = useState<VendorDirection | null>(null)
+  const [proveedor, setProveedor] = useState<{ code: string; r: VendorAccessResponse } | null>(null)
+  const mostrarPadron = (r: DoorCheckInResponse) => {
+    setProveedor(null)
+    setResultado(r)
+    setDeshacible(r.status === 'entered' ? DESHACER_S : 0)
+  }
+  const accesoProveedor = useMutation({
+    mutationFn: (body: {
+      code: string
+      force?: boolean
+      note?: string
+      /** El padrón no lo tenía: si tampoco es proveedor, se muestra lo del padrón. */
+      sinPadron?: DoorCheckInResponse
+    }) =>
+      api.vendorAccess(eventId, {
+        code: body.code,
+        force: body.force,
+        note: body.note,
+        doorId: puerta?.id ?? null,
+        direction: sentido,
+      }),
+    onSuccess: (r, body) => {
+      if (r.result === 'not_found' && body.sinPadron) {
+        mostrarPadron(body.sinPadron)
+        return
+      }
+      setResultado(null)
+      setProveedor({ code: body.code, r })
+    },
+    onError: (_, body) => {
+      if (body.sinPadron) mostrarPadron(body.sinPadron)
+    },
+  })
+  const registrarPadron = useMutation({
+    mutationFn: (body: { code?: string; participantId?: string; method: DoorCheckInMethod }) =>
+      api.doorCheckIn(eventId, { ...body, doorId: puerta?.id ?? null }),
+    onSuccess: (r, body) => {
+      // Un ID que no está en el padrón puede ser de alguien de un proveedor.
+      if (r.status === 'not_found' && body.code)
+        accesoProveedor.mutate({ code: body.code.trim(), sinPadron: r })
+      else mostrarPadron(r)
+    },
+  })
+  const registrar = {
+    isPending: registrarPadron.isPending || accesoProveedor.isPending,
+    // Si el respaldo de proveedores falla, ya se mostró lo del padrón.
+    error:
+      registrarPadron.error ??
+      (accesoProveedor.variables?.sinPadron ? null : accesoProveedor.error),
+    mutate: (body: { code?: string; participantId?: string; method: DoorCheckInMethod }) =>
+      body.code && esCredencialDeProveedor(body.code)
+        ? accesoProveedor.mutate({ code: body.code.trim().toUpperCase() })
+        : registrarPadron.mutate(body),
+  }
+  // En la puerta de una sesión: inscribir a quien llegó sin inscripción (si hay cupo y no choca).
+  const inscribir = useMutation({
+    mutationFn: ({ persona, sesion }: { persona: DoorPerson; sesion: string }) =>
+      api.registerInSessions(eventId, { idOrEmail: persona.id, sessionIds: [sesion] }),
+    onSuccess: (_, { persona }) =>
+      registrar.mutate({ participantId: persona.id, method: 'manual' }),
+  })
+  const deshacer = useMutation({
+    mutationFn: (id: string) => api.undoDoorCheckIn(eventId, id),
+    onSuccess: () => {
+      setResultado(null)
+      setDeshacible(0)
+    },
+  })
+  useEffect(() => {
+    if (deshacible <= 0) return
+    const t = window.setTimeout(() => setDeshacible((s) => s - 1), 1000)
+    return () => window.clearTimeout(t)
+  }, [deshacible])
+
+  const sinPuertaElegida = (puertas?.length ?? 0) > 0 && !puerta
+
+  return (
+    <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 bg-background p-4">
+      <header>
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          Entrada
+        </p>
+        <h1 className="text-xl font-black">{evento?.name ?? 'Evento'}</h1>
+      </header>
+
+      {(puertas?.length ?? 0) > 0 && (
+        <label className="block text-sm font-semibold">
+          Puerta
+          <select
+            aria-label="Puerta"
+            value={puerta?.id ?? ''}
+            onChange={(e) => elegirPuerta(e.target.value)}
+            className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2.5 text-base"
+          >
+            <option value="" disabled>
+              Elige tu puerta
+            </option>
+            {activas.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {!sinPuertaElegida && (
+        <>
+          <div
+            role="tablist"
+            aria-label="Cómo identificar"
+            className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1"
+          >
+            {(
+              [
+                ['lector', 'Lector o ID', Keyboard],
+                ['camara', 'Cámara', Camera],
+                ['nombre', 'Nombre', Search],
+              ] as const
+            ).map(([valor, etiqueta, Icono]) => (
+              <button
+                key={valor}
+                type="button"
+                role="tab"
+                aria-selected={modo === valor}
+                onClick={() => setModo(valor)}
+                className={cn(
+                  'flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold',
+                  modo === valor ? 'bg-card shadow-sm' : 'text-muted-foreground',
+                )}
+              >
+                <Icono className="h-4 w-4" aria-hidden /> {etiqueta}
+              </button>
+            ))}
+          </div>
+
+          {/* Solo cuenta para credenciales de proveedor (V-…); los invitados solo entran. */}
+          <details className="text-sm">
+            <summary className="cursor-pointer font-semibold">
+              Proveedores:{' '}
+              {sentido === 'in'
+                ? 'solo entrada'
+                : sentido === 'out'
+                  ? 'solo salida'
+                  : 'alternar sola'}
+            </summary>
+            <fieldset className="mt-2 flex flex-wrap items-center gap-3">
+              <legend className="sr-only">Proveedores: entrada o salida</legend>
+              {(
+                [
+                  [null, 'Alternar sola'],
+                  ['in', 'Entrada'],
+                  ['out', 'Salida'],
+                ] as const
+              ).map(([valor, etiqueta]) => (
+                <label key={etiqueta} className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    name="sentido"
+                    checked={sentido === valor}
+                    onChange={() => setSentido(valor)}
+                  />
+                  {etiqueta}
+                </label>
+              ))}
+            </fieldset>
+          </details>
+
+          {proveedor && (
+            <ResultadoProveedor
+              r={proveedor.r}
+              ocupado={accesoProveedor.isPending}
+              onForzar={(note) =>
+                accesoProveedor.mutate({ code: proveedor.code, force: true, note })
+              }
+            />
+          )}
+          <ResultadoPuerta
+            resultado={resultado}
+            deshacible={deshacible}
+            onDeshacer={(id) => deshacer.mutate(id)}
+            onElegir={(p) => registrar.mutate({ participantId: p.id, method: 'manual' })}
+            onInscribir={
+              puerta?.sessionId
+                ? (p) => inscribir.mutate({ persona: p, sesion: puerta.sessionId! })
+                : undefined
+            }
+          />
+          {inscribir.error != null && <ErrorNote error={inscribir.error} />}
+          {registrar.error != null && <ErrorNote error={registrar.error} />}
+          {deshacer.error != null && <ErrorNote error={deshacer.error} />}
+
+          {modo === 'lector' && (
+            <EntradaLector
+              ocupado={registrar.isPending}
+              onCodigo={(code, method) => registrar.mutate({ code, method })}
+            />
+          )}
+          {modo === 'camara' && (
+            <div className="overflow-hidden rounded-xl">
+              <ScannerCamera
+                formats={FORMATOS_PUERTA}
+                paused={registrar.isPending}
+                onRead={(code) => registrar.mutate({ code, method: 'qr' })}
+              />
+            </div>
+          )}
+          {modo === 'nombre' && (
+            <BuscarPorNombre
+              eventId={eventId}
+              version={resultado}
+              onRegistrar={(p) => registrar.mutate({ participantId: p.id, method: 'name' })}
+            />
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+const horaCorta = (iso: string) =>
+  new Date(iso).toLocaleString('es-DO', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+
+/** Verde si pasa o sale; rojo con el motivo, sus franjas y "Pasar de todos modos" con nota. */
+function ResultadoProveedor({
+  r,
+  ocupado,
+  onForzar,
+}: {
+  r: VendorAccessResponse
+  ocupado: boolean
+  onForzar: (note: string) => void
+}) {
+  const [nota, setNota] = useState('')
+  const pasa = r.result === 'allowed' || r.result === 'override'
+  const titulo =
+    r.result === 'not_found'
+      ? 'No es proveedor del evento'
+      : pasa
+        ? r.direction === 'out'
+          ? 'Salida'
+          : 'Entrada de proveedor'
+        : 'No puede entrar'
+  return (
+    <section
+      role="status"
+      aria-live="polite"
+      className={cn(
+        'rounded-2xl border-2 p-4',
+        pasa
+          ? 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100'
+          : 'border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-100',
+      )}
+    >
+      <p className="text-sm font-bold uppercase tracking-wide">{titulo}</p>
+      {r.staff && (
+        <div className="mt-1 flex items-center gap-3">
+          {r.staff.photoUrl && <FotoPersona persona={r.staff} tamano="h-24 w-24" />}
+          <p className="text-2xl font-black">{r.staff.fullName}</p>
+        </div>
+      )}
+      {r.vendorName && (
+        <p className="text-sm opacity-80">
+          {[r.vendorName, r.staff?.position, r.windowName].filter(Boolean).join(' · ')}
+        </p>
+      )}
+      <p className="mt-1 text-sm">{r.message}</p>
+      {r.result === 'denied_window' && r.windows.length > 0 && (
+        <ul className="mt-1 text-sm">
+          {r.windows.map((w) => (
+            <li key={w.id}>
+              {w.name}: {horaCorta(w.startsAt)} a {horaCorta(w.endsAt)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!pasa && r.staff && (
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (nota.trim()) onForzar(nota.trim())
+          }}
+        >
+          <input
+            aria-label="Nota para dejar pasar"
+            placeholder="Motivo (lo autorizó…)"
+            value={nota}
+            onChange={(e) => setNota(e.target.value)}
+            className="min-w-0 flex-1 rounded-lg border border-border bg-white/80 px-3 py-2 text-sm text-slate-900"
+          />
+          <button
+            type="submit"
+            disabled={ocupado || !nota.trim()}
+            className="rounded-lg bg-white/80 px-3 py-2 text-sm font-bold hover:bg-white disabled:opacity-50 dark:bg-black/20"
+          >
+            Pasar de todos modos
+          </button>
+        </form>
+      )}
+    </section>
+  )
+}
+
+function ResultadoPuerta({
+  resultado,
+  deshacible,
+  onDeshacer,
+  onElegir,
+  onInscribir,
+}: {
+  resultado: DoorCheckInResponse | null
+  deshacible: number
+  onDeshacer: (checkInId: string) => void
+  onElegir: (p: DoorPerson) => void
+  /** Solo en la puerta de una sesión: inscribe a la persona y vuelve a intentar la entrada. */
+  onInscribir?: (p: DoorPerson) => void
+}) {
+  if (!resultado) return null
+  const p = resultado.person
+  const tono = {
+    entered:
+      'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100',
+    already: 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100',
+    not_found: 'border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-100',
+    ambiguous: 'border-sky-300 bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-100',
+    not_registered:
+      'border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-100',
+  }[resultado.status]
+  const titulo = {
+    entered: 'Entró',
+    already: 'Ya había entrado',
+    not_found: 'No está en la lista',
+    ambiguous: 'Varias personas con ese código: elige una',
+    not_registered: 'No está inscrita en esta sesión',
+  }[resultado.status]
+  return (
+    <section role="status" aria-live="polite" className={cn('rounded-2xl border-2 p-4', tono)}>
+      <p className="text-sm font-bold uppercase tracking-wide">{titulo}</p>
+      {p && (
+        <>
+          <p className="mt-1 text-2xl font-black">{p.name}</p>
+          <p className="text-sm opacity-80">
+            {[p.employeeCode, p.detail].filter(Boolean).join(' · ')}
+          </p>
+          {resultado.status === 'already' && p.checkedInAt && (
+            <p className="mt-1 text-sm">
+              {formatDateTime(p.checkedInAt)}
+              {p.doorName && ` por ${p.doorName}`}
+              {p.checkedInByName && ` · registró ${p.checkedInByName}`}
+            </p>
+          )}
+        </>
+      )}
+      {resultado.status === 'not_registered' && (
+        <>
+          {resultado.detail && <p className="mt-1 text-sm">{resultado.detail}</p>}
+          {onInscribir && p && (
+            <button
+              type="button"
+              onClick={() => onInscribir(p)}
+              className="mt-2 rounded-lg bg-white/80 px-3 py-2 text-sm font-bold hover:bg-white dark:bg-black/20"
+            >
+              Inscribir aquí y registrar la entrada
+            </button>
+          )}
+        </>
+      )}
+      {resultado.status === 'ambiguous' && (
+        <ul className="mt-2 space-y-1">
+          {resultado.candidates.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => onElegir(c)}
+                className="w-full rounded-lg bg-white/70 px-3 py-2 text-left font-semibold hover:bg-white dark:bg-black/20"
+              >
+                {c.name}{' '}
+                <span className="font-normal opacity-70">· {c.employeeCode ?? c.detail}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {resultado.status === 'entered' && resultado.checkInId && deshacible > 0 && (
+        <button
+          type="button"
+          onClick={() => onDeshacer(resultado.checkInId!)}
+          className="mt-2 inline-flex items-center gap-1 text-sm font-semibold underline"
+        >
+          <Undo2 className="h-4 w-4" aria-hidden /> Deshacer ({deshacible})
+        </button>
+      )}
+    </section>
+  )
+}
+
+/**
+ * Un lector físico escribe el código como un teclado y termina en Enter; también sirve para teclear
+ * el ID o la cédula a mano. El campo vuelve a tomar el foco solo, para el siguiente.
+ */
+function EntradaLector({
+  ocupado,
+  onCodigo,
+}: {
+  ocupado: boolean
+  onCodigo: (code: string, method: DoorCheckInMethod) => void
+}) {
+  const [valor, setValor] = useState('')
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!ocupado) input.current?.focus()
+  }, [ocupado])
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    const code = valor.trim()
+    if (!code) return
+    // Lo que llega muy largo o con letras y cifras mezcladas suele venir del lector.
+    onCodigo(code, code.length > 14 ? 'barcode' : 'typed_id')
+    setValor('')
+  }
+  return (
+    <form onSubmit={submit} className="flex gap-2">
+      <input
+        ref={input}
+        aria-label="Código, ID o cédula"
+        placeholder="Escanea o escribe el ID y Enter"
+        value={valor}
+        autoComplete="off"
+        onChange={(e) => setValor(e.target.value)}
+        className="min-w-0 flex-1 rounded-lg border border-border bg-card px-3 py-3 text-lg"
+      />
+      <button
+        type="submit"
+        disabled={ocupado || !valor.trim()}
+        className="rounded-lg bg-brand px-4 font-bold text-(--brand-primary-contrast) disabled:opacity-50"
+      >
+        Registrar
+      </button>
+    </form>
+  )
+}
+
+function BuscarPorNombre({
+  eventId,
+  version,
+  onRegistrar,
+}: {
+  eventId: string
+  version: unknown
+  onRegistrar: (p: DoorPerson) => void
+}) {
+  const [q, setQ] = useState('')
+  const { data, refetch } = useQuery({
+    queryKey: ['puerta-personas', eventId, q],
+    queryFn: () => api.searchDoorPeople(eventId, { q, pageSize: 30 }),
+    enabled: q.trim().length >= 2,
+  })
+  useEffect(() => {
+    if (q.trim().length >= 2) void refetch()
+    // Tras cada entrada la lista se relee: quien entró aparece marcado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version])
+  return (
+    <div className="space-y-2">
+      <input
+        aria-label="Buscar por nombre o ID"
+        placeholder="Nombre o ID (al menos 2 letras)"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        className="w-full rounded-lg border border-border bg-card px-3 py-3 text-base"
+      />
+      {data && (
+        <p className="text-xs text-muted-foreground">
+          {data.total} {data.total === 1 ? 'persona' : 'personas'}
+        </p>
+      )}
+      <ul className="divide-y divide-border rounded-xl border border-border">
+        {(data?.items ?? []).map((p) => (
+          <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-2">
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{p.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">
+                {[p.employeeCode, p.detail].filter(Boolean).join(' · ')}
+                {p.checkedIn && p.checkedInAt && ` · entró ${formatDateTime(p.checkedInAt)}`}
+              </span>
+            </span>
+            {p.checkedIn ? (
+              <span className="shrink-0 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                Ya entró
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onRegistrar(p)}
+                className="shrink-0 rounded-lg bg-brand px-3 py-1.5 text-sm font-bold text-(--brand-primary-contrast)"
+              >
+                Registrar entrada
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}

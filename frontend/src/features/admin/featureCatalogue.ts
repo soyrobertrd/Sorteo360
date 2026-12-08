@@ -24,6 +24,7 @@ export const FEATURE_CATALOGUE = [
     icon: IconoRuleta,
     route: '/sorteo',
     features: [
+      { key: 'sorteo.events', label: 'Eventos', icon: IconoEvento, route: '/sorteo/eventos' },
       { key: 'sorteo.raffles', label: 'Sorteos', icon: IconoRuleta, route: '/sorteo/sorteos' },
       {
         key: 'sorteo.winners-history',

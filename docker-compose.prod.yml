@@ -158,6 +158,7 @@ services:
       # Respaldo heredado solo para eventos de Banreservas sin clave propia (cada evento genera la suya).
       RaffleWebhooks__ApiKey: "${RAFFLE_WEBHOOK_API_KEY:-}"
       RaffleWebhooks__SigningSecret: "${RAFFLE_WEBHOOK_SIGNING_SECRET:-}"
+      Connectors__SecretKey: "${CONNECTORS_SECRET_KEY:-}"
       FileStore__Provider: "filesystem"
       FileStore__Filesystem__RootPath: "/var/lib/sorteo360/files"
       FileStore__MaxSizeBytes: "${FILE_MAX_SIZE_BYTES:-26214400}"

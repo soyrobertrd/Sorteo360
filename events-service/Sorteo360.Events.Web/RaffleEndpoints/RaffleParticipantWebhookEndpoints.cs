@@ -485,7 +485,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             request.CheckedIn ?? true,
             clock.GetUtcNow(),
             cancellationToken,
-            bypassAccountFilter: true);
+            bypassAccountFilter: true,
+            doorName: request.DoorName);
 
         if (checkInResult.IsFailure)
             return checkInResult.Error.ToProblem();
@@ -663,6 +664,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             TicketNumber = string.IsNullOrWhiteSpace(participant.TicketNumber) ? null : participant.TicketNumber,
             CheckedIn = participant.CheckedIn,
             CheckedInAt = participant.CheckedInAt?.ToString("O"),
+            CheckedInDoorName = participant.CheckedInDoorName,
+            CheckedInByName = participant.CheckedInByName,
             Source = participant.Source,
             Qualified = qualified,
             Override = manualDecision,
@@ -935,7 +938,9 @@ public sealed record CheckInRaffleParticipantHttpRequest(
     string? QrCode = null,
     string? Email = null,
     string? EmployeeCode = null,
-    bool? CheckedIn = true);
+    bool? CheckedIn = true,
+    // El sistema del cliente puede decir por qué puerta entró la persona.
+    string? DoorName = null);
 
 public sealed record BulkCheckInHttpRequest(bool CheckedIn);
 
@@ -961,6 +966,8 @@ public sealed class RaffleParticipantDto
     public string? TicketNumber { get; init; }
     public bool CheckedIn { get; init; }
     public string? CheckedInAt { get; init; }
+    public string? CheckedInDoorName { get; init; }
+    public string? CheckedInByName { get; init; }
     public string Source { get; init; } = "manual";
     public bool Qualified { get; init; }
     public string? Override { get; init; }

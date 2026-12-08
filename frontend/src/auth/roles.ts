@@ -58,6 +58,9 @@ export const ROLES = {
   // Administración de la cuenta: el panel de usuarios y borrar eventos o sorteos en cualquier estado.
   usersManage: 'users:manage',
   eventsDelete: 'events:delete',
+
+  // Plataforma: dar de alta clientes y trabajar dentro de su cuenta (`/v1/admin/accounts`).
+  platformAdmin: 'platform-admin',
 } as const
 
 export type FunctionRole = (typeof ROLES)[keyof typeof ROLES]
@@ -70,6 +73,7 @@ export const ADMIN_ROLES: readonly FunctionRole[] = [
   ROLES.featureSwitchesWrite,
   ROLES.supplierIntakeManage,
   ROLES.usersManage,
+  ROLES.platformAdmin,
 ]
 
 /** Roles compuestos del realm: el perfil con el que entra cada usuario. */
@@ -173,6 +177,7 @@ export const COMPOSITE_GRANTS: Record<CompositeRole, readonly FunctionRole[]> = 
     ROLES.featureSwitchesWrite,
     ROLES.usersManage,
     ROLES.eventsDelete,
+    ROLES.platformAdmin,
   ],
   event_staff: [ROLES.checkInWrite, ROLES.checkInRead],
   // El usuario «sorteo»: corre la tómbola en vivo, sin configurar nada.
@@ -215,6 +220,7 @@ const grantedBy: Record<FunctionRole, CompositeRole> = {
   'feature-switches:write': 'central_admin',
   'users:manage': 'central_admin',
   'events:delete': 'central_admin',
+  'platform-admin': 'central_admin',
 }
 
 export function requiredRoleHint(role: FunctionRole): string {

@@ -1,3 +1,4 @@
+import type { ArchivoDiseno } from './diseno'
 import type {
   PrizeDrawSummary,
   PrizeResponse,
@@ -16,7 +17,7 @@ import { liveDraw } from './raffleView'
 export type Identificador = 'empleado' | 'boleto'
 
 /**
- * Clásica: la plantilla de Banreservas (premio a la izquierda, ganadores con su contador a la
+ * Clásica: (premio a la izquierda, ganadores con su contador a la
  * derecha) dentro del marco navideño. Libreta: dos hojas con el marco dorado.
  */
 export type Pantalla = 'clasica' | 'libreta'
@@ -26,12 +27,6 @@ export const FONDO_LIBRETA = '#ffffe3'
 export const FONDO_BLANCO = '#ffffff'
 /** El verde de la cajita (`--color-contador-verde`): las letras de la clásica por defecto. */
 export const LETRAS_VERDE = '#013310'
-
-/**
- * El logo de la libreta, la plantilla de Banreservas: su isotipo a color, no el de la marca.
- * shortcut: logo fijo; si la libreta se usa para otro cliente, hacerlo un ajuste del tablero.
- */
-export const LOGO_LIBRETA = '/logo-banreservas.png'
 
 export interface AjustesTablero {
   identificador: Identificador
@@ -116,7 +111,32 @@ export function guardarAjustes(eventId: string, ajustes: AjustesTablero): void {
   }
 }
 
-export function usaTablero(eventId: string): boolean {
+/**
+ * Si el sorteo se muestra en el tablero de ganadores. Manda lo guardado en el sorteo
+ * (`displaySettings.formato`), que ven igual la consola, el proyector y cualquier laptop; un sorteo
+ * de antes, sin ese dato, cae a lo que este navegador recordaba.
+ */
+/** Los formatos nuevos: pantallas del mismo lote que el tablero (`FormatosAnimados.tsx`). */
+export const FORMATOS_ANIMADOS = [
+  'bombo',
+  'rodillos',
+  'cartas',
+  'letrero',
+  'sobre',
+  'cuadricula',
+] as const
+export type FormatoAnimado = (typeof FORMATOS_ANIMADOS)[number]
+
+export const esFormatoAnimado = (f: unknown): f is FormatoAnimado =>
+  typeof f === 'string' && (FORMATOS_ANIMADOS as readonly string[]).includes(f)
+
+export function usaTablero(
+  eventId: string,
+  raffle?: { displaySettings?: Record<string, unknown> | null } | null,
+): boolean {
+  const guardado = raffle?.displaySettings?.formato
+  // Los formatos nuevos se sortean por lotes, como el tablero: usan su consola.
+  if (typeof guardado === 'string') return guardado === 'tablero' || esFormatoAnimado(guardado)
   try {
     return localStorage.getItem(claveFormato(eventId)) === 'tablero'
   } catch {
@@ -136,12 +156,24 @@ export function marcarTablero(eventId: string, tablero: boolean): void {
 export interface GrupoPremios {
   clave: string
   ronda: number
+  /** El nombre propio de la ronda ("Ronda final"); `null` si se llama "Ronda N" o no tiene. */
+  rondaNombre: string | null
   nombre: string
   valor: string | null
   /** El patrocinador en texto; `null` sin patrocinador. */
   patrocinador: string | null
   premios: PrizeResponse[]
 }
+
+/** El nombre que eligió quien armó la ronda, o `null` si es el de siempre ("Ronda 3"). */
+export function nombrePropioDeRonda(nombre: string | null | undefined): string | null {
+  const limpio = nombre?.trim() ?? ''
+  return limpio && !/^ronda\s*(n[oº°]\.?\s*)?\d+$/i.test(limpio) ? limpio : null
+}
+
+/** Cómo se nombra la ronda en pantalla: su nombre propio o "Ronda N". */
+export const etiquetaDeRonda = (numero: number, nombre: string | null | undefined) =>
+  nombre ?? `Ronda ${numero}`
 
 /** El nombre del patrocinador de un premio, o `null`. */
 export const patrocinadorDe = (p: PrizeResponse) => p.sponsor?.companyName?.trim() || null
@@ -163,6 +195,7 @@ export function gruposDePremios(raffle: Pick<RaffleResponse, 'rounds'>): GrupoPr
         actual = {
           clave,
           ronda: ronda.number,
+          rondaNombre: nombrePropioDeRonda(ronda.name),
           nombre: p.name,
           valor: p.value,
           patrocinador,
@@ -213,6 +246,14 @@ export interface FilaTablero {
 /** Todo lo que pinta el tablero; viaja tal cual al proyector. */
 export interface EstadoTablero {
   ronda: number | null
+  /** El nombre propio de la ronda; sin él, la pantalla dice "Ronda N". */
+  rondaNombre?: string | null
+  /** La tipografía del diseño del sorteo; sin ella, la de la marca. */
+  tipografia?: ArchivoDiseno | null
+  /** El marco del diseño del sorteo; sin él, el incluido. */
+  marcoUrl?: string | null
+  /** Uno de los formatos nuevos; sin él, el tablero (clásica o libreta). */
+  formato?: FormatoAnimado | null
   /**
    * Premio principal: el grupo tiene foto y se sortea uno a uno, en una sola hoja con la foto, el
    * contador, el nombre y el área centrados. Sin foto, lista de hasta 10 por pantalla en dos hojas.
@@ -261,7 +302,11 @@ export function filaDe(
   if (!d) return null
   return {
     id: d.id,
-    numero: numeroVisible(d, ajustes.identificador),
+    // Con "últimos 4 del ID" el contador gira solo esas cuatro cifras: la cédula no sale entera.
+    numero:
+      campos.identifier === 'employee_code_last4'
+        ? (d.winnerEmployeeCode ?? '').replace(/[\s-]/g, '').toUpperCase().slice(-4) || '----'
+        : numeroVisible(d, ajustes.identificador),
     nombre: nombreVisible(d, campos.name).toLocaleUpperCase('es-DO'),
     detalle: detalleVisible(d, campos.detail)?.toLocaleUpperCase('es-DO') ?? null,
   }

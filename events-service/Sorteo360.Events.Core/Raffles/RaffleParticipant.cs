@@ -25,6 +25,10 @@ public sealed record RaffleParticipant
     public string TicketNumber { get; init; }
     public bool CheckedIn { get; init; }
     public DateTimeOffset? CheckedInAt { get; init; }
+
+    /// <summary>Por qué puerta y quién registró la entrada viva (nulos sin puerta).</summary>
+    public string? CheckedInDoorName { get; init; }
+    public string? CheckedInByName { get; init; }
     public string Source { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }

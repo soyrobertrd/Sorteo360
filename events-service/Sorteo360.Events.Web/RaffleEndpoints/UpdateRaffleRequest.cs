@@ -28,6 +28,22 @@ public record UpdateRaffleRequest
     /// <summary>Opción: suplentes por premio, de 0 (apagada) a 3. Omitido conserva el valor guardado.</summary>
     public int? AlternatesPerPrize { get; init; }
 
+    /// <summary>Segundos para confirmar la presencia, de 15 a 300. Omitido conserva el guardado.</summary>
+    public int? PresenceSeconds { get; init; }
+
+    /// <summary>
+    /// El diseño de la pantalla, un objeto JSON de hasta 16 KB que arma la pantalla. Omitido conserva
+    /// el guardado.
+    /// </summary>
+    public System.Text.Json.JsonElement? DisplaySettings { get; init; }
+
+    /// <summary>
+    /// event, sessions_registered, sessions_checked_in o doors; omitido conserva el guardado. Con
+    /// sesiones o puertas, <see cref="EligibilityIds"/> trae cuáles (hasta 50).
+    /// </summary>
+    public string? EligibilityMode { get; init; }
+    public IReadOnlyList<Guid>? EligibilityIds { get; init; }
+
     /// <summary>Opción: premios grupales. Omitido conserva el valor guardado (apagado por omisión).</summary>
     public bool? GroupPrizes { get; init; }
     public string? BoardTitle { get; init; }

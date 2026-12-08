@@ -22,14 +22,14 @@ The section `## Planned` is ignored by the parity check.
 | `raffles:write` | realm role | events-service | Configure raffles, rounds, prizes, participants and branding | `opt_coordinator` `opt_director` `central_admin` `account_admin` | none | none |
 | `raffles:draw` | realm role | events-service | Start, draw, void, hand over prizes and issue notarial records | `opt_coordinator` `opt_director` `central_admin` `proyector` `account_admin` | none | none |
 | `feature-switches:write` | realm role | events-service | Enable or disable Sorteo360 modules and feature switches | `central_admin` | none | none |
-| `platform-admin` | realm role | events-service | Approve or reject account plan transfer requests | `central_admin` | none | none |
+| `platform-admin` | realm role | events-service | Approve or reject account plan transfer requests; create client accounts with a temporary admin password (`/v1/admin/accounts`); work inside a client account with the `X-Account-Id` header | `central_admin` | none | none |
 | `users:manage` | realm role | events-service | Manage the users of the caller's own account (create, enable or disable, temporary password). Ceiling: a caller only assigns or touches a job whose convocatorias/check-in roles it already holds, so `account_admin` manages `account_admin` and `proyector` only (audit 2026-11 run-2) | `central_admin` `account_admin` | none | none |
 | `events:delete` | realm role | events-service | Soft-delete events and their raffles in any state | `central_admin` `account_admin` | none | none |
 | `campaigns:write` | realm role | convocatorias-service | Build invitation campaigns | `opt_coordinator` `opt_director` `central_admin` | none | none |
 | `campaigns:launch` | realm role | convocatorias-service | Launch an invitation campaign | `opt_coordinator` `opt_director` `central_admin` | none | none |
 | `convocatorias:read` | realm role | convocatorias-service | Read campaign tracking | `opt_coordinator` `opt_director` `central_admin` | none | none |
-| `check-in:write` | realm role | convocatorias-service | Scan QR check-ins and undo check-ins | `opt_coordinator` `opt_director` `central_admin` `event_staff` | none | none |
-| `check-in:read` | realm role | convocatorias-service | Read door check-in list without emails; also read door events on `events-service` | `opt_coordinator` `opt_director` `central_admin` `event_staff` | none | none |
+| `check-in:write` | realm role | convocatorias-service, events-service | Scan QR check-ins and undo check-ins; on `events-service`, check people in at an event door (`/v1/events/{id}/door/check-in`) and register vendor staff in/out (`/v1/events/{id}/vendor-access`) | `opt_coordinator` `opt_director` `central_admin` `event_staff` | none | none |
+| `check-in:read` | realm role | convocatorias-service | Read door check-in list without emails; also read door events, doors, the door people search and the door summary on `events-service` | `opt_coordinator` `opt_director` `central_admin` `event_staff` | none | none |
 | `check-in:service-read` | service-only realm role | convocatorias-service | Read full check-in list from `events-service` | none | `events-service` | none |
 | `notifications:send` | service-only realm role | notification-service | Send emails through `notification-service` | none | `events-service` `convocatorias-service` | none |
 | `notifications:read` | realm role | notification-service | Read notification send history | `central_admin` | `convocatorias-service` | none |

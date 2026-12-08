@@ -341,7 +341,8 @@ public sealed class EventEndpoints : IEndpoint
             CityName: string.IsNullOrWhiteSpace(request.City) ? "Santo Domingo" : request.City.Trim(),
             CityCountry: string.IsNullOrWhiteSpace(request.Country) ? "República Dominicana" : request.Country.Trim(),
             CityTimeZone: cityTimeZone,
-            CreatedById: actorId);
+            CreatedById: actorId,
+            ParentEventId: request.ParentEventId);
     }
 
     /// <summary>
@@ -377,6 +378,7 @@ public sealed class EventEndpoints : IEndpoint
         return new EventDetailResponse
         {
             Id          = e.Id,
+            ParentEventId = e.ParentEventId,
             Type        = e.Type,
             Name        = e.Name,
             StartDate   = e.StartDate,
@@ -577,6 +579,7 @@ public sealed class EventEndpoints : IEndpoint
 
         return new EventListItemResponse
         {
+            ParentEventId = e.ParentEventId,
             Id           = e.Id,
             Type         = e.Type,
             Name         = e.Name,

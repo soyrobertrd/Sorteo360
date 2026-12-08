@@ -37,4 +37,10 @@ public record CreateEventRequest
     /// <summary>Id IANA de la zona horaria de la primera ciudad, como <c>America/Chicago</c>.</summary>
     /// <remarks>Omitirlo crea la primera ciudad en la hora de Santo Domingo.</remarks>
     public string? TimeZone { get; init; }
+
+    /// <summary>
+    /// El evento al que pertenece el nuevo, cuando es uno de sus sorteos: comparte el padrón y el
+    /// check-in del padre. Tiene que ser de la misma cuenta y no ser a su vez un sorteo.
+    /// </summary>
+    public Guid? ParentEventId { get; init; }
 }

@@ -120,6 +120,25 @@ public static class DomainServicesConfiguration
         services.AddScoped<IPlanRequestNotifier, PlanRequestNotifier>();
         services.AddScoped<IAccountOnboardingRepository, AccountOnboardingRepository>();
         services.AddScoped<IAccountOnboardingService, AccountOnboardingService>();
+        services.AddScoped<IPlatformAccountRepository, PlatformAccountRepository>();
+        services.AddScoped<IPlatformAccountService, PlatformAccountService>();
+        services.AddScoped<Sorteo360.Events.Core.Branding.IAccountAssetRepository, AccountAssetRepository>();
+        services.AddScoped<Sorteo360.Events.Core.Branding.AccountAssetService>();
+        services.AddScoped<Sorteo360.Events.Core.Doors.IDoorRepository, DoorRepository>();
+        services.AddScoped<Sorteo360.Events.Core.Doors.DoorService>();
+        services.AddScoped<Sorteo360.Events.Core.Sessions.ISessionRepository, SessionRepository>();
+        services.AddScoped<Sorteo360.Events.Core.Sessions.SessionService>();
+        services.AddSingleton<Sorteo360.Events.Infrastructure.Connectors.SecretBox>();
+        services.AddScoped<Sorteo360.Events.Core.Connectors.IConnectorRepository, ConnectorRepository>();
+        services.AddScoped<Sorteo360.Events.Core.Connectors.ConnectorService>();
+        services.AddScoped<Sorteo360.Events.Core.Doors.IDoorLookup>(sp => sp.GetRequiredService<Sorteo360.Events.Core.Connectors.ConnectorService>());
+        services.AddHttpClient<Sorteo360.Events.Core.Connectors.IConnectorHttp, Sorteo360.Events.Infrastructure.Connectors.ConnectorHttp>()
+            .ConfigurePrimaryHttpMessageHandler(Sorteo360.Events.Infrastructure.Connectors.ConnectorHttp.CreateHandler);
+        services.AddHostedService<Sorteo360.Events.Infrastructure.Connectors.RosterSyncWorker>();
+        services.AddScoped<Sorteo360.Events.Core.Vendors.IVendorRepository, VendorRepository>();
+        services.AddScoped<Sorteo360.Events.Core.Vendors.VendorService>();
+        services.AddScoped<Sorteo360.Events.Core.Vendors.IVendorPortalNotifier, VendorPortalNotifier>();
+        services.AddHostedService<VendorRetentionWorker>();
         services.AddScoped<IAccountOnboardingNotifier, AccountOnboardingNotifier>();
         services.AddServiceClient<IKeycloakAccountProvisioner, KeycloakAccountProvisioner>(configuration, "Keycloak");
         services.AddScoped<IPlanLimitGuard, PlanLimitGuard>();

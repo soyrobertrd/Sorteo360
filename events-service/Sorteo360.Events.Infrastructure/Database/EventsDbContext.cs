@@ -27,6 +27,28 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<StoredFileData> StoredFiles { get; set; } = null!;
 
+    internal DbSet<AccountAssetData> AccountAssets { get; set; } = null!;
+
+    internal DbSet<EventDoorData> EventDoors { get; set; } = null!;
+
+    internal DbSet<CheckInData> CheckIns { get; set; } = null!;
+
+    internal DbSet<SessionData> Sessions { get; set; } = null!;
+
+    internal DbSet<SessionRegistrationData> SessionRegistrations { get; set; } = null!;
+
+    internal DbSet<ConnectorData> Connectors { get; set; } = null!;
+
+    internal DbSet<VendorData> Vendors { get; set; } = null!;
+
+    internal DbSet<VendorStaffData> VendorStaff { get; set; } = null!;
+
+    internal DbSet<VendorWindowData> VendorWindows { get; set; } = null!;
+
+    internal DbSet<VendorDocumentData> VendorDocuments { get; set; } = null!;
+
+    internal DbSet<VendorAccessLogData> VendorAccessLog { get; set; } = null!;
+
     internal DbSet<RaffleData> Raffles { get; set; } = null!;
 
     internal DbSet<RaffleRoundData> RaffleRounds { get; set; } = null!;
@@ -87,6 +109,9 @@ public sealed class EventsDbContext : DbContext
         modelBuilder.Entity<StoredFileData>()
             .HasQueryFilter(f => f.AccountId == CurrentAccountId);
 
+        modelBuilder.Entity<AccountAssetData>()
+            .HasQueryFilter(a => a.DeletedAt == null && a.AccountId == CurrentAccountId);
+
         // Las imágenes no llevan cuenta: la heredan de su evento, que ya está filtrado. Sin esto,
         // DELETE events/{id}/images/{imageId} borraba la imagen de un evento de otra cuenta
         // (auditoría run-1, pendiente 5). Reemplaza el filtro de EventImageConfiguration, así que
@@ -105,6 +130,16 @@ public sealed class EventsDbContext : DbContext
                 if (entry.State == EntityState.Added)
                     entry.Entity.AccountId = accountId;
             }
+        }
+
+        // El ID normalizado y el texto de búsqueda de la puerta se derivan al guardar, en un lugar.
+        foreach (var entry in ChangeTracker.Entries<RaffleParticipantData>())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified))
+                continue;
+            var p = entry.Entity;
+            p.EmployeeCodeNormalized = Core.Doors.PersonText.NormalizeId(p.EmployeeCode);
+            p.SearchText = Core.Doors.PersonText.SearchText(p.FullName, p.EmployeeCode, p.Department, p.Location);
         }
 
         return base.SaveChangesAsync(cancellationToken);

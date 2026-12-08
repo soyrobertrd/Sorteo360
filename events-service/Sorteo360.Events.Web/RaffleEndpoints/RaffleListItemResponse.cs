@@ -23,6 +23,9 @@ public record RaffleListItemResponse
     public DateTimeOffset? CompletedAt { get; init; }
     public Guid? LinkedEventId { get; init; }
 
+    /// <summary>El evento al que pertenece el sorteo; nulo en un sorteo suelto.</summary>
+    public Guid? ParentEventId { get; init; }
+
     public static RaffleListItemResponse From(RaffleListItem item) => new()
     {
         RaffleId = item.RaffleId,
@@ -36,5 +39,6 @@ public record RaffleListItemResponse
         StartedAt = item.StartedAt,
         CompletedAt = item.CompletedAt,
         LinkedEventId = item.LinkedEventId,
+        ParentEventId = item.ParentEventId,
     };
 }

@@ -67,6 +67,13 @@ public sealed record Event
     public Guid UpdatedById { get; init; }
     public DateTimeOffset? DeletedAt { get; init; }
 
+    /// <summary>
+    /// El evento al que pertenece este, cuando este es uno de sus sorteos. Sus sorteos comparten el
+    /// padrón (y el check-in) del evento padre. Un solo nivel: un evento con padre no tiene hijos.
+    /// Se fija al crear y no se edita.
+    /// </summary>
+    public Guid? ParentEventId { get; init; }
+
     public Event(
         Guid id,
         string type,

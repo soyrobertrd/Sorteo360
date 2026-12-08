@@ -5,6 +5,9 @@ namespace Sorteo360.Events.Web.EventEndpoints;
 public record EventDetailResponse
 {
     public Guid Id { get; init; }
+
+    /// <summary>El evento al que pertenece este sorteo; nulo en un evento o un sorteo suelto.</summary>
+    public Guid? ParentEventId { get; init; }
     public string Type { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public DateOnly StartDate { get; init; }

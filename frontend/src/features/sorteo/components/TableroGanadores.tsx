@@ -2,11 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { cn } from '@/lib/utils'
 import {
   CIFRAS_ID,
+  FONDO_BLANCO,
   FONDO_LIBRETA,
   GIRO_INICIAL_MS,
   GIRO_PRINCIPAL_MS,
   LETRAS_VERDE,
   PASO_FILA_MS,
+  etiquetaDeRonda,
   tipoTitulo,
   type EstadoTablero,
   type FilaTablero,
@@ -15,6 +17,8 @@ import { ContadorId } from './ContadorId'
 import { sinMovimiento, useRodante } from './rodante'
 import { FotoPremio } from './FotoPremio'
 import { minutosYSegundos, useSegundosHasta } from '../presencia'
+import { useTipografia, useUrlDeArchivo } from '../diseno'
+import { PantallaAnimada } from './FormatosAnimados'
 
 /** Si ya pasó `ms` desde que empezó el lote: el nombre aparece cuando su número se detiene. */
 function useAparece(ms: number, lote: number): boolean {
@@ -128,7 +132,7 @@ function HojaFilas({ filas, desde, lote }: { filas: FilaTablero[]; desde: number
   )
 }
 
-// Los adornos de la línea gráfica de Banreservas (public/tablero-libreta); solo decoran.
+// Los adornos de temporada (public/tablero-libreta); solo decoran.
 const ADORNOS = '/tablero-libreta'
 
 type AdornoPuesto = readonly [archivo: string, clases: string]
@@ -198,7 +202,11 @@ function Encabezado({ estado, conLogo }: { estado: EstadoTablero; conLogo: boole
       className={cn('h-[7cqw] shrink-0 text-brand-deep', conLogo ? 'pr-[12cqw]' : 'pr-[5cqw]')}
     >
       <p className="truncate text-[2.1cqw] leading-tight">
-        {estado.ronda != null && <strong className="font-extrabold">Ronda {estado.ronda}:</strong>}{' '}
+        {estado.ronda != null && (
+          <strong className="font-extrabold">
+            {etiquetaDeRonda(estado.ronda, estado.rondaNombre)}:
+          </strong>
+        )}{' '}
         {estado.total > 0 && `${estado.total - estado.quedan}/${estado.total} ganadores`}
       </p>
       <p className="line-clamp-2 text-[1.75cqw] font-extrabold leading-tight">
@@ -212,7 +220,7 @@ function Encabezado({ estado, conLogo }: { estado: EstadoTablero; conLogo: boole
 }
 
 /**
- * El tablero como libreta abierta (plantilla de Banreservas, Navidad 2026). Sin foto: dos hojas con
+ * El tablero como libreta abierta (plantilla navideña). Sin foto: dos hojas con
  * hasta 5 ganadores cada una. Con foto (premio principal): una sola hoja, sin lomo, con la foto, el
  * contador, el nombre y el área centrados. El papel es del color que se elija; la tinta, #24538C.
  */
@@ -376,16 +384,19 @@ function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; 
   )
 }
 
-// El marco de Banreservas, Navidad 2026: opaco alrededor y transparente en el panel del centro.
+// El marco incluido (navideño): opaco alrededor y transparente en el panel del centro. Un marco de
+// la biblioteca de la cuenta tiene que respetar el mismo panel (1672 × 941, panel 130–1545 × 232–866).
 const MARCO_CLASICO = '/tablero-clasico/marco.png'
 
 /**
- * La pantalla clásica (plantilla de Banreservas): ronda, cantidad y monto del premio a la izquierda
+ * La pantalla clásica: ronda, cantidad y monto del premio a la izquierda
  * y los ganadores con su contador a la derecha. Con marco, todo va dentro del panel del marco y la
  * ronda en su pastilla; el panel es un contenedor propio, así que el contenido se escala con él.
  */
 function TableroClasico({ estado }: { estado: EstadoTablero }) {
   const marco = estado.marco ?? true
+  const marcoPropio = useUrlDeArchivo(estado.marcoUrl)
+  const marcoSrc = estado.marcoUrl ? marcoPropio : MARCO_CLASICO
   const refPremio = useCabe(estado.premioNombre)
   // El premio con foto sin la columna de la ronda: foto, contador y ganador al centro.
   const solo = estado.principal && !!estado.principalSolo
@@ -399,10 +410,10 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
         } as CSSProperties
       }
     >
-      {marco && (
+      {marco && marcoSrc && (
         <>
           <img
-            src={MARCO_CLASICO}
+            src={marcoSrc}
             alt=""
             aria-hidden
             draggable={false}
@@ -411,7 +422,9 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
           {/* La pastilla de la ronda del marco (1205–1478 × 84–150 px de 1672 × 941). */}
           {estado.ronda != null && (
             <p className="absolute left-[72.07%] top-[8.93%] flex h-[7.01%] w-[16.33%] items-center justify-center font-libreta text-[2.6cqw] font-bold leading-none text-tablero-crema">
-              RONDA {String(estado.ronda).padStart(2, '0')}
+              {estado.rondaNombre
+                ? estado.rondaNombre.toUpperCase()
+                : `RONDA ${String(estado.ronda).padStart(2, '0')}`}
             </p>
           )}
         </>
@@ -468,7 +481,7 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
           >
             {estado.ronda != null && (
               <p className="text-[calc(2cqw*var(--k)*var(--t))] font-semibold text-slate-700">
-                Ronda No. {estado.ronda}
+                {estado.rondaNombre ?? `Ronda No. ${estado.ronda}`}
               </p>
             )}
             {estado.total > 0 && (
@@ -558,8 +571,39 @@ export function TableroGanadores({
       }
     : crudo
   const libreta = estado.pantalla === 'libreta'
+  // La tipografía del diseño del sorteo; hasta que carga (o sin ella), la de siempre.
+  const familia = useTipografia(estado.tipografia)
+  if (estado.formato) {
+    const animada = (
+      <PantallaAnimada
+        formato={estado.formato}
+        estado={estado}
+        className={llenar ? 'w-[min(100vw,177.78dvh)]' : className}
+        style={
+          familia
+            ? ({ '--font-banco': `"${familia}", 'Basic Sans', sans-serif` } as CSSProperties)
+            : undefined
+        }
+      />
+    )
+    return llenar ? (
+      <div
+        className="flex h-full w-full items-center justify-center overflow-hidden"
+        style={{ background: estado.colorFondo ?? FONDO_BLANCO }}
+      >
+        {animada}
+      </div>
+    ) : (
+      animada
+    )
+  }
   const tablero = (
     <div
+      style={
+        familia
+          ? ({ '--font-banco': `"${familia}", 'Basic Sans', sans-serif` } as CSSProperties)
+          : undefined
+      }
       className={cn(
         '[container-type:inline-size]',
         // El color de las cifras de los contadores.

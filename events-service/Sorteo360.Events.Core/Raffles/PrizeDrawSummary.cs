@@ -45,6 +45,13 @@ public sealed record PrizeDrawSummary(
     /// <summary>Si el ganador era el suplente de un sorteo anulado del premio.</summary>
     public bool FromAlternate { get; init; }
 
+    /// <summary><c>confirmed</c>, <c>unconfirmed</c> o nulo (nadie marcó la presencia).</summary>
+    public string? PresenceStatus { get; init; }
+
+    public string? PresenceNote { get; init; }
+
+    public DateTimeOffset? PresenceResolvedAt { get; init; }
+
     public static PrizeDrawSummary From(PrizeDraw draw) => From(draw, operatorNames: null);
 
     public static PrizeDrawSummary From(PrizeDraw draw, IReadOnlyDictionary<Guid, string?>? operatorNames)
@@ -81,6 +88,9 @@ public sealed record PrizeDrawSummary(
             WinnerGroup = draw.WinnerGroup,
             AlternateNames = draw.AlternateNames,
             FromAlternate = draw.FromAlternate,
+            PresenceStatus = draw.PresenceStatus,
+            PresenceNote = draw.PresenceNote,
+            PresenceResolvedAt = draw.PresenceResolvedAt,
         };
     }
 

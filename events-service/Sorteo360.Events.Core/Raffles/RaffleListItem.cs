@@ -17,4 +17,5 @@ public sealed record RaffleListItem(
     int RedeemedCount,
     DateTimeOffset? StartedAt,
     DateTimeOffset? CompletedAt,
-    Guid? LinkedEventId = null);
+    Guid? LinkedEventId = null,
+    Guid? ParentEventId = null);

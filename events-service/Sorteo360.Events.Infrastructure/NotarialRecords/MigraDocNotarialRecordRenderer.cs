@@ -354,6 +354,10 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
                 winner = $"Grupo «{line.WinnerGroup}»: {winner}";
             if (line.FromAlternate)
                 winner = $"{winner} (suplente del sorteo anulado)";
+            if (line.Unconfirmed)
+                winner = line.PresenceNote is null
+                    ? $"{winner} (sin confirmar su presencia)"
+                    : $"{winner} (sin confirmar su presencia: {line.PresenceNote})";
             row.Cells[3].AddParagraph(winner);
             row.Cells[4].AddParagraph(FormatCount(line.EligiblePoolSize));
 

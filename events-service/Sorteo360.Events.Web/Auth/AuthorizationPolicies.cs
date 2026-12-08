@@ -34,6 +34,9 @@ public static class AuthorizationPolicies
     /// </summary>
     public const string CheckInRead = "check-in:read";
 
+    /// <summary>Registrar y deshacer entradas en la puerta del evento (lo lleva <c>event_staff</c>).</summary>
+    public const string CheckInWrite = "check-in:write";
+
     /// <summary>
     /// Personal autorizado de la plataforma: lo llevan los compuestos de puesto y abre toda ruta sin política propia.
     /// No es un rol funcional, así que no está en <see cref="All"/>. <c>event_staff</c> no lo lleva
@@ -58,6 +61,7 @@ public static class AuthorizationPolicies
         RafflesWrite,
         RafflesDraw,
         CheckInRead,
+        CheckInWrite,
         FeatureSwitchesWrite,
         PlatformAdmin,
         UsersManage,

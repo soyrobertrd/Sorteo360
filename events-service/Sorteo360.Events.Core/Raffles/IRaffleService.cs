@@ -219,6 +219,15 @@ public interface IRaffleService
     /// </summary>
     Task<Result<PrizeWithDraws, BaseError>> VoidAsync(VoidPrizeDrawDto dto, CancellationToken cancellationToken);
 
+    /// <summary>La presencia del ganador vivo del premio: <c>confirmed</c> o <c>unconfirmed</c>, con nota.</summary>
+    Task<Result<PrizeWithDraws, BaseError>> SetPresenceAsync(
+        Guid eventId,
+        Guid prizeId,
+        string? status,
+        string? note,
+        Guid resolvedById,
+        CancellationToken cancellationToken);
+
     /// <summary>
     /// Entrega el premio a quien lo retira, con su firma (spec 03 §3). Inspecciona la firma y guarda
     /// los bytes antes de bloquear; el estado del premio se decide una sola vez, bajo el bloqueo del

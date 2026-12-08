@@ -3,15 +3,16 @@ import { toast } from 'sonner'
 import { Ban, UserCheck } from 'lucide-react'
 import type { PrizeResponse } from '@/api/types'
 import { Button } from '@/components/ui/Button'
-import { useVoidPrizeDraw } from '../hooks'
+import { useSetPrizeDrawPresence } from '../hooks'
 import { liveDraw } from '../raffleView'
 import { minutosYSegundos, useSegundosHasta } from '../presencia'
 import type { FilaTablero } from '../tablero'
 
 /**
  * La cuenta para que los ganadores del lote del tablero se presenten en la sala. Uno a uno se
- * confirma o se anula; al llegar a cero, quien no se confirmó se anula por ausente y su premio
- * vuelve al grupo. No se cierra con Escape ni con un clic fuera: hay que resolver a todos.
+ * confirma o se deja sin confirmar; al llegar a cero, quien falte queda sin confirmar, con su nota,
+ * en la lista aparte ("Ganadores sin confirmar"): ahí se confirma o se descarta después. No se
+ * anula a nadie aquí. No se cierra con Escape ni con un clic fuera.
  */
 export function PresenciaLote({
   eventId,
@@ -19,7 +20,6 @@ export function PresenciaLote({
   filas,
   hasta,
   segundosPresencia,
-  onAnulado,
   onListo,
 }: {
   eventId: string
@@ -30,37 +30,45 @@ export function PresenciaLote({
   hasta: number
   /** Solo para la nota de la anulación. */
   segundosPresencia: number
-  onAnulado: (premio: PrizeResponse) => void
   onListo: () => void
 }) {
-  const voidDraw = useVoidPrizeDraw(eventId)
+  const presencia = useSetPrizeDrawPresence(eventId)
   const segundos = useSegundosHasta(hasta)
   const [confirmados, setConfirmados] = useState<string[]>([])
+  const [apartados, setApartados] = useState<string[]>([])
   const [anulando, setAnulando] = useState<string[]>([])
 
-  const porResolver = premios.filter((p) => liveDraw(p) && !confirmados.includes(p.id))
+  const porResolver = premios.filter(
+    (p) => liveDraw(p) && !confirmados.includes(p.id) && !apartados.includes(p.id),
+  )
 
-  const anular = async (premio: PrizeResponse, automatico: boolean) => {
+  const marcar = async (
+    premio: PrizeResponse,
+    status: 'confirmed' | 'unconfirmed',
+    nota?: string,
+  ) => {
     setAnulando((a) => [...a, premio.id])
     try {
-      await voidDraw.mutateAsync({
-        prizeId: premio.id,
-        body: {
-          code: 'absent',
-          note: automatico
-            ? `No confirmó su presencia en ${minutosYSegundos(segundosPresencia)} min.`
-            : 'No se presentó en la sala.',
-        },
-      })
-      onAnulado(premio)
+      await presencia.mutateAsync({ prizeId: premio.id, body: { status, note: nota ?? null } })
+      if (status === 'confirmed') setConfirmados((c) => [...c, premio.id])
+      else setApartados((c) => [...c, premio.id])
     } catch {
-      toast.error(`No se pudo anular a ${filaDe(premio)?.nombre ?? 'este ganador'}.`, {
-        description: 'Vuelve a intentarlo con «No se presentó».',
-      })
+      toast.error(
+        `No se pudo guardar la presencia de ${filaDe(premio)?.nombre ?? 'este ganador'}.`,
+        {
+          description: 'Vuelve a intentarlo.',
+        },
+      )
     } finally {
       setAnulando((a) => a.filter((id) => id !== premio.id))
     }
   }
+  const sinConfirmarPorTiempo = (premio: PrizeResponse) =>
+    marcar(
+      premio,
+      'unconfirmed',
+      `No confirmó su presencia en ${minutosYSegundos(segundosPresencia)} min.`,
+    )
 
   // Al llegar a cero se anula a quien falte, una sola vez.
   const agotadoRef = useRef(false)
@@ -70,12 +78,12 @@ export function PresenciaLote({
     const ausentes = porResolver
     if (ausentes.length === 0) return
     void (async () => {
-      for (const p of ausentes) await anular(p, true)
+      for (const p of ausentes) await sinConfirmarPorTiempo(p)
       toast.warning(
         ausentes.length === 1
           ? '1 ganador no se presentó a tiempo.'
           : `${ausentes.length} ganadores no se presentaron a tiempo.`,
-        { description: 'Sus premios vuelven al grupo para el próximo lote.' },
+        { description: 'Quedan en «Ganadores sin confirmar»: ahí se confirman o se descartan.' },
       )
     })()
     // Solo al llegar a cero.
@@ -118,8 +126,8 @@ export function PresenciaLote({
               {segundos === 0 ? 'Se acabó el tiempo' : '¿Están en la sala?'}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Confirma a cada ganador cuando se presente. Al acabarse el tiempo, quien falte se
-              anula y su premio vuelve al grupo.
+              Confirma a cada ganador cuando se presente. Al acabarse el tiempo, quien falte queda
+              sin confirmar, con su nota, para confirmarlo o descartarlo después.
             </p>
           </div>
         </div>
@@ -149,7 +157,7 @@ export function PresenciaLote({
                     <Button
                       type="button"
                       size="sm"
-                      onClick={() => setConfirmados((c) => [...c, p.id])}
+                      onClick={() => void marcar(p, 'confirmed')}
                       disabled={enCurso}
                       className="bg-emerald-600 text-white hover:bg-emerald-700"
                     >
@@ -159,7 +167,7 @@ export function PresenciaLote({
                       type="button"
                       size="sm"
                       variant="outline"
-                      onClick={() => void anular(p, false)}
+                      onClick={() => void marcar(p, 'unconfirmed', 'No se presentó en la sala.')}
                       disabled={enCurso}
                     >
                       <Ban className="mr-1 h-3.5 w-3.5" /> No se presentó
@@ -174,7 +182,9 @@ export function PresenciaLote({
           <Button
             type="button"
             variant="outline"
-            onClick={() => setConfirmados(porResolver.map((p) => p.id))}
+            onClick={() => {
+              for (const p of porResolver) void marcar(p, 'confirmed')
+            }}
             disabled={anulando.length > 0}
           >
             Todos presentes

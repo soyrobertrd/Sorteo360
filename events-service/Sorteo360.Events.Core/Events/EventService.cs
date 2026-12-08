@@ -29,6 +29,18 @@ public sealed class EventService : IEventService
         if (!Event.IsValidEstimatedBudget(dto.EstimatedBudget))
             return Result.Failure<Guid, BaseError>(EventErrors.BudgetAmountInvalid());
 
+        if (dto.ParentEventId is { } parentId)
+        {
+            // El repositorio filtra por cuenta: un evento ajeno no existe.
+            var parent = await _repository.GetByIdAsync(parentId, cancellationToken);
+            if (parent.IsFailure)
+                return Result.Failure<Guid, BaseError>(parent.Error);
+            if (parent.Value.HasNoValue)
+                return Result.Failure<Guid, BaseError>(EventErrors.ParentInvalid("El evento elegido no existe."));
+            if (parent.Value.Value.Event.ParentEventId is not null)
+                return Result.Failure<Guid, BaseError>(EventErrors.ParentInvalid("Un sorteo no puede tener sorteos propios: elige el evento."));
+        }
+
         var now = _clock.GetUtcNow();
         var eventId = Guid.NewGuid();
 
@@ -52,7 +64,10 @@ public sealed class EventService : IEventService
             updatedAt: now,
             createdById: dto.CreatedById,
             updatedById: dto.CreatedById,
-            deletedAt: null);
+            deletedAt: null)
+        {
+            ParentEventId = dto.ParentEventId,
+        };
 
         var city = new RoadshowCity(
             id: Guid.NewGuid(),

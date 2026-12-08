@@ -42,6 +42,32 @@ export type ApiErrorCode =
   | 'PLAN_REQUEST_PENDING'
   | 'ACCOUNT_NOT_ACTIVE'
   | 'ACCOUNT_EMAIL_TAKEN'
+  | 'EVENT_PARENT_INVALID'
+  | 'DOOR_INVALID'
+  | 'CONNECTOR_INVALID'
+  | 'VENDOR_INVALID'
+  | 'VENDOR_NOT_FOUND'
+  | 'VENDOR_STAFF_NOT_FOUND'
+  | 'VENDOR_WINDOW_NOT_FOUND'
+  | 'VENDOR_PORTAL_CLOSED'
+  | 'VENDOR_STAFF_LIMIT'
+  | 'VENDOR_STAFF_DUPLICATE_ID'
+  | 'VENDOR_DOCUMENT_NOT_FOUND'
+  | 'VENDOR_DOCUMENT_LIMIT'
+  | 'CONNECTOR_NOT_FOUND'
+  | 'CONNECTOR_UNAVAILABLE'
+  | 'CONNECTOR_SECRET_KEY_MISSING'
+  | 'SESSION_INVALID'
+  | 'SESSION_NOT_FOUND'
+  | 'SESSION_PERSON_NOT_FOUND'
+  | 'DOOR_NOT_FOUND'
+  | 'DOOR_NAME_TAKEN'
+  | 'DOOR_INACTIVE'
+  | 'CHECK_IN_NOT_FOUND'
+  | 'PRESENCE_INVALID'
+  | 'PRESENCE_NO_LIVE_DRAW'
+  | 'RAFFLE_UNCONFIRMED_WITH_PRIZES_LEFT'
+  | 'EVENT_HAS_RAFFLES'
   | 'ACTIVATION_TOKEN_INVALID'
   | 'OPT_OFFICE_NOT_AVAILABLE'
   | 'OPT_CONTACT_NOT_AVAILABLE'
@@ -740,6 +766,8 @@ export interface EventoDetail {
   registrationType?: 'abierto' | 'whitelist' | null
   /** El montaje del salón; nulo cuando nadie lo eligió. */
   seatingLayout?: MontajeEvento | null
+  /** El evento al que pertenece este sorteo: comparte su padrón y su check-in. */
+  parentEventId?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -762,6 +790,8 @@ export interface EventoListItem {
   /** El montaje del salón; nulo cuando nadie lo eligió. */
   seatingLayout?: MontajeEvento | null
   cities?: CiudadResponse[]
+  /** El evento al que pertenece este sorteo: comparte su padrón y su check-in. */
+  parentEventId?: string | null
   createdAt: string
   updatedAt: string
 }
@@ -810,6 +840,11 @@ export interface CreateEventoRequest {
   description?: string | null
   /** Sin valor el evento nace sin montaje del salón. Nunca `""`: el servicio lo rechaza. */
   seatingLayout?: MontajeEvento | null
+  /**
+   * El evento al que pertenece el nuevo cuando es uno de sus sorteos. De la misma cuenta y que no
+   * sea a su vez un sorteo: si no, 400 `EVENT_PARENT_INVALID`.
+   */
+  parentEventId?: string | null
 }
 
 /**
@@ -1671,6 +1706,18 @@ export interface PrizeDrawSummary {
   alternateNames?: string[]
   /** El ganador era el suplente de un sorteo anulado del premio. */
   fromAlternate?: boolean
+  /** Si el ganador se presentó: confirmado, sin confirmar (aparte, con nota) o nulo si nadie lo marcó. */
+  presenceStatus?: PrizeDrawPresenceStatus | null
+  presenceNote?: string | null
+  presenceResolvedAt?: string | null
+}
+
+export type PrizeDrawPresenceStatus = 'confirmed' | 'unconfirmed'
+
+/** `POST …/prizes/{prizeId}/presence`. */
+export interface SetPrizeDrawPresenceRequest {
+  status: PrizeDrawPresenceStatus
+  note?: string | null
 }
 
 /** Un premio. El valor es texto tal como lo escribió el operador, no un monto. */
@@ -1739,6 +1786,13 @@ export interface RaffleResponse {
   /** 0 = sin suplentes; hasta 3. */
   alternatesPerPrize?: number
   groupPrizes?: boolean
+  /** Segundos que tiene el ganador para presentarse, de 15 a 300 (60 por omisión). */
+  presenceSeconds?: number
+  /** El diseño de la pantalla tal como se guardó (lo arma `features/sorteo/diseno.ts`). */
+  displaySettings?: Record<string, unknown> | null
+  /** Quiénes participan; nulo, la regla de siempre (`requiresCheckIn`). */
+  eligibilityMode?: RaffleEligibilityMode | null
+  eligibilityIds?: string[]
   notaryName: string | null
   notaryIdentityDocument: string | null
   witnessOneName: string | null
@@ -1772,7 +1826,8 @@ export interface RaffleResponse {
 }
 
 export type DisplayNameMode = 'full_name' | 'first_and_last' | 'first_name'
-export type DisplayIdentifierMode = 'ticket_number' | 'employee_code' | 'none'
+export type DisplayIdentifierMode =
+  'ticket_number' | 'employee_code' | 'employee_code_last4' | 'none'
 export type DisplayDetailMode = 'department' | 'location' | 'company' | 'none'
 
 /** `PUT …/raffle/display-fields`: solo en borrador; después queda fija, como la tómbola. */
@@ -1814,6 +1869,13 @@ export interface UpdateRaffleRequest {
   segmentedRounds?: boolean
   alternatesPerPrize?: number
   groupPrizes?: boolean
+  /** 15 a 300; omitido conserva el guardado. */
+  presenceSeconds?: number
+  /** Objeto JSON de hasta 16 KB; omitido conserva el guardado. */
+  displaySettings?: Record<string, unknown>
+  /** `event` vuelve a la regla de siempre; con sesiones o puertas, `eligibilityIds` dice cuáles. */
+  eligibilityMode?: RaffleEligibilityMode
+  eligibilityIds?: string[]
   notaryName: string | null
   notaryIdentityDocument: string | null
   witnessOneName: string | null
@@ -1891,6 +1953,8 @@ export interface RaffleListItem {
   completedAt: string | null
   /** El evento al que está vinculado (sorteos vinculados). */
   linkedEventId?: string | null
+  /** El evento al que pertenece; nulo en un sorteo suelto. */
+  parentEventId?: string | null
 }
 
 export interface RaffleTotals {
@@ -2124,6 +2188,9 @@ export interface RaffleParticipantItem {
   qrCode: string
   checkedIn: boolean
   checkedInAt: string | null
+  /** Por qué puerta y quién registró la entrada (nulos si entró sin puerta). */
+  checkedInDoorName?: string | null
+  checkedInByName?: string | null
   source: 'convocatoria' | 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook'
   qualified: boolean
   override: AttendeeOverrideDecision | null
@@ -2215,6 +2282,321 @@ export interface CreateAccountUserRequest {
   lastName: string | null
   role: AccountUserRole
   temporaryPassword: string
+}
+
+// ---------- Clientes de la plataforma (events-service, `platform-admin`) ----------
+
+/** `GET /v1/admin/accounts`: una cuenta cliente. `eventsCount` es nulo fuera de la lista. */
+export interface PlatformAccount {
+  id: string
+  name: string
+  plan: AccountPlanKey
+  status: 'Active' | 'Suspended' | 'PendingActivation'
+  ownerEmail: string | null
+  createdAt: string
+  eventsCount: number | null
+}
+
+/** `POST /v1/admin/accounts`. */
+export interface CreatePlatformAccountRequest {
+  companyName: string
+  plan: AccountPlanKey
+  adminFullName: string
+  adminEmail: string
+}
+
+/** La contraseña temporal llega solo en esta respuesta: no se puede volver a pedir. */
+export interface CreatedPlatformAccount {
+  account: PlatformAccount
+  adminEmail: string
+  temporaryPassword: string
+}
+
+// ---------- Puertas del evento (events-service) ----------
+
+/** Proveedores del evento (events-service `/vendors`): trabajan en él, nunca entran a un sorteo. */
+export type VendorStatus = 'invited' | 'submitted' | 'approved' | 'rejected'
+export type VendorStaffStatus = 'pending' | 'approved' | 'rejected' | 'revoked'
+export type VendorAccessResult =
+  'allowed' | 'denied_window' | 'denied_door' | 'denied_status' | 'override' | 'not_found'
+export type VendorDirection = 'in' | 'out'
+
+export interface VendorInput {
+  name: string
+  taxId: string | null
+  serviceType: string | null
+  contactName: string | null
+  contactPhone: string | null
+  contactEmail: string | null
+  notes: string | null
+  maxStaff: number
+  registrationDeadline: string | null
+  windowIds: string[]
+}
+
+export interface EventVendor extends VendorInput {
+  id: string
+  status: VendorStatus
+  portalLinkExpiresAt: string | null
+  staff: number
+  approved: number
+  inside: number
+}
+
+export interface VendorStaffMember {
+  id: string
+  fullName: string
+  idNumber: string | null
+  position: string | null
+  phone: string | null
+  plate: string | null
+  status: VendorStaffStatus
+  credentialCode: string
+  note: string | null
+  /** Franjas propias de la persona; `null` usa las del proveedor. */
+  windowIds: string[] | null
+  /**
+   * La foto: `/v1/files/{id}/content` (pide sesión; se muestra con `FotoPremio`) o, en el portal,
+   * `/v1/vendor-portal/{token}/files/{id}`, que se abre sin sesión.
+   */
+  photoUrl: string | null
+}
+
+/** Un documento del proveedor (seguro, permiso) con su vencimiento. */
+export interface VendorDocument {
+  id: string
+  name: string
+  /** `yyyy-MM-dd`, o `null` si no vence. */
+  expiresOn: string | null
+  fileName: string
+  contentType: string
+  /** Igual que `photoUrl`: con sesión fuera del portal, por el enlace dentro. */
+  url: string
+  createdAt: string
+}
+
+export interface VendorStaffInput {
+  fullName: string
+  idNumber: string
+  position: string | null
+  phone: string | null
+  plate: string | null
+}
+
+export interface VendorWindow {
+  id: string
+  name: string
+  startsAt: string
+  endsAt: string
+  /** Vacío: todas las puertas. */
+  doorIds: string[]
+}
+
+export interface VendorAccessRequest {
+  code: string
+  doorId: string | null
+  direction: VendorDirection | null
+  force?: boolean
+  note?: string | null
+}
+
+export interface VendorAccessResponse {
+  result: VendorAccessResult
+  direction: VendorDirection | null
+  staff: VendorStaffMember | null
+  vendorName: string | null
+  windowName: string | null
+  message: string
+  entryId: string | null
+  windows: VendorWindow[]
+}
+
+export interface VendorAccessEntry {
+  id: string
+  staffId: string
+  staffName: string
+  vendorId: string
+  vendorName: string
+  doorName: string | null
+  direction: VendorDirection
+  at: string
+  byName: string | null
+  result: Exclude<VendorAccessResult, 'not_found'>
+  note: string | null
+}
+
+export interface VendorInsideRow {
+  vendorId: string
+  vendorName: string
+  people: string[]
+  /** Quienes siguen adentro sin una franja suya en curso. */
+  outsideWindow: string[]
+}
+
+export interface VendorPortal {
+  eventName: string
+  vendorName: string
+  status: VendorStatus
+  maxStaff: number
+  registrationDeadline: string | null
+  editable: boolean
+  staff: VendorStaffMember[]
+  /** Las franjas del proveedor y las propias de alguien de su personal. */
+  windows: VendorWindow[]
+  /** Las franjas del proveedor (las de quien no tiene propias). */
+  vendorWindowIds: string[]
+  documents: VendorDocument[]
+}
+
+/** Las conexiones del evento con el sistema del cliente (events-service `/connectors`). */
+export type ConnectorKind = 'lookup' | 'roster_url'
+export type ConnectorAuth = 'none' | 'api_key' | 'bearer' | 'basic'
+
+/** Dónde está cada dato: ruta JSON con puntos (`data.nombre`) o, en un CSV, el nombre de la columna. */
+export interface ConnectorMapping {
+  listPath: string | null
+  name: string
+  email: string | null
+  id: string | null
+  department: string | null
+  location: string | null
+  company: string | null
+}
+
+export interface EventConnector {
+  id: string
+  kind: ConnectorKind
+  urlTemplate: string
+  authType: ConnectorAuth
+  authHeaderName: string | null
+  /** El secreto nunca vuelve: solo se sabe si hay uno. */
+  hasSecret: boolean
+  mapping: ConnectorMapping
+  intervalMinutes: number | null
+  lastSyncAt: string | null
+  lastStatus: string | null
+}
+
+export interface ConnectorInput {
+  urlTemplate: string
+  authType: ConnectorAuth
+  authHeaderName: string | null
+  /** Nulo conserva el guardado; vacío lo borra. */
+  secret: string | null
+  mapping: ConnectorMapping
+  intervalMinutes: number | null
+}
+
+export interface ConnectorTestResult {
+  httpStatus: number | null
+  rawPreview: string
+  people: { fullName: string; email?: string | null; employeeCode?: string | null }[]
+  error: string | null
+}
+
+export interface ConnectorSyncResult {
+  imported: number
+  updated: number
+  total: number
+}
+
+export interface EventDoor {
+  id: string
+  name: string
+  active: boolean
+  sessionId: string | null
+}
+
+export interface DoorPerson {
+  id: string
+  name: string
+  employeeCode: string | null
+  detail: string | null
+  checkedIn: boolean
+  checkedInAt: string | null
+  doorName: string | null
+  checkedInByName: string | null
+}
+
+export type DoorCheckInMethod = 'qr' | 'barcode' | 'typed_id' | 'name' | 'manual'
+
+export interface DoorCheckInRequest {
+  code?: string | null
+  participantId?: string | null
+  doorId?: string | null
+  method: DoorCheckInMethod
+}
+
+/** Verde (`entered`), ámbar (`already`), rojo (`not_found`) o elegir (`ambiguous`). */
+export interface DoorCheckInResponse {
+  status: 'entered' | 'already' | 'not_found' | 'ambiguous' | 'not_registered'
+  person: DoorPerson | null
+  checkInId: string | null
+  candidates: DoorPerson[]
+  /** Con `not_registered`: por qué no puede entrar a la sesión de la puerta. */
+  detail?: string | null
+}
+
+// ---------- Sesiones del evento (conferencias, salas, zonas) ----------
+
+export interface EventSession {
+  id: string
+  name: string
+  startsAt: string
+  endsAt: string
+  location: string | null
+  capacity: number | null
+  requiresRegistration: boolean
+  allowsOverlap: boolean
+  publicRegistration: boolean
+  cancelled: boolean
+  registered: number
+  checkedIn: number
+  seatsLeft: number | null
+}
+
+export interface SessionRequest {
+  name: string
+  startsAt: string
+  endsAt: string
+  location?: string | null
+  capacity?: number | null
+  requiresRegistration: boolean
+  allowsOverlap: boolean
+  publicRegistration: boolean
+}
+
+export interface SessionRegistrationRequest {
+  idOrEmail: string
+  fullName?: string | null
+  sessionIds: string[]
+}
+
+/** Quiénes participan en un sorteo de un evento con sesiones o puertas. */
+export type RaffleEligibilityMode =
+  'event' | 'sessions_registered' | 'sessions_checked_in' | 'doors'
+
+export interface DoorPeopleResponse {
+  items: DoorPerson[]
+  total: number
+}
+
+export interface DoorSummary {
+  registered: number
+  checkedIn: number
+  byDoor: { label: string; count: number }[]
+  byOperator: { label: string; count: number }[]
+}
+
+/** `GET /v1/account/assets`: una tipografía o un marco de la biblioteca de la cuenta. */
+export interface AccountAsset {
+  id: string
+  kind: 'font' | 'frame'
+  name: string
+  contentType: string
+  /** `/v1/files/{id}/content`: pide sesión (se baja como blob). */
+  url: string
+  createdAt: string
 }
 
 /** `GET /v1/branding`: la marca global de la cuenta y la propia de cada sorteo (events-service). */

@@ -17,6 +17,7 @@ import type {
   SetCertificateSignersRequest,
   RaffleDisplayFields,
   VoidPrizeDrawRequest,
+  SetPrizeDrawPresenceRequest,
 } from '@/api/types'
 import { toUpdateRaffleRequest, type RaffleChanges } from './raffleRequest'
 import { prizesOf } from './raffleView'
@@ -498,6 +499,19 @@ export function useVoidPrizeDraw(eventId: string) {
   return useMutation({
     mutationFn: ({ prizeId, body }: { prizeId: string; body: VoidPrizeDrawRequest }) =>
       api.voidPrizeDraw(eventId, prizeId, body),
+    retry: false,
+    onSuccess: replacePrize,
+    onSettled: invalidate,
+  })
+}
+
+/** La presencia del ganador: confirmado o sin confirmar (aparte, con nota). Devuelve el premio. */
+export function useSetPrizeDrawPresence(eventId: string) {
+  const replacePrize = useReplacePrize(eventId)
+  const invalidate = useInvalidateRaffles()
+  return useMutation({
+    mutationFn: ({ prizeId, body }: { prizeId: string; body: SetPrizeDrawPresenceRequest }) =>
+      api.setPrizeDrawPresence(eventId, prizeId, body),
     retry: false,
     onSuccess: replacePrize,
     onSettled: invalidate,

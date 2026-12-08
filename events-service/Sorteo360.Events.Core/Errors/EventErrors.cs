@@ -16,6 +16,18 @@ namespace Sorteo360.Events.Core.Errors;
 /// </summary>
 public static class EventErrors
 {
+    /// <summary>El evento padre no existe en la cuenta, está borrado o ya es un sorteo de otro.</summary>
+    public static BaseError ParentInvalid(string message) => new(
+        message,
+        "EVENT_PARENT_INVALID",
+        ErrorKind.Invalid);
+
+    /// <summary>Un evento con sorteos no se borra: se borran primero sus sorteos.</summary>
+    public static BaseError HasRaffles() => new(
+        "El evento tiene sorteos. Elimina primero sus sorteos.",
+        "EVENT_HAS_RAFFLES",
+        ErrorKind.Conflict);
+
     /// <summary>El evento no está en in_progress, el único estado desde el que se cierra.</summary>
     /// <remarks>
     /// Un evento en planning nunca comenzó y uno terminal ya no admite transiciones. El servicio

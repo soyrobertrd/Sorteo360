@@ -30,4 +30,5 @@ public record CreateEventDto(
     string CityName,
     string CityCountry,
     CityTimeZone CityTimeZone,
-    Guid CreatedById);
+    Guid CreatedById,
+    Guid? ParentEventId = null);

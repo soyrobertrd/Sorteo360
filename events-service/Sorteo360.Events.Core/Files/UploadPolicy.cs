@@ -93,6 +93,24 @@ public sealed class UploadPolicy : IUploadPolicy
             : Result.Failure<FileSignature, BaseError>(FileUploadErrors.SignatureTypeNotAllowed());
     }
 
+    /// <summary>El tope de una tipografía: una familia web completa pesa bastante menos.</summary>
+    public const long MaxFontBytes = 2 * 1024 * 1024;
+
+    /// <inheritdoc />
+    public async Task<Result<FileSignature, BaseError>> InspectFontAsync(
+        Stream content,
+        string fileName,
+        string? declaredContentType,
+        CancellationToken cancellationToken)
+    {
+        var inspected = await FileContentInspector.InspectAsync(
+            content, fileName, declaredContentType, MaxFontBytes, FileSignatures.AcceptedFonts, cancellationToken);
+
+        return inspected.IsSuccess
+            ? Result.Success<FileSignature, BaseError>(inspected.Value)
+            : Result.Failure<FileSignature, BaseError>(ToError(inspected.Error, MaxFontBytes));
+    }
+
     private static async Task<Result<FileSignature, BaseError>> InspectAsync(
         Stream content,
         string fileName,

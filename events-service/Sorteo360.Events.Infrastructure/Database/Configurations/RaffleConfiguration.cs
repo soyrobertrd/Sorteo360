@@ -113,6 +113,24 @@ internal sealed class RaffleConfiguration : IEntityTypeConfiguration<RaffleData>
             .HasDefaultValue(0)
             .IsRequired();
 
+        builder.Property(r => r.PresenceSeconds)
+            .HasColumnName("presence_seconds")
+            .HasDefaultValue(60)
+            .IsRequired();
+
+        builder.Property(r => r.DisplaySettings)
+            .HasColumnName("display_settings")
+            .HasColumnType("jsonb");
+
+        builder.Property(r => r.EligibilityMode)
+            .HasColumnName("eligibility_mode")
+            .HasMaxLength(30);
+
+        builder.Property(r => r.EligibilityIds)
+            .HasColumnName("eligibility_ids")
+            .HasDefaultValueSql("'{}'::uuid[]")
+            .IsRequired();
+
         builder.Property(r => r.GroupPrizes)
             .HasColumnName("group_prizes")
             .HasDefaultValue(false)

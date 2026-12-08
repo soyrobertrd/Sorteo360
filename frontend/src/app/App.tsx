@@ -88,6 +88,23 @@ const PlantillasConvocatoriaPage = () =>
   )
 const AdminHubPage = () => lazyPage(() => import('@/features/admin/AdminHubPage'), 'AdminHubPage')
 const UsuariosPage = () => lazyPage(() => import('@/features/admin/UsuariosPage'), 'UsuariosPage')
+const ClientesPage = () => lazyPage(() => import('@/features/admin/ClientesPage'), 'ClientesPage')
+const LandingPage = () => lazyPage(() => import('@/features/landing/LandingPage'), 'LandingPage')
+const InscripcionPublicaPage = () =>
+  lazyPage(() => import('@/features/sorteo/InscripcionPublicaPage'), 'InscripcionPublicaPage')
+const PortalProveedorPage = () =>
+  lazyPage(() => import('@/features/sorteo/PortalProveedorPage'), 'PortalProveedorPage')
+const CredencialesProveedorPage = () =>
+  lazyPage(() => import('@/features/sorteo/CredencialesProveedorPage'), 'CredencialesProveedorPage')
+const PuertaPage = () => lazyPage(() => import('@/features/sorteo/PuertaPage'), 'PuertaPage')
+const ControlRemotoPage = () =>
+  lazyPage(() => import('@/features/sorteo/ControlRemotoPage'), 'ControlRemotoPage')
+const PantallaPremioPage = () =>
+  lazyPage(() => import('@/features/sorteo/PantallaPremioPage'), 'PantallaPremioPage')
+const EventosSorteoPage = () =>
+  lazyPage(() => import('@/features/sorteo/EventosSorteoPage'), 'EventosSorteoPage')
+const EventoSorteoDetailPage = () =>
+  lazyPage(() => import('@/features/sorteo/EventoSorteoDetailPage'), 'EventoSorteoDetailPage')
 const FeatureSwitchesPage = () =>
   lazyPage(() => import('@/features/admin/FeatureSwitchesPage'), 'FeatureSwitchesPage')
 const ConfiguracionPage = () =>
@@ -127,15 +144,18 @@ const feature = (featureKey: FeatureKey, children: RouteObject[]): RouteObject =
 })
 
 const router = createBrowserRouter([
-  // v1.0: el landing comercial queda oculto (features/landing sigue en el árbol); la raíz va
-  // directo al login y de ahí a /app.
-  { path: '/', element: <Navigate to="/app" replace /> },
+  // La página pública: para que nos encuentren. "Entrar" lleva a /app.
+  { path: '/', element: LandingPage() },
   // Con el registro apagado (VITE_SIGNUP_ENABLED=false) estas rutas vuelven al landing.
   {
     path: '/crear-cuenta',
     element: config.signupEnabled ? CrearCuentaPage() : <Navigate to="/" replace />,
   },
   { path: '/terminos', element: TerminosPage() },
+  // El formulario público de inscripción a las sesiones de un evento: sin sesión.
+  { path: '/inscripcion/:eventId', element: InscripcionPublicaPage() },
+  // El portal del proveedor: el enlace con su token es la credencial, sin sesión.
+  { path: '/proveedores/:token', element: PortalProveedorPage() },
   { path: '/privacidad', element: PrivacidadPage() },
   {
     path: '/activar/:token',
@@ -148,12 +168,20 @@ const router = createBrowserRouter([
   },
   {
     element: <RequireRole role={ROLES.checkInWrite} />,
-    children: [{ path: '/scanner', element: PwaScannerPage() }],
+    children: [
+      { path: '/scanner', element: PwaScannerPage() },
+      { path: '/puerta/:eventId', element: PuertaPage() },
+    ],
   },
   {
     // La pantalla del salón: sin marco, la maneja la consola del operador desde esta laptop.
     element: <RequireModule module="sorteo" />,
-    children: [{ path: '/proyector/:eventId', element: ProyectorPage() }],
+    children: [
+      { path: '/proyector/:eventId', element: ProyectorPage() },
+      { path: '/control/:eventId', element: ControlRemotoPage() },
+      { path: '/pantalla-premio/:eventId', element: PantallaPremioPage() },
+      { path: '/credenciales/:eventId/:vendorId', element: CredencialesProveedorPage() },
+    ],
   },
   {
     element: <AppShell />,
@@ -201,6 +229,10 @@ const router = createBrowserRouter([
         element: <RequireModule module="sorteo" />,
         children: [
           { path: '/sorteo', element: SorteoDashboardPage() },
+          feature('sorteo.events', [
+            { path: '/sorteo/eventos', element: EventosSorteoPage() },
+            { path: '/sorteo/eventos/:id', element: EventoSorteoDetailPage() },
+          ]),
           feature('sorteo.raffles', [
             { path: '/sorteo/sorteos', element: SorteosListPage() },
             { path: '/sorteo/sorteos/:eventId', element: SorteoDetailPage() },
@@ -223,6 +255,10 @@ const router = createBrowserRouter([
           {
             element: <RequireRole role={ROLES.usersManage} />,
             children: [{ path: '/admin/usuarios', element: UsuariosPage() }],
+          },
+          {
+            element: <RequireRole role={ROLES.platformAdmin} />,
+            children: [{ path: '/admin/clientes', element: ClientesPage() }],
           },
         ],
       },

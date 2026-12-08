@@ -1433,6 +1433,94 @@ public sealed class RaffleServiceTests
         return (first, second, voided);
     }
 
+    #region Sorteos de un evento
+
+    [Fact]
+    public async Task CreateAsync_LinksTheRaffleToItsParentEvent()
+    {
+        var parentId = Guid.NewGuid();
+        SetupEventParent(parentId);
+
+        var result = await _sut.CreateAsync(EventId, UserId, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        await _repository.Received(1).AddAsync(
+            Arg.Is<Raffle>(r => r.LinkedEventId == parentId && r.GroupEventId == parentId),
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_LeavesALooseRaffleUnlinked()
+    {
+        SetupEventParent(null);
+
+        await _sut.CreateAsync(EventId, UserId, CancellationToken.None);
+
+        await _repository.Received(1).AddAsync(Arg.Is<Raffle>(r => r.LinkedEventId == null), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task CreateAsync_Rejects_WhenTheEventGroupsOtherRaffles()
+    {
+        _eventRepository.HasChildEventsAsync(EventId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<bool, BaseError>(true));
+
+        var result = await _sut.CreateAsync(EventId, UserId, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("EVENT_HAS_RAFFLES");
+        await _repository.DidNotReceive().AddAsync(Arg.Any<Raffle>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateAsync_RejectsLinkingARaffleOfAnEventOutsideItsEvent()
+    {
+        SetupEventParent(Guid.NewGuid());
+        SetupRaffle(Maybe.From(Raffle.CreateDraft(EventId, UserId, DateTimeOffset.UtcNow)));
+
+        var result = await _sut.UpdateAsync(UpdateDto() with { LinkedEventId = Guid.NewGuid() }, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("RAFFLE_LINK_INVALID");
+    }
+
+    [Theory]
+    [InlineData("present")]
+    [InlineData(null)]
+    public async Task SetPresenceAsync_RejectsAnUnknownStatus(string? status)
+    {
+        var result = await _sut.SetPresenceAsync(EventId, Guid.NewGuid(), status, null, UserId, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("PRESENCE_INVALID");
+    }
+
+    [Fact]
+    public async Task SetPresenceAsync_RejectsANoteOver500Characters()
+    {
+        var result = await _sut.SetPresenceAsync(
+            EventId, Guid.NewGuid(), "unconfirmed", new string('x', 501), UserId, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("PRESENCE_INVALID");
+    }
+
+    [Fact]
+    public async Task SetPresenceAsync_RejectsARaffleThatIsNotInProgress()
+    {
+        var withPrize = WithPrize();
+        SetupRaffleWithRounds(Maybe.From(withPrize));
+
+        var result = await _sut.SetPresenceAsync(
+            EventId, withPrize.Rounds[0].Prizes[0].Id, "confirmed", null, UserId, CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        await _repository.DidNotReceiveWithAnyArgs().SetDrawPresenceAsync(default, default, default!, default, default, default, default);
+    }
+
+    private void SetupEventParent(Guid? parentId) =>
+        _eventRepository.GetByIdAsync(EventId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<Maybe<EventWithCities>, BaseError>(
+                Maybe.From(new EventWithCities(Event() with { ParentEventId = parentId }, [], []))));
+
+    #endregion
+
     private static Event Event()
     {
         var now = DateTimeOffset.UtcNow;

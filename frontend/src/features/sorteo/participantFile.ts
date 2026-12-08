@@ -295,9 +295,9 @@ export function parseParticipantMatrix(
       email: email || undefined,
       firstName: firstName || undefined,
       lastName: lastName || undefined,
-      // La empresa es la del archivo, o la que la carga pone a todos (Banreservas). La regla de un
+      // La empresa es la del archivo, o la que la carga pone a todos. La regla de un
       // premio por grupo usa el departamento (RuleGroup del servicio); sin columna de
-      // departamento, la ubicación hace de área (así llega el padrón de Banreservas).
+      // departamento, la ubicación hace de área.
       company: company || opciones.empresa?.trim() || undefined,
       department: department || location || undefined,
       location: location || undefined,

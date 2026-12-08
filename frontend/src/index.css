@@ -441,3 +441,15 @@ dialog::backdrop {
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
 }
+
+/* La bola ganadora de la tómbola del landing: sale del tubo. */
+@keyframes bola-sale {
+  from {
+    transform: translate(-48px, -64px) scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

@@ -6,6 +6,26 @@ Armado el 2026-11-20 (viernes) para seguir en sesiones nuevas. La entrega a Banr
 Cada bloque tiene entre 2 y 5 tareas y cabe en una sesión. Para cada uno se indica la prioridad, si
 depende de otro bloque, los archivos que toca, cómo verificarlo y cuándo queda hecho.
 
+## Estado al 2026-12-07: plataforma para cualquier evento
+
+**Leer esto primero.** Los bloques 0 a 11 de `plans/checkin-puertas-presencia.md` están construidos
+en local, **sin commit**: clientes y eventos con sorteos, diseño de pantalla guardado en el sorteo,
+presencia y ganadores sin confirmar, puertas, sesiones, conectores, landing, control remoto, seis
+formatos y proveedores. Lo que quedó distinto del plan está en su "Estado". Después se sumaron el
+correo con el enlace del portal del proveedor (al darlo de alta o con "Enviar enlace por correo")
+y la pestaña propia "Proveedores" en la ficha del sorteo, las franjas propias de cada persona (columna
+"Franjas" del personal), las horas trabajadas por persona y por proveedor (hojas del Excel de
+accesos), el aviso de quién sigue adentro fuera de su franja, la foto del personal (portal,
+consola, credencial y puerta) y los documentos del proveedor con vencimiento (migración
+`AddVendorPhotosAndDocuments`). Del plan de proveedores no queda nada por construir.
+
+Para seguir:
+
+1. Commit y push cuando Robert lo pida.
+2. En Contabo: agregar `CONNECTORS_SECRET_KEY` (`openssl rand -base64 32`) a `.env.prod` y
+   reconstruir `events-service` y `frontend`. Las migraciones se aplican solas al arrancar.
+3. Con Docker encendido: correr las pruebas de integración (`dotnet test` completo).
+
 ## Después del sorteo de Banreservas (anotado el 2026-12-01)
 
 **Leer esto primero.** Lo que quedó abierto al cerrar la preparación del sorteo. El estado de

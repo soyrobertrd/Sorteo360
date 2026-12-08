@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, Maximize2, Minimize2, Check, Mic, Image as ImageIcon } from 'lucide-react'
+import {
+  ArrowLeft,
+  Maximize2,
+  Minimize2,
+  Check,
+  Mic,
+  Image as ImageIcon,
+  Smartphone,
+} from 'lucide-react'
 import { IconoGanador, IconoGirar, IconoProyector } from '@/components/icons/sorteo360'
 import type {
   EligibleParticipantResponse,
@@ -15,7 +23,13 @@ import { ErrorNote, Spinner } from '@/components/ui/Feedback'
 import { Modal } from '@/components/ui/Modal'
 import { Field, TextInput } from '@/components/ui/Field'
 import { apiErrorCodeLabel } from '@/lib/labels'
-import { useDrawPrize, usePrizeEligible, useRaffle, useReadPrize, useVoidPrizeDraw } from './hooks'
+import {
+  useDrawPrize,
+  usePrizeEligible,
+  useRaffle,
+  useReadPrize,
+  useSetPrizeDrawPresence,
+} from './hooks'
 import { toast } from 'sonner'
 import {
   alreadyDrawnWinner,
@@ -26,10 +40,19 @@ import {
 } from './raffleView'
 import { RuletaAnimacion } from './components/RuletaAnimacion'
 import { GanadorRevealCard } from './components/GanadorRevealCard'
-import { leerSegundosPresencia, minutosYSegundos } from './presencia'
-import { camposDe, ganadorVisible, nombreVisible, participanteVisible } from './camposVisibles'
+import { minutosYSegundos, segundosDePresencia } from './presencia'
+import {
+  camposDe,
+  detalleVisible,
+  ganadorVisible,
+  identificadorVisible,
+  nombreVisible,
+  participanteVisible,
+} from './camposVisibles'
+import { useCanalEnVivo, usePublicarEstado } from './remoto'
 
 import { VoidDrawModal } from './components/VoidDrawModal'
+import { ControlRemotoModal } from './components/ControlRemotoModal'
 import { fireConfetti } from './confetti'
 import {
   abrirCanalProyector,
@@ -38,7 +61,7 @@ import {
   type MensajeProyector,
 } from './proyeccion'
 import { usaTablero } from './tablero'
-import { useEstilosClasicos } from '@/features/admin/hooks'
+import { useEstilosClasicos, useFeatureSwitches } from '@/features/admin/hooks'
 import { TableroConsola } from './components/TableroConsola'
 import { useBranding } from '@/lib/branding'
 import { cssUrl } from '@/lib/safeUrl'
@@ -107,10 +130,15 @@ function asParticipant(draw: PrizeDrawSummary): EligibleParticipantResponse {
 export function SorteoEjecucionPage() {
   const { eventId = '' } = useParams<{ eventId: string }>()
   const estilos = useEstilosClasicos()
+  const { isLoading: cargandoEstilos } = useFeatureSwitches()
+  const { data: sorteo, isLoading: cargandoSorteo } = useRaffle(eventId)
+  // Se decide la consola con el sorteo y los interruptores leídos: elegir antes mostraba un
+  // momento la consola equivocada, y el proyector se quedaba en la pantalla de espera.
+  if (cargandoEstilos || cargandoSorteo) return <Spinner label="Preparando el sorteo…" />
   // El tablero de ganadores es otra consola: sortea por lotes y no usa la ruleta. Con la ruleta y
   // los nombres pasando apagados en Administración, es la única, en cualquier equipo.
   const clasicos = estilos.ruleta || estilos.nombres
-  return usaTablero(eventId) || !clasicos ? (
+  return usaTablero(eventId, sorteo) || !clasicos ? (
     <TableroConsola eventId={eventId} />
   ) : (
     <SorteoEjecucionClasica />
@@ -125,7 +153,7 @@ function SorteoEjecucionClasica() {
   const canDraw = useCan(ROLES.rafflesDraw)
   const drawPrize = useDrawPrize(eventId)
   const readPrize = useReadPrize(eventId)
-  const voidDraw = useVoidPrizeDraw(eventId)
+  const presencia = useSetPrizeDrawPresence(eventId)
 
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [turn, setTurn] = useState<Turn | null>(null)
@@ -135,39 +163,32 @@ function SorteoEjecucionClasica() {
   /** Releyendo tras una respuesta perdida: no se vuelve a pulsar hasta saber qué pasó. */
   const [recovering, setRecovering] = useState(false)
   const [voiding, setVoiding] = useState<{ code?: PrizeDrawVoidCode } | null>(null)
-  /** El premio que se vuelve a sortear solo, porque su ganador no apareció a tiempo. */
-  const [reSortear, setReSortear] = useState<string | null>(null)
-  const segundosPresencia = leerSegundosPresencia(eventId)
+  const segundosPresencia = segundosDePresencia(sorteo)
 
   /**
-   * Se acabó el tiempo sin que el ganador apareciera: se anula por ausente sin preguntar.
-   * El premio vuelve a quedar disponible y, como todo anulado, la persona sale de los premios
-   * siguientes hasta que un administrador la reactive desde el detalle del sorteo.
+   * Se acabó el tiempo sin que el ganador apareciera: no se anula. Queda sin confirmar, con su
+   * nota, en "Ganadores sin confirmar" (detalle del sorteo), donde se confirma o se descarta.
    */
-  const anularPorAusencia = () => {
-    if (turn?.phase !== 'revealed' || voidDraw.isPending) return
+  const sinConfirmarPorAusencia = () => {
+    if (turn?.phase !== 'revealed' || presencia.isPending) return
     const { prize, winner } = turn
-    voidDraw.mutate(
+    presencia.mutate(
       {
         prizeId: prize.id,
         body: {
-          code: 'absent',
+          status: 'unconfirmed',
           note: `No confirmó su presencia en ${minutosYSegundos(segundosPresencia)} min.`,
         },
       },
       {
         onSuccess: () => {
-          setTurn(null)
-          setDrawError(null)
-          // Re-sorteo instantáneo: la ruleta vuelve a girar sola para el mismo premio.
-          setReSortear(prize.id)
           toast.warning(`${winner.winnerName} no se presentó a tiempo.`, {
-            description: `Se vuelve a sortear ${prize.name}. Se puede reactivar a la persona desde el detalle del sorteo.`,
+            description:
+              'Queda en «Ganadores sin confirmar»: se confirma o se descarta desde el detalle.',
           })
         },
-        // La tarjeta sigue abierta: el operador puede anular a mano con "No está presente".
         onError: () =>
-          toast.error('No se pudo anular automáticamente.', {
+          toast.error('No se pudo guardar que no se presentó.', {
             description: 'Usa «No está presente» para anularlo a mano.',
           }),
       },
@@ -243,21 +264,6 @@ function SorteoEjecucionClasica() {
     })
   }
 
-  // Gira en cuanto el bombo del premio está releído sin el ausente (la anulación invalida la lectura).
-  useEffect(() => {
-    if (!reSortear || turn || drawPrize.isPending) return
-    if (premioActivo?.id !== reSortear) {
-      // El premio ya no es el siguiente (otra pantalla lo sorteó): no se fuerza nada.
-      setReSortear(null)
-      return
-    }
-    if (!eligible.data || eligible.isFetching) return
-    setReSortear(null)
-    handleDraw()
-    // handleDraw cambia en cada render; lo que dispara el giro es el bombo listo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reSortear, turn, premioActivo?.id, eligible.data, eligible.isFetching, drawPrize.isPending])
-
   // El proyector: un canal entre ventanas de esta laptop. Se abre una vez por sorteo. Con él
   // abierto, esta pantalla es el control remoto: la ruleta grande la ve el público allá.
   const control = useProyectorConectado(eventId)
@@ -310,6 +316,62 @@ function SorteoEjecucionClasica() {
     setTurn(null)
     setDrawError(null)
   }
+
+  const [verRemoto, setVerRemoto] = useState(false)
+  // El control remoto del presentador también maneja la ruleta y los nombres pasando: "Sortear"
+  // gira el premio en juego y "Siguiente premio" cierra la tarjeta del ganador.
+  const puedeGirar =
+    canDraw.allowed &&
+    inProgress &&
+    !drawPrize.isPending &&
+    !recovering &&
+    turn === null &&
+    eligibleCount !== 0 &&
+    premioActivo !== null
+  useCanalEnVivo(eventId, (c) => {
+    if (c.accion === 'sortear' && puedeGirar) handleDraw()
+    else if (c.accion === 'siguiente' && turn?.phase === 'revealed') handleNext()
+  })
+  usePublicarEstado(
+    eventId,
+    sorteo
+      ? {
+          tablero: {
+            ronda: null,
+            principal: true,
+            premioNombre: premioActivo?.name ?? null,
+            premioImagen: premioActivo?.imageUrl ?? null,
+            navidad: false,
+            total: premios.length,
+            quedan: undrawnPrizes.length,
+            filas:
+              turn?.phase === 'revealed'
+                ? [
+                    {
+                      id: turn.winner.id,
+                      numero: identificadorVisible(turn.winner, camposDe(sorteo).identifier) ?? '',
+                      nombre: nombreVisible(turn.winner, camposDe(sorteo).name),
+                      detalle: detalleVisible(turn.winner, camposDe(sorteo).detail),
+                    },
+                  ]
+                : [],
+            lote: 0,
+          },
+          grupos: [],
+          grupoActual: null,
+          enLote: puedeGirar ? 1 : 0,
+          puedeSortear: puedeGirar,
+          motivo: !inProgress
+            ? 'El sorteo no está en curso.'
+            : turn?.phase === 'revealed'
+              ? 'Hay un ganador en pantalla: pulsa «Siguiente premio».'
+              : premioActivo === null
+                ? 'No quedan premios.'
+                : null,
+        }
+      : null,
+    canDraw.allowed,
+  )
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -421,6 +483,15 @@ function SorteoEjecucionClasica() {
           </button>
           <button
             type="button"
+            onClick={() => setVerRemoto(true)}
+            className="p-2 text-blue-200 hover:text-white rounded-lg bg-brand-deep/80 hover:bg-brand-deep border border-blue-400/30 backdrop-blur-md transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-bold px-3"
+            title="Sortear desde el teléfono del presentador"
+          >
+            <Smartphone className="w-4 h-4" />
+            <span className="hidden sm:inline">Control remoto</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setShowBgModal(true)}
             className="p-2 text-blue-200 hover:text-white rounded-lg bg-brand-deep/80 hover:bg-brand-deep border border-blue-400/30 backdrop-blur-md transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-bold px-3"
             title="Cambiar fondo del sorteo"
@@ -449,10 +520,11 @@ function SorteoEjecucionClasica() {
             premio={turn.prize}
             requiereConfirmarPresencia={sorteo.requiresPresenceConfirmation}
             segundosPresencia={segundosPresencia}
-            onTiempoAgotado={canDraw.allowed ? anularPorAusencia : undefined}
-            onPresenciaConfirmada={() =>
+            onTiempoAgotado={canDraw.allowed ? sinConfirmarPorAusencia : undefined}
+            onPresenciaConfirmada={() => {
               canalProyector?.postMessage({ tipo: 'presencia', confirmada: true })
-            }
+              presencia.mutate({ prizeId: turn.prize.id, body: { status: 'confirmed' } })
+            }}
             onSiguientePremio={handleNext}
             onFinalizar={() => navigate(`/sorteo/sorteos/${eventId}?tab=ganadores`)}
             onVoid={(code) => setVoiding({ code })}
@@ -660,6 +732,7 @@ function SorteoEjecucionClasica() {
         </div>
       )}
 
+      {verRemoto && <ControlRemotoModal eventId={eventId} onClose={() => setVerRemoto(false)} />}
       {voiding && turn?.phase === 'revealed' && (
         <VoidDrawModal
           eventId={eventId}

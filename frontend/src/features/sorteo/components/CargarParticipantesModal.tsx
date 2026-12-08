@@ -50,7 +50,7 @@ export function CargarParticipantesModal({
   const [columnas, setColumnas] = useState<ColumnasPadron | null>(null)
   const [etiquetas, setEtiquetas] = useState<EtiquetasPadron>(() => leerEtiquetas(eventId))
   const [generarCodigo, setGenerarCodigo] = useState(false)
-  // La empresa es una sola para todo el padrón: la del sorteo (Banreservas), editable.
+  // La empresa es una sola para todo el padrón: la del sorteo, editable.
   const branding = useBranding(eventId)
   const [empresa, setEmpresa] = useState(branding.companyName)
   const [markCheckedIn, setMarkCheckedIn] = useState(true)

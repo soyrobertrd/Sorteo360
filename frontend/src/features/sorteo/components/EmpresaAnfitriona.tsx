@@ -149,7 +149,7 @@ export function EmpresaAnfitriona({
               value={nombre}
               onChange={(e) => onNombre(e.target.value)}
               maxLength={120}
-              placeholder="Ej. Banreservas"
+              placeholder="Ej. Tu empresa"
               className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
           </div>

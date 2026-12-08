@@ -64,6 +64,7 @@ import {
   type UpdatePrizeRequest,
   type UpdateRaffleRequest,
   type VoidPrizeDrawRequest,
+  type SetPrizeDrawPresenceRequest,
   type ImportRaffleParticipantsRequest,
   type ImportRaffleParticipantsResponse,
   type BulkExcludeAttendeesRequest,
@@ -100,6 +101,35 @@ import type {
   AccountUserRole,
   AccountUsersResponse,
   CreateAccountUserRequest,
+  CreatePlatformAccountRequest,
+  CreatedPlatformAccount,
+  PlatformAccount,
+  AccountAsset,
+  DoorCheckInRequest,
+  DoorCheckInResponse,
+  DoorPeopleResponse,
+  DoorPerson,
+  DoorSummary,
+  EventDoor,
+  ConnectorInput,
+  ConnectorKind,
+  ConnectorSyncResult,
+  ConnectorTestResult,
+  EventConnector,
+  EventVendor,
+  VendorAccessEntry,
+  VendorAccessRequest,
+  VendorAccessResponse,
+  VendorInput,
+  VendorInsideRow,
+  VendorPortal,
+  VendorDocument,
+  VendorStaffInput,
+  VendorStaffMember,
+  VendorWindow,
+  EventSession,
+  SessionRegistrationRequest,
+  SessionRequest,
 } from '../types'
 import { MOCK_IDENTITIES } from '@/auth/mockIdentity'
 import { currentMockIdentity } from '@/auth/mockIdentity'
@@ -572,6 +602,14 @@ export class MockApiClient implements ApiClient {
     RecipientUploadResponse & { rows: RecipientUploadRow[] }
   >()
   /** Participantes por evento (cargados vía Excel/CSV/TXT, API/Webhook, manuales o demo). */
+  /**
+   * El evento dueño del padrón, como `RosterOfAsync` del servicio: los sorteos de un evento leen y
+   * escriben el padrón (y el check-in) del evento padre.
+   */
+  private padronDe(eventId: string): string {
+    return this.eventos.find((e) => e.id === eventId)?.parentEventId ?? eventId
+  }
+
   private raffleParticipants: Record<string, RaffleParticipantItem[]> = {
     'ev-0001': seedRaffleDoorList.map((entry, idx) => ({
       id: `part-ev0001-${idx + 1}`,
@@ -622,6 +660,14 @@ export class MockApiClient implements ApiClient {
         pendingSignups: Record<string, SignupRequest & { expiresAt: number }>
         activatedEmails: string[]
         raffleParticipants: Record<string, RaffleParticipantItem[]>
+        puertas: Record<string, EventDoor[]>
+        conexiones: Record<string, EventConnector[]>
+        proveedores: MockApiClient['proveedores']
+        franjas: Record<string, VendorWindow[]>
+        accesosProveedor: MockApiClient['accesosProveedor']
+        sesiones: Record<string, (EventSession & { eventId: string })[]>
+        inscripciones: { sessionId: string; participantId: string }[]
+        entradasDeSesion: { id: string; sessionId: string; participantId: string }[]
         checkIns: Array<[string, { checkedInAt: string; checkedInById: string }]>
         sequence: number
       }>
@@ -637,6 +683,14 @@ export class MockApiClient implements ApiClient {
       if (saved.pendingSignups) this.pendingSignups = saved.pendingSignups
       if (Array.isArray(saved.activatedEmails)) this.activatedEmails = saved.activatedEmails
       if (saved.raffleParticipants) this.raffleParticipants = saved.raffleParticipants
+      if (saved.puertas) this.puertas = saved.puertas
+      if (saved.conexiones) this.conexiones = saved.conexiones
+      if (saved.proveedores) this.proveedores = saved.proveedores
+      if (saved.franjas) this.franjas = saved.franjas
+      if (saved.accesosProveedor) this.accesosProveedor = saved.accesosProveedor
+      if (saved.sesiones) this.sesiones = saved.sesiones
+      if (saved.inscripciones) this.inscripciones = saved.inscripciones
+      if (saved.entradasDeSesion) this.entradasDeSesion = saved.entradasDeSesion
       if (Array.isArray(saved.checkIns)) this.checkIns = new Map(saved.checkIns)
       if (typeof saved.sequence === 'number') this.sequence = saved.sequence
     } catch {
@@ -659,6 +713,14 @@ export class MockApiClient implements ApiClient {
           pendingSignups: this.pendingSignups,
           activatedEmails: this.activatedEmails,
           raffleParticipants: this.raffleParticipants,
+          puertas: this.puertas,
+          conexiones: this.conexiones,
+          proveedores: this.proveedores,
+          franjas: this.franjas,
+          accesosProveedor: this.accesosProveedor,
+          sesiones: this.sesiones,
+          inscripciones: this.inscripciones,
+          entradasDeSesion: this.entradasDeSesion,
           checkIns: [...this.checkIns.entries()],
           sequence: this.sequence,
         }),
@@ -1003,6 +1065,1249 @@ export class MockApiClient implements ApiClient {
     }
   }
 
+  // shortcut: las cuentas del mock viven en memoria y entrar en una no cambia los datos (el mock
+  // tiene una sola cuenta); separar los datos por cuenta si la demo lo necesita.
+  private platformAccounts: PlatformAccount[] = [
+    {
+      id: '00000000-0000-0000-0000-000000000001',
+      name: 'Banreservas',
+      plan: 'advanced',
+      status: 'Active',
+      ownerEmail: null,
+      createdAt: '2026-11-01T12:00:00.000Z',
+      eventsCount: 1,
+    },
+  ]
+
+  private assertPlatformAdmin(): void {
+    if (!currentMockIdentity().roles.includes(ROLES.platformAdmin)) {
+      throw new ApiError(FORBIDDEN_MESSAGE, 403)
+    }
+  }
+
+  async listPlatformAccounts(): Promise<PlatformAccount[]> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    return structuredClone(this.platformAccounts.toSorted((a, b) => a.name.localeCompare(b.name)))
+  }
+
+  /** Como `PlatformAccountService.CreateAsync`: valida, rechaza el correo repetido y da una temporal. */
+  async createPlatformAccount(body: CreatePlatformAccountRequest): Promise<CreatedPlatformAccount> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    const companyName = body.companyName.trim()
+    const adminFullName = body.adminFullName.trim()
+    const adminEmail = body.adminEmail.trim().toLowerCase()
+    const invalido = (mensaje: string) => new ApiError(mensaje, 400)
+    if (!companyName) throw invalido('El nombre de la empresa es obligatorio.')
+    if (!adminFullName) throw invalido('El nombre del administrador es obligatorio.')
+    if (!adminEmail.includes('@')) throw invalido('Debe indicar un correo electrónico válido.')
+    if (this.platformAccounts.some((a) => a.status === 'Active' && a.ownerEmail === adminEmail))
+      throw rechazo('ACCOUNT_EMAIL_TAKEN')
+    const account: PlatformAccount = {
+      id: crypto.randomUUID(),
+      name: companyName,
+      plan: body.plan,
+      status: 'Active',
+      ownerEmail: adminEmail,
+      createdAt: new Date().toISOString(),
+      eventsCount: 0,
+    }
+    this.platformAccounts.push(account)
+    return structuredClone({ account, adminEmail, temporaryPassword: 'Kfqm-x7Rp-4tw9' })
+  }
+
+  // shortcut: el canal en vivo del mock es un BroadcastChannel: une pestañas de este navegador, no
+  // teléfonos (en modo http lo hace el servicio).
+  private canalRemoto(eventId: string): BroadcastChannel | null {
+    return typeof BroadcastChannel === 'undefined'
+      ? null
+      : new BroadcastChannel(`sorteo360.remoto.${eventId}`)
+  }
+
+  async publishScreenState(eventId: string, state: Record<string, unknown>): Promise<void> {
+    this.assertRaffleRole(ROLES.rafflesDraw)
+    // El último estado queda en el navegador: una pestaña que se abre después lo lee de ahí.
+    try {
+      localStorage.setItem(`sorteo360.remoto.estado.${eventId}`, JSON.stringify(state))
+    } catch {
+      // Sin almacenamiento, la pestaña nueva espera al próximo cambio.
+    }
+    const canal = this.canalRemoto(eventId)
+    canal?.postMessage({ type: 'state', data: state })
+    canal?.close()
+  }
+
+  async sendScreenCommand(eventId: string, command: Record<string, unknown>): Promise<void> {
+    this.assertRaffleRole(ROLES.rafflesDraw)
+    const canal = this.canalRemoto(eventId)
+    canal?.postMessage({ type: 'command', data: command })
+    canal?.close()
+  }
+
+  openScreenStream(
+    eventId: string,
+    onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
+  ): () => void {
+    const canal = this.canalRemoto(eventId)
+    if (!canal) return () => {}
+    canal.onmessage = (
+      e: MessageEvent<{ type: 'state' | 'command'; data: Record<string, unknown> }>,
+    ) => onEvent(e.data.type, e.data.data)
+    let ultimo: Record<string, unknown> | null = null
+    try {
+      const raw = localStorage.getItem(`sorteo360.remoto.estado.${eventId}`)
+      ultimo = raw ? (JSON.parse(raw) as Record<string, unknown>) : null
+    } catch {
+      ultimo = null
+    }
+    if (ultimo) {
+      const estado = ultimo
+      queueMicrotask(() => onEvent('state', estado))
+    }
+    return () => canal.close()
+  }
+
+  // shortcut: el historial de entradas del mock vive en memoria (deshacer solo en la misma pestaña);
+  // las puertas y las entradas sí quedan guardadas.
+  private puertas: Record<string, EventDoor[]> = {}
+  private sesiones: Record<string, (EventSession & { eventId: string })[]> = {}
+  private inscripciones: { sessionId: string; participantId: string }[] = []
+  private entradasDeSesion: { id: string; sessionId: string; participantId: string }[] = []
+
+  private sesionesDe(eventId: string) {
+    this.findEvento(eventId)
+    return (this.sesiones[this.padronDe(eventId)] ??= [])
+  }
+
+  private conCuentas(s: EventSession & { eventId: string }): EventSession {
+    const registered = this.inscripciones.filter((i) => i.sessionId === s.id).length
+    const { eventId: _ignorado, ...sesion } = s
+    void _ignorado
+    return {
+      ...sesion,
+      registered,
+      checkedIn: this.entradasDeSesion.filter((e) => e.sessionId === s.id).length,
+      seatsLeft: s.capacity == null ? null : Math.max(0, s.capacity - registered),
+    }
+  }
+
+  private validarSesion(body: SessionRequest) {
+    if (!body.name.trim() || body.name.trim().length > 120 || body.endsAt <= body.startsAt)
+      throw rechazo('SESSION_INVALID', 400)
+    if (body.capacity != null && body.capacity < 1) throw rechazo('SESSION_INVALID', 400)
+  }
+
+  async listSessions(eventId: string): Promise<EventSession[]> {
+    await this.delay()
+    return this.sesionesDe(eventId)
+      .map((x) => this.conCuentas(x))
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  }
+
+  async createSession(eventId: string, body: SessionRequest): Promise<EventSession> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    this.validarSesion(body)
+    const sesion = {
+      id: crypto.randomUUID(),
+      eventId: this.padronDe(eventId),
+      name: body.name.trim(),
+      startsAt: body.startsAt,
+      endsAt: body.endsAt,
+      location: body.location?.trim() || null,
+      capacity: body.capacity ?? null,
+      requiresRegistration: body.requiresRegistration,
+      allowsOverlap: body.allowsOverlap,
+      publicRegistration: body.publicRegistration,
+      cancelled: false,
+      registered: 0,
+      checkedIn: 0,
+      seatsLeft: body.capacity ?? null,
+    }
+    this.sesionesDe(eventId).push(sesion)
+    this.persistState()
+    return this.conCuentas(sesion)
+  }
+
+  async updateSession(
+    eventId: string,
+    sessionId: string,
+    body: SessionRequest,
+  ): Promise<EventSession> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    this.validarSesion(body)
+    const sesion = this.sesionesDe(eventId).find((x) => x.id === sessionId)
+    if (!sesion) throw rechazo('SESSION_NOT_FOUND', 404)
+    Object.assign(sesion, {
+      ...body,
+      name: body.name.trim(),
+      location: body.location?.trim() || null,
+    })
+    this.persistState()
+    return this.conCuentas(sesion)
+  }
+
+  async cancelSession(eventId: string, sessionId: string): Promise<void> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const sesion = this.sesionesDe(eventId).find((x) => x.id === sessionId)
+    if (!sesion) throw rechazo('SESSION_NOT_FOUND', 404)
+    sesion.cancelled = true
+    this.persistState()
+  }
+
+  /** Como `SessionService.RegisterAsync`: cupo y choque de horario, todo o nada. */
+  private inscribir(
+    eventId: string,
+    body: SessionRegistrationRequest,
+    publico: boolean,
+  ): EventSession[] {
+    const clave = body.idOrEmail.trim()
+    if (!clave || body.sessionIds.length === 0) throw rechazo('SESSION_INVALID', 400)
+    const sesiones = this.sesionesDe(eventId)
+    const pedidas = [...new Set(body.sessionIds)].map((id) => {
+      const s = sesiones.find((x) => x.id === id)
+      if (!s || s.cancelled || (publico && !s.publicRegistration))
+        throw rechazo('SESSION_NOT_FOUND', 404)
+      return s
+    })
+    const roster = this.padronDe(eventId)
+    const padron = (this.raffleParticipants[roster] ??= [])
+    const id = MockApiClient.idNormalizado(clave)
+    const coinciden = padron.filter(
+      (p) =>
+        p.id === clave ||
+        p.email === clave.toLowerCase() ||
+        (id !== null && MockApiClient.idNormalizado(p.employeeCode) === id),
+    )
+    let persona = coinciden.length === 1 ? coinciden[0] : undefined
+    if (!persona) {
+      if (!publico || !body.fullName?.trim()) throw rechazo('SESSION_PERSON_NOT_FOUND', 404)
+      persona = {
+        id: `part-${crypto.randomUUID()}`,
+        fullName: body.fullName.trim(),
+        email: clave.includes('@') ? clave.toLowerCase() : null,
+        identityKey: clave.includes('@') ? clave.toLowerCase() : `id:${clave}`,
+        company: null,
+        employeeCode: clave.includes('@') ? null : clave,
+        phone: null,
+        qrCode: `QR-${crypto.randomUUID().slice(0, 8)}`,
+        checkedIn: false,
+        checkedInAt: null,
+        source: 'manual',
+        qualified: true,
+        override: null,
+      }
+      padron.push(persona)
+    }
+    const pid = persona.id
+    const tomadas = sesiones.filter(
+      (x) =>
+        !x.cancelled &&
+        this.inscripciones.some((i) => i.sessionId === x.id && i.participantId === pid),
+    )
+    for (const s of pedidas) {
+      if (tomadas.some((t) => t.id === s.id)) continue
+      const choca = tomadas.find(
+        (t) =>
+          !t.allowsOverlap && !s.allowsOverlap && t.startsAt < s.endsAt && s.startsAt < t.endsAt,
+      )
+      if (choca)
+        throw new ApiError(
+          `«${s.name}» es a la misma hora que «${choca.name}», en la que ya está inscrita la persona.`,
+          409,
+        )
+      if (
+        s.capacity != null &&
+        this.inscripciones.filter((i) => i.sessionId === s.id).length >= s.capacity
+      )
+        throw new ApiError(`La sesión «${s.name}» no tiene cupo.`, 409)
+      tomadas.push(s)
+    }
+    for (const s of pedidas)
+      if (!this.inscripciones.some((i) => i.sessionId === s.id && i.participantId === pid))
+        this.inscripciones.push({ sessionId: s.id, participantId: pid })
+    this.persistState()
+    return pedidas.map((x) => this.conCuentas(x))
+  }
+
+  async registerInSessions(
+    eventId: string,
+    body: SessionRegistrationRequest,
+  ): Promise<EventSession[]> {
+    await this.delay()
+    return this.inscribir(eventId, body, false)
+  }
+
+  async listPublicSessions(eventId: string): Promise<EventSession[]> {
+    await this.delay()
+    return this.sesionesDe(eventId)
+      .filter((x) => x.publicRegistration && !x.cancelled)
+      .map((x) => this.conCuentas(x))
+  }
+
+  async publicRegisterInSessions(
+    eventId: string,
+    body: SessionRegistrationRequest,
+  ): Promise<EventSession[]> {
+    await this.delay()
+    return this.inscribir(eventId, body, true)
+  }
+  private entradas: { id: string; roster: string; participantId: string; deshecha: boolean }[] = []
+  private conexiones: Record<string, EventConnector[]> = {}
+
+  // ---- Proveedores (events-service /vendors): las mismas reglas que VendorService. ----
+  private proveedores: Record<
+    string,
+    (EventVendor & {
+      token: string
+      personal: VendorStaffMember[]
+      documentos?: VendorDocument[]
+    })[]
+  > = {}
+  private franjas: Record<string, VendorWindow[]> = {}
+  private accesosProveedor: Record<string, (VendorAccessEntry & { staffId: string })[]> = {}
+
+  private proveedoresDe(eventId: string) {
+    this.findEvento(eventId)
+    return (this.proveedores[this.padronDe(eventId)] ??= [])
+  }
+
+  private proveedorDe(eventId: string, vendorId: string) {
+    const v = this.proveedoresDe(eventId).find((x) => x.id === vendorId)
+    if (!v) throw rechazo('VENDOR_NOT_FOUND', 404)
+    return v
+  }
+
+  private franjasDe(eventId: string): VendorWindow[] {
+    return (this.franjas[this.padronDe(eventId)] ??= [])
+  }
+
+  private static ultimoValido(
+    accesos: { staffId: string; result: string; direction: string }[],
+    staffId: string,
+  ) {
+    return [...accesos]
+      .reverse()
+      .find((a) => a.staffId === staffId && (a.result === 'allowed' || a.result === 'override'))
+  }
+
+  private conCuentasProveedor(
+    eventId: string,
+    v: EventVendor & { personal: VendorStaffMember[] },
+  ): EventVendor {
+    const accesos = this.accesosProveedor[this.padronDe(eventId)] ?? []
+    const inside = v.personal.filter(
+      (s) => MockApiClient.ultimoValido(accesos, s.id)?.direction === 'in',
+    ).length
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { personal, token, ...resto } = v as typeof v & { token?: string }
+    return {
+      ...structuredClone(resto),
+      staff: v.personal.length,
+      approved: v.personal.filter((s) => s.status === 'approved').length,
+      inside,
+    }
+  }
+
+  private static validarProveedor(body: VendorInput): void {
+    if (!body.name.trim() || body.name.trim().length > 120) throw rechazo('VENDOR_INVALID', 400)
+    if (body.maxStaff < 1 || body.maxStaff > 500) throw rechazo('VENDOR_INVALID', 400)
+    if (body.contactEmail && !body.contactEmail.includes('@')) throw rechazo('VENDOR_INVALID', 400)
+  }
+
+  async listVendors(eventId: string): Promise<EventVendor[]> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    return this.proveedoresDe(eventId)
+      .map((v) => this.conCuentasProveedor(eventId, v))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  async createVendor(eventId: string, body: VendorInput, sendEmail = false) {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    MockApiClient.validarProveedor(body)
+    const token = crypto.randomUUID().replaceAll('-', '')
+    const v = {
+      ...body,
+      name: body.name.trim(),
+      id: crypto.randomUUID(),
+      status: 'invited' as const,
+      portalLinkExpiresAt: null,
+      staff: 0,
+      approved: 0,
+      inside: 0,
+      token,
+      personal: [] as VendorStaffMember[],
+    }
+    this.proveedoresDe(eventId).push(v)
+    this.persistState()
+    // Como el servicio: solo se envía si se pidió y hay correo (la demo no manda nada de verdad).
+    const emailed = sendEmail && !!body.contactEmail?.trim()
+    return { vendor: this.conCuentasProveedor(eventId, v), portalToken: token, emailed }
+  }
+
+  async updateVendor(eventId: string, vendorId: string, body: VendorInput): Promise<EventVendor> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    MockApiClient.validarProveedor(body)
+    const v = this.proveedorDe(eventId, vendorId)
+    Object.assign(v, body, { name: body.name.trim() })
+    this.persistState()
+    return this.conCuentasProveedor(eventId, v)
+  }
+
+  async deleteVendor(eventId: string, vendorId: string): Promise<void> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    this.proveedorDe(eventId, vendorId)
+    const roster = this.padronDe(eventId)
+    this.proveedores[roster] = this.proveedoresDe(eventId).filter((x) => x.id !== vendorId)
+    this.accesosProveedor[roster] = (this.accesosProveedor[roster] ?? []).filter(
+      (a) => a.vendorId !== vendorId,
+    )
+    this.persistState()
+  }
+
+  async regenerateVendorLink(eventId: string, vendorId: string, sendEmail = false) {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const v = this.proveedorDe(eventId, vendorId)
+    v.token = crypto.randomUUID().replaceAll('-', '')
+    this.persistState()
+    return { portalToken: v.token, emailed: sendEmail && !!v.contactEmail?.trim() }
+  }
+
+  async decideVendor(eventId: string, vendorId: string, status: 'approved' | 'rejected') {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const v = this.proveedorDe(eventId, vendorId)
+    v.status = status
+    if (status === 'approved')
+      for (const s of v.personal) if (s.status === 'pending') s.status = 'approved'
+    this.persistState()
+    return this.conCuentasProveedor(eventId, v)
+  }
+
+  async listVendorStaff(eventId: string, vendorId: string): Promise<VendorStaffMember[]> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    return structuredClone(this.proveedorDe(eventId, vendorId).personal).sort((a, b) =>
+      a.fullName.localeCompare(b.fullName),
+    )
+  }
+
+  async decideVendorStaff(
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+    status: VendorStaffMember['status'],
+    note?: string | null,
+  ): Promise<VendorStaffMember> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const s = this.proveedorDe(eventId, vendorId).personal.find((x) => x.id === staffId)
+    if (!s) throw rechazo('VENDOR_STAFF_NOT_FOUND', 404)
+    Object.assign(s, { status, note: note?.trim() || null })
+    this.persistState()
+    return structuredClone(s)
+  }
+
+  async setVendorStaffWindows(
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+    windowIds: string[],
+  ): Promise<VendorStaffMember> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const s = this.proveedorDe(eventId, vendorId).personal.find((x) => x.id === staffId)
+    if (!s) throw rechazo('VENDOR_STAFF_NOT_FOUND', 404)
+    const franjas = this.franjasDe(eventId)
+    if (windowIds.some((id) => !franjas.some((w) => w.id === id)))
+      throw rechazo('VENDOR_WINDOW_NOT_FOUND', 404)
+    s.windowIds = windowIds.length === 0 ? null : [...new Set(windowIds)]
+    this.persistState()
+    return structuredClone(s)
+  }
+
+  /** Como `VendorAccess.WindowsOf`: las franjas propias de la persona, o las de su proveedor. */
+  private franjasDePersona(
+    eventId: string,
+    s: VendorStaffMember,
+    v: { windowIds: string[] },
+  ): VendorWindow[] {
+    const ids = s.windowIds?.length ? s.windowIds : v.windowIds
+    return this.franjasDe(eventId)
+      .filter((w) => ids.includes(w.id))
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+  }
+
+  async listVendorWindows(eventId: string): Promise<VendorWindow[]> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    return structuredClone(this.franjasDe(eventId)).sort((a, b) =>
+      a.startsAt.localeCompare(b.startsAt),
+    )
+  }
+
+  async createVendorWindow(eventId: string, body: Omit<VendorWindow, 'id'>): Promise<VendorWindow> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    if (!body.name.trim() || body.name.trim().length > 60 || body.endsAt <= body.startsAt)
+      throw rechazo('VENDOR_INVALID', 400)
+    const w = { ...body, name: body.name.trim(), id: crypto.randomUUID() }
+    this.franjasDe(eventId).push(w)
+    this.persistState()
+    return structuredClone(w)
+  }
+
+  async deleteVendorWindow(eventId: string, windowId: string): Promise<void> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const roster = this.padronDe(eventId)
+    if (!this.franjasDe(eventId).some((w) => w.id === windowId))
+      throw rechazo('VENDOR_WINDOW_NOT_FOUND', 404)
+    this.franjas[roster] = this.franjasDe(eventId).filter((w) => w.id !== windowId)
+    this.persistState()
+  }
+
+  async vendorAccessLog(eventId: string): Promise<VendorAccessEntry[]> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    return structuredClone(this.accesosProveedor[this.padronDe(eventId)] ?? []).reverse()
+  }
+
+  async vendorsInside(eventId: string): Promise<VendorInsideRow[]> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const accesos = this.accesosProveedor[this.padronDe(eventId)] ?? []
+    const ahora = new Date().toISOString()
+    return this.proveedoresDe(eventId)
+      .map((v) => {
+        const adentro = v.personal.filter(
+          (s) => MockApiClient.ultimoValido(accesos, s.id)?.direction === 'in',
+        )
+        return {
+          vendorId: v.id,
+          vendorName: v.name,
+          people: adentro.map((s) => s.fullName).sort(),
+          outsideWindow: adentro
+            .filter(
+              (s) =>
+                !this.franjasDePersona(eventId, s, v).some(
+                  (w) => w.startsAt <= ahora && ahora < w.endsAt,
+                ),
+            )
+            .map((s) => s.fullName)
+            .sort(),
+        }
+      })
+      .filter((r) => r.people.length > 0)
+  }
+
+  async vendorAccess(eventId: string, body: VendorAccessRequest): Promise<VendorAccessResponse> {
+    await this.delay()
+    const roles = currentMockIdentity().roles
+    if (!roles.includes(ROLES.checkInWrite) && !roles.includes(ROLES.rafflesWrite))
+      throw new ApiError(FORBIDDEN_MESSAGE, 403)
+    const codigo = body.code.trim()
+    if (!codigo) throw rechazo('VENDOR_INVALID', 400)
+    if (body.force && !body.note?.trim()) throw rechazo('VENDOR_INVALID', 400)
+    const roster = this.padronDe(eventId)
+    const puertas = this.puertasDe(eventId)
+    const door = body.doorId ? puertas.find((d) => d.id === body.doorId) : null
+    if (body.doorId && !door) throw rechazo('DOOR_NOT_FOUND', 404)
+    const id = MockApiClient.idNormalizado(codigo)
+    const hallados = this.proveedoresDe(eventId).flatMap((v) =>
+      v.personal
+        .filter(
+          (s) =>
+            s.credentialCode === codigo.toUpperCase() ||
+            (id !== null && MockApiClient.idNormalizado(s.idNumber) === id),
+        )
+        .map((s) => ({ s, v })),
+    )
+    if (hallados.length !== 1)
+      return {
+        result: 'not_found',
+        direction: null,
+        staff: null,
+        vendorName: null,
+        windowName: null,
+        message: 'No es personal de ningún proveedor del evento.',
+        entryId: null,
+        windows: [],
+      }
+    const { s, v } = hallados[0]
+    const accesos = (this.accesosProveedor[roster] ??= [])
+    const direction =
+      body.direction ??
+      (MockApiClient.ultimoValido(accesos, s.id)?.direction === 'in' ? 'out' : 'in')
+    const mias = this.franjasDePersona(eventId, s, v)
+    const ahora = new Date().toISOString()
+    const actual = mias.find((w) => w.startsAt <= ahora && ahora < w.endsAt) ?? null
+    let result: VendorAccessResponse['result'] = 'allowed'
+    let message = `${v.name} · ${actual?.name ?? ''} · entrada`
+    if (direction === 'out') message = 'Salida registrada.'
+    else if (v.status !== 'approved' || s.status !== 'approved') {
+      result = 'denied_status'
+      message =
+        s.status === 'revoked'
+          ? 'Credencial revocada.'
+          : v.status !== 'approved'
+            ? 'El proveedor no está aprobado.'
+            : 'La persona no está aprobada.'
+    } else if (!actual) {
+      result = 'denied_window'
+      message =
+        mias.length === 0 ? 'Fuera de horario: no tiene franjas asignadas.' : 'Fuera de horario.'
+    } else if (door && actual.doorIds.length > 0 && !actual.doorIds.includes(door.id)) {
+      result = 'denied_door'
+      message = `Puerta no permitida. Puede entrar por: ${actual.doorIds
+        .map((d) => puertas.find((p) => p.id === d)?.name ?? '?')
+        .join(', ')}.`
+    }
+    if (result !== 'allowed' && body.force) {
+      result = 'override'
+      message = `Pasó de todos modos: ${body.note!.trim()}`
+    }
+    const entrada = {
+      id: crypto.randomUUID(),
+      staffId: s.id,
+      staffName: s.fullName,
+      vendorId: v.id,
+      vendorName: v.name,
+      doorName: door?.name ?? null,
+      direction,
+      at: ahora,
+      byName: currentMockIdentity().nombre ?? null,
+      result,
+      note: body.note?.trim() || null,
+    } as VendorAccessEntry & { staffId: string }
+    accesos.push(entrada)
+    this.persistState()
+    return {
+      result,
+      direction,
+      staff: structuredClone(s),
+      vendorName: v.name,
+      windowName: actual?.name ?? null,
+      message,
+      entryId: entrada.id,
+      windows: structuredClone(mias),
+    }
+  }
+
+  private porToken(token: string) {
+    for (const [roster, lista] of Object.entries(this.proveedores)) {
+      const v = lista.find((x) => x.token === token)
+      if (v) return { v, roster }
+    }
+    throw rechazo('VENDOR_PORTAL_CLOSED', 404)
+  }
+
+  private vistaPortal(token: string): VendorPortal {
+    const { v, roster } = this.porToken(token)
+    const evento = this.eventos.find((e) => e.id === roster)
+    const editable =
+      v.status !== 'approved' &&
+      v.status !== 'rejected' &&
+      (!v.registrationDeadline || new Date().toISOString() <= v.registrationDeadline)
+    return {
+      eventName: evento?.name ?? 'Evento',
+      vendorName: v.name,
+      status: v.status,
+      maxStaff: v.maxStaff,
+      registrationDeadline: v.registrationDeadline,
+      editable,
+      staff: structuredClone(v.personal),
+      windows: structuredClone(
+        (this.franjas[roster] ?? []).filter(
+          (w) => v.windowIds.includes(w.id) || v.personal.some((s) => s.windowIds?.includes(w.id)),
+        ),
+      ),
+      vendorWindowIds: [...v.windowIds],
+      documents: structuredClone(v.documentos ?? []),
+    }
+  }
+
+  // Fotos y documentos: las mismas reglas que el servicio. La foto se guarda achicada en el estado;
+  // el documento vive solo mientras dure la pestaña (un PDF no cabe en localStorage).
+  private static async fotoDe(file: File): Promise<string> {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
+      throw rechazoDeCampo('File', 'La foto tiene que ser JPG, PNG o WebP.')
+    if (file.size > 25 * 1024 * 1024) throw rechazo('FILE_TOO_LARGE', 400)
+    return reducirImagen(file, 400)
+  }
+
+  private static documentoDe(
+    v: { documentos?: VendorDocument[] },
+    body: { name: string; expiresOn: string | null; file: File },
+  ): VendorDocument {
+    if ((v.documentos ?? []).length >= 10) throw rechazo('VENDOR_DOCUMENT_LIMIT', 400)
+    if (body.file.size > 25 * 1024 * 1024) throw rechazo('FILE_TOO_LARGE', 400)
+    if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(body.file.type))
+      throw rechazo('FILE_TYPE_NOT_ALLOWED', 400)
+    const name = body.name.trim() || body.file.name.replace(/\.[^.]+$/, '')
+    const d: VendorDocument = {
+      id: crypto.randomUUID(),
+      name: name.slice(0, 120),
+      expiresOn: body.expiresOn,
+      fileName: body.file.name,
+      contentType: body.file.type,
+      url: URL.createObjectURL(body.file),
+      createdAt: new Date().toISOString(),
+    }
+    ;(v.documentos ??= []).push(d)
+    return d
+  }
+
+  private static personaDe(v: { personal: VendorStaffMember[] }, staffId: string) {
+    const s = v.personal.find((x) => x.id === staffId)
+    if (!s) throw rechazo('VENDOR_STAFF_NOT_FOUND', 404)
+    return s
+  }
+
+  async setVendorStaffPhoto(eventId: string, vendorId: string, staffId: string, file: File) {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const s = MockApiClient.personaDe(this.proveedorDe(eventId, vendorId), staffId)
+    s.photoUrl = await MockApiClient.fotoDe(file)
+    this.persistState()
+    return structuredClone(s)
+  }
+
+  async removeVendorStaffPhoto(eventId: string, vendorId: string, staffId: string) {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const s = MockApiClient.personaDe(this.proveedorDe(eventId, vendorId), staffId)
+    s.photoUrl = null
+    this.persistState()
+    return structuredClone(s)
+  }
+
+  async listVendorDocuments(eventId: string, vendorId: string): Promise<VendorDocument[]> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    return structuredClone(this.proveedorDe(eventId, vendorId).documentos ?? [])
+  }
+
+  async addVendorDocument(
+    eventId: string,
+    vendorId: string,
+    body: { name: string; expiresOn: string | null; file: File },
+  ) {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const d = MockApiClient.documentoDe(this.proveedorDe(eventId, vendorId), body)
+    this.persistState()
+    return structuredClone(d)
+  }
+
+  async deleteVendorDocument(eventId: string, vendorId: string, documentId: string) {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const v = this.proveedorDe(eventId, vendorId)
+    if (!(v.documentos ?? []).some((d) => d.id === documentId))
+      throw rechazo('VENDOR_DOCUMENT_NOT_FOUND', 404)
+    v.documentos = (v.documentos ?? []).filter((d) => d.id !== documentId)
+    this.persistState()
+  }
+
+  async setVendorPortalPhoto(token: string, staffId: string, file: File) {
+    await this.delay()
+    const { v } = this.porToken(token)
+    const s = MockApiClient.personaDe(v, staffId)
+    if (s.status === 'revoked' || s.status === 'rejected')
+      throw rechazo('VENDOR_STAFF_NOT_FOUND', 404)
+    s.photoUrl = await MockApiClient.fotoDe(file)
+    this.persistState()
+    return structuredClone(s)
+  }
+
+  async addVendorPortalDocument(
+    token: string,
+    body: { name: string; expiresOn: string | null; file: File },
+  ) {
+    await this.delay()
+    const d = MockApiClient.documentoDe(this.porToken(token).v, body)
+    this.persistState()
+    return structuredClone(d)
+  }
+
+  async deleteVendorPortalDocument(token: string, documentId: string) {
+    await this.delay()
+    const { v } = this.porToken(token)
+    if (!(v.documentos ?? []).some((d) => d.id === documentId))
+      throw rechazo('VENDOR_DOCUMENT_NOT_FOUND', 404)
+    v.documentos = (v.documentos ?? []).filter((d) => d.id !== documentId)
+    this.persistState()
+  }
+
+  async getVendorPortal(token: string): Promise<VendorPortal> {
+    await this.delay()
+    return this.vistaPortal(token)
+  }
+
+  async saveVendorPortal(
+    token: string,
+    staff: VendorStaffInput[],
+    submit: boolean,
+  ): Promise<VendorPortal> {
+    await this.delay()
+    const { v, roster } = this.porToken(token)
+    if (!this.vistaPortal(token).editable) throw rechazo('VENDOR_PORTAL_CLOSED', 404)
+    if (staff.length > v.maxStaff) throw rechazo('VENDOR_STAFF_LIMIT', 400)
+    const vistos = new Set<string>()
+    for (const fila of staff) {
+      const id = MockApiClient.idNormalizado(fila.idNumber)
+      if (!fila.fullName.trim() || !id) throw rechazo('VENDOR_INVALID', 400)
+      if (vistos.has(id)) throw rechazo('VENDOR_STAFF_DUPLICATE_ID')
+      vistos.add(id)
+    }
+    const otros = (this.proveedores[roster] ?? []).filter((x) => x !== v)
+    if (
+      otros.some((o) =>
+        o.personal.some((p) => vistos.has(MockApiClient.idNormalizado(p.idNumber) ?? '')),
+      )
+    )
+      throw rechazo('VENDOR_STAFF_DUPLICATE_ID')
+    const previos = v.personal
+    const nuevos = staff.map((fila): VendorStaffMember => {
+      const id = MockApiClient.idNormalizado(fila.idNumber)
+      const ya = previos.find((p) => MockApiClient.idNormalizado(p.idNumber) === id)
+      const datos = {
+        fullName: fila.fullName.trim(),
+        idNumber: fila.idNumber.trim(),
+        position: fila.position?.trim() || null,
+        phone: fila.phone?.trim() || null,
+        plate: fila.plate?.trim() || null,
+      }
+      if (ya) return Object.assign(ya, datos)
+      const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+      const codigo =
+        'V-' +
+        Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => alfabeto[b % 32]).join('')
+      return {
+        ...datos,
+        id: crypto.randomUUID(),
+        status: 'pending' as const,
+        credentialCode: codigo,
+        note: null,
+        windowIds: null,
+        photoUrl: null,
+      }
+    })
+    // A un aprobado no lo quita el portal: lo revoca el organizador.
+    v.personal = [
+      ...nuevos,
+      ...previos.filter((p) => !nuevos.includes(p) && p.status !== 'pending'),
+    ]
+    if (submit) {
+      if (nuevos.length === 0) throw rechazo('VENDOR_INVALID', 400)
+      v.status = 'submitted'
+    }
+    this.persistState()
+    return this.vistaPortal(token)
+  }
+
+  private conexionesDe(eventId: string): EventConnector[] {
+    this.findEvento(eventId)
+    return (this.conexiones[this.padronDe(eventId)] ??= [])
+  }
+
+  async listConnectors(eventId: string): Promise<EventConnector[]> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    return structuredClone(this.conexionesDe(eventId))
+  }
+
+  async saveConnector(
+    eventId: string,
+    kind: ConnectorKind,
+    body: ConnectorInput,
+  ): Promise<EventConnector> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    // Las mismas reglas que ConnectorService.Validate.
+    const url = body.urlTemplate.trim()
+    let https = false
+    try {
+      https = new URL(url.replace('{id}', '123')).protocol === 'https:'
+    } catch {
+      https = false
+    }
+    if (
+      !https ||
+      url.length > 500 ||
+      (kind === 'lookup' && !url.includes('{id}')) ||
+      !body.mapping.name.trim() ||
+      (body.authType === 'api_key' && !body.authHeaderName?.trim()) ||
+      (kind === 'roster_url' &&
+        body.intervalMinutes != null &&
+        (body.intervalMinutes < 15 || body.intervalMinutes > 1440))
+    )
+      throw rechazo('CONNECTOR_INVALID', 400)
+    const lista = this.conexionesDe(eventId)
+    const previa = lista.find((c) => c.kind === kind)
+    const conexion: EventConnector = {
+      id: previa?.id ?? crypto.randomUUID(),
+      kind,
+      urlTemplate: url,
+      authType: body.authType,
+      authHeaderName: body.authHeaderName?.trim() || null,
+      hasSecret: body.secret == null ? (previa?.hasSecret ?? false) : body.secret.length > 0,
+      mapping: body.mapping,
+      intervalMinutes: kind === 'roster_url' ? body.intervalMinutes : null,
+      lastSyncAt: previa?.lastSyncAt ?? null,
+      lastStatus: previa?.lastStatus ?? null,
+    }
+    this.conexiones[this.padronDe(eventId)] = [...lista.filter((c) => c.kind !== kind), conexion]
+    this.persistState()
+    return structuredClone(conexion)
+  }
+
+  async deleteConnector(eventId: string, kind: ConnectorKind): Promise<void> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const lista = this.conexionesDe(eventId)
+    if (!lista.some((c) => c.kind === kind)) throw rechazo('CONNECTOR_NOT_FOUND', 404)
+    this.conexiones[this.padronDe(eventId)] = lista.filter((c) => c.kind !== kind)
+    this.persistState()
+  }
+
+  async testConnector(eventId: string, kind: ConnectorKind): Promise<ConnectorTestResult> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    if (!this.conexionesDe(eventId).some((c) => c.kind === kind))
+      throw rechazo('CONNECTOR_NOT_FOUND', 404)
+    // shortcut: la demo no sale a internet; con el servicio real se ve la respuesta del cliente.
+    return {
+      httpStatus: null,
+      rawPreview: '',
+      people: [],
+      error: 'En la demo no se llama a sistemas externos.',
+    }
+  }
+
+  async syncConnectorRoster(eventId: string): Promise<ConnectorSyncResult> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    if (!this.conexionesDe(eventId).some((c) => c.kind === 'roster_url'))
+      throw rechazo('CONNECTOR_NOT_FOUND', 404)
+    throw rechazo('CONNECTOR_UNAVAILABLE', 503)
+  }
+
+  private puertasDe(eventId: string): EventDoor[] {
+    this.findEvento(eventId)
+    return (this.puertas[this.padronDe(eventId)] ??= [])
+  }
+
+  async listDoors(eventId: string): Promise<EventDoor[]> {
+    await this.delay()
+    return structuredClone(this.puertasDe(eventId)).sort((a, b) => a.name.localeCompare(b.name))
+  }
+
+  async createDoor(eventId: string, name: string, sessionId?: string | null): Promise<EventDoor> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const nombre = name.trim()
+    if (!nombre || nombre.length > 60) throw rechazo('DOOR_INVALID', 400)
+    const puertas = this.puertasDe(eventId)
+    if (puertas.some((d) => d.name === nombre)) throw rechazo('DOOR_NAME_TAKEN')
+    const door: EventDoor = {
+      id: crypto.randomUUID(),
+      name: nombre,
+      active: true,
+      sessionId: sessionId ?? null,
+    }
+    puertas.push(door)
+    this.persistState()
+    return structuredClone(door)
+  }
+
+  async updateDoor(
+    eventId: string,
+    doorId: string,
+    name: string,
+    active: boolean,
+  ): Promise<EventDoor> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const nombre = name.trim()
+    if (!nombre || nombre.length > 60) throw rechazo('DOOR_INVALID', 400)
+    const puertas = this.puertasDe(eventId)
+    const door = puertas.find((d) => d.id === doorId)
+    if (!door) throw rechazo('DOOR_NOT_FOUND', 404)
+    if (nombre !== door.name && puertas.some((d) => d.name === nombre))
+      throw rechazo('DOOR_NAME_TAKEN')
+    Object.assign(door, { name: nombre, active })
+    this.persistState()
+    return structuredClone(door)
+  }
+
+  async deleteDoor(eventId: string, doorId: string): Promise<void> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const puertas = this.puertasDe(eventId)
+    const door = puertas.find((d) => d.id === doorId)
+    if (!door) throw rechazo('DOOR_NOT_FOUND', 404)
+    const usada = (this.raffleParticipants[this.padronDe(eventId)] ?? []).some(
+      (p) => p.checkedInDoorName === door.name,
+    )
+    if (usada) door.active = false
+    else this.puertas[this.padronDe(eventId)] = puertas.filter((d) => d !== door)
+    this.persistState()
+  }
+
+  private personaDePuerta(p: RaffleParticipantItem): DoorPerson {
+    return {
+      id: p.id,
+      name: p.fullName,
+      employeeCode: p.employeeCode ?? null,
+      detail: p.location ?? p.department ?? p.company ?? null,
+      checkedIn: p.checkedIn,
+      checkedInAt: p.checkedInAt,
+      doorName: p.checkedInDoorName ?? null,
+      checkedInByName: p.checkedInByName ?? null,
+    }
+  }
+
+  /** Como `PersonText.NormalizeId`: solo letras y cifras, en mayúsculas y sin ceros a la izquierda. */
+  private static idNormalizado(id: string | null | undefined): string | null {
+    const solo = (id ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+    if (!solo) return null
+    return solo.replace(/^0+/, '') || '0'
+  }
+
+  /** Como `DoorService.CheckInAsync`: varias coincidencias no registran a nadie. */
+  async doorCheckIn(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse> {
+    await this.delay()
+    if (!currentMockIdentity().roles.includes(ROLES.checkInWrite))
+      throw new ApiError(FORBIDDEN_MESSAGE, 403)
+    const roster = this.padronDe(eventId)
+    let door: EventDoor | null = null
+    if (body.doorId) {
+      door = this.puertasDe(eventId).find((d) => d.id === body.doorId) ?? null
+      if (!door) throw rechazo('DOOR_NOT_FOUND', 404)
+      if (!door.active) throw rechazo('DOOR_INACTIVE')
+    }
+    const codigo = (body.participantId ?? body.code ?? '').trim()
+    if (!codigo) throw rechazo('DOOR_INVALID', 400)
+    const id = MockApiClient.idNormalizado(codigo)
+    const padron = this.raffleParticipants[roster] ?? []
+    const coinciden = padron.filter(
+      (p) =>
+        p.id === codigo ||
+        p.qrCode === codigo ||
+        p.ticketNumber === codigo ||
+        p.email === codigo.toLowerCase() ||
+        (id !== null && MockApiClient.idNormalizado(p.employeeCode) === id),
+    )
+    if (coinciden.length === 0)
+      return { status: 'not_found', person: null, checkInId: null, candidates: [] }
+    if (coinciden.length > 1)
+      return {
+        status: 'ambiguous',
+        person: null,
+        checkInId: null,
+        candidates: coinciden.map((p) => this.personaDePuerta(p)),
+      }
+    const p = coinciden[0]
+    if (door?.sessionId) {
+      const sesion = this.sesionesDe(eventId).find((x) => x.id === door.sessionId)
+      const inscrita = this.inscripciones.some(
+        (i) => i.sessionId === door.sessionId && i.participantId === p.id,
+      )
+      if (sesion?.requiresRegistration && !inscrita)
+        return {
+          status: 'not_registered',
+          person: this.personaDePuerta(p),
+          checkInId: null,
+          candidates: [],
+          detail: `No está inscrita en «${sesion.name}».`,
+        }
+      if (
+        this.entradasDeSesion.some(
+          (e) => e.sessionId === door.sessionId && e.participantId === p.id,
+        )
+      )
+        return {
+          status: 'already',
+          person: this.personaDePuerta(p),
+          checkInId: null,
+          candidates: [],
+        }
+      const entrada = { id: crypto.randomUUID(), sessionId: door.sessionId, participantId: p.id }
+      this.entradasDeSesion.push(entrada)
+      if (!p.checkedIn)
+        Object.assign(p, {
+          checkedIn: true,
+          checkedInAt: this.now(),
+          checkedInDoorName: door.name,
+          checkedInByName: currentMockIdentity().nombre,
+        })
+      this.persistState()
+      return {
+        status: 'entered',
+        person: this.personaDePuerta(p),
+        checkInId: entrada.id,
+        candidates: [],
+      }
+    }
+    if (p.checkedIn)
+      return { status: 'already', person: this.personaDePuerta(p), checkInId: null, candidates: [] }
+    Object.assign(p, {
+      checkedIn: true,
+      checkedInAt: this.now(),
+      checkedInDoorName: door?.name ?? null,
+      checkedInByName: currentMockIdentity().nombre,
+    })
+    const entrada = { id: crypto.randomUUID(), roster, participantId: p.id, deshecha: false }
+    this.entradas.push(entrada)
+    this.persistState()
+    return {
+      status: 'entered',
+      person: this.personaDePuerta(p),
+      checkInId: entrada.id,
+      candidates: [],
+    }
+  }
+
+  async undoDoorCheckIn(eventId: string, checkInId: string): Promise<void> {
+    await this.delay()
+    if (!currentMockIdentity().roles.includes(ROLES.checkInWrite))
+      throw new ApiError(FORBIDDEN_MESSAGE, 403)
+    const roster = this.padronDe(eventId)
+    const entrada = this.entradas.find(
+      (e) => e.id === checkInId && e.roster === roster && !e.deshecha,
+    )
+    if (!entrada) throw rechazo('CHECK_IN_NOT_FOUND', 404)
+    entrada.deshecha = true
+    const p = (this.raffleParticipants[roster] ?? []).find((x) => x.id === entrada.participantId)
+    if (p)
+      Object.assign(p, {
+        checkedIn: false,
+        checkedInAt: null,
+        checkedInDoorName: null,
+        checkedInByName: null,
+      })
+    this.persistState()
+  }
+
+  async searchDoorPeople(
+    eventId: string,
+    params: { q?: string; checkedIn?: boolean; page?: number; pageSize?: number },
+  ): Promise<DoorPeopleResponse> {
+    await this.delay()
+    this.findEvento(eventId)
+    const sinTildes = (t: string) =>
+      t
+        .normalize('NFD')
+        .replace(/\p{Mn}/gu, '')
+        .toLowerCase()
+    const terminos = sinTildes(params.q ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+    const todos = (this.raffleParticipants[this.padronDe(eventId)] ?? [])
+      .filter((p) => params.checkedIn === undefined || p.checkedIn === params.checkedIn)
+      .filter((p) => {
+        const texto = sinTildes(
+          [p.fullName, MockApiClient.idNormalizado(p.employeeCode), p.department, p.location].join(
+            ' ',
+          ),
+        )
+        return terminos.every((t) => texto.includes(t))
+      })
+      .sort((a, b) => a.fullName.localeCompare(b.fullName))
+    const size = Math.min(100, Math.max(1, params.pageSize ?? 25))
+    const page = Math.max(1, params.page ?? 1)
+    return {
+      items: todos.slice((page - 1) * size, page * size).map((p) => this.personaDePuerta(p)),
+      total: todos.length,
+    }
+  }
+
+  async doorSummary(eventId: string): Promise<DoorSummary> {
+    await this.delay()
+    const padron = this.raffleParticipants[this.padronDe(eventId)] ?? []
+    const entraron = padron.filter((p) => p.checkedIn)
+    const contar = (clave: (p: RaffleParticipantItem) => string) =>
+      Object.entries(
+        entraron.reduce<Record<string, number>>((acc, p) => {
+          acc[clave(p)] = (acc[clave(p)] ?? 0) + 1
+          return acc
+        }, {}),
+      )
+        .map(([label, count]) => ({ label, count }))
+        .sort((a, b) => b.count - a.count)
+    return {
+      registered: padron.length,
+      checkedIn: entraron.length,
+      byDoor: contar((p) => p.checkedInDoorName ?? 'Sin puerta'),
+      byOperator: contar((p) => p.checkedInByName ?? 'Sin registrar'),
+    }
+  }
+
+  // shortcut: la biblioteca del mock vive en memoria y sus archivos como blob del navegador.
+  private accountAssets: AccountAsset[] = []
+
+  async listAccountAssets(): Promise<AccountAsset[]> {
+    await this.delay()
+    return structuredClone(this.accountAssets)
+  }
+
+  /** Como `AccountAssetService.UploadAsync`: tipografía o imagen según la clase, y nombre corto. */
+  async uploadAccountAsset(
+    kind: AccountAsset['kind'],
+    name: string,
+    file: File,
+  ): Promise<AccountAsset> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const esFuente = /\.(woff2?|otf|ttf)$/i.test(file.name)
+    const esImagen = /^image\/(png|jpeg|webp)$/.test(file.type)
+    if (kind === 'font' ? !esFuente : !esImagen) throw rechazo('FILE_TYPE_NOT_ALLOWED', 400)
+    if (kind === 'font' && file.size > 2 * 1024 * 1024)
+      throw new ApiError('El archivo supera el tamaño máximo permitido de 2 MB.', 400)
+    const nombre = name.trim() || file.name.replace(/\.[^.]+$/, '')
+    if (nombre.length > 80) throw new ApiError('El nombre debe tener entre 1 y 80 caracteres.', 400)
+    const asset: AccountAsset = {
+      id: crypto.randomUUID(),
+      kind,
+      name: nombre,
+      contentType: file.type || 'application/octet-stream',
+      url: URL.createObjectURL(file),
+      createdAt: new Date().toISOString(),
+    }
+    this.accountAssets.push(asset)
+    return structuredClone(asset)
+  }
+
+  async deleteAccountAsset(id: string): Promise<void> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    if (!this.accountAssets.some((a) => a.id === id))
+      throw new ApiError('El archivo no está en la biblioteca.', 404)
+    this.accountAssets = this.accountAssets.filter((a) => a.id !== id)
+  }
+
+  async setPlatformAccountEnabled(accountId: string, enabled: boolean): Promise<PlatformAccount> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    const account = this.platformAccounts.find((a) => a.id === accountId)
+    if (!account) throw new ApiError('La cuenta no existe.', 404)
+    if (!enabled && accountId === '00000000-0000-0000-0000-000000000001') {
+      throw new ApiError('La cuenta principal de la plataforma no se puede suspender.', 409)
+    }
+    account.status = enabled ? 'Active' : 'Suspended'
+    return structuredClone({ ...account, eventsCount: null })
+  }
+
   /** Como el servicio: soft-delete del evento; con él se va su sorteo, en cualquier estado. */
   async deleteEvento(eventId: string): Promise<void> {
     await this.delay()
@@ -1010,6 +2315,7 @@ export class MockApiClient implements ApiClient {
       throw new ApiError(FORBIDDEN_MESSAGE, 403)
     }
     this.findEvento(eventId)
+    if (this.eventos.some((e) => e.parentEventId === eventId)) throw rechazo('EVENT_HAS_RAFFLES')
     this.eventos = this.eventos.filter((e) => e.id !== eventId)
     this.raffles = this.raffles.filter((r) => r.eventId !== eventId)
     this.persistState()
@@ -1229,6 +2535,11 @@ export class MockApiClient implements ApiClient {
     assertVisibility(body.visibility)
     assertTimeZone(body.timeZone)
     const seatingLayout = montajeDelSalon(body.seatingLayout)
+    // Como `EventService.CreateAsync`: el padre es un evento de la cuenta y no un sorteo de otro.
+    if (body.parentEventId) {
+      const padre = this.eventos.find((e) => e.id === body.parentEventId)
+      if (!padre || padre.parentEventId) throw rechazo('EVENT_PARENT_INVALID', 400)
+    }
     const id = this.newId('ev')
 
     this.eventos.unshift({
@@ -1249,6 +2560,7 @@ export class MockApiClient implements ApiClient {
       totalCost: null,
       cancellationReason: null,
       seatingLayout,
+      parentEventId: body.parentEventId ?? null,
       cities: [
         {
           id: this.newId('ciu'),
@@ -2248,7 +3560,7 @@ export class MockApiClient implements ApiClient {
         qrCode: r.qrCode,
       })
     }
-    for (const p of this.raffleParticipants[eventId] ?? []) {
+    for (const p of this.raffleParticipants[this.padronDe(eventId)] ?? []) {
       const [firstName, ...rest] = p.fullName.trim().split(/\s+/)
       byEmail.set(p.identityKey, {
         registrationId: `reg-${eventId}-${p.id}`,
@@ -2291,7 +3603,7 @@ export class MockApiClient implements ApiClient {
     }
     const norm = raw.toLowerCase()
     const matchIn = (evId: string) =>
-      (this.raffleParticipants[evId] ?? []).find(
+      (this.raffleParticipants[this.padronDe(evId)] ?? []).find(
         (p) =>
           p.qrCode.toLowerCase() === norm ||
           p.email?.toLowerCase() === norm ||
@@ -2341,7 +3653,7 @@ export class MockApiClient implements ApiClient {
       (r) => r.registrationId === registrationId,
     )
     if (row) {
-      const p = (this.raffleParticipants[eventId] ?? []).find(
+      const p = (this.raffleParticipants[this.padronDe(eventId)] ?? []).find(
         (x) => `reg-${eventId}-${x.id}` === registrationId,
       )
       if (p) {
@@ -2367,7 +3679,7 @@ export class MockApiClient implements ApiClient {
       throw rechazo('REGISTRATION_NOT_FOUND', 404)
     }
     this.checkIns.delete(registrationId)
-    const p = (this.raffleParticipants[eventId] ?? []).find(
+    const p = (this.raffleParticipants[this.padronDe(eventId)] ?? []).find(
       (x) => `reg-${eventId}-${x.id}` === registrationId,
     )
     if (p) {
@@ -2811,6 +4123,8 @@ export class MockApiClient implements ApiClient {
     this.assertRaffleRole(ROLES.rafflesWrite)
     const evento = this.findEvento(eventId)
     if (this.raffles.some((r) => r.eventId === eventId)) throw rechazo('RAFFLE_ALREADY_EXISTS')
+    // Un evento que agrupa sorteos no tiene sorteo propio.
+    if (this.eventos.some((e) => e.parentEventId === eventId)) throw rechazo('EVENT_HAS_RAFFLES')
     if (evento.status === 'closed' || evento.status === 'cancelled') {
       throw rechazo('EVENT_NOT_EDITABLE')
     }
@@ -2828,6 +4142,7 @@ export class MockApiClient implements ApiClient {
       onePrizePerCompany: false,
       segmentedRounds: false,
       alternatesPerPrize: 0,
+      presenceSeconds: 60,
       groupPrizes: false,
       notaryName: null,
       notaryIdentityDocument: null,
@@ -2844,6 +4159,8 @@ export class MockApiClient implements ApiClient {
       completedById: null,
       notarialRecords: [],
       rounds: [],
+      // El sorteo de un evento nace vinculado a sus hermanos: un premio por persona en el evento.
+      linkedEventId: evento.parentEventId ?? null,
     })
     this.persistState()
     return id
@@ -2867,6 +4184,21 @@ export class MockApiClient implements ApiClient {
         'Los suplentes por premio deben estar entre 0 y 3.',
       )
     }
+    if (
+      body.presenceSeconds !== undefined &&
+      (body.presenceSeconds < 15 || body.presenceSeconds > 300)
+    ) {
+      throw rechazoDeCampo(
+        'PresenceSeconds',
+        'El tiempo para presentarse debe estar entre 15 segundos y 5 minutos.',
+      )
+    }
+    if (body.displaySettings !== undefined && JSON.stringify(body.displaySettings).length > 16384) {
+      throw rechazoDeCampo(
+        'DisplaySettings',
+        'El diseño de la pantalla debe ser un objeto JSON de hasta 16 KB.',
+      )
+    }
     const linkedEventId = this.resolveLink(raffle, body.linkedEventId ?? null)
     // Como el servicio: un premio por persona no se apaga.
     Object.assign(raffle, body, { onePrizePerPerson: true, linkedEventId })
@@ -2876,6 +4208,12 @@ export class MockApiClient implements ApiClient {
   /** Como ResolveLinkAsync del servicio: sin cadenas, ni el propio evento, ni un ancla que se vincula. */
   private resolveLink(raffle: MockRaffle, target: string | null): string | null {
     if (target === null || target === (raffle.linkedEventId ?? null)) return target
+    // El sorteo de un evento solo se vincula con los otros sorteos de ese evento.
+    const padre = this.findEvento(raffle.eventId).parentEventId
+    if (padre) {
+      if (target !== padre) throw rechazo('RAFFLE_LINK_INVALID')
+      return padre
+    }
     if (target === raffle.eventId) throw rechazo('RAFFLE_LINK_INVALID')
     if (!this.eventos.some((e) => e.id === target)) throw rechazo('RAFFLE_LINK_INVALID')
     const grupo = this.raffles.find((r) => r.eventId === target)?.linkedEventId ?? target
@@ -2896,7 +4234,10 @@ export class MockApiClient implements ApiClient {
         (this.frozenAttendees[otro.id] ?? []).map((a) => [mockAttendeeId(a), a.identityKey]),
       )
       const codigoDe = new Map(
-        (this.raffleParticipants[otro.eventId] ?? []).map((p) => [p.identityKey, p.employeeCode]),
+        (this.raffleParticipants[this.padronDe(otro.eventId)] ?? []).map((p) => [
+          p.identityKey,
+          p.employeeCode,
+        ]),
       )
       for (const d of otro.rounds.flatMap((r) => r.prizes).flatMap((p) => p.draws)) {
         const key = d.void === null ? porId.get(d.winnerAttendeeId) : undefined
@@ -2908,7 +4249,7 @@ export class MockApiClient implements ApiClient {
     }
     // Como el servicio: también por ID de empleado, para quien viene con correo en un padrón y
     // solo con su ID en el otro.
-    for (const p of this.raffleParticipants[raffle.eventId] ?? []) {
+    for (const p of this.raffleParticipants[this.padronDe(raffle.eventId)] ?? []) {
       const codigo = (p.employeeCode ?? '').trim().toLowerCase()
       if (codigo && codigos.has(codigo)) keys.add(p.identityKey)
     }
@@ -2930,10 +4271,23 @@ export class MockApiClient implements ApiClient {
     const byEmail = new Map<string, MockDoorEntry>()
     const overrides = this.raffleOverrides[eventId] ?? []
     // Sin la regla de presencia, todo el padrón entra a la tómbola (A35).
-    const exigeLlegada = this.raffles.find((r) => r.eventId === eventId)?.requiresCheckIn !== false
-    for (const p of this.raffleParticipants[eventId] ?? []) {
+    const sorteo = this.raffles.find((r) => r.eventId === eventId)
+    const exigeLlegada = sorteo?.requiresCheckIn !== false
+    // Con sesiones o puertas, como `ListEligibleAsync` del servicio.
+    const modo = sorteo?.eligibilityMode ?? null
+    const ids = new Set(sorteo?.eligibilityIds ?? [])
+    const cumple = (p: RaffleParticipantItem) =>
+      modo === 'sessions_registered'
+        ? this.inscripciones.some((i) => i.participantId === p.id && ids.has(i.sessionId))
+        : modo === 'sessions_checked_in'
+          ? this.entradasDeSesion.some((e) => e.participantId === p.id && ids.has(e.sessionId))
+          : modo === 'doors'
+            ? !!p.checkedInDoorName &&
+              this.puertasDe(eventId).some((d) => ids.has(d.id) && d.name === p.checkedInDoorName)
+            : !exigeLlegada || p.checkedIn
+    for (const p of this.raffleParticipants[this.padronDe(eventId)] ?? []) {
       const manual = overrides.find((o) => o.identityKey === p.identityKey)
-      if (exigeLlegada && !p.checkedIn && manual?.decision !== 'included') continue
+      if (!cumple(p) && manual?.decision !== 'included') continue
       const [firstName, ...rest] = p.fullName.trim().split(/\s+/)
       byEmail.set(p.identityKey, {
         identityKey: p.identityKey,
@@ -3072,6 +4426,11 @@ export class MockApiClient implements ApiClient {
     ]
     if (authorities.some((a) => !a?.trim())) throw rechazo('RAFFLE_AUTHORITIES_REQUIRED')
     if (!raffle.pickupInstructions?.trim()) throw rechazo('RAFFLE_PICKUP_INSTRUCTIONS_REQUIRED')
+    // Con ganadores sin confirmar, solo si cada premio tiene un ganador vivo.
+    const todos = raffle.rounds.flatMap((r) => r.prizes)
+    const vivo = (p: (typeof todos)[number]) => p.draws.find((d) => d.void === null)
+    if (todos.some((p) => vivo(p)?.presenceStatus === 'unconfirmed') && todos.some((p) => !vivo(p)))
+      throw rechazo('RAFFLE_UNCONFIRMED_WITH_PRIZES_LEFT')
     const now = this.now()
     const sub = currentMockIdentity().sub
     Object.assign(raffle, { state: 'completed', completedAt: now, completedById: sub })
@@ -3121,7 +4480,7 @@ export class MockApiClient implements ApiClient {
     if (raffle.state !== 'draft') throw rechazo('RAFFLE_NOT_DRAFT')
     const validos =
       ['full_name', 'first_and_last', 'first_name'].includes(body.name) &&
-      ['ticket_number', 'employee_code', 'none'].includes(body.identifier) &&
+      ['ticket_number', 'employee_code', 'employee_code_last4', 'none'].includes(body.identifier) &&
       ['department', 'location', 'company', 'none'].includes(body.detail)
     if (!validos) throw rechazo('RAFFLE_DISPLAY_FIELDS_INVALID')
     raffle.displayFields = { name: body.name, identifier: body.identifier, detail: body.detail }
@@ -3203,7 +4562,7 @@ export class MockApiClient implements ApiClient {
     }
     const raffle = this.findRaffleForLifecycle(eventId, ROLES.rafflesWrite)
     if (raffle.state !== 'draft') throw rechazo('RAFFLE_NOT_DRAFT')
-    const inParticipants = (this.raffleParticipants[eventId] ?? []).find(
+    const inParticipants = (this.raffleParticipants[this.padronDe(eventId)] ?? []).find(
       (p) => p.identityKey === clave,
     )
     const inDoor = this.allDoorEntriesOf(eventId).find((e) => e.identityKey === clave)
@@ -3255,7 +4614,7 @@ export class MockApiClient implements ApiClient {
     if (body.sourceEventId) {
       const fuente = this.findRaffle(body.sourceEventId)
       notaPorOmision = `Ganador de «${this.eventos.find((e) => e.id === body.sourceEventId)?.name ?? 'otro sorteo'}»`
-      const padronFuente = this.raffleParticipants[body.sourceEventId] ?? []
+      const padronFuente = this.raffleParticipants[this.padronDe(body.sourceEventId)] ?? []
       const vistos = new Set<string>()
       for (const draw of fuente.rounds.flatMap((r) => r.prizes).flatMap((p) => p.draws)) {
         if (draw.void !== null) continue
@@ -3290,7 +4649,7 @@ export class MockApiClient implements ApiClient {
       }
     }
 
-    const padron = this.raffleParticipants[eventId] ?? []
+    const padron = this.raffleParticipants[this.padronDe(eventId)] ?? []
     const puerta = new Set(this.allDoorEntriesOf(eventId).map((e) => e.identityKey))
     const overrides = this.raffleOverrides[eventId] ?? []
     const notInRoster: string[] = []
@@ -3353,7 +4712,7 @@ export class MockApiClient implements ApiClient {
     this.raffleOverrides[eventId] = (this.raffleOverrides[eventId] ?? []).filter(
       (o) => o.identityKey !== normalized,
     )
-    const inParticipants = (this.raffleParticipants[eventId] ?? []).find(
+    const inParticipants = (this.raffleParticipants[this.padronDe(eventId)] ?? []).find(
       (p) => p.identityKey === normalized,
     )
     if (inParticipants) {
@@ -3565,7 +4924,9 @@ export class MockApiClient implements ApiClient {
   ): (a: RaffleAttendeeResponse) => string | null {
     if (field === 'company') return (a) => a.company
     const fichas = new Map(
-      (this.raffleParticipants[raffle.eventId] ?? []).map((p) => [p.identityKey, p] as const),
+      (this.raffleParticipants[this.padronDe(raffle.eventId)] ?? []).map(
+        (p) => [p.identityKey, p] as const,
+      ),
     )
     return (a) => fichas.get(a.identityKey)?.[field] ?? null
   }
@@ -3778,7 +5139,7 @@ export class MockApiClient implements ApiClient {
             mismoGrupo.filter((c) => c !== winner),
             raffle.alternatesPerPrize ?? 0,
           )
-    const ficha = (this.raffleParticipants[eventId] ?? []).find(
+    const ficha = (this.raffleParticipants[this.padronDe(eventId)] ?? []).find(
       (p) => p.identityKey === winner.identityKey,
     )
     prize.draws.unshift({
@@ -3810,6 +5171,29 @@ export class MockApiClient implements ApiClient {
       alternateAttendeeIds: suplentes.map(mockAttendeeId),
       fromAlternate: promovidos.length > 0,
     } as MockDraw)
+    this.persistState()
+    return this.prizeResponse(prize)
+  }
+
+  /** Como `RaffleService.SetPresenceAsync`: en curso, sobre el ganador vivo, sin anularlo. */
+  async setPrizeDrawPresence(
+    eventId: string,
+    prizeId: string,
+    body: SetPrizeDrawPresenceRequest,
+  ): Promise<PrizeResponse> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesDraw)
+    const note = body.note?.trim() || null
+    if (!['confirmed', 'unconfirmed'].includes(body.status) || (note?.length ?? 0) > 500)
+      throw rechazo('PRESENCE_INVALID', 400)
+    const raffle = this.findRaffle(eventId)
+    if (raffle.state !== 'in_progress') throw rechazo('RAFFLE_NOT_IN_PROGRESS')
+    const prize = this.findPrize(raffle, prizeId)
+    const live = prize.draws.find((d) => d.void === null)
+    if (!live) throw rechazo('PRESENCE_NO_LIVE_DRAW')
+    live.presenceStatus = body.status
+    live.presenceNote = note
+    live.presenceResolvedAt = this.now()
     this.persistState()
     return this.prizeResponse(prize)
   }
@@ -3974,6 +5358,7 @@ export class MockApiClient implements ApiClient {
           startedAt: raffle.startedAt,
           completedAt: raffle.completedAt,
           linkedEventId: raffle.linkedEventId ?? null,
+          parentEventId: evento.parentEventId ?? null,
         }
       })
       .sort((a, b) => b.eventStartDate.localeCompare(a.eventStartDate))
@@ -4003,7 +5388,7 @@ export class MockApiClient implements ApiClient {
     this.findRaffle(eventId)
     const overrides = this.raffleOverrides[eventId] ?? []
     // Los participantes de antes del número de boleto reciben uno la primera vez que se listan.
-    const padron = this.raffleParticipants[eventId] ?? []
+    const padron = this.raffleParticipants[this.padronDe(eventId)] ?? []
     if (padron.some((x) => !x.ticketNumber)) {
       const usados = new Set(padron.map((x) => x.ticketNumber ?? ''))
       for (const x of padron) {
@@ -4079,7 +5464,9 @@ export class MockApiClient implements ApiClient {
     if (raffle.state === 'completed') throw rechazo('RAFFLE_COMPLETED')
 
     const source = body.source ?? 'excel'
-    const current = body.replaceExisting ? [] : [...(this.raffleParticipants[eventId] ?? [])]
+    const current = body.replaceExisting
+      ? []
+      : [...(this.raffleParticipants[this.padronDe(eventId)] ?? [])]
     const overrides = this.raffleOverrides[eventId] ?? []
     let imported = 0
     let updated = 0
@@ -4205,7 +5592,7 @@ export class MockApiClient implements ApiClient {
       }
     }
 
-    this.raffleParticipants[eventId] = current
+    this.raffleParticipants[this.padronDe(eventId)] = current
     this.persistState()
     const list = await this.listRaffleParticipants(eventId)
     return { imported, updated, total: list.length, participants: list, rejected }
@@ -4219,7 +5606,7 @@ export class MockApiClient implements ApiClient {
     await this.delay()
     this.findRaffle(eventId)
     const norm = registrationIdOrCode.trim().toLowerCase()
-    const list = this.raffleParticipants[eventId] ?? []
+    const list = this.raffleParticipants[this.padronDe(eventId)] ?? []
     const item = list.find(
       (p) =>
         p.id.toLowerCase() === norm ||
@@ -4251,7 +5638,7 @@ export class MockApiClient implements ApiClient {
   async bulkRaffleCheckIn(eventId: string, checkedIn: boolean): Promise<void> {
     await this.delay()
     this.findRaffle(eventId)
-    const list = this.raffleParticipants[eventId] ?? []
+    const list = this.raffleParticipants[this.padronDe(eventId)] ?? []
     const now = this.now()
     const sub = currentMockIdentity().sub
     const overrides = this.raffleOverrides[eventId] ?? []
@@ -4277,7 +5664,7 @@ export class MockApiClient implements ApiClient {
     if (raffle.state !== 'draft') throw rechazo('RAFFLE_NOT_DRAFT')
     // Como el servicio: por id, correo o ID de empleado.
     const norm = emailOrCode.trim().toLowerCase()
-    const existing = this.raffleParticipants[eventId] ?? []
+    const existing = this.raffleParticipants[this.padronDe(eventId)] ?? []
     const target = existing.find(
       (p) =>
         p.id.toLowerCase() === norm ||
@@ -4287,7 +5674,7 @@ export class MockApiClient implements ApiClient {
     if (target) {
       this.checkIns.delete(`reg-${eventId}-${target.id}`)
     }
-    this.raffleParticipants[eventId] = existing.filter((p) => p !== target)
+    this.raffleParticipants[this.padronDe(eventId)] = existing.filter((p) => p !== target)
     this.persistState()
   }
 }

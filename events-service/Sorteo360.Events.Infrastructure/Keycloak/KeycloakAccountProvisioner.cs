@@ -32,7 +32,8 @@ public sealed class KeycloakAccountProvisioner : IKeycloakAccountProvisioner
         string fullName,
         string password,
         Guid accountId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool temporaryPassword = false)
     {
         var (firstName, lastName) = SplitName(fullName);
 
@@ -54,7 +55,7 @@ public sealed class KeycloakAccountProvisioner : IKeycloakAccountProvisioner
                 {
                     type = "password",
                     value = password,
-                    temporary = false,
+                    temporary = temporaryPassword,
                 },
             },
         };

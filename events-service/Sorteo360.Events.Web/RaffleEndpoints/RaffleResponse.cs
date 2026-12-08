@@ -26,6 +26,16 @@ public record RaffleResponse
     /// <summary>Opción: suplentes sorteados con cada ganador (0 = apagada).</summary>
     public int AlternatesPerPrize { get; init; }
 
+    /// <summary>Segundos que tiene el ganador para presentarse (15 a 300).</summary>
+    public int PresenceSeconds { get; init; }
+
+    /// <summary>El diseño de la pantalla tal como se guardó; nulo, el diseño por omisión.</summary>
+    public System.Text.Json.JsonElement? DisplaySettings { get; init; }
+
+    /// <summary>Quiénes participan (sesiones o puertas); nulo, la regla de siempre.</summary>
+    public string? EligibilityMode { get; init; }
+    public IReadOnlyList<Guid> EligibilityIds { get; init; } = [];
+
     /// <summary>Opción: premios que gana un grupo (departamento, ubicación o empresa).</summary>
     public bool GroupPrizes { get; init; }
     public string? BoardTitle { get; init; }
@@ -179,6 +189,12 @@ public record RaffleResponse
         LinkedEventId = raffle.LinkedEventId,
         SegmentedRounds = raffle.SegmentedRounds,
         AlternatesPerPrize = raffle.AlternatesPerPrize,
+        PresenceSeconds = raffle.PresenceSeconds,
+        EligibilityMode = raffle.EligibilityMode,
+        EligibilityIds = raffle.EligibilityIds,
+        DisplaySettings = raffle.DisplaySettings is null
+            ? null
+            : System.Text.Json.JsonDocument.Parse(raffle.DisplaySettings).RootElement.Clone(),
         GroupPrizes = raffle.GroupPrizes,
         BoardTitle = raffle.BoardTitle,
         BoardSubtitle = raffle.BoardSubtitle,

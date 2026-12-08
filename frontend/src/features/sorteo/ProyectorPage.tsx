@@ -8,7 +8,6 @@ import { RuletaAnimacion } from './components/RuletaAnimacion'
 import { TableroGanadores } from './components/TableroGanadores'
 import { fireBurst, fireConfetti } from './confetti'
 import { abrirCanalProyector, type MensajeProyector, type SenalProyector } from './proyeccion'
-import { LOGO_LIBRETA } from './tablero'
 import { FotoPremio } from './components/FotoPremio'
 
 /**
@@ -69,7 +68,7 @@ export function ProyectorPage() {
     // De borde a borde: la franja arriba y el resto en blanco, sin bandas a los lados.
     return (
       <div className="fixed inset-0 select-none overflow-hidden bg-white">
-        <TableroGanadores estado={estado.tablero} logoUrl={LOGO_LIBRETA} llenar />
+        <TableroGanadores estado={estado.tablero} logoUrl={branding.logoUrl ?? ''} llenar />
       </div>
     )
   }

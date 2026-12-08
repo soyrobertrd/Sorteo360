@@ -12,15 +12,19 @@ import { useFeatureSwitches } from '@/features/admin/hooks'
 import { setRaffleBranding, useBranding } from '@/lib/branding'
 import { formatDate } from '@/lib/format'
 import { raffleKeys, useAllRaffles, useCreateRaffle, useRaffleList } from '../hooks'
+import { useEventosConSorteos } from '../eventosPadre'
+import { FORMATOS, type FormatoPantalla } from '../diseno'
 import { EmpresaAnfitriona } from './EmpresaAnfitriona'
 
 interface NuevoSorteoModalProps {
   onClose: () => void
   /** El sorteo se direcciona por su evento, así que eso es lo que devuelve. */
   onCreated: (eventId: string) => void
+  /** El evento al que pertenecerá el sorteo; el usuario puede cambiarlo o dejarlo suelto. */
+  eventoPadreId?: string
 }
 
-export function NuevoSorteoModal({ onClose, onCreated }: NuevoSorteoModalProps) {
+export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSorteoModalProps) {
   const queryClient = useQueryClient()
   const globalBrand = useBranding()
   // Vincular un sorteo a un evento existente solo tiene sentido con el módulo de eventos encendido.
@@ -32,13 +36,27 @@ export function NuevoSorteoModal({ onClose, onCreated }: NuevoSorteoModalProps) 
   const { data: todosLosSorteos } = useAllRaffles()
   // Sorteos vinculados: el nuevo no repite ganadores con el elegido ni con los de su grupo.
   const [vincularCon, setVincularCon] = useState('')
+  // El sorteo de un evento comparte su padrón y nace vinculado a sus hermanos.
+  const { data: eventosPadre } = useEventosConSorteos()
+  const [padreId, setPadreId] = useState(eventoPadreId ?? '')
+  // El formato de la pantalla se elige al crear y queda guardado en el sorteo.
+  const [formato, setFormato] = useState<FormatoPantalla>('tablero')
 
   const eventosDisponibles = useMemo(() => {
     const conSorteo = new Set((rafflesData?.items ?? []).map((r) => r.eventId))
-    return (eventosData?.items ?? []).filter(
-      (e) => e.status !== 'closed' && e.status !== 'cancelled' && !conSorteo.has(e.id),
+    // Un evento que ya agrupa sorteos no recibe uno propio: el nuevo va dentro, como hijo.
+    const agrupan = new Set(
+      (eventosPadre ?? []).filter((x) => x.sorteos.length > 0).map((x) => x.evento.id),
     )
-  }, [eventosData, rafflesData])
+    return (eventosData?.items ?? []).filter(
+      (e) =>
+        e.status !== 'closed' &&
+        e.status !== 'cancelled' &&
+        !conSorteo.has(e.id) &&
+        !agrupan.has(e.id) &&
+        !e.parentEventId,
+    )
+  }, [eventosData, rafflesData, eventosPadre])
 
   const [modoElegido, setMode] = useState<'nuevo' | 'existente'>('nuevo')
   const mode = conEventos ? modoElegido : 'nuevo'
@@ -95,6 +113,7 @@ export function NuevoSorteoModal({ onClose, onCreated }: NuevoSorteoModalProps) 
     setSubmitting(true)
     try {
       const createdEventId = await api.createEvento({
+        parentEventId: padreId || null,
         name: nombreEvento.trim(),
         type: 'Corporate',
         startDate: fecha,
@@ -120,7 +139,12 @@ export function NuevoSorteoModal({ onClose, onCreated }: NuevoSorteoModalProps) 
         createdEventId,
         toUpdateRaffleRequest(creado, {
           requiresCheckIn: false,
-          linkedEventId: vincularCon || null,
+          displaySettings: { formato },
+          ...(formato === 'roulette' || formato === 'sequential_names'
+            ? { visualStyle: formato }
+            : {}),
+          // En un evento ya viene vinculado a sus hermanos.
+          linkedEventId: padreId ? creado.linkedEventId : vincularCon || null,
         }),
       )
 
@@ -172,6 +196,35 @@ export function NuevoSorteoModal({ onClose, onCreated }: NuevoSorteoModalProps) 
               <Link2 size={14} /> Vincular a evento existente ({eventosDisponibles.length})
             </button>
           </div>
+        )}
+
+        {mode === 'nuevo' && (
+          <Field
+            label="Evento"
+            hint={
+              padreId
+                ? 'Comparte la lista de participantes del evento y no repite ganadores con sus otros sorteos.'
+                : 'Un sorteo suelto tiene su propia lista de participantes.'
+            }
+          >
+            <select
+              aria-label="Evento"
+              value={padreId}
+              onChange={(e) => {
+                setPadreId(e.target.value)
+                const padre = eventosPadre?.find((x) => x.evento.id === e.target.value)
+                if (padre) setFecha(padre.evento.startDate)
+              }}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="">Ninguno (sorteo suelto)</option>
+              {(eventosPadre ?? []).map(({ evento }) => (
+                <option key={evento.id} value={evento.id}>
+                  {evento.name} · {formatDate(evento.startDate)}
+                </option>
+              ))}
+            </select>
+          </Field>
         )}
 
         {mode === 'nuevo' ? (
@@ -253,20 +306,37 @@ export function NuevoSorteoModal({ onClose, onCreated }: NuevoSorteoModalProps) 
           </div>
         )}
 
-        <Field
-          label="Vincular con otro sorteo (opcional)"
-          hint="Los sorteos vinculados no repiten ganadores: quien gane en uno no entra a los demás."
-        >
+        {!(mode === 'nuevo' && padreId) && (
+          <Field
+            label="Vincular con otro sorteo (opcional)"
+            hint="Los sorteos vinculados no repiten ganadores: quien gane en uno no entra a los demás."
+          >
+            <select
+              aria-label="Vincular con otro sorteo"
+              value={vincularCon}
+              onChange={(e) => setVincularCon(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            >
+              <option value="">Sin vincular</option>
+              {(todosLosSorteos ?? []).map((s) => (
+                <option key={s.eventId} value={s.eventId}>
+                  {s.eventName} · {formatDate(s.eventStartDate)}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+
+        <Field label="Cómo se muestra el sorteo" hint="Se puede cambiar después en Configuración.">
           <select
-            aria-label="Vincular con otro sorteo"
-            value={vincularCon}
-            onChange={(e) => setVincularCon(e.target.value)}
+            aria-label="Cómo se muestra el sorteo"
+            value={formato}
+            onChange={(e) => setFormato(e.target.value as FormatoPantalla)}
             className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           >
-            <option value="">Sin vincular</option>
-            {(todosLosSorteos ?? []).map((s) => (
-              <option key={s.eventId} value={s.eventId}>
-                {s.eventName} · {formatDate(s.eventStartDate)}
+            {FORMATOS.map((f) => (
+              <option key={f.valor} value={f.valor}>
+                {f.etiqueta}
               </option>
             ))}
           </select>

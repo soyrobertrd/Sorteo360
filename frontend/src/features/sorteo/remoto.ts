@@ -1,0 +1,74 @@
+import { useEffect, useRef, useState } from 'react'
+import { api } from '@/api'
+import type { EstadoTablero } from './tablero'
+
+/**
+ * El canal en vivo entre la consola, el control remoto del presentador (un teléfono) y la pantalla
+ * del premio. La consola es la que sortea: el teléfono solo manda órdenes y muestra lo que ella
+ * publica, así las reglas (presencia, lotes, premio principal) viven en un solo lugar.
+ */
+
+export interface GrupoRemoto {
+  clave: string
+  etiqueta: string
+  quedan: number
+}
+
+/** Lo que la consola publica: lo que se ve y lo que el control remoto puede pedir. */
+export interface EstadoRemoto {
+  tablero: EstadoTablero
+  grupos: GrupoRemoto[]
+  grupoActual: string | null
+  /** Cuántos premios sale el próximo "Sortear". */
+  enLote: number
+  puedeSortear: boolean
+  /** Por qué no se puede sortear ahora, para mostrarlo en el teléfono. */
+  motivo: string | null
+}
+
+export type ComandoRemoto =
+  { accion: 'sortear' } | { accion: 'grupo'; clave: string } | { accion: 'siguiente' }
+
+export function esComando(d: Record<string, unknown>): d is ComandoRemoto {
+  return (
+    d.accion === 'sortear' ||
+    d.accion === 'siguiente' ||
+    (d.accion === 'grupo' && typeof d.clave === 'string')
+  )
+}
+
+/** Escucha el canal del sorteo. `onComando` solo lo pasa la consola. */
+export function useCanalEnVivo(
+  eventId: string,
+  onComando?: (c: ComandoRemoto) => void,
+): EstadoRemoto | null {
+  const [estado, setEstado] = useState<EstadoRemoto | null>(null)
+  const comandoRef = useRef(onComando)
+  useEffect(() => {
+    comandoRef.current = onComando
+  })
+  useEffect(() => {
+    if (!eventId) return
+    return api.openScreenStream(eventId, (tipo, datos) => {
+      if (tipo === 'state') setEstado(datos as unknown as EstadoRemoto)
+      else if (esComando(datos)) comandoRef.current?.(datos)
+    })
+  }, [eventId])
+  return estado
+}
+
+/** La consola publica su estado, sin más de un envío cada 300 ms. */
+export function usePublicarEstado(eventId: string, estado: EstadoRemoto | null, activo: boolean) {
+  const clave = estado ? JSON.stringify(estado) : ''
+  useEffect(() => {
+    if (!activo || !clave) return
+    const t = window.setTimeout(() => {
+      void api
+        .publishScreenState(eventId, JSON.parse(clave) as Record<string, unknown>)
+        .catch(() => {
+          // Sin canal (sin red, sin permiso) la consola sigue sola.
+        })
+    }, 300)
+    return () => window.clearTimeout(t)
+  }, [eventId, clave, activo])
+}

@@ -52,8 +52,10 @@ public sealed class ReviewFindingsRegressionTests
             .ToList();
 
         var repo = Substitute.For<IRaffleParticipantRepository>();
-        repo.ListByEventIdAsync(eventId, Arg.Any<CancellationToken>(), Arg.Any<bool>())
-            .Returns(Result.Success<IReadOnlyList<RaffleParticipant>, BaseError>(participants));
+        repo.ListEligibleAsync(eventId, Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            // El repositorio aplica la regla: con check-in, solo quien entró.
+            .Returns(c => Result.Success<IReadOnlyList<RaffleParticipant>, BaseError>(
+                participants.Where(p => !c.ArgAt<bool>(1) || p.CheckedIn).ToList()));
 
         var source = new RosterAttendanceSource(repo);
         var attendeesResult = await source.GetAttendeesAsync(eventId, requiresCheckIn: true, CancellationToken.None);
@@ -129,8 +131,10 @@ public sealed class ReviewFindingsRegressionTests
             ticketNumber: "100-200");
 
         var repo = Substitute.For<IRaffleParticipantRepository>();
-        repo.ListByEventIdAsync(eventId, Arg.Any<CancellationToken>(), Arg.Any<bool>())
-            .Returns(Result.Success<IReadOnlyList<RaffleParticipant>, BaseError>([uncheckedParticipant]));
+        repo.ListEligibleAsync(eventId, Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            // El repositorio aplica la regla: con check-in, solo quien entró.
+            .Returns(c => Result.Success<IReadOnlyList<RaffleParticipant>, BaseError>(
+                new RaffleParticipant[] { uncheckedParticipant }.Where(p => !c.ArgAt<bool>(1) || p.CheckedIn).ToList()));
 
         var source = new RosterAttendanceSource(repo);
 

@@ -27,4 +27,8 @@ public record UpdateRaffleDto(
     Guid? LinkedEventId = null,
     bool? SegmentedRounds = null,
     int? AlternatesPerPrize = null,
-    bool? GroupPrizes = null);
+    bool? GroupPrizes = null,
+    int? PresenceSeconds = null,
+    string? DisplaySettings = null,
+    string? EligibilityMode = null,
+    IReadOnlyList<Guid>? EligibilityIds = null);

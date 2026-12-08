@@ -39,6 +39,70 @@ export function SorteosVinculadosCard({
   const esAncla = sorteo.linkedEventId == null && vinculados.length > 0
   const opciones = todos.filter((s) => s.eventId !== sorteo.eventId)
   const valor = sorteo.linkedEventId ?? ''
+  // El sorteo de un evento solo se vincula con sus hermanos: el vínculo es un sí o un no.
+  const padreId = todos.find((s) => s.eventId === sorteo.eventId)?.parentEventId ?? null
+  const hermanos = padreId
+    ? todos.filter((s) => s.parentEventId === padreId && s.eventId !== sorteo.eventId)
+    : []
+  if (padreId) {
+    const vinculado = sorteo.linkedEventId === padreId
+    return (
+      <Card className="space-y-4 border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-card">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+          <div className="flex items-center gap-2">
+            <Link2 className="h-5 w-5 text-brand" />
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              Sorteos del evento
+            </h3>
+          </div>
+          <Link
+            to={`/sorteo/eventos/${padreId}`}
+            className="text-xs font-semibold text-brand hover:underline"
+          >
+            Ver el evento
+          </Link>
+        </div>
+        <p className="text-xs text-slate-600 dark:text-slate-300">
+          Este sorteo comparte la lista de participantes y la entrada con los otros sorteos de su
+          evento.
+        </p>
+        <label className="flex items-start gap-2 text-sm text-slate-800 dark:text-slate-200">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4"
+            checked={vinculado}
+            disabled={!canEdit}
+            title={title}
+            onChange={(e) => onSave({ linkedEventId: e.target.checked ? padreId : null })}
+          />
+          <span>
+            <strong>Un premio por persona en todo el evento.</strong> Quien gane en otro sorteo del
+            evento no entra al bombo de este, ni al revés.
+          </span>
+        </label>
+        {hermanos.length > 0 && (
+          <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-xs dark:divide-slate-800 dark:border-slate-800">
+            {hermanos.map((s) => (
+              <li key={s.eventId} className="flex items-center justify-between gap-3 px-3 py-2">
+                <span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">
+                    {s.eventName}
+                  </span>{' '}
+                  <span className="text-slate-500">· {raffleStateLabel[s.state]}</span>
+                </span>
+                <Link
+                  to={`/sorteo/sorteos/${s.eventId}?tab=ganadores`}
+                  className="font-semibold text-brand hover:underline"
+                >
+                  {s.drawnCount} ganador(es)
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    )
+  }
 
   return (
     <Card className="space-y-4 border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-card">

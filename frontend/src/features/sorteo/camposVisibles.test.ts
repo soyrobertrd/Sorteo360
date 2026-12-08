@@ -7,6 +7,7 @@ import {
   ganadorVisible,
   identificadorVisible,
   nombreVisible,
+  ultimosCuatro,
 } from './camposVisibles'
 
 const ana = {
@@ -72,5 +73,28 @@ describe('participanteVisible', () => {
   it('sin nombre y apellido separados deja el nombre completo', () => {
     const solo = { attendeeId: 'a2', displayName: 'Pedro Pérez', company: null }
     expect(participanteVisible(solo, 'first_and_last').displayName).toBe('Pedro Pérez')
+  })
+})
+
+describe('últimos 4 del ID', () => {
+  it('quita guiones y deja solo los cuatro últimos', () => {
+    expect(ultimosCuatro('001-1234567-8')).toBe('••••5678')
+    expect(ultimosCuatro('A12')).toBe('A12')
+    expect(ultimosCuatro('  ')).toBeNull()
+    expect(
+      identificadorVisible(
+        {
+          winnerName: 'Ana',
+          winnerCompany: null,
+          winnerTicketNumber: null,
+          winnerEmployeeCode: '00112345678',
+          winnerDepartment: null,
+          winnerLocation: null,
+          winnerFirstName: null,
+          winnerLastName: null,
+        },
+        'employee_code_last4',
+      ),
+    ).toBe('••••5678')
   })
 })

@@ -248,6 +248,8 @@ public sealed record NotarialRecordContent(
                 {
                     WinnerGroup = draw.WinnerGroup,
                     FromAlternate = draw.FromAlternate,
+                    Unconfirmed = draw.IsLive && draw.PresenceStatus == PrizeDrawPresence.Unconfirmed,
+                    PresenceNote = draw.PresenceNote,
                 };
             })
             .ToList();
@@ -348,6 +350,11 @@ public sealed record NotarialRecordDrawLine(
 
     /// <summary>Si el ganador era el suplente de un sorteo anulado del premio (no salió de un giro).</summary>
     public bool FromAlternate { get; init; }
+
+    /// <summary>Si el ganador quedó sin confirmar su presencia (vivo, no anulado).</summary>
+    public bool Unconfirmed { get; init; }
+
+    public string? PresenceNote { get; init; }
 }
 
 /// <summary>Una persona del bombo en el anexo, numerada, con nombre y empresa y sin correo.</summary>

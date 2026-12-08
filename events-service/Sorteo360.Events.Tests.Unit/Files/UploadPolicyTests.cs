@@ -28,6 +28,55 @@ public sealed class UploadPolicyTests
 
     #endregion
 
+    #region Fonts
+
+    [Theory]
+    [InlineData(new byte[] { 0x77, 0x4F, 0x46, 0x32, 0, 1, 0, 0 }, "marca.woff2", "font/woff2")]
+    [InlineData(new byte[] { 0x77, 0x4F, 0x46, 0x46, 0, 1, 0, 0 }, "marca.woff", "font/woff")]
+    [InlineData(new byte[] { 0x4F, 0x54, 0x54, 0x4F, 0, 9, 0, 0 }, "marca.otf", "font/otf")]
+    [InlineData(new byte[] { 0x00, 0x01, 0x00, 0x00, 0, 9, 0, 0 }, "marca.ttf", "font/ttf")]
+    public async Task InspectFontAsync_AcceptsTheFourFontKinds(byte[] header, string name, string expected)
+    {
+        using var content = new MemoryStream([.. header, .. new byte[32]]);
+
+        var result = await _sut.InspectFontAsync(content, name, FileSignatures.UndeclaredContentType, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ContentType.ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task InspectFontAsync_RefusesAnImageNamedLikeAFont()
+    {
+        using var content = new MemoryStream(SampleFiles.Png());
+
+        var result = await _sut.InspectFontAsync(content, "marca.ttf", "font/ttf", CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task InspectFontAsync_RefusesAFontOverTwoMegabytes()
+    {
+        using var content = new MemoryStream([0x77, 0x4F, 0x46, 0x32, .. new byte[UploadPolicy.MaxFontBytes]]);
+
+        var result = await _sut.InspectFontAsync(content, "marca.woff2", "font/woff2", CancellationToken.None);
+
+        result.Error.Code.ShouldBe("FILE_TOO_LARGE");
+    }
+
+    [Fact]
+    public async Task InspectAsync_StillRefusesFonts_ForOrdinaryUploads()
+    {
+        using var content = new MemoryStream([0x77, 0x4F, 0x46, 0x32, .. new byte[32]]);
+
+        var result = await _sut.InspectAsync(content, "marca.woff2", "font/woff2", CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+    }
+
+    #endregion
+
     #region What is refused
 
     [Fact]

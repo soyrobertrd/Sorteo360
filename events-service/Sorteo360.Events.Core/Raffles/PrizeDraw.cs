@@ -51,6 +51,18 @@ public sealed record PrizeDraw(
     /// </summary>
     public string? WinnerNotificationStatus { get; init; }
 
+    /// <summary>
+    /// Si el ganador se presentó (<see cref="PrizeDrawPresence"/>): nulo mientras nadie lo marcó,
+    /// <c>confirmed</c> o <c>unconfirmed</c> (no llegó a tiempo y quedó aparte, sin anular).
+    /// </summary>
+    public string? PresenceStatus { get; init; }
+
+    /// <summary>La nota de la presencia: "No confirmó su presencia en 2:00 min.", por ejemplo.</summary>
+    public string? PresenceNote { get; init; }
+
+    public DateTimeOffset? PresenceResolvedAt { get; init; }
+    public Guid? PresenceResolvedById { get; init; }
+
     /// <summary>Si sigue en pie: nadie la anuló.</summary>
     public bool IsLive => VoidedAt is null;
 

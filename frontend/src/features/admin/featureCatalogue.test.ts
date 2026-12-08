@@ -58,6 +58,10 @@ describe('menuForPath', () => {
     const menu = menuForPath('/sorteo/sorteos')
     expect(menu.heading).toBe('Rifas en vivo')
     expect(menu.dashboard.to).toBe('/sorteo')
-    expect(menu.entries.map((e) => e.to)).toEqual(['/sorteo/sorteos', '/sorteo/historial'])
+    expect(menu.entries.map((e) => e.to)).toEqual([
+      '/sorteo/eventos',
+      '/sorteo/sorteos',
+      '/sorteo/historial',
+    ])
   })
 })

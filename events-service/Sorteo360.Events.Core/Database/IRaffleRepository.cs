@@ -274,6 +274,19 @@ public interface IRaffleRepository
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Marca la presencia del ganador vivo del premio (confirmado o sin confirmar, con nota) bajo el
+    /// bloqueo del sorteo. <c>PRESENCE_NO_LIVE_DRAW</c> si el premio no tiene ganador vivo.
+    /// </summary>
+    Task<UnitResult<BaseError>> SetDrawPresenceAsync(
+        Guid raffleId,
+        Guid prizeId,
+        string status,
+        string? note,
+        Guid resolvedById,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Entrega un premio en una transacción bajo el bloqueo de la fila del sorteo (ADR-0028): relee el
     /// sorteo, el premio y todos los sorteos de premio con sus entregas, le pasa los tres a
     /// <paramref name="decide"/> y escribe en una sola vez el archivo de la firma y la entrega que

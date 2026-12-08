@@ -22,7 +22,8 @@ public sealed class RequireAccountClaimMiddleware
     public async Task InvokeAsync(
         HttpContext context,
         ICurrentAccount currentAccount,
-        IAccountAccessChecker accessChecker)
+        IAccountAccessChecker accessChecker,
+        ILogger<RequireAccountClaimMiddleware> logger)
     {
         if (context.User.Identity?.IsAuthenticated == true)
         {
@@ -38,6 +39,14 @@ public sealed class RequireAccountClaimMiddleware
                 {
                     await AccountErrors.AccountNotActive().ToProblem().ExecuteAsync(context);
                     return;
+                }
+
+                // Queda constancia de quién trabajó en una cuenta ajena y en cuál.
+                if (CurrentAccountAccessor.ActingAs(context) is { } actingAs)
+                {
+                    logger.LogInformation(
+                        "platform-admin {UserId} actúa en la cuenta {AccountId}: {Method} {Path}",
+                        context.User.FindFirst("sub")?.Value, actingAs, context.Request.Method, context.Request.Path);
                 }
             }
         }

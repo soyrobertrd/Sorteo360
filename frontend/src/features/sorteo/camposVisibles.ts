@@ -31,7 +31,8 @@ export const OPCIONES_NOMBRE: { valor: DisplayNameMode; etiqueta: string }[] = [
 
 export const OPCIONES_IDENTIFICADOR: { valor: DisplayIdentifierMode; etiqueta: string }[] = [
   { valor: 'ticket_number', etiqueta: 'Número de boleto' },
-  { valor: 'employee_code', etiqueta: 'ID de empleado' },
+  { valor: 'employee_code', etiqueta: 'ID completo' },
+  { valor: 'employee_code_last4', etiqueta: 'Últimos 4 del ID' },
   { valor: 'none', etiqueta: 'Ninguno' },
 ]
 
@@ -76,9 +77,17 @@ export function nombreVisible(
 }
 
 /** El identificador, o `null` si no se muestra o el ganador no lo tiene. */
+/** "001-1234567-8" → "••••5678": sin guiones ni espacios, solo los cuatro últimos. */
+export function ultimosCuatro(id: string | null | undefined): string | null {
+  const solo = (id ?? '').replace(/[\s-]/g, '')
+  if (!solo) return null
+  return solo.length <= 4 ? solo : `••••${solo.slice(-4)}`
+}
+
 export function identificadorVisible(g: Ganador, modo: DisplayIdentifierMode): string | null {
   if (modo === 'ticket_number') return limpio(g.winnerTicketNumber)
   if (modo === 'employee_code') return limpio(g.winnerEmployeeCode)
+  if (modo === 'employee_code_last4') return ultimosCuatro(g.winnerEmployeeCode)
   return null
 }
 

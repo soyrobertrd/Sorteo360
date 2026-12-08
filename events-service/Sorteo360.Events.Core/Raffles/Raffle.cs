@@ -52,6 +52,32 @@ public sealed record Raffle
     public int AlternatesPerPrize { get; init; }
 
     /// <summary>
+    /// Cuánto tiene el ganador para presentarse cuando el sorteo pide confirmar presencia, de 15 a
+    /// 300 segundos (60 por omisión).
+    /// </summary>
+    public int PresenceSeconds { get; init; } = DefaultPresenceSeconds;
+
+    public const int DefaultPresenceSeconds = 60;
+    public const int MinPresenceSeconds = 15;
+    public const int MaxPresenceSeconds = 300;
+
+    /// <summary>
+    /// El diseño de la pantalla del sorteo (formato, colores, tipografía, marco, adornos y datos del
+    /// ganador), como JSON. Lo arma y lo lee la pantalla; el servicio solo exige que sea un objeto
+    /// JSON y de tamaño acotado. Nulo: el diseño por omisión.
+    /// </summary>
+    public string? DisplaySettings { get; init; }
+
+    /// <summary>
+    /// Quiénes participan, cuando no basta <see cref="RequiresCheckIn"/>: <see cref="RaffleEligibility"/>.
+    /// Nulo: la regla de siempre (todo el padrón, o solo quien entró al evento).
+    /// </summary>
+    public string? EligibilityMode { get; init; }
+
+    /// <summary>Las sesiones o las puertas de <see cref="EligibilityMode"/>.</summary>
+    public IReadOnlyList<Guid> EligibilityIds { get; init; } = [];
+
+    /// <summary>
     /// Opción: un premio puede ser grupal, y entonces se sortea un grupo (departamento, ubicación o
     /// empresa) y dentro de él quien lo recibe en su nombre. Apagada por omisión.
     /// </summary>
@@ -208,6 +234,13 @@ public sealed record Raffle
             OnePrizePerCompany = dto.OnePrizePerCompany,
             SegmentedRounds = dto.SegmentedRounds ?? SegmentedRounds,
             AlternatesPerPrize = dto.AlternatesPerPrize ?? AlternatesPerPrize,
+            PresenceSeconds = dto.PresenceSeconds ?? PresenceSeconds,
+            DisplaySettings = dto.DisplaySettings ?? DisplaySettings,
+            // "event" vuelve a la regla de siempre; omitido conserva la guardada.
+            EligibilityMode = dto.EligibilityMode is null ? EligibilityMode
+                : dto.EligibilityMode == RaffleEligibility.Event ? null : dto.EligibilityMode,
+            EligibilityIds = dto.EligibilityMode is null ? EligibilityIds
+                : dto.EligibilityMode == RaffleEligibility.Event ? [] : dto.EligibilityIds ?? [],
             GroupPrizes = dto.GroupPrizes ?? GroupPrizes,
             LinkedEventId = dto.LinkedEventId,
             BoardTitle = dto.BoardTitle ?? BoardTitle,

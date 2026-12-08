@@ -34,6 +34,9 @@ public interface IEventRepository
     /// </summary>
     Task<Result<Maybe<string>, BaseError>> GetStatusAsync(Guid eventId, CancellationToken cancellationToken);
 
+    /// <summary>Si el evento agrupa sorteos (otros eventos lo tienen de padre).</summary>
+    Task<Result<bool, BaseError>> HasChildEventsAsync(Guid eventId, CancellationToken cancellationToken);
+
     /// <summary>
     /// Inicia un evento: fija su estado en <c>in_progress</c>. Devuelve el evento actualizado
     /// con sus ciudades, o <see cref="Maybe{T}.None"/> si el evento no existe. La validación

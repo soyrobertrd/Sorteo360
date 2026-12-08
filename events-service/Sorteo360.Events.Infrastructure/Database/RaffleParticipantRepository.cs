@@ -53,8 +53,10 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
     {
         return DbResult.TryResultAsync<IReadOnlyList<RaffleParticipant>>(_logger, "listar los participantes del sorteo", async () =>
         {
-            if (!await EventExistsAsync(eventId, bypassAccountFilter, cancellationToken))
+            if (await RosterOfAsync(eventId, bypassAccountFilter, cancellationToken) is not { } rosterId)
                 return Result.Failure<IReadOnlyList<RaffleParticipant>, BaseError>(EventImageErrors.EventNotFound());
+            // Los sorteos de un evento comparten su padrón: se lee y se escribe el del padre.
+            eventId = rosterId;
 
             var rows = await _context.RaffleParticipants
                 .AsNoTracking()
@@ -64,6 +66,39 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
                 .ToListAsync(cancellationToken);
 
             return Result.Success<IReadOnlyList<RaffleParticipant>, BaseError>(rows.Select(MapToDomain).ToList());
+        });
+    }
+
+    public Task<Result<IReadOnlyList<RaffleParticipant>, BaseError>> ListEligibleAsync(
+        Guid eventId,
+        bool requiresCheckIn,
+        CancellationToken cancellationToken)
+    {
+        return DbResult.TryResultAsync<IReadOnlyList<RaffleParticipant>>(_logger, "listar quiénes participan", async () =>
+        {
+            if (await RosterOfAsync(eventId, false, cancellationToken) is not { } rosterId)
+                return Result.Failure<IReadOnlyList<RaffleParticipant>, BaseError>(EventImageErrors.EventNotFound());
+
+            var rule = await _context.Raffles.AsNoTracking()
+                .Where(r => r.EventId == eventId)
+                .Select(r => new { r.EligibilityMode, r.EligibilityIds })
+                .FirstOrDefaultAsync(cancellationToken);
+            var ids = rule?.EligibilityIds ?? [];
+
+            var rows = _context.RaffleParticipants.AsNoTracking().Where(p => p.EventId == rosterId);
+            rows = rule?.EligibilityMode switch
+            {
+                RaffleEligibility.SessionsRegistered => rows.Where(p => _context.SessionRegistrations.Any(
+                    r => r.ParticipantId == p.Id && r.CancelledAt == null && ids.Contains(r.SessionId))),
+                RaffleEligibility.SessionsCheckedIn => rows.Where(p => _context.CheckIns.Any(
+                    c => c.ParticipantId == p.Id && c.UndoneAt == null && c.SessionId != null && ids.Contains(c.SessionId.Value))),
+                RaffleEligibility.Doors => rows.Where(p => _context.CheckIns.Any(
+                    c => c.ParticipantId == p.Id && c.UndoneAt == null && c.DoorId != null && ids.Contains(c.DoorId.Value))),
+                _ => requiresCheckIn ? rows.Where(p => p.CheckedIn) : rows,
+            };
+
+            var list = await rows.OrderBy(p => p.FullName).ThenBy(p => p.IdentityKey).ToListAsync(cancellationToken);
+            return Result.Success<IReadOnlyList<RaffleParticipant>, BaseError>(list.Select(MapToDomain).ToList());
         });
     }
 
@@ -81,8 +116,10 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
 
         return DbResult.TryResultAsync(_logger, "importar participantes del sorteo", async () =>
         {
-            if (!await EventExistsAsync(eventId, bypassAccountFilter, cancellationToken))
+            if (await RosterOfAsync(eventId, bypassAccountFilter, cancellationToken) is not { } rosterId)
                 return Result.Failure<RaffleParticipantImportResult, BaseError>(EventImageErrors.EventNotFound());
+            // Los sorteos de un evento comparten su padrón: se lee y se escribe el del padre.
+            eventId = rosterId;
 
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
 
@@ -296,14 +333,17 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
         bool checkedIn,
         DateTimeOffset now,
         CancellationToken cancellationToken,
-        bool bypassAccountFilter = false)
+        bool bypassAccountFilter = false,
+        string? doorName = null)
     {
         ArgumentNullException.ThrowIfNull(lookupCode);
 
         return DbResult.TryResultAsync<Maybe<RaffleParticipant>>(_logger, "registrar el check-in del participante", async () =>
         {
-            if (!await EventExistsAsync(eventId, bypassAccountFilter, cancellationToken))
+            if (await RosterOfAsync(eventId, bypassAccountFilter, cancellationToken) is not { } rosterId)
                 return Result.Failure<Maybe<RaffleParticipant>, BaseError>(EventImageErrors.EventNotFound());
+            // Los sorteos de un evento comparten su padrón: se lee y se escribe el del padre.
+            eventId = rosterId;
 
             var normalized = lookupCode.Trim();
             if (normalized.Length == 0)
@@ -314,6 +354,10 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
                 return Result.Success<Maybe<RaffleParticipant>, BaseError>(Maybe<RaffleParticipant>.None);
 
             target.CheckedIn = checkedIn;
+            if (checkedIn && target.CheckedInAt is null && !string.IsNullOrWhiteSpace(doorName))
+                target.CheckedInDoorName = doorName.Trim().Length > 60 ? doorName.Trim()[..60] : doorName.Trim();
+            if (!checkedIn)
+                target.CheckedInDoorName = null;
             target.CheckedInAt = checkedIn ? (target.CheckedInAt ?? now) : null;
             target.UpdatedAt = now;
 
@@ -330,8 +374,10 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
     {
         var result = await DbResult.TryResultAsync<bool>(_logger, "actualizar check-in masivo del sorteo", async () =>
         {
-            if (!await EventExistsAsync(eventId, bypassAccountFilter: false, cancellationToken))
+            if (await RosterOfAsync(eventId, bypassAccountFilter: false, cancellationToken) is not { } rosterId)
                 return Result.Failure<bool, BaseError>(EventImageErrors.EventNotFound());
+            // Los sorteos de un evento comparten su padrón: se lee y se escribe el del padre.
+            eventId = rosterId;
 
             // Un solo UPDATE en la base: no trae los 25.000 participantes a memoria.
             DateTimeOffset? checkedInAt = checkedIn ? now : null;
@@ -358,8 +404,10 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
 
         var result = await DbResult.TryResultAsync<bool>(_logger, "quitar participante del sorteo", async () =>
         {
-            if (!await EventExistsAsync(eventId, bypassAccountFilter: false, cancellationToken))
+            if (await RosterOfAsync(eventId, bypassAccountFilter: false, cancellationToken) is not { } rosterId)
                 return Result.Failure<bool, BaseError>(EventImageErrors.EventNotFound());
+            // Los sorteos de un evento comparten su padrón: se lee y se escribe el del padre.
+            eventId = rosterId;
 
             var normalized = emailOrCode.Trim();
             if (normalized.Length == 0)
@@ -378,10 +426,21 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
         return result.IsSuccess ? UnitResult.Success<BaseError>() : UnitResult.Failure(result.Error);
     }
 
-    private Task<bool> EventExistsAsync(Guid eventId, bool bypassAccountFilter, CancellationToken cancellationToken) =>
-        bypassAccountFilter
-            ? _context.Events.IgnoreQueryFilters().AsNoTracking().AnyAsync(e => e.Id == eventId && e.DeletedAt == null, cancellationToken)
-            : _context.Events.AsNoTracking().AnyAsync(e => e.Id == eventId, cancellationToken);
+    /// <summary>
+    /// El evento dueño del padrón: el padre si este es uno de sus sorteos, o el mismo. Nulo si el
+    /// evento no existe (o es de otra cuenta).
+    /// </summary>
+    private async Task<Guid?> RosterOfAsync(Guid eventId, bool bypassAccountFilter, CancellationToken cancellationToken)
+    {
+        var events = bypassAccountFilter
+            ? _context.Events.IgnoreQueryFilters().Where(e => e.DeletedAt == null)
+            : _context.Events;
+        var found = await events.AsNoTracking()
+            .Where(e => e.Id == eventId)
+            .Select(e => new { e.ParentEventId })
+            .FirstOrDefaultAsync(cancellationToken);
+        return found is null ? null : found.ParentEventId ?? eventId;
+    }
 
     /// <summary>Busca por identificador, código QR, código de empleado o correo normalizado.</summary>
     private async Task<RaffleParticipantData?> FindByLookupAsync(
@@ -456,6 +515,10 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
         firstName: data.FirstName,
         lastName: data.LastName,
         location: data.Location,
-        identityKey: data.IdentityKey);
+        identityKey: data.IdentityKey)
+    {
+        CheckedInDoorName = data.CheckedInDoorName,
+        CheckedInByName = data.CheckedInByName,
+    };
 }
 

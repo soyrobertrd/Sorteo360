@@ -67,3 +67,7 @@ export function useProyectorConectado(eventId: string): boolean {
   }, [eventId])
   return conectado
 }
+
+/** El control remoto del presentador (en su teléfono) y la pantalla del premio. */
+export const rutaControl = (eventId: string) => `/control/${eventId}`
+export const rutaPantallaPremio = (eventId: string) => `/pantalla-premio/${eventId}`

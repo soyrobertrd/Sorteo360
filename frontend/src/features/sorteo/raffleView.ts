@@ -132,3 +132,8 @@ export function agruparPremios(premios: PrizeResponse[]): GrupoRonda[] {
 /** El correo para mostrar, o «Sin correo» si la persona entró solo con su ID. */
 export const correoOSinCorreo = (email: string | null | undefined): string =>
   email?.trim() || 'Sin correo'
+
+/** Los premios cuyo ganador vivo quedó sin confirmar su presencia. */
+export function sinConfirmar(raffle: RaffleResponse | undefined): PrizeResponse[] {
+  return raffle ? prizesOf(raffle).filter((p) => liveDraw(p)?.presenceStatus === 'unconfirmed') : []
+}

@@ -42,6 +42,7 @@ test('crear, importar, sortear, recargar y bajar el acta', async ({ page }) => {
   await page.getByRole('button', { name: 'Nuevo Sorteo' }).click()
   const nuevo = page.getByRole('dialog')
   await nuevo.getByLabel(/Nombre del Sorteo/).fill('Fiesta de Prueba E2E')
+  await nuevo.getByLabel('Cómo se muestra el sorteo').selectOption('roulette')
   await nuevo.getByRole('button', { name: 'Crear Sorteo' }).click()
   await expect(page).toHaveURL(/\/sorteo\/sorteos\/[^/]+$/)
   const detalle = page.url()

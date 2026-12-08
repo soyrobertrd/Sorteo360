@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Settings2, ToggleRight, Users, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Building2, Settings2, ToggleRight, Users, type LucideIcon } from 'lucide-react'
 import { IconoMarca } from '@/components/icons/sorteo360'
 import { useAuth } from '@/auth/AuthProvider'
 import { ROLES, type FunctionRole } from '@/auth/roles'
@@ -16,6 +16,14 @@ interface Herramienta {
 }
 
 const HERRAMIENTAS: readonly Herramienta[] = [
+  {
+    to: '/admin/clientes',
+    title: 'Clientes',
+    description:
+      'Dar de alta un cliente con su administrador y entrar en su cuenta para prepararle eventos y sorteos.',
+    icon: Building2,
+    role: ROLES.platformAdmin,
+  },
   {
     to: '/admin/usuarios',
     title: 'Usuarios',

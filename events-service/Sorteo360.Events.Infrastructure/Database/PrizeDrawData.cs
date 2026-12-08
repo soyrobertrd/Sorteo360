@@ -20,6 +20,10 @@ internal sealed class PrizeDrawData
     public string RedemptionCode { get; set; } = string.Empty;
     public string? VoidCode { get; set; }
     public string? VoidNote { get; set; }
+    public string? PresenceStatus { get; set; }
+    public string? PresenceNote { get; set; }
+    public DateTimeOffset? PresenceResolvedAt { get; set; }
+    public Guid? PresenceResolvedById { get; set; }
     public DateTimeOffset? VoidedAt { get; set; }
     public Guid? VoidedById { get; set; }
     public string? WinnerNotificationId { get; set; }

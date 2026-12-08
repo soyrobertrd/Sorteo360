@@ -23,6 +23,70 @@ public sealed class EventServiceTests
         _sut = new EventService(_repository, _clock);
     }
 
+    #region Evento padre
+
+    [Fact]
+    public async Task CreateAsync_KeepsTheParent_WhenItIsAnEventOfTheAccount()
+    {
+        var parentId = Guid.NewGuid();
+        SetupParent(parentId, grandParent: null);
+        Event? captured = null;
+        _repository
+            .CreateAsync(Arg.Any<Event>(), Arg.Any<RoadshowCity>(), Arg.Any<CancellationToken>())
+            .Returns(c =>
+            {
+                captured = c.Arg<Event>();
+                return Result.Success<Guid, BaseError>(captured.Id);
+            });
+
+        var result = await _sut.CreateAsync(CreateDto() with { ParentEventId = parentId }, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+        captured!.ParentEventId.ShouldBe(parentId);
+    }
+
+    [Fact]
+    public async Task CreateAsync_Rejects_WhenTheParentDoesNotExist()
+    {
+        var parentId = Guid.NewGuid();
+        _repository.GetByIdAsync(parentId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<Maybe<EventWithCities>, BaseError>(Maybe<EventWithCities>.None));
+
+        var result = await _sut.CreateAsync(CreateDto() with { ParentEventId = parentId }, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("EVENT_PARENT_INVALID");
+    }
+
+    [Fact]
+    public async Task CreateAsync_Rejects_WhenTheParentIsItselfARaffleOfAnotherEvent()
+    {
+        var parentId = Guid.NewGuid();
+        SetupParent(parentId, grandParent: Guid.NewGuid());
+
+        var result = await _sut.CreateAsync(CreateDto() with { ParentEventId = parentId }, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("EVENT_PARENT_INVALID");
+        await _repository.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!, default);
+    }
+
+    private void SetupParent(Guid parentId, Guid? grandParent)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var parent = new Event(
+            id: parentId, type: EventType.Corporate, name: "Congreso", startDate: new DateOnly(2027, 1, 1),
+            endDate: new DateOnly(2027, 1, 1), status: EventStatus.Planning, language: AllowedLanguage.Espanol,
+            visibility: EventVisibility.Private, seatingLayout: null, externalUrl: null, description: null,
+            invitedCount: null, estimatedBudget: null, totalCost: null, cancellationReason: null,
+            createdAt: now, updatedAt: now, createdById: Guid.NewGuid(), updatedById: Guid.NewGuid(), deletedAt: null)
+        {
+            ParentEventId = grandParent,
+        };
+        _repository.GetByIdAsync(parentId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<Maybe<EventWithCities>, BaseError>(Maybe.From(new EventWithCities(parent, [], []))));
+    }
+
+    #endregion
+
     #region CreateAsync
 
     [Fact]

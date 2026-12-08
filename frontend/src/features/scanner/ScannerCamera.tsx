@@ -14,18 +14,23 @@ type CameraState = 'starting' | 'running' | 'denied' | 'unavailable'
 
 type QrDetector = Pick<BarcodeDetector, 'detect'>
 
-let detector: Promise<QrDetector> | null = null
+import type { Formato } from './formatos'
+
+const detectores = new Map<string, Promise<QrDetector>>()
 
 /**
  * El `BarcodeDetector` nativo donde el navegador lo tiene con QR (Android Chrome), y si no el de
  * zxing-wasm (iOS Safari), que se descarga solo entonces. El `.wasm` sale de este mismo origen, no
  * de un CDN (spec convocatorias/10 §6). Se arma una vez por carga de la página.
  */
-function qrDetector(): Promise<QrDetector> {
+function qrDetector(formats: Formato[] = ['qr_code']): Promise<QrDetector> {
+  const clave = formats.join(',')
+  let detector = detectores.get(clave)
   detector ??= (async () => {
     const Native = (globalThis as { BarcodeDetector?: typeof BarcodeDetector }).BarcodeDetector
-    if (Native && (await Native.getSupportedFormats()).includes('qr_code')) {
-      return new Native({ formats: ['qr_code'] })
+    const soportados = Native ? await Native.getSupportedFormats() : []
+    if (Native && formats.every((f) => soportados.includes(f))) {
+      return new Native({ formats })
     }
     const { BarcodeDetector: Ponyfill, prepareZXingModule } =
       await import('barcode-detector/ponyfill')
@@ -35,10 +40,11 @@ function qrDetector(): Promise<QrDetector> {
           path.endsWith('.wasm') ? zxingWasmUrl : prefix + path,
       },
     })
-    return new Ponyfill({ formats: ['qr_code'] })
+    return new Ponyfill({ formats })
   })()
+  detectores.set(clave, detector)
   // Un fallo (el `.wasm` no llegó) se reintenta la próxima vez que se abra la cámara
-  detector.catch(() => (detector = null))
+  detector.catch(() => detectores.delete(clave))
   return detector
 }
 
@@ -50,13 +56,17 @@ function qrDetector(): Promise<QrDetector> {
 export function ScannerCamera({
   onRead,
   paused = false,
+  formats,
 }: {
   onRead: (text: string) => void
   paused?: boolean
+  /** Por omisión solo QR (convocatorias); la puerta del sorteo lee también códigos de barras. */
+  formats?: Formato[]
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const onReadRef = useRef(onRead)
   const pausedRef = useRef(paused)
+  const formatsRef = useRef(formats)
   useEffect(() => {
     onReadRef.current = onRead
     pausedRef.current = paused
@@ -95,7 +105,7 @@ export function ScannerCamera({
       let qr: QrDetector
       try {
         await video.play()
-        qr = await qrDetector()
+        qr = await qrDetector(formatsRef.current)
       } catch {
         return fail('unavailable')
       }

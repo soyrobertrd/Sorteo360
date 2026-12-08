@@ -94,6 +94,20 @@ internal sealed class PrizeDrawConfiguration : IEntityTypeConfiguration<PrizeDra
         builder.Property(d => d.VoidedAt)
             .HasColumnName("voided_at");
 
+        builder.Property(d => d.PresenceStatus)
+            .HasColumnName("presence_status")
+            .HasMaxLength(20);
+
+        builder.Property(d => d.PresenceNote)
+            .HasColumnName("presence_note")
+            .HasMaxLength(VoidNoteMaxLength);
+
+        builder.Property(d => d.PresenceResolvedAt)
+            .HasColumnName("presence_resolved_at");
+
+        builder.Property(d => d.PresenceResolvedById)
+            .HasColumnName("presence_resolved_by_id");
+
         builder.Property(d => d.VoidedById)
             .HasColumnName("voided_by_id");
 

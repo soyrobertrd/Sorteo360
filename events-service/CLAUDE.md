@@ -49,6 +49,10 @@ dotnet ef migrations add <Name> \
 
 - `IAttendanceSource` is `RosterAttendanceSource`: the raffle's own roster in Postgres, filtered by
   `requiresCheckIn` (only checked-in rows when `true`, the whole roster when `false`).
+- An event can group raffles (`event.parent_event_id`): each raffle is a child event and reads and
+  writes the **parent's** roster and check-in (`RosterOfAsync` / `RosterEventIdAsync`). A child raffle
+  is born linked to its siblings (`LinkedEventId = parent`) and can only be linked to that parent or
+  unlinked; an event with child raffles has no raffle of its own and cannot be deleted.
 - Draft reads use `IRecentAttendance` (cached copy); `start` and `SetOverrideAsync` read attendance live.
 - Qualification runs through `Qualification.Classify`, first match wins.
 - Voiding a prize draw excludes the winner from the live eligible pool unless explicitly reinstated via
@@ -58,6 +62,25 @@ dotnet ef migrations add <Name> \
   fail completion.
 - Notarial PDFs render via MigraDoc (`MigraDocNotarialRecordRenderer`), listing winners, redemptions, voids,
   reinstatements, and operator names resolved via `KeycloakRaffleOperatorDirectory`.
+
+## Doors, connectors and vendors
+
+- Doors (`DoorService`) check people in atomically; a code not in the roster asks the client's system
+  through `IDoorLookup` (the `lookup` connector, 3 s timeout) before answering `not_found`.
+- Connectors (`ConnectorService`): `lookup` and `roster_url` per event, https only. `ConnectorHttp`
+  blocks private/loopback/link-local IPs after DNS, follows no redirects and caps bodies at 5 MB.
+  Secrets are AES-GCM encrypted with `Connectors__SecretKey` (32 bytes base64); without it no secret
+  is saved (`CONNECTOR_SECRET_KEY_MISSING`) and none is ever returned. `RosterSyncWorker` pulls due lists.
+- Vendors (`VendorService`) live in their own tables (`event_vendor`, `vendor_staff`,
+  `vendor_access_window`, `vendor_access_log`) and never reach a raffle. The portal is anonymous at
+  `/v1/vendor-portal/{token}` (SHA-256 of the token stored). The raw link exists only in the create /
+  `portal-link` request, so `?sendEmail=true` mails it there (`VendorPortalNotifier`, `emailed` in the reply). Organizer routes use `raffles:write`; the
+  door uses `check-in:write`. `VendorRetentionWorker` wipes IDs, phones, plates and staff photos
+  (link and bytes) 90 days after the event's `EndDate`.
+- Staff photos (`vendor_staff.photo_file_id`) and vendor documents (`vendor_document`, up to 10, with
+  `expires_on`) are `stored_file` rows stamped with the **event's** account: the portal has no
+  session. The portal reads them through `/v1/vendor-portal/{token}/files/{fileId}`, which only
+  serves that vendor's photos and documents; everyone else uses `/v1/files/{id}/content`.
 
 ## Tests
 

@@ -35,6 +35,10 @@ export function toUpdateRaffleRequest(
     segmentedRounds: raffle.segmentedRounds ?? false,
     alternatesPerPrize: raffle.alternatesPerPrize ?? 0,
     groupPrizes: raffle.groupPrizes ?? false,
+    presenceSeconds: raffle.presenceSeconds ?? 60,
+    ...(raffle.eligibilityMode
+      ? { eligibilityMode: raffle.eligibilityMode, eligibilityIds: raffle.eligibilityIds ?? [] }
+      : {}),
     notaryName: raffle.notaryName,
     notaryIdentityDocument: raffle.notaryIdentityDocument,
     witnessOneName: raffle.witnessOneName,

@@ -46,6 +46,27 @@ public sealed class UpdateRaffleRequestValidator : AbstractValidator<UpdateRaffl
             .Must((req, v) => (v ?? req.OnePrizePerDepartmentPerRound) is not null)
             .WithMessage("Hay que decir si rige la regla de un premio por empresa.");
 
+        RuleFor(x => x.PresenceSeconds)
+            .InclusiveBetween(Raffle.MinPresenceSeconds, Raffle.MaxPresenceSeconds)
+            .WithMessage("El tiempo para presentarse debe estar entre 15 segundos y 5 minutos.")
+            .When(x => x.PresenceSeconds.HasValue);
+
+        RuleFor(x => x.EligibilityMode)
+            .Must(m => RaffleEligibility.All.Contains(m!))
+            .WithMessage("Quiénes participan debe ser event, sessions_registered, sessions_checked_in o doors.")
+            .When(x => x.EligibilityMode is not null);
+
+        RuleFor(x => x.EligibilityIds)
+            .Must(ids => ids is { Count: > 0 and <= 50 })
+            .WithMessage("Elige entre 1 y 50 sesiones o puertas.")
+            .When(x => x.EligibilityMode is not null && x.EligibilityMode != RaffleEligibility.Event);
+
+        RuleFor(x => x.DisplaySettings)
+            .Must(d => d!.Value.ValueKind == System.Text.Json.JsonValueKind.Object
+                && d.Value.GetRawText().Length <= 16 * 1024)
+            .WithMessage("El diseño de la pantalla debe ser un objeto JSON de hasta 16 KB.")
+            .When(x => x.DisplaySettings.HasValue);
+
         RuleFor(x => x.AlternatesPerPrize)
             .InclusiveBetween(0, 3)
             .WithMessage("Los suplentes por premio deben estar entre 0 y 3.")

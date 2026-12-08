@@ -104,8 +104,11 @@ public sealed class EventRepository : IEventRepository
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        return DbResult.TryAsync(_logger, "borrar el evento", async () =>
+        return DbResult.TryResultAsync(_logger, "borrar el evento", async () =>
         {
+            if (await _context.Events.AnyAsync(e => e.ParentEventId == eventId, cancellationToken))
+                return Result.Failure<bool, BaseError>(EventErrors.HasRaffles());
+
             // El filtro global (cuenta y deleted_at) ya está en _context.Events: uno ajeno o ya
             // borrado no se toca.
             var rows = await _context.Events
@@ -115,9 +118,13 @@ public sealed class EventRepository : IEventRepository
                         .SetProperty(e => e.UpdatedAt, now)
                         .SetProperty(e => e.UpdatedById, deletedById),
                     cancellationToken);
-            return rows > 0;
+            return Result.Success<bool, BaseError>(rows > 0);
         });
     }
+
+    public Task<Result<bool, BaseError>> HasChildEventsAsync(Guid eventId, CancellationToken cancellationToken) =>
+        DbResult.TryAsync(_logger, "buscar los sorteos del evento", () =>
+            _context.Events.AsNoTracking().AnyAsync(e => e.ParentEventId == eventId, cancellationToken));
 
     public Task<Result<Maybe<string>, BaseError>> GetStatusAsync(Guid eventId, CancellationToken cancellationToken)
     {
@@ -517,7 +524,8 @@ public sealed class EventRepository : IEventRepository
             UpdatedAt            = @event.UpdatedAt,
             CreatedById          = @event.CreatedById,
             UpdatedById          = @event.UpdatedById,
-            DeletedAt            = @event.DeletedAt
+            DeletedAt            = @event.DeletedAt,
+            ParentEventId        = @event.ParentEventId
         };
     }
 
@@ -547,7 +555,10 @@ public sealed class EventRepository : IEventRepository
             updatedAt:           data.UpdatedAt,
             createdById:         data.CreatedById,
             updatedById:         data.UpdatedById,
-            deletedAt:           data.DeletedAt);
+            deletedAt:           data.DeletedAt)
+        {
+            ParentEventId = data.ParentEventId,
+        };
     }
 
     /// <summary>

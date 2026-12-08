@@ -18,6 +18,10 @@ internal sealed class RaffleData
     public Guid? LinkedEventId { get; set; }
     public bool SegmentedRounds { get; set; }
     public int AlternatesPerPrize { get; set; }
+    public int PresenceSeconds { get; set; } = 60;
+    public string? DisplaySettings { get; set; }
+    public string? EligibilityMode { get; set; }
+    public List<Guid> EligibilityIds { get; set; } = [];
     public bool GroupPrizes { get; set; }
     public string? BoardTitle { get; set; }
     public string? BoardSubtitle { get; set; }

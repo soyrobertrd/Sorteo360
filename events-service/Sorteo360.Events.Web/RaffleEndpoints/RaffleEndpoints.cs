@@ -578,7 +578,11 @@ public sealed class RaffleEndpoints : IEndpoint
             LinkedEventId: request.LinkedEventId,
             SegmentedRounds: request.SegmentedRounds,
             AlternatesPerPrize: request.AlternatesPerPrize,
-            GroupPrizes: request.GroupPrizes);
+            GroupPrizes: request.GroupPrizes,
+            PresenceSeconds: request.PresenceSeconds,
+            DisplaySettings: request.DisplaySettings?.GetRawText(),
+            EligibilityMode: request.EligibilityMode,
+            EligibilityIds: request.EligibilityIds);
     }
 }
 

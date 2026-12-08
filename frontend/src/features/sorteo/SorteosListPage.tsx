@@ -23,6 +23,7 @@ import { useRaffleList } from './hooks'
 import { AccionSorteoModal } from './components/AccionSorteoModal'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { NuevoSorteoModal } from './components/NuevoSorteoModal'
+import { useEventosConSorteos } from './eventosPadre'
 
 export function SorteosListPage() {
   const navigate = useNavigate()
@@ -36,6 +37,11 @@ export function SorteosListPage() {
   const [sorteoABorrar, setSorteoABorrar] = useState<RaffleListItem | null>(null)
 
   const sorteos = useMemo(() => data?.items ?? [], [data])
+  const { data: eventos } = useEventosConSorteos()
+  const nombreDelEvento = useMemo(
+    () => new Map((eventos ?? []).map(({ evento }) => [evento.id, evento.name])),
+    [eventos],
+  )
   const filteredSorteos = useMemo(() => {
     return sorteos.filter((s) => {
       const matchSearch = s.eventName.toLowerCase().includes(search.toLowerCase())
@@ -73,6 +79,11 @@ export function SorteosListPage() {
               {custom.hasCustomEventBranding && (
                 <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                   {custom.companyName}
+                </div>
+              )}
+              {sorteo.parentEventId && nombreDelEvento.has(sorteo.parentEventId) && (
+                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Evento: {nombreDelEvento.get(sorteo.parentEventId)}
                 </div>
               )}
             </div>

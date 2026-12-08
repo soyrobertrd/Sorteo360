@@ -19,8 +19,8 @@ import { ROLES } from '@/auth/roles'
 import { useRaffle, useRaffleAttendees, useStartRaffle, useUpdateRaffle } from '../hooks'
 import type { RaffleChanges } from '../raffleRequest'
 import { DoorListStatus } from './DoorListStatus'
-import { marcarTablero, usaTablero } from '../tablero'
-import { guardarSegundosPresencia, leerSegundosPresencia, minutosYSegundos } from '../presencia'
+import { esFormatoAnimado, marcarTablero, usaTablero } from '../tablero'
+import { minutosYSegundos, segundosDePresencia } from '../presencia'
 import { TiempoPresencia } from './TiempoPresencia'
 import { useEstilosClasicos } from '@/features/admin/hooks'
 
@@ -99,7 +99,7 @@ function IniciarSorteoForm({
   const permitido = (f: FormatoOfrecido) => (f === 'roulette' ? estilos.ruleta : estilos.nombres)
   const [paso, setPaso] = useState(1)
   const [formatoElegido, setFormato] = useState<FormatoOfrecido | 'tablero'>(
-    usaTablero(raffle.eventId) ? 'tablero' : formatoOfrecido(raffle.visualStyle),
+    usaTablero(raffle.eventId, raffle) ? 'tablero' : formatoOfrecido(raffle.visualStyle),
   )
   // Un formato que Administración apagó no se puede lanzar: queda el tablero.
   const formato =
@@ -108,16 +108,13 @@ function IniciarSorteoForm({
   const [mostrarPremio, setMostrarPremio] = useState(raffle.showPrizeOnScreen)
   const [confirmarPresencia, setConfirmarPresencia] = useState(raffle.requiresPresenceConfirmation)
   const [duracion, setDuracion] = useState(raffle.animationSeconds)
-  const [segundosPresencia, setSegundosPresencia] = useState(() =>
-    leerSegundosPresencia(raffle.eventId),
-  )
+  const [segundosPresencia, setSegundosPresencia] = useState(() => segundosDePresencia(raffle))
 
   const pending = updateRaffle.isPending || startRaffle.isPending
   const ultimo = paso === PASOS.length
 
   const lanzar = () => {
     marcarTablero(raffle.eventId, formato === 'tablero')
-    guardarSegundosPresencia(raffle.eventId, segundosPresencia)
     const changes: RaffleChanges = {
       // shortcut: el servicio todavía no conoce 'winner_board' (A33); el tablero se guarda en
       // este navegador y el sorteo queda como nombres pasando.
@@ -125,6 +122,16 @@ function IniciarSorteoForm({
       showPrizeOnScreen: mostrarPremio,
       requiresPresenceConfirmation: confirmarPresencia,
       animationSeconds: duracion,
+      presenceSeconds: segundosPresencia,
+      // El formato queda en el sorteo: la consola de otra laptop y el proyector lo leen igual.
+      // El tablero abarca los formatos nuevos (bombo, cartas…): elegir "tablero" no los pisa.
+      displaySettings: {
+        ...(raffle.displaySettings ?? {}),
+        formato:
+          formato === 'tablero' && esFormatoAnimado(raffle.displaySettings?.formato)
+            ? raffle.displaySettings?.formato
+            : formato,
+      },
     }
     const changed = (Object.keys(changes) as (keyof RaffleChanges)[]).some(
       (k) => changes[k] !== raffle[k],

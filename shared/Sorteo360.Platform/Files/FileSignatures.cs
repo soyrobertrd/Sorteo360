@@ -64,6 +64,21 @@ public static class FileSignatures
         ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
         [".xlsx"]);
 
+    /// <summary>Tipografías web (WOFF2, WOFF) y de escritorio (OpenType y TrueType).</summary>
+    public static FileSignature Woff2 { get; } = new("font/woff2", ["font/woff2", "application/font-woff2"], [".woff2"]);
+
+    public static FileSignature Woff { get; } = new("font/woff", ["font/woff", "application/font-woff"], [".woff"]);
+
+    public static FileSignature Otf { get; } = new("font/otf", ["font/otf", "font/sfnt", "application/x-font-opentype", "application/vnd.ms-opentype"], [".otf"]);
+
+    public static FileSignature Ttf { get; } = new("font/ttf", ["font/ttf", "font/sfnt", "application/x-font-ttf", "application/x-font-truetype"], [".ttf"]);
+
+    /// <summary>
+    /// Las tipografías que sube una cuenta para su pantalla. No están en <see cref="Accepted"/>: las
+    /// suma solo la subida de tipografías.
+    /// </summary>
+    public static IReadOnlyList<FileSignature> AcceptedFonts { get; } = [Woff2, Woff, Otf, Ttf];
+
     /// <summary>Las clases que se guardan. HEIC no está, a propósito.</summary>
     public static IReadOnlyList<FileSignature> Accepted { get; } = [Jpeg, Png, Webp, Pdf];
 
@@ -79,6 +94,11 @@ public static class FileSignatures
     private static ReadOnlySpan<byte> RiffMagic => "RIFF"u8;
     private static ReadOnlySpan<byte> WebpMagic => "WEBP"u8;
     private static ReadOnlySpan<byte> FtypMagic => "ftyp"u8;
+    private static ReadOnlySpan<byte> Woff2Magic => "wOF2"u8;
+    private static ReadOnlySpan<byte> WoffMagic => "wOFF"u8;
+    private static ReadOnlySpan<byte> OtfMagic => "OTTO"u8;
+    private static ReadOnlySpan<byte> TtfMagic => [0x00, 0x01, 0x00, 0x00];
+    private static ReadOnlySpan<byte> TtfMacMagic => "true"u8;
 
     /// <summary>
     /// Marcas de la familia HEIF que un iPhone escribe. La marca va después de <c>ftyp</c>, así
@@ -107,6 +127,18 @@ public static class FileSignatures
 
         if (header.Length >= 12 && header[4..8].SequenceEqual(FtypMagic) && IsHeifBrand(header[8..12]))
             return Heic;
+
+        if (header.StartsWith(Woff2Magic))
+            return Woff2;
+
+        if (header.StartsWith(WoffMagic))
+            return Woff;
+
+        if (header.StartsWith(OtfMagic))
+            return Otf;
+
+        if (header.StartsWith(TtfMagic) || header.StartsWith(TtfMacMagic))
+            return Ttf;
 
         return null;
     }

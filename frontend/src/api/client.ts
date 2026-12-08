@@ -52,6 +52,7 @@ import type {
   UpdatePrizeRequest,
   UpdateRaffleRequest,
   VoidPrizeDrawRequest,
+  SetPrizeDrawPresenceRequest,
   RaffleParticipantItem,
   ImportRaffleParticipantsRequest,
   ImportRaffleParticipantsResponse,
@@ -71,7 +72,38 @@ import type {
   UpdateEventoRequest,
 } from './types'
 import type { CampaignExclusionRow } from './types'
-import type { AccountUsersResponse, CreateAccountUserRequest } from './types'
+import type {
+  AccountUsersResponse,
+  CreateAccountUserRequest,
+  CreatePlatformAccountRequest,
+  CreatedPlatformAccount,
+  PlatformAccount,
+  AccountAsset,
+  DoorCheckInRequest,
+  DoorCheckInResponse,
+  DoorPeopleResponse,
+  DoorSummary,
+  EventDoor,
+  ConnectorInput,
+  ConnectorKind,
+  ConnectorSyncResult,
+  ConnectorTestResult,
+  EventConnector,
+  EventVendor,
+  VendorAccessEntry,
+  VendorAccessRequest,
+  VendorAccessResponse,
+  VendorInput,
+  VendorInsideRow,
+  VendorDocument,
+  VendorPortal,
+  VendorStaffInput,
+  VendorStaffMember,
+  VendorWindow,
+  EventSession,
+  SessionRegistrationRequest,
+  SessionRequest,
+} from './types'
 import type { BrandingResponse, UpdateBrandingRequest, UpdateEventBrandingRequest } from './types'
 import type { FeatureSwitchResponse, SetFeatureSwitchRequest } from './types'
 import type {
@@ -111,6 +143,134 @@ export interface ApiClient {
   createAccountUser(body: CreateAccountUserRequest): Promise<void>
   setAccountUserEnabled(userId: string, enabled: boolean): Promise<void>
   resetAccountUserPassword(userId: string, temporaryPassword: string): Promise<void>
+
+  // Clientes de la plataforma (events-service, `platform-admin`).
+  listPlatformAccounts(): Promise<PlatformAccount[]>
+  createPlatformAccount(body: CreatePlatformAccountRequest): Promise<CreatedPlatformAccount>
+  setPlatformAccountEnabled(accountId: string, enabled: boolean): Promise<PlatformAccount>
+
+  // Canal en vivo del sorteo (events-service, `raffles:draw`): la consola publica lo que se ve, el
+  // control remoto manda órdenes, y los dos (más la pantalla del premio) escuchan.
+  publishScreenState(eventId: string, state: Record<string, unknown>): Promise<void>
+  sendScreenCommand(eventId: string, command: Record<string, unknown>): Promise<void>
+  /** Escucha el canal; devuelve la función que lo cierra. Reconecta solo si se corta. */
+  openScreenStream(
+    eventId: string,
+    onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
+  ): () => void
+
+  // Puertas del evento y entrada por ellas (events-service). Con el id de un sorteo de un evento,
+  // todo se resuelve al evento: sus sorteos comparten puertas y entradas.
+  listDoors(eventId: string): Promise<EventDoor[]>
+  createDoor(eventId: string, name: string, sessionId?: string | null): Promise<EventDoor>
+  updateDoor(eventId: string, doorId: string, name: string, active: boolean): Promise<EventDoor>
+  deleteDoor(eventId: string, doorId: string): Promise<void>
+  doorCheckIn(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse>
+  undoDoorCheckIn(eventId: string, checkInId: string): Promise<void>
+  searchDoorPeople(
+    eventId: string,
+    params: { q?: string; checkedIn?: boolean; page?: number; pageSize?: number },
+  ): Promise<DoorPeopleResponse>
+  doorSummary(eventId: string): Promise<DoorSummary>
+
+  // Conexiones con el sistema del cliente (events-service): consulta por código y lista por enlace.
+  listConnectors(eventId: string): Promise<EventConnector[]>
+  saveConnector(eventId: string, kind: ConnectorKind, body: ConnectorInput): Promise<EventConnector>
+  deleteConnector(eventId: string, kind: ConnectorKind): Promise<void>
+  testConnector(
+    eventId: string,
+    kind: ConnectorKind,
+    sampleCode?: string,
+  ): Promise<ConnectorTestResult>
+  syncConnectorRoster(eventId: string): Promise<ConnectorSyncResult>
+
+  // Proveedores del evento (events-service): alta, aprobación, franjas, puerta y portal público.
+  listVendors(eventId: string): Promise<EventVendor[]>
+  /** Con `sendEmail` el servicio manda el enlace al correo del contacto; `emailed` dice si salió. */
+  createVendor(
+    eventId: string,
+    body: VendorInput,
+    sendEmail?: boolean,
+  ): Promise<{ vendor: EventVendor; portalToken: string; emailed: boolean }>
+  updateVendor(eventId: string, vendorId: string, body: VendorInput): Promise<EventVendor>
+  deleteVendor(eventId: string, vendorId: string): Promise<void>
+  regenerateVendorLink(
+    eventId: string,
+    vendorId: string,
+    sendEmail?: boolean,
+  ): Promise<{ portalToken: string; emailed: boolean }>
+  decideVendor(
+    eventId: string,
+    vendorId: string,
+    status: 'approved' | 'rejected',
+  ): Promise<EventVendor>
+  listVendorStaff(eventId: string, vendorId: string): Promise<VendorStaffMember[]>
+  decideVendorStaff(
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+    status: VendorStaffMember['status'],
+    note?: string | null,
+  ): Promise<VendorStaffMember>
+  listVendorWindows(eventId: string): Promise<VendorWindow[]>
+  createVendorWindow(eventId: string, body: Omit<VendorWindow, 'id'>): Promise<VendorWindow>
+  deleteVendorWindow(eventId: string, windowId: string): Promise<void>
+  vendorAccessLog(eventId: string): Promise<VendorAccessEntry[]>
+  vendorsInside(eventId: string): Promise<VendorInsideRow[]>
+  /** Franjas propias de una persona; vacío vuelve a las de su proveedor. */
+  setVendorStaffWindows(
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+    windowIds: string[],
+  ): Promise<VendorStaffMember>
+  vendorAccess(eventId: string, body: VendorAccessRequest): Promise<VendorAccessResponse>
+  /** El portal del proveedor, sin sesión (`/v1/vendor-portal/{token}`). */
+  getVendorPortal(token: string): Promise<VendorPortal>
+  saveVendorPortal(token: string, staff: VendorStaffInput[], submit: boolean): Promise<VendorPortal>
+  /** Foto de una persona (JPG, PNG o WebP). */
+  setVendorStaffPhoto(
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+    file: File,
+  ): Promise<VendorStaffMember>
+  removeVendorStaffPhoto(
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+  ): Promise<VendorStaffMember>
+  listVendorDocuments(eventId: string, vendorId: string): Promise<VendorDocument[]>
+  addVendorDocument(
+    eventId: string,
+    vendorId: string,
+    body: { name: string; expiresOn: string | null; file: File },
+  ): Promise<VendorDocument>
+  deleteVendorDocument(eventId: string, vendorId: string, documentId: string): Promise<void>
+  setVendorPortalPhoto(token: string, staffId: string, file: File): Promise<VendorStaffMember>
+  addVendorPortalDocument(
+    token: string,
+    body: { name: string; expiresOn: string | null; file: File },
+  ): Promise<VendorDocument>
+  deleteVendorPortalDocument(token: string, documentId: string): Promise<void>
+
+  // Sesiones del evento e inscripciones (events-service).
+  listSessions(eventId: string): Promise<EventSession[]>
+  createSession(eventId: string, body: SessionRequest): Promise<EventSession>
+  updateSession(eventId: string, sessionId: string, body: SessionRequest): Promise<EventSession>
+  cancelSession(eventId: string, sessionId: string): Promise<void>
+  registerInSessions(eventId: string, body: SessionRegistrationRequest): Promise<EventSession[]>
+  /** El formulario público, sin sesión (`/v1/event-registration/{eventId}`). */
+  listPublicSessions(eventId: string): Promise<EventSession[]>
+  publicRegisterInSessions(
+    eventId: string,
+    body: SessionRegistrationRequest,
+  ): Promise<EventSession[]>
+
+  // Biblioteca de diseño de la cuenta (events-service): tipografías y marcos.
+  listAccountAssets(): Promise<AccountAsset[]>
+  uploadAccountAsset(kind: AccountAsset['kind'], name: string, file: File): Promise<AccountAsset>
+  deleteAccountAsset(id: string): Promise<void>
 
   /** Borra el evento con su sorteo, en cualquier estado (`events:delete`, soft-delete). */
   deleteEvento(eventId: string): Promise<void>
@@ -336,6 +496,12 @@ export interface ApiClient {
    * tiempo). Solo en curso. Exige `raffles:write`.
    */
   reinstateRaffleAttendee(eventId: string, attendeeId: string): Promise<RaffleResponse>
+  /** La presencia del ganador vivo: confirmado o sin confirmar (con nota, sin anular). `raffles:draw`. */
+  setPrizeDrawPresence(
+    eventId: string,
+    prizeId: string,
+    body: SetPrizeDrawPresenceRequest,
+  ): Promise<PrizeResponse>
   /** Anula el ganador vivo; el premio vuelve a `undrawn` y el sorteo anulado queda. Exige `raffles:draw`. */
   voidPrizeDraw(
     eventId: string,

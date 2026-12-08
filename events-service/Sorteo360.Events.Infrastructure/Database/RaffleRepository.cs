@@ -203,7 +203,7 @@ public sealed class RaffleRepository : IRaffleRepository
         {
             var query = from r in _context.Raffles.AsNoTracking()
                         join e in _context.Events.AsNoTracking() on r.EventId equals e.Id
-                        select new { Raffle = r, EventName = e.Name, EventStartDate = e.StartDate };
+                        select new { Raffle = r, EventName = e.Name, EventStartDate = e.StartDate, e.ParentEventId };
 
             var total = await query.CountAsync(cancellationToken);
 
@@ -231,7 +231,8 @@ public sealed class RaffleRepository : IRaffleRepository
                             && _context.RaffleRounds.Any(rr => rr.Id == p.RoundId && rr.RaffleId == x.Raffle.Id))),
                     x.Raffle.StartedAt,
                     x.Raffle.CompletedAt,
-                    x.Raffle.LinkedEventId))
+                    x.Raffle.LinkedEventId,
+                    x.ParentEventId))
                 .ToListAsync(cancellationToken);
 
             return new PagedResult<RaffleListItem>(items, total, page, pageSize);
@@ -857,10 +858,11 @@ public sealed class RaffleRepository : IRaffleRepository
             var emailList = emails.ToList();
             var idList = employeeIds.ToList();
             var keyList = identityKeys.ToList();
+            var rosterId = await RosterEventIdAsync(eventId, cancellationToken);
 
             return await _context.RaffleParticipants
                 .AsNoTracking()
-                .Where(p => p.EventId == eventId && (
+                .Where(p => p.EventId == rosterId && (
                     (p.EmailNormalized != null && emailList.Contains(p.EmailNormalized))
                     || (p.EmployeeCode != null && idList.Contains(p.EmployeeCode.Trim().ToLower()))
                     || keyList.Contains(p.IdentityKey)))
@@ -1125,6 +1127,40 @@ public sealed class RaffleRepository : IRaffleRepository
         });
     }
 
+    public async Task<UnitResult<BaseError>> SetDrawPresenceAsync(
+        Guid raffleId,
+        Guid prizeId,
+        string status,
+        string? note,
+        Guid resolvedById,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var result = await DbResult.TryResultAsync<bool>(_logger, "marcar la presencia del ganador", async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            await LockRaffleAsync(raffleId, cancellationToken);
+
+            var prizeData = await FindPrizeDataAsync(raffleId, prizeId, cancellationToken);
+            if (prizeData is null)
+                return Result.Failure<bool, BaseError>(RaffleErrors.PrizeNotFound());
+
+            var rows = await _context.PrizeDraws
+                .Where(d => d.PrizeId == prizeId && d.VoidedAt == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(d => d.PresenceStatus, status)
+                    .SetProperty(d => d.PresenceNote, note)
+                    .SetProperty(d => d.PresenceResolvedAt, now)
+                    .SetProperty(d => d.PresenceResolvedById, resolvedById), cancellationToken);
+            if (rows == 0)
+                return Result.Failure<bool, BaseError>(PrizeDrawPresence.NoLiveDraw());
+
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Success<bool, BaseError>(true);
+        });
+        return result.IsFailure ? UnitResult.Failure(result.Error) : UnitResult.Success<BaseError>();
+    }
+
     public async Task<Result<PrizeHandover, BaseError>> HandOverAsync(
         Guid raffleId,
         Guid prizeId,
@@ -1249,6 +1285,22 @@ public sealed class RaffleRepository : IRaffleRepository
             var completed = MapToRaffle(data).Complete(completedById, now);
             if (completed.IsFailure)
                 return Result.Failure<bool, BaseError>(completed.Error);
+
+            // Con ganadores sin confirmar se cierra solo si cada premio tiene un ganador vivo: uno
+            // descartado devolvió su premio, que hay que volver a sortear.
+            var prizesOfRaffle = _context.Prizes.Where(p =>
+                _context.RaffleRounds.Any(rr => rr.Id == p.RoundId && rr.RaffleId == raffleId));
+            var hasUnconfirmed = await _context.PrizeDraws.AnyAsync(d =>
+                d.VoidedAt == null
+                && d.PresenceStatus == PrizeDrawPresence.Unconfirmed
+                && prizesOfRaffle.Any(p => p.Id == d.PrizeId), cancellationToken);
+            if (hasUnconfirmed)
+            {
+                var prizesLeft = await prizesOfRaffle.CountAsync(p =>
+                    !_context.PrizeDraws.Any(d => d.PrizeId == p.Id && d.VoidedAt == null), cancellationToken);
+                if (prizesLeft > 0)
+                    return Result.Failure<bool, BaseError>(PrizeDrawPresence.UnconfirmedWithPrizesLeft(prizesLeft));
+            }
 
             var facts = await ReadRecordFactsAsync(completed.Value, cancellationToken);
 
@@ -1642,6 +1694,7 @@ public sealed class RaffleRepository : IRaffleRepository
 
             if (eventId != Guid.Empty)
             {
+                eventId = await RosterEventIdAsync(eventId, cancellationToken);
                 var participants = await _context.RaffleParticipants
                     .AsNoTracking()
                     .Where(p => p.EventId == eventId && winnerEmails.Contains(p.IdentityKey))
@@ -1743,6 +1796,16 @@ public sealed class RaffleRepository : IRaffleRepository
 
     private sealed record FrozenAttendeesVersion(int Rows, long MaxXmin);
 
+    /// <summary>El evento dueño del padrón de un sorteo: el padre si el sorteo es de un evento.</summary>
+    private async Task<Guid> RosterEventIdAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        var parent = await _context.Events.IgnoreQueryFilters().AsNoTracking()
+            .Where(e => e.Id == eventId)
+            .Select(e => e.ParentEventId)
+            .FirstOrDefaultAsync(cancellationToken);
+        return parent ?? eventId;
+    }
+
     /// <summary>
     /// Las filas congeladas, con el departamento y la ubicación leídos del padrón del evento por la
     /// clave de persona (para las rondas por segmento y los premios grupales).
@@ -1752,8 +1815,9 @@ public sealed class RaffleRepository : IRaffleRepository
             from a in _context.RaffleAttendees.AsNoTracking()
             where a.RaffleId == raffleId
             join r in _context.Raffles.AsNoTracking() on a.RaffleId equals r.Id
+            join e in _context.Events.IgnoreQueryFilters().AsNoTracking() on r.EventId equals e.Id
             join rp in _context.RaffleParticipants.AsNoTracking()
-                on new { r.EventId, a.IdentityKey } equals new { rp.EventId, rp.IdentityKey } into roster
+                on new { EventId = e.ParentEventId ?? e.Id, a.IdentityKey } equals new { rp.EventId, rp.IdentityKey } into roster
             from rp in roster.DefaultIfEmpty()
             select new RaffleAttendee(
                 a.Id,
@@ -1835,7 +1899,11 @@ public sealed class RaffleRepository : IRaffleRepository
             {
                 Key = d.WinnerIdentityKey,
                 Code = _context.RaffleParticipants
-                    .Where(rp => rp.EventId == r.EventId && rp.IdentityKey == d.WinnerIdentityKey)
+                    .Where(rp => rp.EventId == _context.Events.IgnoreQueryFilters()
+                            .Where(e => e.Id == r.EventId)
+                            .Select(e => e.ParentEventId ?? e.Id)
+                            .FirstOrDefault()
+                        && rp.IdentityKey == d.WinnerIdentityKey)
                     .Select(rp => rp.EmployeeCode)
                     .FirstOrDefault(),
             }
@@ -1854,8 +1922,9 @@ public sealed class RaffleRepository : IRaffleRepository
             keys.Add(PersonIdentity.IdPrefix + code);
 
         // Quien en este padrón trae correo y el mismo ID que un ganador vinculado.
+        var rosterId = await RosterEventIdAsync(raffle.EventId, cancellationToken);
         var sameId = await _context.RaffleParticipants.AsNoTracking()
-            .Where(rp => rp.EventId == raffle.EventId
+            .Where(rp => rp.EventId == rosterId
                 && rp.EmployeeCode != null
                 && codes.Contains(rp.EmployeeCode.Trim().ToLower()))
             .Select(rp => rp.IdentityKey)
@@ -1942,6 +2011,10 @@ public sealed class RaffleRepository : IRaffleRepository
         data.LinkedEventId = raffle.LinkedEventId;
         data.SegmentedRounds = raffle.SegmentedRounds;
         data.AlternatesPerPrize = raffle.AlternatesPerPrize;
+        data.PresenceSeconds = raffle.PresenceSeconds;
+        data.DisplaySettings = raffle.DisplaySettings;
+        data.EligibilityMode = raffle.EligibilityMode;
+        data.EligibilityIds = raffle.EligibilityIds.ToList();
         data.GroupPrizes = raffle.GroupPrizes;
         data.BoardTitle = raffle.BoardTitle;
         data.BoardSubtitle = raffle.BoardSubtitle;
@@ -1997,6 +2070,10 @@ public sealed class RaffleRepository : IRaffleRepository
         AlternateAttendeeIds = draw.AlternateAttendeeIds.ToList(),
         AlternateNames = draw.AlternateNames.ToList(),
         FromAlternate = draw.FromAlternate,
+        PresenceStatus = draw.PresenceStatus,
+        PresenceNote = draw.PresenceNote,
+        PresenceResolvedAt = draw.PresenceResolvedAt,
+        PresenceResolvedById = draw.PresenceResolvedById,
     };
 
     private static PrizeDraw MapToDraw(PrizeDrawData data) => new(
@@ -2024,6 +2101,10 @@ public sealed class RaffleRepository : IRaffleRepository
         AlternateAttendeeIds = data.AlternateAttendeeIds,
         AlternateNames = data.AlternateNames,
         FromAlternate = data.FromAlternate,
+        PresenceStatus = data.PresenceStatus,
+        PresenceNote = data.PresenceNote,
+        PresenceResolvedAt = data.PresenceResolvedAt,
+        PresenceResolvedById = data.PresenceResolvedById,
     };
 
     private static PrizeHandover MapToHandover(PrizeHandoverData data) => new(
@@ -2110,6 +2191,10 @@ public sealed class RaffleRepository : IRaffleRepository
         LinkedEventId = data.LinkedEventId,
         SegmentedRounds = data.SegmentedRounds,
         AlternatesPerPrize = data.AlternatesPerPrize,
+        PresenceSeconds = data.PresenceSeconds,
+        DisplaySettings = data.DisplaySettings,
+        EligibilityMode = data.EligibilityMode,
+        EligibilityIds = data.EligibilityIds,
         GroupPrizes = data.GroupPrizes,
         BoardTitle = data.BoardTitle,
         BoardSubtitle = data.BoardSubtitle,

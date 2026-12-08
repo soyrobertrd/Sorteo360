@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { PrizeResponse } from '@/api/types'
-import { barajar, gruposDePremios, numeroVisible, pendientes, tipoTitulo } from './tablero'
+import {
+  barajar,
+  etiquetaDeRonda,
+  gruposDePremios,
+  nombrePropioDeRonda,
+  numeroVisible,
+  pendientes,
+  tipoTitulo,
+} from './tablero'
 
 describe('tipoTitulo', () => {
   it('pone en mayúscula la primera letra de cada palabra y deja las partículas en minúscula', () => {
@@ -61,5 +69,17 @@ describe('tablero', () => {
     const barajadas = barajar(filas)
     expect([...barajadas].sort((a, b) => a - b)).toEqual(filas)
     expect(filas).toEqual(Array.from({ length: 10 }, (_, i) => i))
+  })
+})
+
+describe('nombre de la ronda', () => {
+  it('usa el nombre propio y descarta el de siempre', () => {
+    expect(nombrePropioDeRonda('Ronda final')).toBe('Ronda final')
+    expect(nombrePropioDeRonda(' Gran premio ')).toBe('Gran premio')
+    expect(nombrePropioDeRonda('Ronda 3')).toBeNull()
+    expect(nombrePropioDeRonda('RONDA No. 12')).toBeNull()
+    expect(nombrePropioDeRonda('')).toBeNull()
+    expect(etiquetaDeRonda(2, null)).toBe('Ronda 2')
+    expect(etiquetaDeRonda(4, 'Ronda final')).toBe('Ronda final')
   })
 })

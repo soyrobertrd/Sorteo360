@@ -6,8 +6,15 @@ import { expect, test, type Page } from '@playwright/test'
  */
 const abrir = (page: Page, ruta: string) => page.goto(ruta, { waitUntil: 'domcontentloaded' })
 
-test('la raíz salta el landing y abre el portal con sus cuatro tarjetas', async ({ page }) => {
+test('la raíz es el landing público, y Entrar abre el portal con sus cuatro tarjetas', async ({
+  page,
+}) => {
   await abrir(page, '/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Solicitar una demo/ }).first()).toBeVisible()
+  // Sin capturas de la app: el landing no dibuja el tablero de verdad.
+  await expect(page.getByRole('img', { name: /tómbola/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Entrar', exact: true }).click()
   await expect(page).toHaveURL(/\/app$/)
   // La identidad por defecto del mock es Administración General: ve los cuatro módulos.
   for (const tarjeta of ['Rifas en vivo', 'Agenda de eventos', 'Invitaciones', 'Marca y ajustes']) {

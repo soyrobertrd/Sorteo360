@@ -32,4 +32,5 @@ internal sealed class EventData
     public Guid CreatedById { get; set; }
     public Guid UpdatedById { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
+    public Guid? ParentEventId { get; set; }
 }

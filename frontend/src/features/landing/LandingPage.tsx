@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Pause, Plus, Play, Scale, WifiOff } from 'lucide-react'
+import { ArrowRight, Building2, Plus, Scale, Smartphone, Timer, Truck, WifiOff } from 'lucide-react'
 import {
   IconoActa,
   IconoCheckInQr,
@@ -8,179 +8,140 @@ import {
   IconoMarca,
   IconoProyector,
 } from '@/components/icons/sorteo360'
-import { cn } from '@/lib/utils'
-import { TableroGanadores } from '@/features/sorteo/components/TableroGanadores'
-import type { EstadoTablero } from '@/features/sorteo/tablero'
-import { CtaRegistro } from './CtaRegistro'
-import { PlanesSeccion } from './PlanesSeccion'
+import { Modal } from '@/components/ui/Modal'
+import { Field, TextArea, TextInput } from '@/components/ui/Field'
+import { config } from '@/lib/config'
+import { correoDeDemo } from './demo'
+import { MiniaturaFormato, MovilPuerta, MovilSortea, TombolaIlustrada } from './Ilustraciones'
 
 /**
- * La página comercial de Sorteo360, en `/`. Anónima: "Crear cuenta" lleva al registro
- * (`/crear-cuenta`) y "Entrar" al login de quien ya tiene cuenta (`/app`).
+ * La página pública de Sorteo360, en `/`: para que nos encuentren. No hay registro propio: el
+ * llamado es "Solicitar una demo" y la cuenta de cada cliente la crea la plataforma. Las imágenes
+ * son ilustraciones, nunca capturas de la app ni datos de un cliente.
  */
 
 const FUNCIONES: { icono: ReactNode; titulo: string; texto: string }[] = [
   {
     icono: <IconoProyector size={22} />,
-    titulo: 'Sorteo en pantalla grande',
+    titulo: 'Diez formas de mostrar el sorteo',
     texto:
-      'Ruleta o nombres pasando, a pantalla completa en el proyector del salón, controlado desde la consola del operador.',
+      'Ruleta, nombres pasando, tablero de ganadores, libreta, bombo, rodillos, cartas, letrero de estación, sobre dorado o cuadrícula. Cada sorteo elige la suya.',
+  },
+  {
+    icono: <IconoMarca size={22} />,
+    titulo: 'Con tu diseño',
+    texto:
+      'Tus colores, tu tipografía, tu logo y el marco de tu evento en la pantalla, los gafetes y los certificados.',
   },
   {
     icono: <IconoImportar size={22} />,
-    titulo: 'Padrón en minutos',
+    titulo: 'La lista de participantes como la tengas',
     texto:
-      'Sube el listado en Excel, CSV o TXT, o conéctalo por API o webhook a tu sistema de personal. Cada fila con problema se informa sin frenar la carga.',
+      'Excel, CSV o TXT, a mano, por API, por webhook o con un enlace a tu sistema de personal. Cada fila con problema se informa sin frenar la carga.',
   },
   {
     icono: <IconoCheckInQr size={22} />,
-    titulo: 'Check-in con QR',
+    titulo: 'Puertas y entrada',
     texto:
-      'Gafetes con QR y número de boleto. El escáner de la puerta sigue leyendo si se cae el wifi y envía todo cuando vuelve la red.',
+      'Puertas con nombre, lectura de QR o código de barras con el móvil o un lector, búsqueda por ID, cédula o nombre, y quién registró cada entrada.',
+  },
+  {
+    icono: <Building2 size={22} />,
+    titulo: 'Eventos con varios sorteos',
+    texto:
+      'Una fiesta con tres sorteos o un congreso con diez conferencias: la lista se carga una vez y cada sorteo decide quién participa.',
+  },
+  {
+    icono: <Timer size={22} />,
+    titulo: 'Presencia del ganador',
+    texto:
+      'Una cuenta de hasta 5 minutos en pantalla para que el ganador se presente. Quien no llega queda aparte, con su nota, para confirmarlo o descartarlo.',
+  },
+  {
+    icono: <Smartphone size={22} />,
+    titulo: 'Control remoto',
+    texto:
+      'El presentador sortea desde su teléfono y una segunda pantalla muestra el premio en juego.',
   },
   {
     icono: <Scale size={22} />,
     titulo: 'Reglas que se cumplen solas',
     texto:
-      'Solo participa quien llegó. Un premio por persona o uno por departamento en cada ronda, exclusiones y anulaciones con motivo: el sistema las aplica en cada giro.',
+      'Un premio por persona en todo el evento, uno por departamento, rondas por segmento, suplentes y exclusiones con motivo.',
   },
   {
     icono: <IconoActa size={22} />,
-    titulo: 'Acta y entrega con firma',
+    titulo: 'Acta, certificados y entrega',
     texto:
-      'Acta notarial en PDF, certificado para cada ganador y entrega del premio con firma y código de canje. Todo queda en la bitácora.',
+      'Acta notarial en PDF, certificado para cada ganador, entrega con firma y código de canje, e informe en Excel.',
   },
   {
-    icono: <IconoMarca size={22} />,
-    titulo: 'Con la marca de tu empresa',
+    icono: <Truck size={22} />,
+    titulo: 'Proveedores',
     texto:
-      'Tus colores y tu logo en la plataforma, la pantalla del sorteo, los gafetes y los certificados.',
+      'Cada proveedor registra a su personal, tú lo apruebas y cada persona recibe su credencial con QR y su horario de acceso.',
   },
 ]
 
-/** El tablero de verdad, en miniatura, para la función principal del landing. Datos de muestra. */
-const TABLERO_MUESTRA: EstadoTablero = {
-  ronda: 1,
-  premioNombre: '10,000',
-  navidad: false,
-  // El marco es de Banreservas: el landing muestra la pantalla sin él.
-  marco: false,
-  principal: false,
-  premioImagen: null,
-  total: 83,
-  quedan: 33,
-  lote: 0,
-  // Nombres y áreas inventados: una página pública nunca muestra datos de un padrón real.
-  filas: [
-    ['00001042', 'ANA LUCÍA FERNÁNDEZ', 'RECURSOS HUMANOS'],
-    ['00001187', 'CARLOS MÉNDEZ ROSARIO', 'TECNOLOGÍA'],
-    ['00001233', 'MARÍA JOSÉ CASTILLO', 'MERCADEO'],
-    ['00001356', 'LUIS ALBERTO GÓMEZ', 'FINANZAS'],
-    ['00001479', 'PAOLA RAMÍREZ SOTO', 'OPERACIONES'],
-    ['00001502', 'JOSÉ MIGUEL TORRES', 'VENTAS'],
-    ['00001625', 'CAROLINA DÍAZ PEÑA', 'SERVICIO AL CLIENTE'],
-    ['00001748', 'MIGUEL ÁNGEL REYES', 'LOGÍSTICA'],
-    ['00001871', 'LAURA BEATRIZ NÚÑEZ', 'LEGAL'],
-    ['00001994', 'PEDRO PABLO JIMÉNEZ', 'ADMINISTRACIÓN'],
-  ].map(([numero, nombre, detalle]) => ({ id: numero, numero, nombre, detalle })),
-}
+const FORMATOS = [
+  ['ruleta', 'Ruleta'],
+  ['nombres', 'Nombres pasando'],
+  ['tablero', 'Tablero de ganadores'],
+  ['libreta', 'Libreta'],
+  ['bombo', 'Bombo'],
+  ['rodillos', 'Rodillos'],
+  ['cartas', 'Cartas'],
+  ['letrero', 'Letrero de estación'],
+  ['sobre', 'Sobre dorado'],
+  ['cuadricula', 'Cuadrícula que se apaga'],
+] as const
 
-/** El mismo tablero en modo premio principal: un ganador grande, para la tarjeta de la función. */
-const PRINCIPAL_MUESTRA: EstadoTablero = {
-  ...TABLERO_MUESTRA,
-  ronda: 4,
-  premioNombre: 'Viaje a Punta Cana',
-  principal: true,
-  total: 3,
-  quedan: 2,
-  filas: TABLERO_MUESTRA.filas.slice(0, 1),
-}
-
-const HECHOS = [
-  ['25.000', 'participantes por sorteo'],
-  ['10', 'ganadores por pantalla'],
-  ['Sin internet', 'en el salón, si hace falta'],
-  ['1 PDF', 'acta con cada ganador y su entrega'],
+const PASOS = [
+  ['Prepara', 'Crea el evento, sus sorteos y premios, y carga la lista de participantes.'],
+  ['Recibe', 'En la puerta se lee el QR, el código de barras o el ID de cada invitado.'],
+  ['Sortea', 'Cada premio se sortea en vivo, desde la consola o el teléfono del presentador.'],
+  ['Entrega', 'El ganador confirma su presencia, firma al recibir y el acta queda lista.'],
 ] as const
 
 const PREGUNTAS = [
   [
-    '¿Qué pasa si se cae el internet en el salón?',
-    'Sorteo360 puede correr en una laptop dentro de la red del salón. La puerta, la consola y el proyector siguen funcionando, y el escáner guarda los check-in y los envía cuando vuelve la red.',
+    '¿Para qué eventos sirve?',
+    'Fiestas de empresa, convenciones y congresos con varias conferencias, ferias, aniversarios y lanzamientos: cualquier evento con una lista de personas y premios que sortear.',
   ],
   [
-    '¿Cómo cargo a los participantes?',
-    'Con un Excel, CSV o TXT, a mano, o conectando tu sistema de personal por API o webhook. Cada fila con problema se informa sin frenar la carga.',
+    '¿Qué pasa si se cae el internet en el salón?',
+    'Sorteo360 puede correr en una laptop dentro de la red del salón. La puerta guarda las entradas y las envía cuando vuelve la red.',
   ],
   [
     '¿Cómo sé que el sorteo es justo?',
-    'Cada ganador lo elige el servidor al azar entre quienes cumplen las reglas, y queda en la bitácora con la hora y quién sorteó. Al cerrar, el acta en PDF lo lista todo para el notario.',
+    'Cada ganador lo elige el servidor al azar entre quienes cumplen las reglas y queda en la bitácora con la hora y quién sorteó. El acta en PDF lo lista todo para el notario.',
   ],
   [
-    '¿Puedo sortear muchos premios iguales?',
-    'Sí. Los premios iguales salen por lotes de hasta 10 en el tablero de ganadores, y los principales, con foto, uno a uno.',
+    '¿Se conecta con nuestro sistema?',
+    'Sí. Puede recibir la lista y las entradas por webhook, consultar tu sistema cuando alguien no está en la lista o traer la lista completa desde un enlace.',
   ],
   [
-    '¿Se ve con la marca de mi empresa?',
-    'Sí. Tus colores y tu logo aparecen en la plataforma, la pantalla del sorteo, los gafetes y los certificados.',
+    '¿Cómo empiezo?',
+    'Solicita una demo. Te mostramos la plataforma con tu tipo de evento y, si sigues, te creamos la cuenta con el acceso para tu equipo.',
   ],
 ] as const
 
-const PASOS = [
-  ['Prepara', 'Crea el sorteo, importa los premios por ronda y carga a los participantes.'],
-  ['Recibe', 'En la puerta se escanea el QR de cada invitado y entra al bombo.'],
-  ['Sortea', 'Cada premio se gira en vivo frente a todos, con las reglas aplicadas.'],
-  ['Entrega', 'El ganador firma al recibir y el acta se genera al cerrar el sorteo.'],
+const TIPOS_DE_EVENTO = [
+  'Fiesta de empresa',
+  'Congreso o convención',
+  'Feria o exposición',
+  'Aniversario o lanzamiento',
+  'Otro',
 ] as const
-
-/**
- * La app de verdad en el héroe: el tablero de ganadores dentro de una ventana, sorteando un lote
- * nuevo cada 12 s. Corre solo más de 5 s, así que lleva pausa (WCAG 2.2.2) y arranca quieto si el
- * sistema pide menos movimiento.
- */
-function VentanaApp() {
-  const [lote, setLote] = useState(0)
-  const [pausada, setPausada] = useState(
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
-  useEffect(() => {
-    if (pausada) return
-    const id = window.setInterval(() => setLote((n) => n + 1), 12000)
-    return () => window.clearInterval(id)
-  }, [pausada])
-  // Cada lote rota el orden: los números vuelven a girar con otros ganadores.
-  const filas = TABLERO_MUESTRA.filas.map((_, k, todas) => todas[(k + lote) % todas.length])
-  return (
-    <figure className="relative">
-      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-[0_24px_60px_-20px_rgb(15_23_42/0.25)]">
-        <div className="flex items-center gap-3 border-b border-border px-4 py-2.5">
-          <span className="flex gap-1.5" aria-hidden>
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-300 dark:bg-slate-600" />
-          </span>
-          <span className="mx-auto truncate rounded-md bg-muted px-3 py-0.5 text-[11px] text-muted-foreground">
-            Pantalla del salón, en vivo
-          </span>
-          <button
-            type="button"
-            onClick={() => setPausada((v) => !v)}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            {pausada ? <Play size={12} aria-hidden /> : <Pause size={12} aria-hidden />}
-            {pausada ? 'Reanudar' : 'Pausar'}
-          </button>
-        </div>
-        <TableroGanadores estado={{ ...TABLERO_MUESTRA, filas, lote }} logoUrl="" />
-      </div>
-      <figcaption className="sr-only">
-        Vista de la pantalla del sorteo: números de empleado con sus ganadores.
-      </figcaption>
-    </figure>
-  )
-}
 
 export function LandingPage() {
+  const [demo, setDemo] = useState(false)
+  const botonDemo = (clase: string, texto = 'Solicitar una demo') => (
+    <button type="button" onClick={() => setDemo(true)} className={clase}>
+      {texto} <ArrowRight size={18} aria-hidden />
+    </button>
+  )
+
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
@@ -201,14 +162,14 @@ export function LandingPage() {
             aria-label="Secciones"
             className="hidden gap-6 text-sm font-medium text-muted-foreground md:flex"
           >
+            <a href="#pantallas" className="hover:text-foreground">
+              Pantallas
+            </a>
             <a href="#funciones" className="hover:text-foreground">
               Funciones
             </a>
             <a href="#como-funciona" className="hover:text-foreground">
               Cómo funciona
-            </a>
-            <a href="#planes" className="hover:text-foreground">
-              Planes
             </a>
             <a href="#preguntas" className="hover:text-foreground">
               Preguntas
@@ -221,64 +182,81 @@ export function LandingPage() {
             >
               Entrar
             </Link>
-            <CtaRegistro
-              className="rounded-lg bg-brand px-5 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              registro="Crear cuenta"
-              contacto="Solicitar demo"
-            />
+            {botonDemo(
+              'hidden items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:inline-flex',
+            )}
           </div>
         </div>
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[0.9fr_1.1fr]">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
-            <p className="text-sm font-bold uppercase tracking-widest text-brand dark:text-brand-accent">
-              Sorteos para fiestas y eventos corporativos
-            </p>
-            <h1 className="mt-4 text-4xl font-black leading-[1.05] tracking-tight text-balance lg:text-5xl">
-              El sorteo de tu fiesta, en vivo y con acta.
+            <h1 className="text-4xl font-black leading-[1.05] tracking-tight text-balance lg:text-6xl">
+              Sorteos en vivo para eventos que se recuerdan
             </h1>
             <p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
-              Sorteo360 lleva la rifa de principio a fin: el listado de invitados, el check-in en la
-              puerta, el giro en pantalla grande, la entrega de cada premio y el acta para el
-              notario.
+              Sorteo360 lleva la rifa de tu evento de principio a fin: la lista de participantes, la
+              entrada por la puerta, el sorteo en pantalla grande, la presencia del ganador, la
+              entrega y el acta para el notario.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <CtaRegistro
-                className="inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 font-bold text-(--brand-primary-contrast) hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                registro={
-                  <>
-                    Crear cuenta gratis <ArrowRight size={18} />
-                  </>
-                }
-                contacto={
-                  <>
-                    Solicitar una demo <ArrowRight size={18} />
-                  </>
-                }
-              />
+              {botonDemo(
+                'inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 font-bold text-(--brand-primary-contrast) hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+              )}
               <a
-                href="#planes"
+                href="#pantallas"
                 className="inline-flex items-center rounded-lg border border-border px-6 py-3 font-bold hover:bg-muted"
               >
-                Ver planes
+                Ver las pantallas
               </a>
             </div>
           </div>
-          <VentanaApp />
+          <TombolaIlustrada />
         </section>
 
-        {/* Lo que la plataforma hace, en cifras del producto (no clientes inventados). */}
-        <section aria-label="En cifras" className="border-y border-border bg-card">
-          <dl className="mx-auto grid max-w-6xl grid-cols-2 px-4 sm:px-6 md:grid-cols-4 md:divide-x md:divide-border">
-            {HECHOS.map(([cifra, texto]) => (
-              <div key={texto} className="px-2 py-6 md:px-6">
-                <dt className="text-2xl font-black tracking-tight tabular-nums">{cifra}</dt>
-                <dd className="mt-1 text-sm text-muted-foreground">{texto}</dd>
-              </div>
-            ))}
-          </dl>
+        <section id="pantallas" className="scroll-mt-20 border-y border-border bg-card">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+            <h2 className="max-w-2xl text-3xl font-black text-balance">
+              Diez formas de mostrar al ganador
+            </h2>
+            <p className="mt-3 max-w-2xl text-muted-foreground">
+              Todas muestran el nombre, el ID (completo o los últimos cuatro), la empresa, el
+              departamento o la ubicación, y el premio. Se eligen al crear cada sorteo, con tus
+              colores y tu tipografía.
+            </p>
+            <ul className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {FORMATOS.map(([clave, nombre]) => (
+                <li
+                  key={clave}
+                  className="rounded-xl border border-border bg-background p-3 text-center"
+                >
+                  <div className="aspect-[3/2] rounded-lg bg-muted/60 p-2">
+                    <MiniaturaFormato formato={clave} />
+                  </div>
+                  <p className="mt-2 text-sm font-semibold">{nombre}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 md:grid-cols-2 md:py-20">
+          <div className="flex justify-center gap-6">
+            <MovilSortea />
+            <MovilPuerta />
+          </div>
+          <div>
+            <h2 className="text-3xl font-black text-balance">
+              El teléfono sortea y el teléfono recibe
+            </h2>
+            <p className="mt-4 text-muted-foreground">
+              El presentador lleva el control en la mano: elige el premio, sortea y pasa al
+              siguiente mientras el salón lo ve en la pantalla grande. En la puerta, cualquier
+              teléfono lee el QR o el código de barras y dice al instante si la persona entró, por
+              qué puerta y a qué hora.
+            </p>
+          </div>
         </section>
 
         <section id="funciones" className="scroll-mt-20 border-t border-border bg-card">
@@ -286,57 +264,14 @@ export function LandingPage() {
             <h2 className="max-w-2xl text-3xl font-black text-balance">
               Todo lo que pasa entre la lista de invitados y el último premio
             </h2>
-            {/* Rejilla con ritmo: la función central grande y en color, cuatro chicas a su lado y
-                una franja ancha al final. Seis tarjetas iguales leen a plantilla. */}
-            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {FUNCIONES.map((f, i) => (
-                <li
-                  key={f.titulo}
-                  className={cn(
-                    'rounded-2xl border p-6',
-                    i === 0
-                      ? 'flex flex-col border-transparent bg-brand-deep text-white sm:col-span-2 lg:row-span-2 lg:p-8'
-                      : i === FUNCIONES.length - 1
-                        ? 'border-border bg-background sm:col-span-2 lg:col-span-4 lg:flex lg:items-center lg:gap-6'
-                        : 'border-border bg-background',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-                      i === 0
-                        ? 'bg-white/10 text-white'
-                        : 'bg-brand/10 text-brand dark:text-brand-accent',
-                    )}
-                  >
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {FUNCIONES.map((f) => (
+                <li key={f.titulo} className="rounded-2xl border border-border bg-background p-6">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand/10 text-brand dark:text-brand-accent">
                     {f.icono}
                   </span>
-                  {i === 0 && (
-                    <TableroGanadores
-                      estado={PRINCIPAL_MUESTRA}
-                      logoUrl=""
-                      className="mt-6 overflow-hidden rounded-xl shadow-2xl ring-1 ring-white/10"
-                    />
-                  )}
-                  <div>
-                    <h3
-                      className={cn(
-                        'font-bold',
-                        i === 0 ? 'mt-6 text-2xl lg:text-3xl' : 'mt-4 text-lg lg:mt-4',
-                        i === FUNCIONES.length - 1 && 'lg:mt-0',
-                      )}
-                    >
-                      {f.titulo}
-                    </h3>
-                    <p
-                      className={cn(
-                        'mt-2 max-w-[60ch] text-sm leading-relaxed',
-                        i === 0 ? 'text-white/75 lg:text-base' : 'text-muted-foreground',
-                      )}
-                    >
-                      {f.texto}
-                    </p>
-                  </div>
+                  <h3 className="mt-4 text-lg font-bold">{f.titulo}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.texto}</p>
                 </li>
               ))}
             </ul>
@@ -347,9 +282,10 @@ export function LandingPage() {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
             <h2 className="text-3xl font-black">Cómo funciona</h2>
             <ol className="mt-10 grid gap-6 md:grid-cols-4">
-              {PASOS.map(([titulo, texto]) => (
-                <li key={titulo} className="relative border-t-4 border-brand pt-5">
-                  <h3 className="text-xl font-bold">{titulo}</h3>
+              {PASOS.map(([titulo, texto], i) => (
+                <li key={titulo} className="border-t-4 border-brand pt-5">
+                  <span className="text-sm font-bold text-brand">Paso {i + 1}</span>
+                  <h3 className="mt-1 text-xl font-bold">{titulo}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{texto}</p>
                 </li>
               ))}
@@ -357,33 +293,20 @@ export function LandingPage() {
           </div>
         </section>
 
-        <PlanesSeccion />
-
-        <section id="salon" className="scroll-mt-20 px-4 py-16 sm:px-6 md:py-24">
+        <section className="px-4 pb-16 sm:px-6 md:pb-24">
           <div className="mx-auto flex max-w-6xl flex-col gap-6 rounded-3xl bg-brand-deep p-8 text-white md:flex-row md:items-center md:p-12">
             <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10">
               <WifiOff size={28} />
             </span>
             <div className="flex-1">
-              <h2 className="text-2xl font-black sm:text-3xl">El salón no necesita internet</h2>
+              <h2 className="text-2xl font-black sm:text-3xl">Listo aunque falle el internet</h2>
               <p className="mt-2 max-w-2xl text-white/75">
-                Sorteo360 corre en una laptop dentro de la red local del salón: la puerta, la
-                consola y el proyector siguen funcionando aunque no haya conexión afuera.
+                La puerta, la consola y el proyector siguen funcionando dentro de la red del salón.
               </p>
             </div>
-            <CtaRegistro
-              className="inline-flex items-center gap-2 self-start rounded-lg bg-white px-6 py-3 font-bold text-brand-deep hover:bg-white/90 md:self-center"
-              registro={
-                <>
-                  Empezar gratis <ArrowRight size={18} />
-                </>
-              }
-              contacto={
-                <>
-                  Escríbenos <ArrowRight size={18} />
-                </>
-              }
-            />
+            {botonDemo(
+              'inline-flex items-center gap-2 self-start rounded-lg bg-white px-6 py-3 font-bold text-brand-deep hover:bg-white/90 md:self-center',
+            )}
           </div>
         </section>
 
@@ -424,6 +347,142 @@ export function LandingPage() {
           </nav>
         </div>
       </footer>
+
+      {demo && <SolicitarDemoModal onClose={() => setDemo(false)} />}
     </div>
+  )
+}
+
+function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
+  const [form, setForm] = useState({
+    nombre: '',
+    empresa: '',
+    correo: '',
+    telefono: '',
+    tipo: TIPOS_DE_EVENTO[0] as string,
+    fecha: '',
+    personas: '',
+    mensaje: '',
+  })
+  const [enviada, setEnviada] = useState(false)
+  const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }))
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    // shortcut: la solicitud sale por el correo de quien la llena; si hace falta registrarla sin
+    // depender de su cliente de correo, agregar un endpoint público con límite de peticiones.
+    const asunto = `Demo de Sorteo360: ${form.empresa}`
+    window.location.href = `mailto:${config.contactEmail}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(correoDeDemo(form))}`
+    setEnviada(true)
+  }
+
+  return (
+    <Modal title="Solicitar una demo" onClose={onClose} width="sm:max-w-lg">
+      {!config.contactEmail ? (
+        <p className="text-sm text-muted-foreground">
+          Escríbenos y te mostramos Sorteo360 con tu tipo de evento.
+        </p>
+      ) : enviada ? (
+        <div className="space-y-3 text-sm">
+          <p>
+            Se abrió tu correo con la solicitud lista. Envíalo y te contactamos para agendar la
+            demo.
+          </p>
+          <p className="text-muted-foreground">
+            ¿No se abrió? Escríbenos a{' '}
+            <a
+              className="font-semibold text-brand underline"
+              href={`mailto:${config.contactEmail}`}
+            >
+              {config.contactEmail}
+            </a>
+            .
+          </p>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Nombre" required>
+              <TextInput
+                value={form.nombre}
+                onChange={set('nombre')}
+                required
+                autoComplete="name"
+              />
+            </Field>
+            <Field label="Empresa" required>
+              <TextInput
+                value={form.empresa}
+                onChange={set('empresa')}
+                required
+                autoComplete="organization"
+              />
+            </Field>
+            <Field label="Correo" required>
+              <TextInput
+                type="email"
+                value={form.correo}
+                onChange={set('correo')}
+                required
+                autoComplete="email"
+              />
+            </Field>
+            <Field label="Teléfono">
+              <TextInput
+                type="tel"
+                value={form.telefono}
+                onChange={set('telefono')}
+                autoComplete="tel"
+              />
+            </Field>
+          </div>
+          <Field label="Tipo de evento" required>
+            <select
+              aria-label="Tipo de evento"
+              value={form.tipo}
+              onChange={set('tipo')}
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            >
+              {TIPOS_DE_EVENTO.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>
+          </Field>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Field label="Fecha aproximada">
+              <TextInput type="date" value={form.fecha} onChange={set('fecha')} />
+            </Field>
+            <Field label="Personas">
+              <TextInput
+                type="number"
+                min={1}
+                inputMode="numeric"
+                value={form.personas}
+                onChange={set('personas')}
+              />
+            </Field>
+          </div>
+          <Field label="Algo más que debamos saber">
+            <TextArea rows={3} value={form.mensaje} onChange={set('mensaje')} />
+          </Field>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-border px-4 py-2 text-sm font-bold hover:bg-muted"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-brand px-5 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep"
+            >
+              Preparar solicitud
+            </button>
+          </div>
+        </form>
+      )}
+    </Modal>
   )
 }

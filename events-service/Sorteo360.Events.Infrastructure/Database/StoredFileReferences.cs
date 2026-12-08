@@ -19,6 +19,9 @@ internal static class StoredFileReferences
         "event_image",
         "prize_handover",
         "notarial_record",
-        "prize"
+        "prize",
+        "account_asset",
+        "vendor_staff",
+        "vendor_document"
     ];
 }

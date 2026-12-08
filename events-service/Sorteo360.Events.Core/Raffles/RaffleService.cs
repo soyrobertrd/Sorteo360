@@ -129,7 +129,23 @@ public sealed class RaffleService : IRaffleService
         if (!EventStatus.Active.Contains(statusResult.Value))
             return Result.Failure<Guid, BaseError>(QuoteErrors.EventNoEditable());
 
+        // Un evento que agrupa sorteos no tiene sorteo propio: el sorteo nuevo va como hijo suyo.
+        var hasChildren = await _eventRepository.HasChildEventsAsync(eventId, cancellationToken);
+        if (hasChildren.IsFailure)
+            return Result.Failure<Guid, BaseError>(hasChildren.Error);
+        if (hasChildren.Value)
+            return Result.Failure<Guid, BaseError>(EventErrors.HasRaffles());
+
         var raffle = Raffle.CreateDraft(eventId, createdById, _clock.GetUtcNow());
+
+        // El sorteo de un evento nace vinculado a sus hermanos: un premio por persona en todo el
+        // evento. Se puede desvincular después.
+        var parentResult = await ParentEventIdAsync(eventId, cancellationToken);
+        if (parentResult.IsFailure)
+            return Result.Failure<Guid, BaseError>(parentResult.Error);
+        if (parentResult.Value is { } parentId)
+            raffle = raffle with { LinkedEventId = parentId };
+
         return await _repository.AddAsync(raffle, cancellationToken);
     }
 
@@ -564,6 +580,18 @@ public sealed class RaffleService : IRaffleService
         if (target is not { } requested || requested == raffle.LinkedEventId)
             return Result.Success<Guid?, BaseError>(target);
 
+        // El sorteo de un evento solo se vincula con sus hermanos (el grupo es el evento padre).
+        var parentResult = await ParentEventIdAsync(raffle.EventId, cancellationToken);
+        if (parentResult.IsFailure)
+            return Result.Failure<Guid?, BaseError>(parentResult.Error);
+        if (parentResult.Value is { } parentId)
+        {
+            return requested == parentId
+                ? Result.Success<Guid?, BaseError>(parentId)
+                : Result.Failure<Guid?, BaseError>(RaffleErrors.LinkInvalid(
+                    "Este sorteo es de un evento: solo se vincula con los otros sorteos de ese evento."));
+        }
+
         if (requested == raffle.EventId)
             return Result.Failure<Guid?, BaseError>(RaffleErrors.LinkInvalid("Un sorteo no se vincula a su propio evento."));
 
@@ -589,6 +617,16 @@ public sealed class RaffleService : IRaffleService
                 "Otros sorteos están vinculados a este. Vincule los otros al evento nuevo, o desvincúlelos primero."));
 
         return Result.Success<Guid?, BaseError>(group);
+    }
+
+    /// <summary>El evento padre del evento del sorteo, o <c>null</c> si es un sorteo suelto.</summary>
+    private async Task<Result<Guid?, BaseError>> ParentEventIdAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        var eventResult = await _eventRepository.GetByIdAsync(eventId, cancellationToken);
+        if (eventResult.IsFailure)
+            return Result.Failure<Guid?, BaseError>(eventResult.Error);
+        return Result.Success<Guid?, BaseError>(
+            eventResult.Value.HasValue ? eventResult.Value.Value.Event.ParentEventId : null);
     }
 
     public async Task<UnitResult<BaseError>> SetCertificateSignersAsync(
@@ -1411,6 +1449,36 @@ public sealed class RaffleService : IRaffleService
     /// Como <see cref="DrawAsync"/>: que existan el evento, el sorteo y el premio, y todo lo demás bajo
     /// el bloqueo del sorteo (spec 02 §3, §7). El estado del evento no frena una anulación (spec 00 §5).
     /// </summary>
+    /// <summary>
+    /// La presencia del ganador: confirmado, o sin confirmar con su nota (no se anula; se puede
+    /// confirmar o descartar después). El sorteo tiene que estar en curso.
+    /// </summary>
+    public async Task<Result<PrizeWithDraws, BaseError>> SetPresenceAsync(
+        Guid eventId,
+        Guid prizeId,
+        string? status,
+        string? note,
+        Guid resolvedById,
+        CancellationToken cancellationToken)
+    {
+        var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        if (!PrizeDrawPresence.IsValid(status) || trimmed?.Length > PrizeDrawPresence.MaxNoteLength)
+            return Result.Failure<PrizeWithDraws, BaseError>(PrizeDrawPresence.Invalid());
+
+        var loadResult = await LoadPrizeAsync(eventId, prizeId, cancellationToken);
+        if (loadResult.IsFailure)
+            return Result.Failure<PrizeWithDraws, BaseError>(loadResult.Error);
+        if (loadResult.Value.Raffle.State != RaffleState.InProgress)
+            return Result.Failure<PrizeWithDraws, BaseError>(RaffleErrors.NotInProgress());
+
+        var set = await _repository.SetDrawPresenceAsync(
+            loadResult.Value.Raffle.Id, prizeId, status!, trimmed, resolvedById, _clock.GetUtcNow(), cancellationToken);
+        if (set.IsFailure)
+            return Result.Failure<PrizeWithDraws, BaseError>(set.Error);
+
+        return await LoadPrizeWithDrawsAsync(eventId, prizeId, cancellationToken);
+    }
+
     public async Task<Result<PrizeWithDraws, BaseError>> VoidAsync(VoidPrizeDrawDto dto, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dto);

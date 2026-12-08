@@ -66,6 +66,17 @@ public sealed class PrizeDrawEndpoints : IEndpoint
             .Produces<PrizeResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
+        // La presencia del ganador: confirmado, o sin confirmar con su nota (no se anula).
+        group.MapPost("presence", SetPrizeDrawPresence)
+            .MapToApiVersion(1)
+            .WithName("SetPrizeDrawPresence")
+            .WithSummary("Marca si el ganador vivo del premio se presentó: confirmed o unconfirmed, con una nota.")
+            .WithDescription("Quien no se presenta a tiempo no se anula: queda sin confirmar, aparte, para confirmarlo o descartarlo (anular con code absent) después. Con ganadores sin confirmar el sorteo se completa solo si todos los premios tienen un ganador vivo.")
+            .RequireAuthorization(AuthorizationPolicies.RafflesDraw)
+            .Produces<PrizeResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+
         // Un formulario multipart: los campos de quien retira y la firma en una sola llamada (ADR-0014).
         group.MapPost("handover", HandOverPrize)
             .MapToApiVersion(1)
@@ -154,6 +165,24 @@ public sealed class PrizeDrawEndpoints : IEndpoint
 
         var result = await service.VoidAsync(dto, cancellationToken);
 
+        if (result.IsFailure)
+            return result.Error.ToProblem();
+
+        var operatorNames = await RaffleResponse.ResolveOperatorNamesAsync(result.Value.Draws, operators, cancellationToken);
+        return Results.Ok(PrizeResponse.From(result.Value, operatorNames));
+    }
+
+    private static async Task<IResult> SetPrizeDrawPresence(
+        [FromRoute] Guid eventId,
+        [FromRoute] Guid prizeId,
+        [FromBody] SetPrizeDrawPresenceRequest request,
+        [FromServices] IRaffleService service,
+        [FromServices] ICurrentUser currentUser,
+        [FromServices] IRaffleOperatorNames operators,
+        CancellationToken cancellationToken)
+    {
+        var result = await service.SetPresenceAsync(
+            eventId, prizeId, request.Status, request.Note, currentUser.Id, cancellationToken);
         if (result.IsFailure)
             return result.Error.ToProblem();
 
@@ -262,3 +291,6 @@ public sealed class PrizeDrawEndpoints : IEndpoint
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(EligibleResponse.From(result.Value, limit));
     }
 }
+
+/// <summary><c>confirmed</c> o <c>unconfirmed</c>, y una nota opcional de hasta 500 caracteres.</summary>
+public sealed record SetPrizeDrawPresenceRequest(string? Status, string? Note);

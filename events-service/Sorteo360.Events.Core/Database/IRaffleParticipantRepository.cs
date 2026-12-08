@@ -27,6 +27,15 @@ public interface IRaffleParticipantRepository
         bool bypassAccountFilter = false);
 
     /// <summary>
+    /// Quienes participan en el sorteo del evento: con su modo de participación (sesiones o puertas),
+    /// los que lo cumplen; sin modo, todo el padrón o solo quien entró (<paramref name="requiresCheckIn"/>).
+    /// </summary>
+    Task<Result<IReadOnlyList<RaffleParticipant>, BaseError>> ListEligibleAsync(
+        Guid eventId,
+        bool requiresCheckIn,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// Inserta o actualiza participantes en el padrón usando <c>employeeCode</c> como identidad principal
     /// y <c>email</c> como alternativa cuando no viene código de empleado.
     /// </summary>
@@ -49,7 +58,8 @@ public interface IRaffleParticipantRepository
         bool checkedIn,
         DateTimeOffset now,
         CancellationToken cancellationToken,
-        bool bypassAccountFilter = false);
+        bool bypassAccountFilter = false,
+        string? doorName = null);
 
     /// <summary>Aplica el mismo estado de check-in a todos los participantes del padrón del evento.</summary>
     Task<UnitResult<BaseError>> BulkSetCheckInAsync(

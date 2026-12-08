@@ -55,6 +55,7 @@ import type {
   UpdatePrizeRequest,
   UpdateRaffleRequest,
   VoidPrizeDrawRequest,
+  SetPrizeDrawPresenceRequest,
   RaffleParticipantItem,
   ImportRaffleParticipantsRequest,
   ImportRaffleParticipantsResponse,
@@ -74,7 +75,39 @@ import type {
   UpdateEventoRequest,
 } from './types'
 import type { CampaignExclusionRow } from './types'
-import type { AccountUsersResponse, CreateAccountUserRequest } from './types'
+import type {
+  AccountUsersResponse,
+  CreateAccountUserRequest,
+  CreatePlatformAccountRequest,
+  CreatedPlatformAccount,
+  PlatformAccount,
+  AccountAsset,
+  DoorCheckInRequest,
+  DoorCheckInResponse,
+  DoorPeopleResponse,
+  DoorSummary,
+  EventDoor,
+  ConnectorInput,
+  ConnectorKind,
+  ConnectorSyncResult,
+  ConnectorTestResult,
+  EventConnector,
+  EventVendor,
+  VendorAccessEntry,
+  VendorAccessRequest,
+  VendorAccessResponse,
+  VendorInput,
+  VendorInsideRow,
+  VendorPortal,
+  VendorDocument,
+  VendorStaffInput,
+  VendorStaffMember,
+  VendorWindow,
+  EventSession,
+  SessionRegistrationRequest,
+  SessionRequest,
+} from './types'
+import { CABECERA_CUENTA, leerCuentaActiva } from '@/auth/cuentaActiva'
 import type { BrandingResponse, UpdateBrandingRequest, UpdateEventBrandingRequest } from './types'
 import type {
   ActivateAccountRequest,
@@ -159,6 +192,9 @@ async function fetchWithSession(
     const token = await tokenProvider()
     if (token) headers.Authorization = `Bearer ${token}`
   }
+  // platform-admin trabajando dentro de la cuenta de un cliente; a los demás el servicio la ignora.
+  const cuenta = leerCuentaActiva()
+  if (cuenta) headers[CABECERA_CUENTA] = cuenta.id
 
   let response: Response
   try {
@@ -244,6 +280,17 @@ function query(
   return qs ? `?${qs}` : ''
 }
 
+/** Las rutas del portal se abren sin sesión con `<img src>` o un enlace: necesitan el host del servicio. */
+const urlApi = (url: string) => (url.startsWith('/v1/') ? `${config.eventosApiUrl}${url}` : url)
+
+function portalConUrls(p: VendorPortal): VendorPortal {
+  return {
+    ...p,
+    staff: p.staff.map((s) => ({ ...s, photoUrl: s.photoUrl && urlApi(s.photoUrl) })),
+    documents: p.documents.map((d) => ({ ...d, url: urlApi(d.url) })),
+  }
+}
+
 export class HttpApiClient implements ApiClient {
   // ---------- Contactos (crm-service) ----------
 
@@ -296,6 +343,434 @@ export class HttpApiClient implements ApiClient {
     return request(`/v1/users/${encodeURIComponent(userId)}/password`, {
       method: 'POST',
       body: JSON.stringify({ temporaryPassword }),
+    })
+  }
+
+  // ---------- Clientes de la plataforma (events-service, `platform-admin`) ----------
+
+  listPlatformAccounts(): Promise<PlatformAccount[]> {
+    return request('/v1/admin/accounts')
+  }
+
+  createPlatformAccount(body: CreatePlatformAccountRequest): Promise<CreatedPlatformAccount> {
+    return request('/v1/admin/accounts', { method: 'POST', body: JSON.stringify(body) })
+  }
+
+  async publishScreenState(eventId: string, state: Record<string, unknown>): Promise<void> {
+    await request(`/v1/events/${eventId}/raffle/screen/state`, {
+      method: 'POST',
+      body: JSON.stringify(state),
+    })
+  }
+
+  async sendScreenCommand(eventId: string, command: Record<string, unknown>): Promise<void> {
+    await request(`/v1/events/${eventId}/raffle/screen/command`, {
+      method: 'POST',
+      body: JSON.stringify(command),
+    })
+  }
+
+  openScreenStream(
+    eventId: string,
+    onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
+  ): () => void {
+    // EventSource no manda la cabecera Authorization: se lee el stream con fetch.
+    const control = new AbortController()
+    const conectar = async () => {
+      while (!control.signal.aborted) {
+        try {
+          const res = await fetchWithSession(
+            `/v1/events/${eventId}/raffle/screen/stream`,
+            { signal: control.signal },
+            {},
+          )
+          if (!res.ok || !res.body) throw new Error(`stream ${res.status}`)
+          const lector = res.body.pipeThrough(new TextDecoderStream()).getReader()
+          let pendiente = ''
+          for (;;) {
+            const { value, done } = await lector.read()
+            if (done) break
+            pendiente += value
+            let fin: number
+            while ((fin = pendiente.indexOf('\n\n')) >= 0) {
+              const bloque = pendiente.slice(0, fin)
+              pendiente = pendiente.slice(fin + 2)
+              const tipo = /^event: (\w+)$/m.exec(bloque)?.[1]
+              const datos = /^data: (.*)$/m.exec(bloque)?.[1]
+              if ((tipo === 'state' || tipo === 'command') && datos) {
+                try {
+                  onEvent(tipo, JSON.parse(datos) as Record<string, unknown>)
+                } catch {
+                  // Un mensaje roto no tumba el canal.
+                }
+              }
+            }
+          }
+        } catch {
+          if (control.signal.aborted) return
+        }
+        // Se cortó (red, despliegue): se vuelve a intentar en 2 s.
+        await new Promise((r) => setTimeout(r, 2000))
+      }
+    }
+    void conectar()
+    return () => control.abort()
+  }
+
+  listVendors(eventId: string): Promise<EventVendor[]> {
+    return request(`/v1/events/${eventId}/vendors`)
+  }
+
+  createVendor(
+    eventId: string,
+    body: VendorInput,
+    sendEmail = false,
+  ): Promise<{ vendor: EventVendor; portalToken: string; emailed: boolean }> {
+    return request(`/v1/events/${eventId}/vendors?sendEmail=${sendEmail}`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  updateVendor(eventId: string, vendorId: string, body: VendorInput): Promise<EventVendor> {
+    return request(`/v1/events/${eventId}/vendors/${vendorId}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  }
+
+  async deleteVendor(eventId: string, vendorId: string): Promise<void> {
+    await request(`/v1/events/${eventId}/vendors/${vendorId}`, { method: 'DELETE' })
+  }
+
+  regenerateVendorLink(
+    eventId: string,
+    vendorId: string,
+    sendEmail = false,
+  ): Promise<{ portalToken: string; emailed: boolean }> {
+    return request(`/v1/events/${eventId}/vendors/${vendorId}/portal-link?sendEmail=${sendEmail}`, {
+      method: 'POST',
+    })
+  }
+
+  decideVendor(
+    eventId: string,
+    vendorId: string,
+    status: 'approved' | 'rejected',
+  ): Promise<EventVendor> {
+    return request(`/v1/events/${eventId}/vendors/${vendorId}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    })
+  }
+
+  listVendorStaff(eventId: string, vendorId: string): Promise<VendorStaffMember[]> {
+    return request(`/v1/events/${eventId}/vendors/${vendorId}/staff`)
+  }
+
+  setVendorStaffWindows(
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+    windowIds: string[],
+  ): Promise<VendorStaffMember> {
+    return request(`/v1/events/${eventId}/vendors/${vendorId}/staff/${staffId}/windows`, {
+      method: 'PUT',
+      body: JSON.stringify({ windowIds }),
+    })
+  }
+
+  decideVendorStaff(
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+    status: VendorStaffMember['status'],
+    note?: string | null,
+  ): Promise<VendorStaffMember> {
+    return request(`/v1/events/${eventId}/vendors/${vendorId}/staff/${staffId}/decision`, {
+      method: 'POST',
+      body: JSON.stringify({ status, note: note ?? null }),
+    })
+  }
+
+  listVendorWindows(eventId: string): Promise<VendorWindow[]> {
+    return request(`/v1/events/${eventId}/vendors/windows`)
+  }
+
+  createVendorWindow(eventId: string, body: Omit<VendorWindow, 'id'>): Promise<VendorWindow> {
+    return request(`/v1/events/${eventId}/vendors/windows`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  async deleteVendorWindow(eventId: string, windowId: string): Promise<void> {
+    await request(`/v1/events/${eventId}/vendors/windows/${windowId}`, { method: 'DELETE' })
+  }
+
+  vendorAccessLog(eventId: string): Promise<VendorAccessEntry[]> {
+    return request(`/v1/events/${eventId}/vendors/access-log`)
+  }
+
+  vendorsInside(eventId: string): Promise<VendorInsideRow[]> {
+    return request(`/v1/events/${eventId}/vendors/inside`)
+  }
+
+  vendorAccess(eventId: string, body: VendorAccessRequest): Promise<VendorAccessResponse> {
+    return request(`/v1/events/${eventId}/vendor-access`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  async getVendorPortal(token: string): Promise<VendorPortal> {
+    return portalConUrls(
+      await request<VendorPortal>(`/v1/vendor-portal/${encodeURIComponent(token)}`),
+    )
+  }
+
+  private async multipart<T>(path: string, form: FormData): Promise<T> {
+    // Sin Content-Type: el navegador pone el multipart con su boundary.
+    const res = await fetchWithSession(path, { method: 'POST', body: form }, {})
+    if (!res.ok) throw await apiErrorFrom(res)
+    return res.json() as Promise<T>
+  }
+
+  private static formDocumento(body: { name: string; expiresOn: string | null; file: File }) {
+    const form = new FormData()
+    form.append('file', body.file)
+    form.append('name', body.name)
+    if (body.expiresOn) form.append('expiresOn', body.expiresOn)
+    return form
+  }
+
+  setVendorStaffPhoto(
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+    file: File,
+  ): Promise<VendorStaffMember> {
+    const form = new FormData()
+    form.append('file', file)
+    return this.multipart(`/v1/events/${eventId}/vendors/${vendorId}/staff/${staffId}/photo`, form)
+  }
+
+  removeVendorStaffPhoto(
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+  ): Promise<VendorStaffMember> {
+    return request(`/v1/events/${eventId}/vendors/${vendorId}/staff/${staffId}/photo`, {
+      method: 'DELETE',
+    })
+  }
+
+  listVendorDocuments(eventId: string, vendorId: string): Promise<VendorDocument[]> {
+    return request(`/v1/events/${eventId}/vendors/${vendorId}/documents`)
+  }
+
+  addVendorDocument(
+    eventId: string,
+    vendorId: string,
+    body: { name: string; expiresOn: string | null; file: File },
+  ): Promise<VendorDocument> {
+    return this.multipart(
+      `/v1/events/${eventId}/vendors/${vendorId}/documents`,
+      HttpApiClient.formDocumento(body),
+    )
+  }
+
+  async deleteVendorDocument(eventId: string, vendorId: string, documentId: string) {
+    await request(`/v1/events/${eventId}/vendors/${vendorId}/documents/${documentId}`, {
+      method: 'DELETE',
+    })
+  }
+
+  async setVendorPortalPhoto(token: string, staffId: string, file: File) {
+    const form = new FormData()
+    form.append('file', file)
+    const s = await this.multipart<VendorStaffMember>(
+      `/v1/vendor-portal/${encodeURIComponent(token)}/staff/${staffId}/photo`,
+      form,
+    )
+    return { ...s, photoUrl: s.photoUrl && urlApi(s.photoUrl) }
+  }
+
+  async addVendorPortalDocument(
+    token: string,
+    body: { name: string; expiresOn: string | null; file: File },
+  ) {
+    const d = await this.multipart<VendorDocument>(
+      `/v1/vendor-portal/${encodeURIComponent(token)}/documents`,
+      HttpApiClient.formDocumento(body),
+    )
+    return { ...d, url: urlApi(d.url) }
+  }
+
+  async deleteVendorPortalDocument(token: string, documentId: string) {
+    await request(`/v1/vendor-portal/${encodeURIComponent(token)}/documents/${documentId}`, {
+      method: 'DELETE',
+    })
+  }
+
+  async saveVendorPortal(
+    token: string,
+    staff: VendorStaffInput[],
+    submit: boolean,
+  ): Promise<VendorPortal> {
+    return portalConUrls(
+      await request<VendorPortal>(`/v1/vendor-portal/${encodeURIComponent(token)}/staff`, {
+        method: 'PUT',
+        body: JSON.stringify({ staff, submit }),
+      }),
+    )
+  }
+
+  listConnectors(eventId: string): Promise<EventConnector[]> {
+    return request(`/v1/events/${eventId}/connectors`)
+  }
+
+  saveConnector(
+    eventId: string,
+    kind: ConnectorKind,
+    body: ConnectorInput,
+  ): Promise<EventConnector> {
+    return request(`/v1/events/${eventId}/connectors/${kind}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  }
+
+  async deleteConnector(eventId: string, kind: ConnectorKind): Promise<void> {
+    await request(`/v1/events/${eventId}/connectors/${kind}`, { method: 'DELETE' })
+  }
+
+  testConnector(
+    eventId: string,
+    kind: ConnectorKind,
+    sampleCode?: string,
+  ): Promise<ConnectorTestResult> {
+    return request(`/v1/events/${eventId}/connectors/${kind}/test`, {
+      method: 'POST',
+      body: JSON.stringify({ sampleCode: sampleCode ?? null }),
+    })
+  }
+
+  syncConnectorRoster(eventId: string): Promise<ConnectorSyncResult> {
+    return request(`/v1/events/${eventId}/connectors/roster_url/sync`, { method: 'POST' })
+  }
+
+  listDoors(eventId: string): Promise<EventDoor[]> {
+    return request(`/v1/events/${eventId}/doors`)
+  }
+
+  createDoor(eventId: string, name: string, sessionId?: string | null): Promise<EventDoor> {
+    return request(`/v1/events/${eventId}/doors`, {
+      method: 'POST',
+      body: JSON.stringify({ name, sessionId: sessionId ?? null }),
+    })
+  }
+
+  updateDoor(eventId: string, doorId: string, name: string, active: boolean): Promise<EventDoor> {
+    return request(`/v1/events/${eventId}/doors/${doorId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ name, active }),
+    })
+  }
+
+  async deleteDoor(eventId: string, doorId: string): Promise<void> {
+    await request(`/v1/events/${eventId}/doors/${doorId}`, { method: 'DELETE' })
+  }
+
+  doorCheckIn(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse> {
+    return request(`/v1/events/${eventId}/door/check-in`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  async undoDoorCheckIn(eventId: string, checkInId: string): Promise<void> {
+    await request(`/v1/events/${eventId}/door/check-in/${checkInId}/undo`, { method: 'POST' })
+  }
+
+  searchDoorPeople(
+    eventId: string,
+    params: { q?: string; checkedIn?: boolean; page?: number; pageSize?: number },
+  ): Promise<DoorPeopleResponse> {
+    return request(`/v1/events/${eventId}/door/people${query({ ...params })}`)
+  }
+
+  doorSummary(eventId: string): Promise<DoorSummary> {
+    return request(`/v1/events/${eventId}/door/summary`)
+  }
+
+  listSessions(eventId: string): Promise<EventSession[]> {
+    return request(`/v1/events/${eventId}/sessions`)
+  }
+
+  createSession(eventId: string, body: SessionRequest): Promise<EventSession> {
+    return request(`/v1/events/${eventId}/sessions`, { method: 'POST', body: JSON.stringify(body) })
+  }
+
+  updateSession(eventId: string, sessionId: string, body: SessionRequest): Promise<EventSession> {
+    return request(`/v1/events/${eventId}/sessions/${sessionId}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  }
+
+  async cancelSession(eventId: string, sessionId: string): Promise<void> {
+    await request(`/v1/events/${eventId}/sessions/${sessionId}`, { method: 'DELETE' })
+  }
+
+  registerInSessions(eventId: string, body: SessionRegistrationRequest): Promise<EventSession[]> {
+    return request(`/v1/events/${eventId}/sessions/registrations`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  listPublicSessions(eventId: string): Promise<EventSession[]> {
+    return request(`/v1/event-registration/${eventId}/sessions`)
+  }
+
+  publicRegisterInSessions(
+    eventId: string,
+    body: SessionRegistrationRequest,
+  ): Promise<EventSession[]> {
+    return request(`/v1/event-registration/${eventId}`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  listAccountAssets(): Promise<AccountAsset[]> {
+    return request('/v1/account/assets')
+  }
+
+  async uploadAccountAsset(
+    kind: AccountAsset['kind'],
+    name: string,
+    file: File,
+  ): Promise<AccountAsset> {
+    const formData = new FormData()
+    formData.append('file', file)
+    formData.append('kind', kind)
+    formData.append('name', name)
+    // Sin Content-Type: el navegador pone el multipart con su boundary.
+    const res = await fetchWithSession('/v1/account/assets', { method: 'POST', body: formData }, {})
+    if (!res.ok) throw await apiErrorFrom(res)
+    return res.json()
+  }
+
+  async deleteAccountAsset(id: string): Promise<void> {
+    await request(`/v1/account/assets/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  }
+
+  setPlatformAccountEnabled(accountId: string, enabled: boolean): Promise<PlatformAccount> {
+    return request(`/v1/admin/accounts/${encodeURIComponent(accountId)}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ enabled }),
     })
   }
 
@@ -830,6 +1305,17 @@ export class HttpApiClient implements ApiClient {
   reinstateRaffleAttendee(eventId: string, attendeeId: string): Promise<RaffleResponse> {
     return request(`/v1/events/${eventId}/raffle/attendees/${attendeeId}/reinstate`, {
       method: 'POST',
+    })
+  }
+
+  setPrizeDrawPresence(
+    eventId: string,
+    prizeId: string,
+    body: SetPrizeDrawPresenceRequest,
+  ): Promise<PrizeResponse> {
+    return request(`/v1/events/${eventId}/raffle/prizes/${prizeId}/presence`, {
+      method: 'POST',
+      body: JSON.stringify(body),
     })
   }
 

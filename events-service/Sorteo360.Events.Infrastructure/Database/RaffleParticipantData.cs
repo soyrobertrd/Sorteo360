@@ -22,6 +22,14 @@ internal sealed class RaffleParticipantData
     public string TicketNumber { get; set; } = string.Empty;
     public bool CheckedIn { get; set; }
     public DateTimeOffset? CheckedInAt { get; set; }
+
+    /// <summary>La puerta y quién de la entrada viva, copiados para la tabla del padrón.</summary>
+    public string? CheckedInDoorName { get; set; }
+    public string? CheckedInByName { get; set; }
+
+    /// <summary>El ID normalizado (<c>PersonText.NormalizeId</c>) y el texto de búsqueda de la puerta.</summary>
+    public string? EmployeeCodeNormalized { get; set; }
+    public string SearchText { get; set; } = string.Empty;
     public string Source { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

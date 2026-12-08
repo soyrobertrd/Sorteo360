@@ -92,6 +92,13 @@ import { ViewModeToggle, type ViewMode } from '@/components/ui/ViewModeToggle'
 import { ConfigurarPremiosModal } from './components/ConfigurarPremiosModal'
 import { CamposVisiblesCard } from './components/CamposVisiblesCard'
 import { SorteosVinculadosCard } from './components/SorteosVinculadosCard'
+import { DisenoPantallaCard } from './components/DisenoPantallaCard'
+import { ConexionesCard } from './components/ConexionesCard'
+import { PuertasCard } from './components/PuertasCard'
+import { ProveedoresCard } from './components/ProveedoresCard'
+import { QuienesParticipanCard } from './components/QuienesParticipanCard'
+import { GanadoresSinConfirmar } from './components/GanadoresSinConfirmar'
+import { filasNoSePresentaron, presenciaDe } from './informe'
 import { PRINCIPALES, SIMULACION, useCargarSimulacion } from './simulacion'
 import { ImportarPremiosModal } from './components/ImportarPremiosModal'
 import { ConfigurarRondaModal, type SegmentoRonda } from './components/ConfigurarRondaModal'
@@ -103,7 +110,7 @@ import { RevertirEntregaModal } from './components/RevertirEntregaModal'
 import { VoidDrawModal } from './components/VoidDrawModal'
 import { descargarBlob } from '@/lib/download'
 import { exportSheetsToExcel } from '@/lib/exportUtils'
-import { guardarSegundosPresencia, leerSegundosPresencia } from './presencia'
+import { segundosDePresencia } from './presencia'
 import { TiempoPresencia } from './components/TiempoPresencia'
 import { useBranding } from '@/lib/branding'
 import { PersonalizacionMarcaCard } from './components/PersonalizacionMarcaCard'
@@ -112,7 +119,7 @@ import { csvCell } from '../../lib/csvCell'
 const menuItemClass =
   'w-full flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
 
-const PESTANAS = ['premios', 'participantes', 'ganadores', 'reglas'] as const
+const PESTANAS = ['premios', 'participantes', 'proveedores', 'ganadores', 'reglas'] as const
 
 const GANADORES_POR_PAGINA = 50
 type Pestana = (typeof PESTANAS)[number]
@@ -129,7 +136,6 @@ export function SorteoDetailPage() {
   const { data: evento } = useEvento(eventId)
   const canWrite = useCan(ROLES.rafflesWrite)
   const [excluirEnLote, setExcluirEnLote] = useState(false)
-  const [segundosPresencia, setSegundosPresencia] = useState(() => leerSegundosPresencia(eventId))
   const canDraw = useCan(ROLES.rafflesDraw)
   const updateRaffle = useUpdateRaffle(eventId)
   const saveRound = useSaveRaffleRound(eventId)
@@ -318,6 +324,8 @@ export function SorteoDetailPage() {
     'Un premio por empresa',
     'Estado Entrega',
     'Receptor de Entrega',
+    'Presencia',
+    'Nota de presencia',
   ]
   const resultadosPorRonda = () =>
     sorteo.rounds.map((ronda) => ({
@@ -339,6 +347,7 @@ export function SorteoDetailPage() {
           draw ? (draw.onePrizePerCompany ? 'Sí' : 'No') : 'N/D',
           prizeStateLabel[p.state],
           entrega?.receiverName || 'N/D',
+          ...presenciaDe(draw, sorteo.requiresPresenceConfirmation),
         ]
       }),
     }))
@@ -347,13 +356,27 @@ export function SorteoDetailPage() {
   const handleExportarCSV = () => {
     const rows = resultadosPorRonda().flatMap((r) => r.filas.map((f) => f.map(csvCell).join(',')))
     const csvContent = '﻿' + [encabezadosResultados.join(','), ...rows].join('\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    // Quien se descartó por no presentarse va al final, en su propio bloque.
+    const ausentes = filasNoSePresentaron(sorteo).map((f) => f.map(csvCell).join(','))
+    const bloqueAusentes = ausentes.length
+      ? [
+          '',
+          'No se presentaron (descartados)',
+          'Premio,Ronda,ID,Ganador(a),Ganó,Descartado,Nota,Descartó',
+          ...ausentes,
+        ]
+      : []
+    const blob = new Blob([csvContent + bloqueAusentes.map((l) => `\n${l}`).join('')], {
+      type: 'text/csv;charset=utf-8;',
+    })
     descargarBlob(blob, `${archivoResultados}.csv`)
   }
 
   // Una hoja con todos los ganadores y una más por ronda.
   const handleExportarExcel = () => {
     const rondas = resultadosPorRonda()
+    // Quien ganó y se descartó por no presentarse no se pierde del informe: va en su propia hoja.
+    const ausentes = filasNoSePresentaron(sorteo)
     exportSheetsToExcel(archivoResultados, [
       {
         name: 'Todos los ganadores',
@@ -365,6 +388,24 @@ export function SorteoDetailPage() {
         headers: encabezadosResultados,
         rows: r.filas,
       })),
+      ...(ausentes.length
+        ? [
+            {
+              name: 'No se presentaron',
+              headers: [
+                'Premio',
+                'Ronda',
+                'ID',
+                'Ganador(a)',
+                'Ganó',
+                'Descartado',
+                'Nota',
+                'Descartó',
+              ],
+              rows: ausentes,
+            },
+          ]
+        : []),
     ])
   }
 
@@ -761,6 +802,7 @@ export function SorteoDetailPage() {
             items={[
               { key: 'premios', label: `Premios (${totalPremios})` },
               { key: 'participantes', label: `Participantes (${totalParticipantes})` },
+              ...(canWrite.allowed ? [{ key: 'proveedores' as const, label: 'Proveedores' }] : []),
               { key: 'ganadores', label: `Ganadores (${ganadores.length})` },
               { key: 'reglas', label: 'Configuración' },
             ]}
@@ -936,6 +978,8 @@ export function SorteoDetailPage() {
           {/* Tab 2: Participantes */}
           {activeTab === 'participantes' && (
             <div className="space-y-3">
+              <PuertasCard eventId={eventId} canEdit={canWrite.allowed} />
+              {canWrite.allowed && <ConexionesCard eventId={eventId} />}
               {canWrite.allowed && (
                 <div className="flex justify-end">
                   <Button
@@ -964,9 +1008,13 @@ export function SorteoDetailPage() {
             </div>
           )}
 
+          {/* Proveedores: aparte del padrón, nunca entran al sorteo. */}
+          {activeTab === 'proveedores' && canWrite.allowed && <ProveedoresCard eventId={eventId} />}
+
           {/* Tab 3: Ganadores */}
           {activeTab === 'ganadores' && (
             <div className="space-y-4">
+              <GanadoresSinConfirmar eventId={eventId} sorteo={sorteo} />
               <AnuladosCard raffle={sorteo} />
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-card pb-24">
                 <table className="w-full text-left border-collapse text-xs">
@@ -1277,12 +1325,9 @@ export function SorteoDetailPage() {
                     {sorteo.requiresPresenceConfirmation && (
                       <div className="pl-7">
                         <TiempoPresencia
-                          valor={segundosPresencia}
+                          valor={segundosDePresencia(sorteo)}
                           disabled={!canSetup}
-                          onChange={(s) => {
-                            setSegundosPresencia(s)
-                            guardarSegundosPresencia(eventId, s)
-                          }}
+                          onChange={(s) => saveChanges({ presenceSeconds: s })}
                         />
                       </div>
                     )}
@@ -1294,6 +1339,18 @@ export function SorteoDetailPage() {
                   disabled={!canSetup}
                   title={setupTitle}
                   onChange={saveChanges}
+                />
+
+                <QuienesParticipanCard
+                  sorteo={sorteo}
+                  canEdit={canWrite.allowed && sorteo.state !== 'completed'}
+                  onSave={saveChanges}
+                />
+
+                <DisenoPantallaCard
+                  sorteo={sorteo}
+                  canEdit={canWrite.allowed && sorteo.state !== 'completed'}
+                  onSave={saveChanges}
                 />
 
                 {/* Card Configuración de Testigos y Notario para Acta */}

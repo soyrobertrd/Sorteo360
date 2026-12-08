@@ -30,9 +30,19 @@ public sealed class AnonymousRoutesTests : IClassFixture<EventsApiFactory>
         anonymous.ShouldBe([
             "v{version:apiVersion}/accounts/{**path}",
             "v{version:apiVersion}/branding/",
+            // El formulario público de inscripción a las sesiones (con límite de peticiones por IP).
+            "v{version:apiVersion}/event-registration/{eventId:guid}/",
+            "v{version:apiVersion}/event-registration/{eventId:guid}/sessions",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/check-in",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/participants",
             "v{version:apiVersion}/public/feature-switches/",
+            // El portal del proveedor: el enlace con su token es la credencial (con límite por IP).
+            "v{version:apiVersion}/vendor-portal/{token}/",
+            "v{version:apiVersion}/vendor-portal/{token}/documents",
+            "v{version:apiVersion}/vendor-portal/{token}/documents/{documentId:guid}",
+            "v{version:apiVersion}/vendor-portal/{token}/files/{fileId:guid}",
+            "v{version:apiVersion}/vendor-portal/{token}/staff",
+            "v{version:apiVersion}/vendor-portal/{token}/staff/{staffId:guid}/photo",
         ]);
     }
 

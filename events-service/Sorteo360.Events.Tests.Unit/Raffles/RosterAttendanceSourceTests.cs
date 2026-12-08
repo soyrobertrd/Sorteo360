@@ -52,8 +52,10 @@ public sealed class RosterAttendanceSourceTests
             createdAt: Now.AddHours(-2),
             updatedAt: Now.AddHours(-2));
 
-        _repository.ListByEventIdAsync(EventId, Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyList<RaffleParticipant>, BaseError>([checkedIn, pending]));
+        _repository.ListEligibleAsync(EventId, Arg.Any<bool>(), Arg.Any<CancellationToken>())
+            // El repositorio aplica la regla: con check-in, solo quien entró.
+            .Returns(c => Result.Success<IReadOnlyList<RaffleParticipant>, BaseError>(
+                new RaffleParticipant[] { checkedIn, pending }.Where(p => !c.ArgAt<bool>(1) || p.CheckedIn).ToList()));
 
         var result = await CreateSut().GetCheckedInAsync(EventId, CancellationToken.None);
 
@@ -72,7 +74,7 @@ public sealed class RosterAttendanceSourceTests
     public async Task GetCheckedInAsync_ReturnsFailure_WhenRepositoryFails()
     {
         var error = new BaseError("DB_ERROR", "Fallo al leer el padrón.", ErrorKind.Internal);
-        _repository.ListByEventIdAsync(EventId, Arg.Any<CancellationToken>())
+        _repository.ListEligibleAsync(EventId, Arg.Any<bool>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure<IReadOnlyList<RaffleParticipant>, BaseError>(error));
 
         var result = await CreateSut().GetCheckedInAsync(EventId, CancellationToken.None);

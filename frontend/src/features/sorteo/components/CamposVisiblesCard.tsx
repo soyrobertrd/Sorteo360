@@ -18,9 +18,11 @@ import { useEtiquetasPadron, type EtiquetasPadron } from '../etiquetasPadron'
 const nombrar = (etq: EtiquetasPadron, valor: string, etiqueta: string) =>
   valor === 'employee_code'
     ? etq.employeeCode
-    : valor === 'department' || valor === 'location' || valor === 'company'
-      ? etq[valor]
-      : etiqueta
+    : valor === 'employee_code_last4'
+      ? `Últimos 4 de ${etq.employeeCode}`
+      : valor === 'department' || valor === 'location' || valor === 'company'
+        ? etq[valor]
+        : etiqueta
 
 const SELECT =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'

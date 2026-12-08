@@ -120,7 +120,14 @@ test('el Excel de resultados lleva una hoja con todos los ganadores y una por ro
   expect(conTablas.worksheets.every((h) => h.getTables().length === 1)).toBe(true)
 
   expect(libro.SheetNames[0]).toBe('Todos los ganadores')
-  expect(libro.SheetNames.slice(1).every((n) => n.startsWith('Ronda '))).toBe(true)
+  // Después, una hoja por ronda; y si alguien se descartó por no presentarse, su hoja al final.
+  const resto = libro.SheetNames.slice(1).filter((n) => n !== 'No se presentaron')
+  expect(resto.every((n) => n.startsWith('Ronda '))).toBe(true)
+  const [cabeceraTodos] = XLSX.utils.sheet_to_json<string[]>(libro.Sheets['Todos los ganadores'], {
+    header: 1,
+  })
+  expect(cabeceraTodos).toContain('Presencia')
+  expect(cabeceraTodos).toContain('Nota de presencia')
   const [cabecera] = XLSX.utils.sheet_to_json<string[]>(libro.Sheets['Todos los ganadores'], {
     header: 1,
   })

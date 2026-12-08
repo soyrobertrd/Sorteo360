@@ -87,7 +87,7 @@ public sealed class UserEndpoints : IEndpoint
             : Results.Ok(new AccountUsersResponse
             {
                 Users = result.Value.Select(AccountUserResponse.From).ToList(),
-                AssignableRoles = AccountUserRoles.AssignableBy(httpContext.User.IsInRole),
+                AssignableRoles = AccountUserRoles.AssignableBy(CallerHas(httpContext)),
             });
     }
 
@@ -116,7 +116,7 @@ public sealed class UserEndpoints : IEndpoint
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
 
-        if (!AccountUserRoles.AssignableBy(httpContext.User.IsInRole).Contains(request.Role ?? string.Empty))
+        if (!AccountUserRoles.AssignableBy(CallerHas(httpContext)).Contains(request.Role ?? string.Empty))
             return AccountUserErrors.RoleNotAllowed().ToProblem();
 
         var created = await users.CreateAsync(
@@ -146,7 +146,7 @@ public sealed class UserEndpoints : IEndpoint
             return found.Error.ToProblem();
         if (!request.Enabled && userId == currentUser.Id)
             return AccountUserErrors.NotYourself().ToProblem();
-        if (!AccountUserRoles.CanManage(httpContext.User.IsInRole, found.Value.Role))
+        if (!AccountUserRoles.CanManage(CallerHas(httpContext), found.Value.Role))
             return AccountUserErrors.RoleNotAllowed().ToProblem();
 
         var result = await users.SetEnabledAsync(userId, request.Enabled, cancellationToken);
@@ -172,7 +172,7 @@ public sealed class UserEndpoints : IEndpoint
         var found = await FindAsync(users, account, userId, cancellationToken);
         if (found.IsFailure)
             return found.Error.ToProblem();
-        if (!AccountUserRoles.CanManage(httpContext.User.IsInRole, found.Value.Role))
+        if (!AccountUserRoles.CanManage(CallerHas(httpContext), found.Value.Role))
             return AccountUserErrors.RoleNotAllowed().ToProblem();
 
         var result = await users.ResetPasswordAsync(userId, request.TemporaryPassword!, cancellationToken);
@@ -192,6 +192,23 @@ public sealed class UserEndpoints : IEndpoint
         return read.Value.HasValue
             ? CSharpFunctionalExtensions.Result.Success<AccountUser, BaseError>(read.Value.Value)
             : CSharpFunctionalExtensions.Result.Failure<AccountUser, BaseError>(AccountUserErrors.NotFound());
+    }
+
+    /// <summary>
+    /// Los roles de quien llama para decidir qué puestos da. Dentro de la cuenta de un cliente
+    /// (<see cref="CurrentAccountAccessor.ActAsHeader"/>), <c>platform-admin</c> actúa como su
+    /// administrador de cuenta: nunca da el general, que trae la administración de toda la plataforma.
+    /// </summary>
+    internal static Func<string, bool> CallerHas(HttpContext httpContext)
+    {
+        if (CurrentAccountAccessor.ActingAs(httpContext) is null)
+            return httpContext.User.IsInRole;
+        return role => role switch
+        {
+            AccountUserRoles.CentralAdmin => false,
+            AccountUserRoles.AccountAdmin => true,
+            _ => httpContext.User.IsInRole(role),
+        };
     }
 }
 

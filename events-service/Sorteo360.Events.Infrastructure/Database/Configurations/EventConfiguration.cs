@@ -144,6 +144,20 @@ internal sealed class EventConfiguration : IEntityTypeConfiguration<EventData>
         builder.Property(e => e.DeletedAt)
             .HasColumnName("deleted_at");
 
+        // El evento al que pertenece este sorteo: comparten su padrón y su check-in.
+        builder.Property(e => e.ParentEventId)
+            .HasColumnName("parent_event_id");
+
+        builder.HasOne<EventData>()
+            .WithMany()
+            .HasForeignKey(e => e.ParentEventId)
+            .HasConstraintName("fk_event_parent_event")
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(e => e.ParentEventId)
+            .HasDatabaseName("ix_event_parent_event_id")
+            .HasFilter("parent_event_id IS NOT NULL AND deleted_at IS NULL");
+
         // Token de concurrencia optimista sobre la columna de sistema xmin de PostgreSQL:
         // dos transiciones de ciclo de vida concurrentes (p. ej. cerrar vs cancelar) no
         // pueden pisarse; la segunda falla con DbUpdateConcurrencyException.

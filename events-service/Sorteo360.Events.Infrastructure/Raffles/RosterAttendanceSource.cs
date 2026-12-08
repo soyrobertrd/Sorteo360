@@ -29,15 +29,12 @@ public sealed class RosterAttendanceSource : IAttendanceSource
         bool requiresCheckIn,
         CancellationToken cancellationToken)
     {
-        var listResult = await _participants.ListByEventIdAsync(eventId, cancellationToken);
+        // El repositorio aplica la regla del sorteo: sesiones, puertas o la entrada al evento.
+        var listResult = await _participants.ListEligibleAsync(eventId, requiresCheckIn, cancellationToken);
         if (listResult.IsFailure)
             return Result.Failure<IReadOnlyList<Attendee>, BaseError>(listResult.Error);
 
-        var source = requiresCheckIn
-            ? listResult.Value.Where(p => p.CheckedIn)
-            : listResult.Value;
-
-        IReadOnlyList<Attendee> attendees = source
+        IReadOnlyList<Attendee> attendees = listResult.Value
             .Select(MapToAttendee)
             .ToList();
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Ban, Maximize2 } from 'lucide-react'
+import { ArrowLeft, Ban, Maximize2, Smartphone } from 'lucide-react'
 import { IconoEnVivo, IconoGirar, IconoProyector } from '@/components/icons/sorteo360'
 import type { PrizeResponse } from '@/api/types'
 import { useCan } from '@/auth/AuthProvider'
@@ -9,7 +9,9 @@ import { Button } from '@/components/ui/Button'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
 import { Field, Select } from '@/components/ui/Field'
 import { camposDe } from '../camposVisibles'
-import { useDrawPrizes, useRaffle } from '../hooks'
+import { useDrawPrizes, useRaffle, useUpdateRaffle } from '../hooks'
+import { conDiseno, disenoDe } from '../diseno'
+import { useBranding } from '@/lib/branding'
 import { liveDraw } from '../raffleView'
 import {
   abrirCanalProyector,
@@ -26,6 +28,8 @@ import {
   leerAjustes,
   LOTES,
   MAX_POR_PANTALLA,
+  esFormatoAnimado,
+  etiquetaDeRonda,
   pendientes,
   type AjustesTablero,
   type EstadoTablero,
@@ -35,12 +39,14 @@ import {
   FONDO_BLANCO,
   FONDO_LIBRETA,
   LETRAS_VERDE,
-  LOGO_LIBRETA,
 } from '../tablero'
 import { TableroGanadores } from './TableroGanadores'
 import { VoidDrawModal } from './VoidDrawModal'
 import { PresenciaLote } from './PresenciaLote'
-import { leerSegundosPresencia } from '../presencia'
+import { GanadoresSinConfirmar } from './GanadoresSinConfirmar'
+import { ControlRemotoModal } from './ControlRemotoModal'
+import { useCanalEnVivo, usePublicarEstado } from '../remoto'
+import { segundosDePresencia } from '../presencia'
 
 /**
  * La consola del tablero de ganadores: elige el grupo de premios, sortea un lote con un botón y
@@ -55,6 +61,17 @@ export function TableroConsola({ eventId }: { eventId: string }) {
   const control = useProyectorConectado(eventId)
 
   const [ajustes, setAjustesState] = useState<AjustesTablero>(() => leerAjustes(eventId))
+  const canWrite = useCan(ROLES.rafflesWrite)
+  const updateRaffle = useUpdateRaffle(eventId)
+  const branding = useBranding(eventId)
+  const diseno = disenoDe(sorteo)
+  // Al leer el sorteo, mandan los ajustes guardados en él (los de cualquier laptop).
+  const ajustesGuardados = JSON.stringify(diseno.tablero ?? null)
+  useEffect(() => {
+    const guardados = JSON.parse(ajustesGuardados) as Partial<AjustesTablero> | null
+    if (guardados) setAjustesState((a) => ({ ...a, ...guardados }))
+  }, [ajustesGuardados])
+  const guardarEnSorteo = useRef<number | undefined>(undefined)
   const [grupoElegido, setGrupoElegido] = useState<string | null>(null)
   const [filas, setFilas] = useState<FilaTablero[]>([])
   /** Los premios del último lote: desde aquí se anula a quien no se presentó. */
@@ -78,6 +95,14 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     setAjustesState((a) => {
       const next = { ...a, ...cambio }
       guardarAjustes(eventId, next)
+      // Al sorteo, sin cada pulsación de un selector de color: medio segundo después del último.
+      if (canWrite.allowed && sorteo) {
+        window.clearTimeout(guardarEnSorteo.current)
+        guardarEnSorteo.current = window.setTimeout(
+          () => updateRaffle.mutate({ displaySettings: conDiseno(sorteo, { tablero: next }) }),
+          600,
+        )
+      }
       return next
     })
 
@@ -94,6 +119,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
 
   const estado: EstadoTablero = {
     ronda: grupo?.ronda ?? null,
+    rondaNombre: grupo?.rondaNombre ?? null,
     premioNombre: grupo?.nombre ?? null,
     premioPatrocinador: grupo?.patrocinador ?? null,
     navidad: ajustes.navidad,
@@ -104,6 +130,9 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     tipoTitulo: ajustes.tipoTitulo,
     cifrasDoradas: ajustes.cifrasDoradas,
     principalSolo: ajustes.principalSolo,
+    tipografia: diseno.tipografia ?? null,
+    marcoUrl: diseno.marco?.url ?? null,
+    formato: esFormatoAnimado(diseno.formato) ? diseno.formato : null,
     presenciaHasta: ajustes.presenciaEnPantalla ? presenciaHasta : null,
     premioImagen,
     principal,
@@ -159,7 +188,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
       () => {
         setOcupado(false)
         if (sorteo?.requiresPresenceConfirmation && nuevas.length)
-          setPresenciaHasta(Date.now() + leerSegundosPresencia(eventId) * 1000)
+          setPresenciaHasta(Date.now() + segundosDePresencia(sorteo) * 1000)
       },
       nuevas.length ? duracionLote(nuevas.length, principal) : 0,
     )
@@ -203,6 +232,52 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     return () => window.removeEventListener('keydown', alPulsar)
   }, [control])
 
+  // El control remoto del presentador: manda órdenes por el canal en vivo y ve lo que se publica.
+  const elegirGrupo = (clave: string) => {
+    setGrupoElegido(clave)
+    setFilas([])
+    setDelLote([])
+  }
+  useCanalEnVivo(eventId, (c) => {
+    if (c.accion === 'sortear') sortearRef.current()
+    else if (c.accion === 'grupo') elegirGrupo(c.clave)
+    else {
+      const i = grupos.findIndex((g) => g.clave === grupo?.clave)
+      const siguiente =
+        grupos.slice(i + 1).find((g) => pendientes(g).length > 0) ??
+        grupos.find((g) => pendientes(g).length > 0)
+      if (siguiente) elegirGrupo(siguiente.clave)
+    }
+  })
+  usePublicarEstado(
+    eventId,
+    sorteo
+      ? {
+          tablero: estado,
+          grupos: grupos.map((g) => ({
+            clave: g.clave,
+            etiqueta: `${etiquetaDeRonda(g.ronda, g.rondaNombre)} · ${g.nombre}`,
+            quedan: pendientes(g).length,
+          })),
+          grupoActual: grupo?.clave ?? null,
+          enLote,
+          puedeSortear,
+          motivo:
+            sorteo.state !== 'in_progress'
+              ? 'El sorteo no está en curso.'
+              : esperandoPresencia
+                ? 'Esperando la presencia de los ganadores.'
+                : ocupado
+                  ? 'Sorteando…'
+                  : enLote === 0
+                    ? 'Este grupo ya no tiene premios.'
+                    : null,
+        }
+      : null,
+    canDraw.allowed,
+  )
+  const [verRemoto, setVerRemoto] = useState(false)
+
   if (isLoading) return <Spinner />
   if (error != null || !sorteo) return <ErrorNote error={error} />
 
@@ -228,6 +303,9 @@ export function TableroConsola({ eventId }: { eventId: string }) {
             <IconoProyector className="mr-1.5 h-4 w-4" />{' '}
             {control ? 'Traer el proyector' : 'Abrir proyector'}
           </Button>
+          <Button type="button" variant="outline" onClick={() => setVerRemoto(true)}>
+            <Smartphone className="mr-1.5 h-4 w-4" /> Control remoto
+          </Button>
           {!control && (
             <Button type="button" variant="outline" onClick={pantallaCompleta}>
               <Maximize2 className="mr-1.5 h-4 w-4" /> Pantalla completa
@@ -242,17 +320,10 @@ export function TableroConsola({ eventId }: { eventId: string }) {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
           <div className="min-w-0 flex-1">
             <Field label="Grupo de premios">
-              <Select
-                value={grupo?.clave ?? ''}
-                onChange={(e) => {
-                  setGrupoElegido(e.target.value)
-                  setFilas([])
-                  setDelLote([])
-                }}
-              >
+              <Select value={grupo?.clave ?? ''} onChange={(e) => elegirGrupo(e.target.value)}>
                 {grupos.map((g) => (
                   <option key={g.clave} value={g.clave}>
-                    Ronda {g.ronda} · {g.nombre}
+                    {etiquetaDeRonda(g.ronda, g.rondaNombre)} · {g.nombre}
                     {g.valor ? ` (${g.valor})` : ''} · quedan {pendientes(g).length} de{' '}
                     {g.premios.length}
                   </option>
@@ -443,6 +514,8 @@ export function TableroConsola({ eventId }: { eventId: string }) {
         </details>
       </section>
       {drawError != null && <ErrorNote error={drawError} />}
+      {sorteo && <GanadoresSinConfirmar eventId={eventId} sorteo={sorteo} compacto />}
+      {verRemoto && <ControlRemotoModal eventId={eventId} onClose={() => setVerRemoto(false)} />}
 
       {control ? (
         <section
@@ -467,7 +540,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
               lo que ve el público
             </summary>
             <div className="mt-2 overflow-hidden rounded-lg border border-border bg-white">
-              <TableroGanadores estado={estado} logoUrl={LOGO_LIBRETA} />
+              <TableroGanadores estado={estado} logoUrl={branding.logoUrl ?? ''} />
             </div>
           </details>
         </section>
@@ -482,7 +555,11 @@ export function TableroConsola({ eventId }: { eventId: string }) {
           }}
           className="overflow-hidden rounded-2xl border border-border bg-white [&:fullscreen]:rounded-none [&:fullscreen]:border-0"
         >
-          <TableroGanadores estado={estado} logoUrl={LOGO_LIBRETA} llenar={enPantallaCompleta} />
+          <TableroGanadores
+            estado={estado}
+            logoUrl={branding.logoUrl ?? ''}
+            llenar={enPantallaCompleta}
+          />
         </div>
       )}
 
@@ -529,8 +606,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
           premios={delLote}
           filas={filas}
           hasta={presenciaHasta}
-          segundosPresencia={leerSegundosPresencia(eventId)}
-          onAnulado={(p) => quitarDelLote(p)}
+          segundosPresencia={segundosDePresencia(sorteo)}
           onListo={() => setPresenciaHasta(null)}
         />
       )}

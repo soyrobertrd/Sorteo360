@@ -62,6 +62,16 @@ public interface IUploadPolicy
         CancellationToken cancellationToken);
 
     /// <summary>
+    /// Una tipografía para la pantalla del sorteo (WOFF2, WOFF, OTF o TTF), de hasta 2 MB. Se
+    /// decide por los bytes, como el resto.
+    /// </summary>
+    Task<Result<FileSignature, BaseError>> InspectFontAsync(
+        Stream content,
+        string fileName,
+        string? declaredContentType,
+        CancellationToken cancellationToken);
+
+    /// <summary>
     /// La firma de una entrega de premio (spec 03 §3.2): las reglas generales con un tope de
     /// <see cref="UploadPolicy.MaxSignatureBytes"/> en vez del general, y además solo PNG, que es lo que
     /// emite el panel de firma del navegador. Un JPEG o un PDF de una firma es una foto de un papel,

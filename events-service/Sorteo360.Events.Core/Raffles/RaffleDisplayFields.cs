@@ -16,6 +16,9 @@ public sealed record RaffleDisplayFields(
 
     public const string IdentifierTicketNumber = "ticket_number";
     public const string IdentifierEmployeeCode = "employee_code";
+
+    /// <summary>Solo los últimos cuatro caracteres del ID ("••••4821"): la cédula no sale entera.</summary>
+    public const string IdentifierEmployeeCodeLast4 = "employee_code_last4";
     public const string IdentifierNone = "none";
 
     public const string DetailDepartment = "department";
@@ -27,7 +30,7 @@ public sealed record RaffleDisplayFields(
         new HashSet<string>(StringComparer.Ordinal) { NameFullName, NameFirstAndLast, NameFirstName };
 
     public static readonly IReadOnlySet<string> IdentifierOptions =
-        new HashSet<string>(StringComparer.Ordinal) { IdentifierTicketNumber, IdentifierEmployeeCode, IdentifierNone };
+        new HashSet<string>(StringComparer.Ordinal) { IdentifierTicketNumber, IdentifierEmployeeCode, IdentifierEmployeeCodeLast4, IdentifierNone };
 
     public static readonly IReadOnlySet<string> DetailOptions =
         new HashSet<string>(StringComparer.Ordinal) { DetailDepartment, DetailLocation, DetailCompany, DetailNone };

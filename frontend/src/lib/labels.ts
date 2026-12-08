@@ -1,5 +1,8 @@
 import type {
   AccountUserRole,
+  VendorAccessResult,
+  VendorStaffStatus,
+  VendorStatus,
   ApiErrorCode,
   EventoStatus,
   EventoVisibility,
@@ -58,6 +61,29 @@ export const participantSendStatusLabel: Record<ParticipantSendStatus, string> =
   failed: 'Fallido',
   suppressed: 'Suprimido',
   none: 'Sin envío',
+}
+
+export const vendorStatusLabel: Record<VendorStatus, string> = {
+  invited: 'Invitado',
+  submitted: 'Por aprobar',
+  approved: 'Aprobado',
+  rejected: 'Rechazado',
+}
+
+export const vendorStaffStatusLabel: Record<VendorStaffStatus, string> = {
+  pending: 'Pendiente',
+  approved: 'Aprobada',
+  rejected: 'Rechazada',
+  revoked: 'Revocada',
+}
+
+export const vendorAccessResultLabel: Record<VendorAccessResult, string> = {
+  allowed: 'Permitido',
+  denied_window: 'Fuera de horario',
+  denied_door: 'Puerta no permitida',
+  denied_status: 'No aprobado o revocado',
+  override: 'Pasó de todos modos',
+  not_found: 'No es proveedor',
 }
 
 export const eventoStatusLabel: Record<EventoStatus, string> = {
@@ -249,6 +275,35 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
     'Ya tienes una solicitud de plan esperando la confirmación de la transferencia.',
   ACCOUNT_NOT_ACTIVE: 'La cuenta no está activa. Revisa el correo de activación o escríbenos.',
   ACCOUNT_EMAIL_TAKEN: 'Ese correo ya tiene una cuenta. Entra con él o recupera la contraseña.',
+  EVENT_PARENT_INVALID: 'El evento elegido no existe o es a su vez un sorteo.',
+  EVENT_HAS_RAFFLES: 'El evento tiene sorteos. Elimina primero sus sorteos.',
+  DOOR_INVALID: 'El nombre de la puerta debe tener entre 1 y 60 caracteres.',
+  VENDOR_INVALID: 'Revisa los datos del proveedor.',
+  VENDOR_NOT_FOUND: 'Ese proveedor no existe.',
+  VENDOR_STAFF_NOT_FOUND: 'Esa persona no es del proveedor.',
+  VENDOR_WINDOW_NOT_FOUND: 'Esa franja no existe.',
+  VENDOR_PORTAL_CLOSED: 'El enlace venció o el registro ya cerró. Pide uno nuevo al organizador.',
+  VENDOR_STAFF_LIMIT: 'El proveedor ya tiene el máximo de personas.',
+  VENDOR_STAFF_DUPLICATE_ID: 'Ese ID ya está registrado en este evento.',
+  VENDOR_DOCUMENT_NOT_FOUND: 'Ese documento no existe.',
+  VENDOR_DOCUMENT_LIMIT: 'El proveedor ya tiene el máximo de 10 documentos.',
+  CONNECTOR_INVALID:
+    'Revisa la conexión: dirección https, {id} en la consulta y dónde está el nombre.',
+  CONNECTOR_NOT_FOUND: 'Esa conexión no está configurada.',
+  CONNECTOR_UNAVAILABLE: 'El sistema del cliente no respondió.',
+  CONNECTOR_SECRET_KEY_MISSING:
+    'El servidor no tiene la clave para guardar credenciales (Connectors__SecretKey).',
+  SESSION_INVALID: 'Revisa la sesión: nombre, horario (fin después del inicio) y cupo.',
+  SESSION_NOT_FOUND: 'Esa sesión no existe o no está abierta a inscripción.',
+  SESSION_PERSON_NOT_FOUND: 'No encontramos a esa persona en la lista del evento.',
+  DOOR_NOT_FOUND: 'Esa puerta no existe.',
+  DOOR_NAME_TAKEN: 'Ya hay una puerta con ese nombre.',
+  DOOR_INACTIVE: 'Esa puerta está desactivada. Elige otra.',
+  CHECK_IN_NOT_FOUND: 'Esa entrada no existe o ya se deshizo.',
+  PRESENCE_INVALID: 'La presencia debe ser confirmada o sin confirmar, con una nota corta.',
+  PRESENCE_NO_LIVE_DRAW: 'Ese premio ya no tiene un ganador vivo.',
+  RAFFLE_UNCONFIRMED_WITH_PRIZES_LEFT:
+    'Hay ganadores sin confirmar y premios sin ganador. Sortea esos premios antes de completar.',
   ACTIVATION_TOKEN_INVALID:
     'El enlace de activación venció o ya se usó. Pide uno nuevo con tu correo.',
   OPT_OFFICE_NOT_AVAILABLE:
