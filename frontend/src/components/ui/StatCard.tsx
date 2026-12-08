@@ -131,53 +131,63 @@ export function StatCard({
   const colorPreset = STAT_CARD_COLORS[color] ?? STAT_CARD_COLORS.slate
 
   const body = (
-    <>
-      <span
+    <div className="flex h-full w-full flex-col justify-between gap-3">
+      <div
         className={cn(
-          'inline-flex shrink-0 items-center justify-center text-slate-500 dark:text-slate-400',
-          iconClassName,
+          'flex items-start justify-between gap-3',
+          layout === 'horizontal' ? 'flex-row' : 'flex-col',
         )}
       >
-        <Icon size={20} aria-hidden />
-      </span>
+        <div className="min-w-0 flex-1 space-y-2">
+          <span
+            className={cn(
+              'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-105',
+              colorPreset.iconWrapper,
+              iconClassName,
+            )}
+          >
+            <Icon size={19} className="stroke-[1.9]" aria-hidden />
+          </span>
 
-      <span className="min-w-0 flex-1">
-        <span
-          className={cn(
-            'block font-sans text-xl font-bold tracking-tight tabular-nums sm:text-2xl',
-            colorPreset.numberText,
-          )}
-        >
-          {value}
-        </span>
-        <span className="mt-0.5 block truncate font-body text-xs font-medium text-slate-500 dark:text-slate-400">
-          {label}
-        </span>
-        {hint && (
-          <span className="mt-1 block truncate text-[11px] font-medium text-slate-400 dark:text-slate-500">
+          <div className="min-w-0 pt-0.5">
+            <span className="block truncate font-body text-xs font-medium text-slate-500 dark:text-slate-400">
+              {label}
+            </span>
+            <span
+              className={cn(
+                'mt-1 block font-sans text-2xl font-bold tracking-tight tabular-nums sm:text-[26px]',
+                colorPreset.numberText,
+              )}
+            >
+              {value}
+            </span>
+          </div>
+        </div>
+
+        {interactive && showArrow && (
+          <ArrowRight
+            size={16}
+            aria-hidden
+            className="mt-1 hidden shrink-0 text-slate-300 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-slate-600 sm:block dark:text-slate-600 dark:group-hover:text-slate-300"
+          />
+        )}
+      </div>
+
+      {hint && (
+        <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
+          <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
             {hint}
           </span>
-        )}
-      </span>
-
-      {interactive && showArrow && layout !== 'vertical' && (
-        <ArrowRight
-          size={16}
-          aria-hidden
-          className="hidden shrink-0 text-slate-300 transition-colors group-hover:text-slate-500 sm:block dark:text-slate-600 dark:group-hover:text-slate-400"
-        />
+        </div>
       )}
-    </>
+    </div>
   )
 
   const baseClasses = cn(
-    'min-w-0 rounded-lg border border-slate-200/80 bg-white p-4 transition-colors sm:p-5 dark:border-slate-800 dark:bg-slate-900',
-    layout === 'vertical'
-      ? 'flex flex-col items-start justify-between gap-3'
-      : // En el teléfono, apilada: así caben dos por fila.
-        'flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4',
+    'min-w-0 rounded-2xl border bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 sm:p-5 dark:bg-slate-900 dark:shadow-none',
+    colorPreset.cardBorder,
     interactive &&
-      'group cursor-pointer hover:border-slate-300 hover:bg-slate-50/60 dark:hover:border-slate-700 dark:hover:bg-slate-800/40',
+      'group cursor-pointer hover:-translate-y-0.5 hover:shadow-md dark:hover:bg-slate-800/50',
     className,
   )
 

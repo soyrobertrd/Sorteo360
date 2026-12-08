@@ -266,7 +266,7 @@ export function AppShell() {
                 }}
                 placeholder="Buscar"
                 aria-label="Buscar sorteos y eventos"
-                className="h-10 w-full rounded-lg border border-transparent bg-slate-100 pl-9 pr-14 text-sm text-slate-800 placeholder:text-slate-500 focus:border-slate-300 focus:bg-white focus:outline-none dark:bg-slate-800 dark:text-white dark:focus:border-slate-600 dark:focus:bg-slate-900 [&::-webkit-search-cancel-button]:hidden"
+                className="h-10 w-full rounded-xl border border-slate-200/70 bg-slate-50/90 pl-9 pr-14 text-sm text-slate-800 placeholder:text-slate-400 transition-colors focus:border-brand/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand/15 dark:border-slate-800 dark:bg-slate-800/80 dark:text-white dark:focus:border-brand/50 dark:focus:bg-slate-900 [&::-webkit-search-cancel-button]:hidden"
               />
               {searchTerm ? (
                 <button
@@ -371,7 +371,7 @@ export function AppShell() {
       <div
         className={`relative flex h-dvh min-w-0 flex-1 flex-col overflow-y-auto ${conPestanas ? 'pb-16 lg:pb-0' : ''}`}
       >
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 bg-white px-4 sm:px-6 lg:px-8 dark:border-slate-800 dark:bg-slate-900">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/75 bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8 dark:border-slate-800/90 dark:bg-slate-900/85">
           <div className="flex items-center gap-3">
             {/* Toggle para Escritorio (Ocultar / Expandir Sidebar) */}
             <button

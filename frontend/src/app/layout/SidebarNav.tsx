@@ -16,18 +16,18 @@ const FOCO =
  * todos los módulos. Activa lleva un fondo gris neutro; plegada, un cuadro de 40 px.
  */
 function sidebarLinkClass(isActive: boolean, collapsed: boolean, sub = false): string {
-  const base = `group relative flex items-center rounded-lg transition-colors duration-200 ${FOCO}`
+  const base = `group relative flex items-center rounded-xl transition-all duration-200 ${FOCO}`
   if (sub) {
     return `${base} py-1.5 text-xs font-medium ${collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'} ${
       isActive
-        ? 'text-slate-900 font-semibold dark:text-white'
+        ? 'text-brand-deep font-semibold dark:text-brand-accent'
         : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white'
     }`
   }
-  return `${base} h-10 text-[15px] font-medium ${collapsed ? 'mx-auto w-10 justify-center px-0' : 'gap-3 px-2.5'} ${
+  return `${base} h-10 text-[14px] ${collapsed ? 'mx-auto w-10 justify-center px-0' : 'gap-3 px-3'} ${
     isActive
-      ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white'
-      : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white'
+      ? 'bg-brand/10 font-semibold text-brand-deep before:absolute before:left-0 before:top-2 before:bottom-2 before:w-1 before:rounded-r-full before:bg-brand dark:bg-brand/20 dark:text-white'
+      : 'font-medium text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/60 dark:hover:text-white'
   }`
 }
 

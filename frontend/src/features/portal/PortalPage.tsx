@@ -55,34 +55,34 @@ function ModuleCard({
 
   return (
     <Card
-      className={`group relative flex flex-col justify-between px-4.75 py-3.75 lg:px-5.75 lg:py-4.75 transition-all duration-200 hover:-translate-y-1 hover:border-slate-300 hover:shadow-lg dark:hover:border-slate-700 ${comingSoon ? 'opacity-80' : ''}`}
+      className={`group relative flex flex-col justify-between overflow-hidden p-5 lg:p-6 transition-all duration-200 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lg dark:hover:border-brand/40 ${comingSoon ? 'opacity-80' : ''}`}
     >
       {comingSoon && (
-        <span className="absolute top-3 right-3 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+        <span className="absolute top-3.5 right-3.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800 dark:text-slate-400">
           Próximamente
         </span>
       )}
       <div>
-        {/* Contenedor del ícono idéntico al prototipo */}
+        {/* Contenedor del ícono */}
         <div
-          className={`mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border ${colorStyles[colorScheme]} transition-transform duration-200 group-hover:scale-105 sm:mb-4 sm:h-14 sm:w-14`}
+          className={`mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border ${colorStyles[colorScheme]} transition-transform duration-200 group-hover:scale-105 sm:h-14 sm:w-14`}
         >
           <Icon size={26} className="stroke-[1.8]" />
         </div>
 
         {/* Título del módulo */}
-        <h2 className="mb-2 font-sans text-lg font-extrabold tracking-tight text-brand-deep sm:text-xl dark:text-white">
+        <h2 className="mb-2 font-sans text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
           {title}
         </h2>
 
         {/* Descripción funcional */}
-        <p className="mb-3 font-body text-xs sm:mb-4 sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+        <p className="mb-4 font-body text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {description}
         </p>
       </div>
 
       {/* Acción: un botón bajo una línea divisoria */}
-      <div className="border-t border-slate-200 pt-4 dark:border-slate-800">
+      <div className="border-t border-slate-100 pt-4 dark:border-slate-800/80">
         {comingSoon ? (
           <span className="inline-flex items-center gap-2 font-sans text-xs font-bold text-slate-400 sm:text-sm cursor-not-allowed">
             <span>En desarrollo</span>
@@ -90,11 +90,11 @@ function ModuleCard({
         ) : (
           <Link
             to={to}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-deep px-4 py-2 font-sans text-xs font-bold text-white shadow-sm transition-colors hover:bg-brand-deep/90 sm:text-sm dark:bg-blue-600 dark:hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 font-sans text-xs font-semibold text-(--brand-primary-contrast) shadow-sm transition-all hover:bg-brand-deep hover:shadow sm:text-sm"
           >
             <span>Acceder</span>
             <ArrowRight
-              size={16}
+              size={15}
               className="stroke-[2.5] transition-transform duration-200 group-hover:translate-x-1"
             />
           </Link>
@@ -143,18 +143,25 @@ export function PortalPage() {
   }
 
   return (
-    <div className="py-4 sm:py-6 lg:py-8">
+    <div className="relative py-4 sm:py-6 lg:py-8">
+      {/* Resplandor ambiental sutil inspirado en SolvexUI */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-12 left-1/2 -z-10 h-64 w-full max-w-3xl -translate-x-1/2 rounded-full bg-gradient-to-r from-brand/12 via-brand-accent/15 to-brand/10 blur-3xl dark:from-brand/15 dark:via-brand-accent/10 dark:to-brand/10"
+      />
+
       {/* Sección Hero / Título Principal */}
-      <div className="mb-6 sm:mb-8 lg:mb-10 -mt-3">
+      <div className="mb-6 sm:mb-8 lg:mb-10 -mt-2">
         {branding.organizationName.trim() && (
-          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/8 px-3 py-1 text-xs font-semibold text-brand-deep dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent">
+            <span className="h-1.5 w-1.5 rounded-full bg-brand dark:bg-brand-accent" />
             {branding.organizationName}
-          </p>
+          </span>
         )}
-        <h1 className="max-w-4xl font-sans text-[18px] font-extrabold tracking-tight text-brand-deep sm:text-[30px] lg:text-[42px] leading-tight sm:leading-tight lg:leading-tight dark:text-white">
+        <h1 className="max-w-4xl font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] leading-tight dark:text-white">
           {branding.appName}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-2.5 max-w-2xl text-sm text-slate-600 sm:text-base dark:text-slate-400">
           {branding.appSubtitle}
         </p>
       </div>
