@@ -191,34 +191,46 @@ export function LandingPage() {
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.05fr_0.95fr]">
-          <div>
-            <h1 className="text-4xl font-black leading-[1.05] tracking-tight text-balance lg:text-6xl">
-              Sorteos en vivo para eventos que se recuerdan
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-pretty text-muted-foreground">
-              Sorteo360 lleva la rifa de tu evento de principio a fin: la lista de participantes, la
-              entrada por la puerta, el sorteo en pantalla grande, la presencia del ganador, la
-              entrega y el acta para el notario.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              {botonDemo(
-                'inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 font-bold text-(--brand-primary-contrast) hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-              )}
-              <a
-                href="#pantallas"
-                className="inline-flex items-center rounded-lg border border-border px-6 py-3 font-bold hover:bg-muted"
-              >
-                Ver las pantallas
-              </a>
+        <section className="relative overflow-hidden">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 -top-24 -z-10 h-96 bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--brand-accent)_16%,transparent),transparent_70%)]"
+          />
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.08fr_0.92fr]">
+            <div>
+              <p className="inline-flex items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold tracking-wide text-brand">
+                Plataforma de sorteos y eventos en vivo
+              </p>
+              <h1 className="mt-5 text-4xl font-black leading-[1.04] tracking-tight text-balance lg:text-6xl">
+                Sorteos en vivo para eventos que se recuerdan
+              </h1>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
+                Sorteo360 lleva la rifa de tu evento de principio a fin: la lista de participantes,
+                la entrada por la puerta, el sorteo en pantalla grande, la presencia del ganador, la
+                entrega y el acta para el notario.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                {botonDemo(
+                  'inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 font-bold text-(--brand-primary-contrast) shadow-sm transition-colors hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+                )}
+                <a
+                  href="#pantallas"
+                  className="inline-flex items-center rounded-lg border border-border bg-card px-6 py-3 font-bold transition-colors hover:bg-muted"
+                >
+                  Ver las pantallas
+                </a>
+              </div>
             </div>
+            <TombolaIlustrada />
           </div>
-          <TombolaIlustrada />
         </section>
 
         <section id="pantallas" className="scroll-mt-20 border-y border-border bg-card">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <h2 className="max-w-2xl text-3xl font-black text-balance">
+            <p className="text-xs font-semibold tracking-wider text-brand uppercase">
+              Proyección en vivo
+            </p>
+            <h2 className="mt-2 max-w-2xl text-3xl font-black tracking-tight text-balance">
               Diez formas de mostrar al ganador
             </h2>
             <p className="mt-3 max-w-2xl text-muted-foreground">
@@ -230,28 +242,31 @@ export function LandingPage() {
               {FORMATOS.map(([clave, nombre]) => (
                 <li
                   key={clave}
-                  className="rounded-xl border border-border bg-background p-3 text-center"
+                  className="rounded-xl border border-border bg-background p-3 text-center transition-colors hover:border-brand/40"
                 >
                   <div className="aspect-[3/2] rounded-lg bg-muted/60 p-2">
                     <MiniaturaFormato formato={clave} />
                   </div>
-                  <p className="mt-2 text-sm font-semibold">{nombre}</p>
+                  <p className="mt-2.5 text-sm font-semibold">{nombre}</p>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 md:grid-cols-2 md:py-20">
-          <div className="flex justify-center gap-6">
+        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 md:py-20">
+          <div className="flex justify-center gap-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
             <MovilSortea />
             <MovilPuerta />
           </div>
           <div>
-            <h2 className="text-3xl font-black text-balance">
+            <p className="text-xs font-semibold tracking-wider text-brand uppercase">
+              Operación móvil
+            </p>
+            <h2 className="mt-2 text-3xl font-black tracking-tight text-balance">
               El teléfono sortea y el teléfono recibe
             </h2>
-            <p className="mt-4 text-muted-foreground">
+            <p className="mt-4 leading-relaxed text-muted-foreground">
               El presentador lleva el control en la mano: elige el premio, sortea y pasa al
               siguiente mientras el salón lo ve en la pantalla grande. En la puerta, cualquier
               teléfono lee el QR o el código de barras y dice al instante si la persona entró, por
@@ -262,16 +277,22 @@ export function LandingPage() {
 
         <section id="funciones" className="scroll-mt-20 border-t border-border bg-card">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <h2 className="max-w-2xl text-3xl font-black text-balance">
+            <p className="text-xs font-semibold tracking-wider text-brand uppercase">
+              Capacidades
+            </p>
+            <h2 className="mt-2 max-w-2xl text-3xl font-black tracking-tight text-balance">
               Todo lo que pasa entre la lista de invitados y el último premio
             </h2>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {FUNCIONES.map((f) => (
-                <li key={f.titulo} className="rounded-2xl border border-border bg-background p-6">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-brand/10 text-brand dark:text-brand-accent">
+                <li
+                  key={f.titulo}
+                  className="rounded-xl border border-border bg-background p-6 transition-colors hover:border-brand/40"
+                >
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-brand/10 text-brand dark:text-brand-accent">
                     {f.icono}
                   </span>
-                  <h3 className="mt-4 text-lg font-bold">{f.titulo}</h3>
+                  <h3 className="mt-4 text-lg font-bold tracking-tight">{f.titulo}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.texto}</p>
                 </li>
               ))}
@@ -448,7 +469,7 @@ function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
               aria-label="Tipo de evento"
               value={form.tipo}
               onChange={set('tipo')}
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="select-chevron h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground"
             >
               {TIPOS_DE_EVENTO.map((t) => (
                 <option key={t}>{t}</option>

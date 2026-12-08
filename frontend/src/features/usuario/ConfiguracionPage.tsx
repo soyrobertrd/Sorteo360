@@ -24,7 +24,9 @@ import {
   AlertCircle,
   Sparkles,
   RotateCcw,
+  Crown,
 } from 'lucide-react'
+import { MiPlanTab } from '@/features/cuenta/MiPlanTab'
 import { useAuth } from '@/auth/AuthProvider'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Button } from '@/components/ui/Button'
@@ -46,7 +48,7 @@ import {
   type OutlookAccountInfo,
 } from '@/lib/outlookStore'
 
-type ConfigTab = 'marca' | 'perfil' | 'outlook' | 'seguridad' | 'preferencias'
+type ConfigTab = 'marca' | 'plan' | 'perfil' | 'outlook' | 'seguridad' | 'preferencias'
 
 export function ConfiguracionPage() {
   const { user } = useAuth()
@@ -54,7 +56,8 @@ export function ConfiguracionPage() {
   const branding = useBranding()
   const tabParam = searchParams.get('tab') as ConfigTab | null
   const [activeTab, setActiveTab] = useState<ConfigTab>(
-    tabParam && ['marca', 'perfil', 'outlook', 'seguridad', 'preferencias'].includes(tabParam)
+    tabParam &&
+      ['marca', 'plan', 'perfil', 'outlook', 'seguridad', 'preferencias'].includes(tabParam)
       ? tabParam
       : 'marca',
   )
@@ -272,6 +275,14 @@ export function ConfiguracionPage() {
                 ),
               },
               {
+                key: 'plan',
+                label: (
+                  <>
+                    <Crown size={16} /> Mi plan
+                  </>
+                ),
+              },
+              {
                 key: 'perfil',
                 label: (
                   <>
@@ -320,6 +331,9 @@ export function ConfiguracionPage() {
               aplicaron a tu cuenta.
             </div>
           )}
+
+          {/* PESTAÑA: MI PLAN */}
+          {activeTab === 'plan' && <MiPlanTab />}
 
           {/* PESTAÑA 0: MARCA BLANCA & LOGOS */}
           {activeTab === 'marca' && (

@@ -87,6 +87,14 @@ import type {
   DoorPeopleResponse,
   DoorSummary,
   EventDoor,
+  DoorWalkInRequest,
+  AccountSummary,
+  AccountPlanRequestsResponse,
+  PlanRequest,
+  PlanRequestStatus,
+  CreatePlanRequestInput,
+  ApprovePlanRequestInput,
+  RejectPlanRequestInput,
   DoorAudience,
   ConnectorInput,
   ConnectorKind,
@@ -254,13 +262,14 @@ async function apiErrorFrom(response: Response): Promise<ApiError> {
           .join('; ')}`
       : undefined
 
+  const extensions = extensionsOf(problem)
   const message =
-    apiErrorCodeLabelFor(problem.code) ??
+    apiErrorCodeLabelFor(problem.code, extensions) ??
     validacionDeCampo ??
     problem.detail ??
     problem.title ??
     statusFallback(response.status)
-  return new ApiError(message, response.status, problem.errors, problem.code, extensionsOf(problem))
+  return new ApiError(message, response.status, problem.errors, problem.code, extensions)
 }
 
 function query(
@@ -728,6 +737,13 @@ export class HttpApiClient implements ApiClient {
     params: { q?: string; checkedIn?: boolean; page?: number; pageSize?: number },
   ): Promise<DoorPeopleResponse> {
     return request(`/v1/events/${eventId}/door/people${query({ ...params })}`)
+  }
+
+  doorWalkIn(eventId: string, body: DoorWalkInRequest): Promise<DoorCheckInResponse> {
+    return request(`/v1/events/${eventId}/door/walk-in`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
   }
 
   doorSummary(eventId: string): Promise<DoorSummary> {
@@ -1439,6 +1455,45 @@ export class HttpApiClient implements ApiClient {
     return request(`/v1/events/${eventId}/raffle/participants/remove`, {
       method: 'POST',
       body: JSON.stringify({ email }),
+    })
+  }
+
+  getCurrentAccount(): Promise<AccountSummary> {
+    return request('/v1/account')
+  }
+
+  listAccountPlanRequests(): Promise<AccountPlanRequestsResponse> {
+    return request('/v1/account/plan-requests')
+  }
+
+  createAccountPlanRequest(body: CreatePlanRequestInput): Promise<PlanRequest> {
+    return request('/v1/account/plan-requests', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  cancelAccountPlanRequest(id: string): Promise<PlanRequest> {
+    return request(`/v1/account/plan-requests/${id}/cancel`, {
+      method: 'POST',
+    })
+  }
+
+  listAdminPlanRequests(status?: PlanRequestStatus): Promise<PlanRequest[]> {
+    return request(`/v1/admin/plan-requests${query({ status })}`)
+  }
+
+  approvePlanRequest(id: string, body?: ApprovePlanRequestInput): Promise<PlanRequest> {
+    return request(`/v1/admin/plan-requests/${id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify(body ?? {}),
+    })
+  }
+
+  rejectPlanRequest(id: string, body: RejectPlanRequestInput): Promise<PlanRequest> {
+    return request(`/v1/admin/plan-requests/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify(body),
     })
   }
 }

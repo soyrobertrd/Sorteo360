@@ -295,7 +295,14 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   PLAN_FEATURE_NOT_INCLUDED: 'Esta función no está incluida en tu plan.',
   PLAN_REQUEST_PENDING:
     'Ya tienes una solicitud de plan esperando la confirmación de la transferencia.',
+  PLAN_REQUEST_INVALID_PLAN: 'Elige un plan de pago válido (Básico, Pro o Avanzado).',
+  PLAN_REQUEST_NOT_PENDING: 'Solo se puede operar sobre una solicitud en estado pendiente.',
+  PLAN_REQUEST_REJECTION_REASON_REQUIRED: 'Indica el motivo para rechazar la solicitud.',
+  PLAN_REQUEST_INVALID_PERIOD: 'La fecha de fin del período pagado debe ser posterior al inicio.',
+  PLAN_REQUEST_NOT_FOUND: 'La solicitud de plan no existe.',
   ACCOUNT_NOT_ACTIVE: 'La cuenta no está activa. Revisa el correo de activación o escríbenos.',
+  ACCOUNT_NOT_FOUND: 'La cuenta no existe.',
+  ACCOUNT_REQUIRED: 'Esta operación necesita una cuenta activa.',
   ACCOUNT_EMAIL_TAKEN: 'Ese correo ya tiene una cuenta. Entra con él o recupera la contraseña.',
   EVENT_PARENT_INVALID: 'El evento elegido no existe o es a su vez un sorteo.',
   EVENT_HAS_RAFFLES: 'El evento tiene sorteos. Elimina primero sus sorteos.',
@@ -323,6 +330,8 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   DOOR_NOT_FOUND: 'Esa puerta no existe.',
   DOOR_NAME_TAKEN: 'Ya hay una puerta con ese nombre.',
   DOOR_INACTIVE: 'Esa puerta está desactivada. Elige otra.',
+  DOOR_WALK_INS_CLOSED:
+    'La lista de este evento es cerrada: en la puerta no se registra a quien no está en ella.',
   DOOR_VENDORS_ONLY: 'Esta puerta es solo para proveedores: los participantes entran por otra.',
   CHECK_IN_NOT_FOUND: 'Esa entrada no existe o ya se deshizo.',
   PRESENCE_INVALID: 'La presencia debe ser confirmada o sin confirmar, con una nota corta.',
@@ -611,16 +620,69 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   PARTICIPANT_NOT_CHECKED_IN: 'Esta persona no está registrada en la puerta del evento.',
 }
 
+/** Formatea una fecha ISO corta para mensajes de tope de plan. */
+function fechaCorta(iso: unknown): string | null {
+  if (typeof iso !== 'string' || !iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleDateString('es-DO', { day: 'numeric', month: 'long', year: 'numeric' })
+}
+
 /**
  * Traduce el código que trae la respuesta, o `undefined` si esta versión no lo conoce:
  * el backend publica más códigos de los que la UI necesita distinguir, y quien llama
- * decide entonces con qué se queda.
+ * decide entonces con qué se queda. Cuando el rechazo trae `extensions` (`remaining`,
+ * `limit`, `resetsAt`), los incorpora al mensaje de los topes de plan.
  */
-export function apiErrorCodeLabelFor(code: string | undefined): string | undefined {
+export function apiErrorCodeLabelFor(
+  code: string | undefined,
+  extensions?: Readonly<Record<string, unknown>>,
+): string | undefined {
   if (!code) return undefined
+  if (extensions) {
+    const limit = typeof extensions.limit === 'number' ? extensions.limit : null
+    const remaining = typeof extensions.remaining === 'number' ? extensions.remaining : null
+    if (code === 'PLAN_PARTICIPANT_LIMIT' && limit !== null) {
+      return remaining !== null
+        ? `Tu plan permite hasta ${limit} participantes por sorteo (te quedan ${Math.max(0, remaining)} espacios). Quita filas o sube de plan.`
+        : `Tu plan permite hasta ${limit} participantes por sorteo. Quita filas o sube de plan.`
+    }
+    if (code === 'PLAN_MONTHLY_RAFFLE_LIMIT') {
+      const fecha = fechaCorta(extensions.resetsAt)
+      if (fecha) {
+        return limit !== null
+          ? `Ya usaste el límite de ${limit} sorteo${limit === 1 ? '' : 's'} de este mes. El cupo se renueva el ${fecha}, o sube de plan.`
+          : `Ya alcanzaste el tope de sorteos de este mes. El cupo se renueva el ${fecha}, o sube de plan.`
+      }
+    }
+    if (code === 'PLAN_ACTIVE_RAFFLE_LIMIT' && limit !== null) {
+      return `Tu plan permite hasta ${limit} sorteos activos a la vez. Completa uno o sube de plan.`
+    }
+    if (code === 'PLAN_ROUND_LIMIT' && limit !== null) {
+      return remaining !== null
+        ? `Tu plan permite hasta ${limit} rondas por sorteo (te quedan ${Math.max(0, remaining)}). Sube de plan para agregar más.`
+        : `Tu plan permite hasta ${limit} rondas por sorteo. Sube de plan para agregar más.`
+    }
+    if (code === 'PLAN_PRIZE_LIMIT' && limit !== null) {
+      return remaining !== null
+        ? `Tu plan permite hasta ${limit} premios por sorteo (te quedan ${Math.max(0, remaining)}). Sube de plan para agregar más.`
+        : `Tu plan permite hasta ${limit} premios por sorteo. Sube de plan para agregar más.`
+    }
+    if (code === 'PLAN_USER_LIMIT' && limit !== null) {
+      return `Tu plan permite hasta ${limit} usuarios. Sube de plan para invitar a alguien más.`
+    }
+  }
   return Object.hasOwn(apiErrorCodeLabel, code)
     ? apiErrorCodeLabel[code as ApiErrorCode]
     : undefined
+}
+
+/** Estado de una solicitud de plan, en español. */
+export const planRequestStatusLabel: Record<string, string> = {
+  pending: 'Pendiente',
+  approved: 'Aprobada',
+  rejected: 'Rechazada',
+  cancelled: 'Cancelada',
 }
 
 /** El puesto de un usuario, en español. */

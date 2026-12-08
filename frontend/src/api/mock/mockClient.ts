@@ -111,6 +111,16 @@ import type {
   DoorPerson,
   DoorSummary,
   EventDoor,
+  DoorWalkInRequest,
+  AccountSummary,
+  AccountPlanRequestsResponse,
+  PlanRequest,
+  PlanRequestStatus,
+  CreatePlanRequestInput,
+  ApprovePlanRequestInput,
+  RejectPlanRequestInput,
+  PlanKey,
+  BankTransferInfo,
   DoorAudience,
   ConnectorInput,
   ConnectorKind,
@@ -137,6 +147,8 @@ import type {
 } from '../types'
 import { MOCK_IDENTITIES } from '@/auth/mockIdentity'
 import { currentMockIdentity } from '@/auth/mockIdentity'
+import { leerCuentaActiva } from '@/auth/cuentaActiva'
+import { getPlanDefinition, isPaidPlan } from '@/features/cuenta/planes'
 import { ROLES, type FunctionRole } from '@/auth/roles'
 import type {
   CheckInResponse,
@@ -145,7 +157,7 @@ import type {
   DoorListResponse,
   ListDoorRegistrationsParams,
 } from '../types'
-import { apiErrorCodeLabel, FORBIDDEN_MESSAGE } from '@/lib/labels'
+import { apiErrorCodeLabel, apiErrorCodeLabelFor, FORBIDDEN_MESSAGE } from '@/lib/labels'
 import { esTelefonoValido } from '@/lib/validation/phone'
 import { isWellFormedSwitchKey } from '@/lib/validation/switchKey'
 import {
@@ -1085,6 +1097,28 @@ export class MockApiClient implements ApiClient {
       eventsCount: 1,
     },
   ]
+
+  private planRequests: PlanRequest[] = []
+  private planPeriods: Record<string, { startedAt: string | null; expiresAt: string | null }> = {}
+
+  private readonly mockBankTransfer: BankTransferInfo = {
+    bankName: 'Banco de Reservas (Banreservas)',
+    accountHolder: 'Sorteo360 SRL',
+    accountNumber: '960-000123-4',
+    accountType: 'Cuenta corriente en pesos (DOP)',
+    taxId: '1-32-00000-1',
+    instructions:
+      'Incluye el nombre de tu empresa en la referencia y guarda el comprobante. Activamos el plan al confirmar la transferencia.',
+  }
+
+  private currentAccountRecord(): PlatformAccount {
+    const active = leerCuentaActiva()
+    if (active) {
+      const found = this.platformAccounts.find((a) => a.id === active.id)
+      if (found) return found
+    }
+    return this.platformAccounts[0]
+  }
 
   private assertPlatformAdmin(): void {
     if (!currentMockIdentity().roles.includes(ROLES.platformAdmin)) {
@@ -2292,6 +2326,38 @@ export class MockApiClient implements ApiClient {
       items: todos.slice((page - 1) * size, page * size).map((p) => this.personaDePuerta(p)),
       total: todos.length,
     }
+  }
+
+  /** Como `DoorService.WalkInAsync`: solo con `walk_ins` en el evento; agrega y registra la entrada. */
+  async doorWalkIn(eventId: string, body: DoorWalkInRequest): Promise<DoorCheckInResponse> {
+    await this.delay()
+    if (!currentMockIdentity().roles.includes(ROLES.checkInWrite))
+      throw new ApiError(FORBIDDEN_MESSAGE, 403)
+    const fullName = body.fullName.trim()
+    const idNumber = body.idNumber.trim()
+    if (!fullName || !idNumber || fullName.length > 120 || idNumber.length > 30)
+      throw rechazo('DOOR_INVALID', 400)
+    const dueno = this.findEvento(this.padronDe(eventId))
+    if (!dueno.modules?.includes('walk_ins')) throw rechazo('DOOR_WALK_INS_CLOSED')
+    const id = MockApiClient.idNormalizado(idNumber)
+    const padron = this.raffleParticipants[this.padronDe(eventId)] ?? []
+    let persona = padron.find((p) => id !== null && MockApiClient.idNormalizado(p.employeeCode) === id)
+    if (!persona) {
+      await this.importarPadron(eventId, {
+        participants: [{ fullName, employeeCode: idNumber, email: body.email?.trim() || null }],
+        markCheckedIn: false,
+        source: 'door',
+      })
+      persona = (this.raffleParticipants[this.padronDe(eventId)] ?? []).find(
+        (p) => MockApiClient.idNormalizado(p.employeeCode) === id,
+      )
+    }
+    if (!persona) throw rechazo('DOOR_INVALID', 400)
+    return this.doorCheckIn(eventId, {
+      participantId: persona.id,
+      doorId: body.doorId ?? null,
+      method: 'manual',
+    })
   }
 
   async doorSummary(eventId: string): Promise<DoorSummary> {
@@ -4472,17 +4538,32 @@ export class MockApiClient implements ApiClient {
     const raffle = this.findRaffleForLifecycle(eventId, ROLES.rafflesDraw)
     if (raffle.state === 'completed') throw rechazo('RAFFLE_COMPLETED')
     if (raffle.state !== 'in_progress') throw rechazo('RAFFLE_NOT_IN_PROGRESS')
-    for (const prize of raffle.rounds.flatMap((r) => r.prizes)) prize.draws = []
+    const prizes = raffle.rounds.flatMap((r) => r.prizes)
+    const drawsCleared = prizes.reduce((acc, p) => acc + p.draws.length, 0)
+    for (const prize of prizes) prize.draws = []
     if (!keepExclusions)
       this.raffleOverrides[eventId] = (this.raffleOverrides[eventId] ?? []).filter(
         (o) => o.decision !== 'excluded',
       )
+    const actor = currentMockIdentity()
+    const resets = [
+      {
+        id: this.newId('rst'),
+        resetAt: this.now(),
+        resetById: actor.sub,
+        resetByName: actor.nombre,
+        drawsCleared,
+        keptExclusions: keepExclusions,
+      },
+      ...(raffle.resets ?? []),
+    ]
     Object.assign(raffle, {
       state: 'draft',
       startedAt: null,
       startedById: null,
       awardsBatchId: null,
       reinstatedAttendeeIds: [],
+      resets,
     })
     delete this.frozenAttendees[raffle.id]
     delete this.raffleQualifiedCounts[raffle.id]
@@ -5541,6 +5622,34 @@ export class MockApiClient implements ApiClient {
   ): Promise<ImportRaffleParticipantsResponse> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
+    const account = this.currentAccountRecord()
+    const plan = getPlanDefinition(account.plan)
+    if (plan.limits.maxParticipantsPerRaffle !== null) {
+      const existingCount = body.replaceExisting
+        ? 0
+        : (this.raffleParticipants[this.padronDe(eventId)] ?? []).length
+      const incoming = body.participants.filter((p) => p.fullName?.trim()).length
+      const remaining = Math.max(0, plan.limits.maxParticipantsPerRaffle - existingCount)
+      if (existingCount + incoming > plan.limits.maxParticipantsPerRaffle) {
+        const extensions = { limit: plan.limits.maxParticipantsPerRaffle, remaining }
+        throw new ApiError(
+          apiErrorCodeLabelFor('PLAN_PARTICIPANT_LIMIT', extensions) ??
+            'El padrón supera el tope de tu plan.',
+          409,
+          undefined,
+          'PLAN_PARTICIPANT_LIMIT',
+          extensions,
+        )
+      }
+    }
+    return this.importarPadron(eventId, body)
+  }
+
+  /** La importación sin el control de rol: la usa también el registro en la puerta. */
+  private async importarPadron(
+    eventId: string,
+    body: ImportRaffleParticipantsRequest,
+  ): Promise<ImportRaffleParticipantsResponse> {
     const raffle = this.sorteoSiHay(eventId)
     if (raffle?.state === 'completed') throw rechazo('RAFFLE_COMPLETED')
 
@@ -5757,6 +5866,161 @@ export class MockApiClient implements ApiClient {
     }
     this.raffleParticipants[this.padronDe(eventId)] = existing.filter((p) => p !== target)
     this.persistState()
+  }
+
+  async getCurrentAccount(): Promise<AccountSummary> {
+    await this.delay()
+    const account = this.currentAccountRecord()
+    const plan = getPlanDefinition(account.plan)
+    const period = this.planPeriods[account.id] ?? { startedAt: account.createdAt, expiresAt: null }
+    const activeRaffles = Object.values(this.raffles).filter(
+      (r) => r.state === 'draft' || r.state === 'in_progress',
+    ).length
+    const now = new Date()
+    const nextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 4, 0, 0))
+    return {
+      id: account.id,
+      name: account.name,
+      plan: plan.key,
+      planName: plan.displayName,
+      status: account.status,
+      planStartedAt: period.startedAt,
+      planExpiresAt: period.expiresAt,
+      usage: {
+        activeRaffles,
+        monthlyRafflesCreated: Object.keys(this.raffles).length,
+        users: this.accountUsers.filter((u) => u.enabled).length,
+      },
+      limits: { ...plan.limits },
+      resetsAt: nextMonth.toISOString(),
+      features: { ...plan.features },
+    }
+  }
+
+  async listAccountPlanRequests(): Promise<AccountPlanRequestsResponse> {
+    await this.delay()
+    const account = this.currentAccountRecord()
+    const period = this.planPeriods[account.id]
+    const requests = this.planRequests
+      .filter((r) => r.accountId === account.id)
+      .toSorted((a, b) => b.requestedAt.localeCompare(a.requestedAt))
+    return {
+      accountId: account.id,
+      accountName: account.name,
+      currentPlan: getPlanDefinition(account.plan).key,
+      planExpiresAt: period?.expiresAt ?? null,
+      bankTransfer: { ...this.mockBankTransfer },
+      requests: structuredClone(requests),
+    }
+  }
+
+  async createAccountPlanRequest(body: CreatePlanRequestInput): Promise<PlanRequest> {
+    await this.delay()
+    if (!isPaidPlan(body.plan)) {
+      throw rechazo('PLAN_REQUEST_INVALID_PLAN', 400)
+    }
+    const account = this.currentAccountRecord()
+    if (this.planRequests.some((r) => r.accountId === account.id && r.status === 'pending')) {
+      throw rechazo('PLAN_REQUEST_PENDING', 409)
+    }
+    const plan = getPlanDefinition(body.plan)
+    const identity = currentMockIdentity()
+    const req: PlanRequest = {
+      id: crypto.randomUUID(),
+      accountId: account.id,
+      accountName: account.name,
+      requestedPlan: plan.key,
+      requestedPlanName: plan.displayName,
+      monthlyPriceDop: plan.monthlyPriceDop,
+      status: 'pending',
+      transferReference: body.transferReference?.trim() || null,
+      requestedAt: new Date().toISOString(),
+      requestedById: identity.sub,
+      requesterEmail: identity.email ?? null,
+      decidedAt: null,
+      decidedById: null,
+      rejectionReason: null,
+      paidPeriodStart: null,
+      paidPeriodEnd: null,
+    }
+    this.planRequests.unshift(req)
+    this.persistState()
+    return structuredClone(req)
+  }
+
+  async cancelAccountPlanRequest(id: string): Promise<PlanRequest> {
+    await this.delay()
+    const account = this.currentAccountRecord()
+    const req = this.planRequests.find((r) => r.id === id && r.accountId === account.id)
+    if (!req) throw rechazo('PLAN_REQUEST_NOT_FOUND', 404)
+    if (req.status !== 'pending') throw rechazo('PLAN_REQUEST_NOT_PENDING', 409)
+    req.status = 'cancelled'
+    req.decidedAt = new Date().toISOString()
+    req.decidedById = currentMockIdentity().sub
+    this.persistState()
+    return structuredClone(req)
+  }
+
+  async listAdminPlanRequests(status?: PlanRequestStatus): Promise<PlanRequest[]> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    const list = status
+      ? this.planRequests.filter((r) => r.status === status)
+      : this.planRequests
+    return structuredClone(list.toSorted((a, b) => b.requestedAt.localeCompare(a.requestedAt)))
+  }
+
+  async approvePlanRequest(id: string, body?: ApprovePlanRequestInput): Promise<PlanRequest> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    const req = this.planRequests.find((r) => r.id === id)
+    if (!req) throw rechazo('PLAN_REQUEST_NOT_FOUND', 404)
+    if (req.status !== 'pending') throw rechazo('PLAN_REQUEST_NOT_PENDING', 409)
+    const now = new Date()
+    const start = body?.paidPeriodStart ? new Date(body.paidPeriodStart) : now
+    const end = body?.paidPeriodEnd
+      ? new Date(body.paidPeriodEnd)
+      : new Date(start.getTime() + 30 * 24 * 60 * 60 * 1000)
+    if (end.getTime() <= start.getTime()) {
+      throw rechazo('PLAN_REQUEST_INVALID_PERIOD', 400)
+    }
+    req.status = 'approved'
+    req.decidedAt = now.toISOString()
+    req.decidedById = currentMockIdentity().sub
+    req.paidPeriodStart = start.toISOString()
+    req.paidPeriodEnd = end.toISOString()
+    const account = this.platformAccounts.find((a) => a.id === req.accountId)
+    if (account) {
+      account.plan = req.requestedPlan
+      this.planPeriods[account.id] = {
+        startedAt: req.paidPeriodStart,
+        expiresAt: req.paidPeriodEnd,
+      }
+    }
+    this.persistState()
+    return structuredClone(req)
+  }
+
+  async rejectPlanRequest(id: string, body: RejectPlanRequestInput): Promise<PlanRequest> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    const req = this.planRequests.find((r) => r.id === id)
+    if (!req) throw rechazo('PLAN_REQUEST_NOT_FOUND', 404)
+    if (req.status !== 'pending') throw rechazo('PLAN_REQUEST_NOT_PENDING', 409)
+    const reason = body.reason?.trim()
+    if (!reason) throw rechazo('PLAN_REQUEST_REJECTION_REASON_REQUIRED', 400)
+    req.status = 'rejected'
+    req.rejectionReason = reason
+    req.decidedAt = new Date().toISOString()
+    req.decidedById = currentMockIdentity().sub
+    this.persistState()
+    return structuredClone(req)
+  }
+
+  /** Solo para pruebas: cambia el plan de la cuenta activa en el mock. */
+  setMockAccountPlan(plan: PlanKey): void {
+    const account = this.currentAccountRecord()
+    account.plan = plan
   }
 }
 

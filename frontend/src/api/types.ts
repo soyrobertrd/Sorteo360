@@ -27,7 +27,13 @@ export type EventoType =
   | 'Gala'
   | 'Sports'
 /** Lo que un evento usa además de su lista (events-service `EventModule`). */
-export type EventoModulo = 'raffles' | 'sessions' | 'access' | 'vendors' | 'connectors'
+export type EventoModulo =
+  | 'raffles'
+  | 'sessions'
+  | 'access'
+  | 'vendors'
+  | 'connectors'
+  | 'walk_ins'
 /** Quién entra por una puerta. */
 export type DoorAudience = 'all' | 'participants' | 'vendors'
 /** El tipo de sorteo (events-service `RaffleKind`). */
@@ -54,7 +60,14 @@ export type ApiErrorCode =
   | 'PLAN_USER_LIMIT'
   | 'PLAN_FEATURE_NOT_INCLUDED'
   | 'PLAN_REQUEST_PENDING'
+  | 'PLAN_REQUEST_INVALID_PLAN'
+  | 'PLAN_REQUEST_NOT_PENDING'
+  | 'PLAN_REQUEST_REJECTION_REASON_REQUIRED'
+  | 'PLAN_REQUEST_INVALID_PERIOD'
+  | 'PLAN_REQUEST_NOT_FOUND'
   | 'ACCOUNT_NOT_ACTIVE'
+  | 'ACCOUNT_NOT_FOUND'
+  | 'ACCOUNT_REQUIRED'
   | 'ACCOUNT_EMAIL_TAKEN'
   | 'EVENT_PARENT_INVALID'
   | 'DOOR_INVALID'
@@ -80,6 +93,7 @@ export type ApiErrorCode =
   | 'DOOR_NAME_TAKEN'
   | 'DOOR_INACTIVE'
   | 'DOOR_VENDORS_ONLY'
+  | 'DOOR_WALK_INS_CLOSED'
   | 'CHECK_IN_NOT_FOUND'
   | 'PRESENCE_INVALID'
   | 'PRESENCE_NO_LIVE_DRAW'
@@ -1686,6 +1700,15 @@ export interface NotarialRecordResponse {
   generatedById: string
 }
 
+export interface RaffleResetSummary {
+  id: string
+  resetAt: string
+  resetById: string
+  resetByName?: string | null
+  drawsCleared: number
+  keptExclusions: boolean
+}
+
 export interface PrizeDrawVoidSummary {
   code: PrizeDrawVoidCode
   note: string | null
@@ -1852,6 +1875,8 @@ export interface RaffleResponse {
   completedById: string | null
   /** De la más nueva a la más vieja; vacía hasta completar. */
   notarialRecords: NotarialRecordResponse[]
+  /** Reinicios del sorteo en curso, del más nuevo al más viejo, para la bitácora. */
+  resets?: RaffleResetSummary[]
   rounds: RaffleRoundResponse[]
   /** Nulo fuera de `draft`. */
   isReadyToStart: boolean | null
@@ -2211,7 +2236,7 @@ export interface ImportRaffleParticipantsRequest {
   participants: RaffleParticipantInput[]
   replaceExisting?: boolean
   markCheckedIn?: boolean
-  source?: 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook'
+  source?: 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook' | 'door'
 }
 
 export interface RaffleParticipantItem {
@@ -2236,7 +2261,7 @@ export interface RaffleParticipantItem {
   /** Por qué puerta y quién registró la entrada (nulos si entró sin puerta). */
   checkedInDoorName?: string | null
   checkedInByName?: string | null
-  source: 'convocatoria' | 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook'
+  source: 'convocatoria' | 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook' | 'door'
   qualified: boolean
   override: AttendeeOverrideDecision | null
   /** Por qué no entra hoy, calculado por el servicio en cada lectura. Solo se usa `won_in_linked_raffle`. */
@@ -2689,4 +2714,106 @@ export interface DemoRequest extends Omit<DemoRequestInput, 'website'> {
   id: string
   status: DemoRequestStatus
   createdAt: string
+}
+
+/** Registrar en la puerta a quien no está en la lista (`POST …/door/walk-in`). */
+export interface DoorWalkInRequest {
+  fullName: string
+  idNumber: string
+  email?: string | null
+  doorId?: string | null
+}
+
+/** Clave de plan del catálogo de Sorteo360. */
+export type PlanKey = 'free' | 'basic' | 'pro' | 'advanced'
+
+/** Estado de una solicitud de cambio de plan por transferencia. */
+export type PlanRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
+
+export interface AccountUsage {
+  activeRaffles: number
+  monthlyRafflesCreated: number
+  users: number
+}
+
+export interface AccountLimits {
+  maxParticipantsPerRaffle: number | null
+  maxActiveRaffles: number | null
+  maxMonthlyRaffles: number | null
+  maxRoundsPerRaffle: number | null
+  maxPrizesPerRaffle: number | null
+  maxUsers: number | null
+}
+
+export interface AccountFeatures {
+  projector: boolean
+  api: boolean
+  branding: boolean
+}
+
+/** `GET /v1/account`: plan vigente, uso actual, topes, fecha de reinicio y funciones habilitadas. */
+export interface AccountSummary {
+  id: string
+  name: string
+  plan: PlanKey
+  planName: string
+  status: string
+  planStartedAt: string | null
+  planExpiresAt: string | null
+  usage: AccountUsage
+  limits: AccountLimits
+  resetsAt: string
+  features: AccountFeatures
+}
+
+export interface BankTransferInfo {
+  bankName: string
+  accountHolder: string
+  accountNumber: string
+  accountType: string
+  taxId: string | null
+  instructions: string | null
+}
+
+export interface PlanRequest {
+  id: string
+  accountId: string
+  accountName: string
+  requestedPlan: PlanKey
+  requestedPlanName: string
+  monthlyPriceDop: number
+  status: PlanRequestStatus
+  transferReference: string | null
+  requestedAt: string
+  requestedById: string
+  requesterEmail: string | null
+  decidedAt: string | null
+  decidedById: string | null
+  rejectionReason: string | null
+  paidPeriodStart: string | null
+  paidPeriodEnd: string | null
+}
+
+/** `GET /v1/account/plan-requests`. */
+export interface AccountPlanRequestsResponse {
+  accountId: string
+  accountName: string
+  currentPlan: PlanKey
+  planExpiresAt: string | null
+  bankTransfer: BankTransferInfo
+  requests: PlanRequest[]
+}
+
+export interface CreatePlanRequestInput {
+  plan: PlanKey
+  transferReference?: string | null
+}
+
+export interface ApprovePlanRequestInput {
+  paidPeriodStart?: string | null
+  paidPeriodEnd?: string | null
+}
+
+export interface RejectPlanRequestInput {
+  reason: string
 }

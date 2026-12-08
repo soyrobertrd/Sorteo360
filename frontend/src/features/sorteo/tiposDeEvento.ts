@@ -181,13 +181,19 @@ export const MODULOS: readonly { clave: EventoModulo; nombre: string; descripcio
     nombre: 'Conexión con el sistema del cliente',
     descripcion: 'Validar en la puerta contra el sistema del cliente o traer su lista por URL.',
   },
+  {
+    clave: 'walk_ins',
+    nombre: 'Registro en la puerta',
+    descripcion:
+      'La puerta puede agregar a quien no está en la lista; sin esto, la lista es cerrada.',
+  },
 ]
 
-/** Un evento de antes no tiene lista de módulos: usa todo. */
+/** Un evento de antes no tiene lista de módulos: usa todo salvo `walk_ins` (lista cerrada). */
 export const usaModulo = (
   modulos: readonly EventoModulo[] | null | undefined,
   modulo: EventoModulo,
-): boolean => !modulos || modulos.includes(modulo)
+): boolean => (modulos ? modulos.includes(modulo) : modulo !== 'walk_ins')
 
 /**
  * Las puertas que crea el asistente: `n` puertas para participantes (o para todos si los

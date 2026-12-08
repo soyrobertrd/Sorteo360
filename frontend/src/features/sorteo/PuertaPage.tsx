@@ -18,6 +18,7 @@ import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { esCredencialDeProveedor } from './proveedores'
 import { FotoPersona } from './components/ArchivosProveedor'
+import { usaModulo } from './tiposDeEvento'
 
 type Modo = 'lector' | 'camara' | 'nombre'
 const CLAVE_MODO = 'sorteo360.puerta.modo'
@@ -39,6 +40,12 @@ export function PuertaPage() {
     queryKey: ['puertas', eventId],
     queryFn: () => api.listDoors(eventId),
   })
+  const { data: resumen, refetch: refetchResumen } = useQuery({
+    queryKey: ['puertas', eventId, 'resumen'],
+    queryFn: () => api.doorSummary(eventId),
+    refetchInterval: 15_000,
+    enabled: Boolean(eventId),
+  })
   const activas = (puertas ?? []).filter((p) => p.active)
   const [puertaId, setPuertaId] = useState(() => localStorage.getItem(clavePuerta(eventId)) ?? '')
   const puerta = activas.find((p) => p.id === puertaId) ?? null
@@ -59,6 +66,7 @@ export function PuertaPage() {
     setModoEstado(m)
   }
   const [resultado, setResultado] = useState<DoorCheckInResponse | null>(null)
+  const [ultimoCodigo, setUltimoCodigo] = useState('')
   const [deshacible, setDeshacible] = useState(0)
   const [sentido, setSentido] = useState<VendorDirection | null>(null)
   const [proveedor, setProveedor] = useState<{ code: string; r: VendorAccessResponse } | null>(null)
@@ -66,6 +74,7 @@ export function PuertaPage() {
     setProveedor(null)
     setResultado(r)
     setDeshacible(r.status === 'entered' ? DESHACER_S : 0)
+    if (r.status === 'entered') void refetchResumen()
   }
   const accesoProveedor = useMutation({
     mutationFn: (body: {
@@ -95,8 +104,10 @@ export function PuertaPage() {
     },
   })
   const registrarPadron = useMutation({
-    mutationFn: (body: { code?: string; participantId?: string; method: DoorCheckInMethod }) =>
-      api.doorCheckIn(eventId, { ...body, doorId: puerta?.id ?? null }),
+    mutationFn: (body: { code?: string; participantId?: string; method: DoorCheckInMethod }) => {
+      setUltimoCodigo(body.code?.trim() ?? '')
+      return api.doorCheckIn(eventId, { ...body, doorId: puerta?.id ?? null })
+    },
     onSuccess: (r, body) => {
       // Un ID que no está en el padrón puede ser de alguien de un proveedor (salvo en una puerta
       // solo de participantes, donde un proveedor no entra).
@@ -104,6 +115,11 @@ export function PuertaPage() {
         accesoProveedor.mutate({ code: body.code.trim(), sinPadron: r })
       else mostrarPadron(r)
     },
+  })
+  const registrarWalkIn = useMutation({
+    mutationFn: (body: { fullName: string; idNumber: string; email?: string | null }) =>
+      api.doorWalkIn(eventId, { ...body, doorId: puerta?.id ?? null }),
+    onSuccess: (r) => mostrarPadron(r),
   })
   const registrar = {
     isPending: registrarPadron.isPending || accesoProveedor.isPending,
@@ -133,6 +149,7 @@ export function PuertaPage() {
     onSuccess: () => {
       setResultado(null)
       setDeshacible(0)
+      void refetchResumen()
     },
   })
   useEffect(() => {
@@ -142,14 +159,22 @@ export function PuertaPage() {
   }, [deshacible])
 
   const sinPuertaElegida = (puertas?.length ?? 0) > 0 && !puerta
+  const permiteWalkIn = usaModulo(evento?.modules, 'walk_ins') && puerta?.audience !== 'vendors'
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 bg-background p-4">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-          Entrada
-        </p>
-        <h1 className="text-xl font-black">{evento?.name ?? 'Evento'}</h1>
+      <header className="flex items-baseline justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            Entrada
+          </p>
+          <h1 className="text-xl font-black">{evento?.name ?? 'Evento'}</h1>
+        </div>
+        {resumen && (
+          <p className="text-sm font-semibold text-muted-foreground tabular-nums">
+            Entraron {resumen.checkedIn} de {resumen.registered}
+          </p>
+        )}
       </header>
 
       {(puertas?.length ?? 0) > 0 && (
@@ -252,6 +277,10 @@ export function PuertaPage() {
           <ResultadoPuerta
             resultado={resultado}
             deshacible={deshacible}
+            permiteWalkIn={permiteWalkIn}
+            codigoInicial={ultimoCodigo}
+            ocupadoWalkIn={registrarWalkIn.isPending}
+            onWalkIn={(body) => registrarWalkIn.mutate(body)}
             onDeshacer={(id) => deshacer.mutate(id)}
             onElegir={(p) => registrar.mutate({ participantId: p.id, method: 'manual' })}
             onInscribir={
@@ -260,6 +289,7 @@ export function PuertaPage() {
                 : undefined
             }
           />
+          {registrarWalkIn.error != null && <ErrorNote error={registrarWalkIn.error} />}
           {inscribir.error != null && <ErrorNote error={inscribir.error} />}
           {registrar.error != null && <ErrorNote error={registrar.error} />}
           {deshacer.error != null && <ErrorNote error={deshacer.error} />}
@@ -376,15 +406,26 @@ function ResultadoProveedor({
   )
 }
 
+const pareceId = (s: string) =>
+  s.length > 0 && s.length <= 30 && !/\s/.test(s) && !s.includes('://')
+
 function ResultadoPuerta({
   resultado,
   deshacible,
+  permiteWalkIn,
+  codigoInicial,
+  ocupadoWalkIn,
+  onWalkIn,
   onDeshacer,
   onElegir,
   onInscribir,
 }: {
   resultado: DoorCheckInResponse | null
   deshacible: number
+  permiteWalkIn: boolean
+  codigoInicial: string
+  ocupadoWalkIn: boolean
+  onWalkIn: (body: { fullName: string; idNumber: string; email?: string | null }) => void
   onDeshacer: (checkInId: string) => void
   onElegir: (p: DoorPerson) => void
   /** Solo en la puerta de una sesión: inscribe a la persona y vuelve a intentar la entrada. */
@@ -402,15 +443,26 @@ function ResultadoPuerta({
       'border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-100',
   }[resultado.status]
   const titulo = {
-    entered: 'Entró',
+    entered: 'Autorizado: entró',
     already: 'Ya había entrado',
-    not_found: 'No está en la lista',
+    not_found: 'No autorizado',
     ambiguous: 'Varias personas con ese código: elige una',
     not_registered: 'No está inscrita en esta sesión',
   }[resultado.status]
   return (
     <section role="status" aria-live="polite" className={cn('rounded-2xl border-2 p-4', tono)}>
       <p className="text-sm font-bold uppercase tracking-wide">{titulo}</p>
+      {resultado.status === 'not_found' &&
+        (permiteWalkIn ? (
+          <FormularioWalkIn
+            key={codigoInicial}
+            codigoInicial={pareceId(codigoInicial) ? codigoInicial : ''}
+            ocupado={ocupadoWalkIn}
+            onGuardar={onWalkIn}
+          />
+        ) : (
+          <p className="mt-1 text-sm">No autorizado: no está en la lista del evento.</p>
+        ))}
       {p && (
         <>
           <p className="mt-1 text-2xl font-black">{p.name}</p>
@@ -466,6 +518,89 @@ function ResultadoPuerta({
         </button>
       )}
     </section>
+  )
+}
+
+function FormularioWalkIn({
+  codigoInicial,
+  ocupado,
+  onGuardar,
+}: {
+  codigoInicial: string
+  ocupado: boolean
+  onGuardar: (body: { fullName: string; idNumber: string; email?: string | null }) => void
+}) {
+  const [abierto, setAbierto] = useState(false)
+  const [fullName, setFullName] = useState('')
+  const [idNumber, setIdNumber] = useState(codigoInicial)
+  const [email, setEmail] = useState('')
+  if (!abierto) {
+    return (
+      <div className="mt-2 space-y-2">
+        <p className="text-sm">No está en la lista del evento.</p>
+        <button
+          type="button"
+          onClick={() => setAbierto(true)}
+          className="rounded-lg bg-white/80 px-3 py-2 text-sm font-bold hover:bg-white dark:bg-black/20"
+        >
+          Registrar en la puerta
+        </button>
+      </div>
+    )
+  }
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!fullName.trim() || !idNumber.trim()) return
+    onGuardar({
+      fullName: fullName.trim(),
+      idNumber: idNumber.trim(),
+      email: email.trim() || null,
+    })
+  }
+  return (
+    <form onSubmit={submit} className="mt-3 space-y-2">
+      <input
+        aria-label="Nombre completo"
+        placeholder="Nombre completo"
+        value={fullName}
+        onChange={(e) => setFullName(e.target.value)}
+        required
+        autoFocus
+        className="w-full rounded-lg border border-border bg-white/90 px-3 py-2 text-sm text-slate-900"
+      />
+      <input
+        aria-label="ID o cédula"
+        placeholder="ID o cédula"
+        value={idNumber}
+        onChange={(e) => setIdNumber(e.target.value)}
+        required
+        className="w-full rounded-lg border border-border bg-white/90 px-3 py-2 text-sm text-slate-900"
+      />
+      <input
+        type="email"
+        aria-label="Correo (opcional)"
+        placeholder="Correo (opcional)"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className="w-full rounded-lg border border-border bg-white/90 px-3 py-2 text-sm text-slate-900"
+      />
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={ocupado || !fullName.trim() || !idNumber.trim()}
+          className="rounded-lg bg-brand px-3 py-2 text-sm font-bold text-(--brand-primary-contrast) disabled:opacity-50"
+        >
+          {ocupado ? 'Registrando…' : 'Registrar y dejar entrar'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setAbierto(false)}
+          className="rounded-lg bg-white/80 px-3 py-2 text-sm font-semibold hover:bg-white dark:bg-black/20"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
   )
 }
 

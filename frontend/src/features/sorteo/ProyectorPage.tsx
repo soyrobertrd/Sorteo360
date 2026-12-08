@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { UserCheck } from 'lucide-react'
 import { IconoGanador, IconoPremio } from '@/components/icons/sorteo360'
+import { useCurrentAccount } from '@/features/cuenta/hooks'
 import { useBranding, useServerBranding } from '@/lib/branding'
 import { cssUrl } from '@/lib/safeUrl'
 import { RuletaAnimacion } from './components/RuletaAnimacion'
@@ -17,6 +18,8 @@ import { FotoPremio } from './components/FotoPremio'
  */
 export function ProyectorPage() {
   const { eventId = '' } = useParams<{ eventId: string }>()
+  const { data: account } = useCurrentAccount()
+  const proyectorPermitido = account ? account.features.projector : true
   useServerBranding(eventId)
   const branding = useBranding(eventId)
   const [estado, setEstado] = useState<MensajeProyector>({
@@ -34,6 +37,7 @@ export function ProyectorPage() {
   })()
 
   useEffect(() => {
+    if (!proyectorPermitido) return
     const canal = abrirCanalProyector(eventId)
     if (!canal) return
     canal.onmessage = (e: MessageEvent<MensajeProyector | SenalProyector>) => {
@@ -62,7 +66,35 @@ export function ProyectorPage() {
       adios()
       canal.close()
     }
-  }, [eventId])
+  }, [eventId, proyectorPermitido])
+
+  if (account && !account.features.projector) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white p-6">
+        <div className="max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 text-center space-y-4">
+          <h1 className="text-xl font-extrabold">Modo proyector no incluido</h1>
+          <p className="text-sm text-slate-300">
+            Tu plan actual ({account.planName}) no incluye la pantalla de proyector en vivo. Sube de
+            plan para proyectar el sorteo en una segunda pantalla.
+          </p>
+          <div className="flex items-center justify-center gap-3">
+            <Link
+              to="/configuracion?tab=plan"
+              className="rounded-lg bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-deep"
+            >
+              Ver planes
+            </Link>
+            <Link
+              to={`/sorteo/sorteos/${eventId}`}
+              className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800"
+            >
+              Volver al sorteo
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   if (estado.tipo === 'tablero') {
     // De borde a borde: la franja arriba y el resto en blanco, sin bandas a los lados.

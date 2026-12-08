@@ -15,6 +15,7 @@ import { raffleKeys, useAllRaffles, useCreateRaffle, useRaffleList } from '../ho
 import { useEventosConSorteos } from '../eventosPadre'
 import { FORMATOS, type FormatoPantalla } from '../diseno'
 import { EmpresaAnfitriona } from './EmpresaAnfitriona'
+import { estadoVinculoEvento } from './ReglaGanadoresEventoCard'
 import type { RaffleKind } from '@/api/types'
 import { TIPOS_DE_SORTEO, tipoDeSorteo } from '../tiposDeSorteo'
 import { tipoDeEvento } from '../tiposDeEvento'
@@ -23,7 +24,7 @@ interface NuevoSorteoModalProps {
   onClose: () => void
   /** El sorteo se direcciona por su evento, así que eso es lo que devuelve. */
   onCreated: (eventId: string) => void
-  /** El evento al que pertenecerá el sorteo; el usuario puede cambiarlo o dejarlo suelto. */
+  /** El evento al que pertenecerá el sorteo; si viene desde su ficha queda fijo en ese evento. */
   eventoPadreId?: string
 }
 
@@ -43,7 +44,13 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
   const { data: eventosPadre } = useEventosConSorteos()
   const [padreId, setPadreId] = useState(eventoPadreId ?? '')
   // El tipo de sorteo propone su configuración; el del evento sugiere cuál va primero.
-  const tipoPadre = eventosPadre?.find((x) => x.evento.id === padreId)?.evento.type
+  const padreInfo = eventosPadre?.find((x) => x.evento.id === padreId)
+  const eventoPadre = padreInfo?.evento
+  const sorteosDelPadre = padreInfo?.sorteos ?? []
+  const estadoPadre = padreId ? estadoVinculoEvento(padreId, sorteosDelPadre) : 'vacio'
+  const [vincularConEventoElegido, setVincularConEvento] = useState<boolean | null>(null)
+  const vincularConEvento = vincularConEventoElegido ?? estadoPadre !== 'ninguno'
+  const tipoPadre = eventoPadre?.type
   const sugeridos = padreId ? tipoDeEvento(tipoPadre).sorteos : (['registered'] as RaffleKind[])
   const [kindElegido, setKind] = useState<RaffleKind | null>(null)
   const kind = kindElegido ?? sugeridos[0]
@@ -68,7 +75,7 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
   }, [eventosData, rafflesData, eventosPadre])
 
   const [modoElegido, setMode] = useState<'nuevo' | 'existente'>('nuevo')
-  const mode = conEventos ? modoElegido : 'nuevo'
+  const mode = conEventos && !eventoPadreId ? modoElegido : 'nuevo'
   const [nombreEvento, setNombreEvento] = useState('')
   const [companyName, setCompanyName] = useState(globalBrand.organizationName)
   const [companyLogoUrl, setCompanyLogoUrl] = useState('')
@@ -154,8 +161,12 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
           ...(formato === 'roulette' || formato === 'sequential_names'
             ? { visualStyle: formato }
             : {}),
-          // En un evento ya viene vinculado a sus hermanos.
-          linkedEventId: padreId ? creado.linkedEventId : vincularCon || null,
+          // En un evento se respeta la regla elegida (por omisión, la actual del evento).
+          linkedEventId: padreId
+            ? vincularConEvento
+              ? padreId
+              : null
+            : vincularCon || null,
         }),
       )
 
@@ -182,7 +193,7 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
   return (
     <Modal title="Nuevo Sorteo / Rifa Corporativa" onClose={onClose} wide>
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-        {conEventos && (
+        {conEventos && !eventoPadreId && (
           <div className="flex gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
             <button
               type="button"
@@ -218,23 +229,35 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
                 : 'Un sorteo suelto tiene su propia lista de participantes.'
             }
           >
-            <select
-              aria-label="Evento"
-              value={padreId}
-              onChange={(e) => {
-                setPadreId(e.target.value)
-                const padre = eventosPadre?.find((x) => x.evento.id === e.target.value)
-                if (padre) setFecha(padre.evento.startDate)
-              }}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-            >
-              <option value="">Ninguno (sorteo suelto)</option>
-              {(eventosPadre ?? []).map(({ evento }) => (
-                <option key={evento.id} value={evento.id}>
-                  {evento.name} · {formatDate(evento.startDate)}
-                </option>
-              ))}
-            </select>
+            {eventoPadreId ? (
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-800/60 dark:text-white">
+                <Calendar className="h-4 w-4 shrink-0 text-slate-500 dark:text-slate-400" />
+                <span>
+                  {eventoPadre
+                    ? `${eventoPadre.name} · ${formatDate(eventoPadre.startDate)}`
+                    : 'Evento seleccionado'}
+                </span>
+              </div>
+            ) : (
+              <select
+                aria-label="Evento"
+                value={padreId}
+                onChange={(e) => {
+                  setPadreId(e.target.value)
+                  setVincularConEvento(null)
+                  const padre = eventosPadre?.find((x) => x.evento.id === e.target.value)
+                  if (padre) setFecha(padre.evento.startDate)
+                }}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              >
+                <option value="">Ninguno (sorteo suelto)</option>
+                {(eventosPadre ?? []).map(({ evento }) => (
+                  <option key={evento.id} value={evento.id}>
+                    {evento.name} · {formatDate(evento.startDate)}
+                  </option>
+                ))}
+              </select>
+            )}
           </Field>
         )}
 
@@ -358,6 +381,52 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
               </div>
             )}
           </div>
+        )}
+
+        {mode === 'nuevo' && padreId && sorteosDelPadre.length > 0 && (
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-sm font-semibold text-slate-900 dark:text-white">
+              Ganadores entre sorteos del evento
+            </legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-sm transition-colors ${
+                  vincularConEvento
+                    ? 'border-brand bg-brand/5'
+                    : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="regla-ganadores-modal"
+                  className="mt-0.5"
+                  checked={vincularConEvento}
+                  onChange={() => setVincularConEvento(true)}
+                />
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  Quien gana en un sorteo no participa en los demás (recomendado)
+                </span>
+              </label>
+              <label
+                className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-sm transition-colors ${
+                  !vincularConEvento
+                    ? 'border-brand bg-brand/5'
+                    : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="regla-ganadores-modal"
+                  className="mt-0.5"
+                  checked={!vincularConEvento}
+                  onChange={() => setVincularConEvento(false)}
+                />
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  Puede ganar en más de un sorteo
+                </span>
+              </label>
+            </div>
+          </fieldset>
         )}
 
         {!(mode === 'nuevo' && padreId) && (

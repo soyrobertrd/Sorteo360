@@ -13,6 +13,7 @@ import { errorMessage } from '@/lib/errorMessage'
 import { eventoStatusLabel, eventoTypeLabel } from '@/lib/labels'
 import { useModulosEvento } from '../eventosPadre'
 import { MODULOS, usaModulo } from '../tiposDeEvento'
+import { PortadaEventoCard } from './PortadaEvento'
 
 export type PestanaEvento =
   'resumen' | 'participantes' | 'sorteos' | 'sesiones' | 'puertas' | 'proveedores' | 'conexiones'
@@ -159,6 +160,12 @@ export function ResumenEvento({
       </Card>
 
       <div className="space-y-6">
+        <PortadaEventoCard
+          eventId={evento.id}
+          eventName={evento.name}
+          images={evento.images}
+          canWrite={canWrite}
+        />
         <EstadoEvento evento={evento} canWrite={canWrite} />
         {canWrite && <ModulosEvento evento={evento} />}
       </div>
@@ -270,7 +277,8 @@ function EstadoEvento({ evento, canWrite }: { evento: EventoDetail; canWrite: bo
 /** Qué usa el evento: quitar uno esconde su pestaña sin borrar lo que ya se cargó. */
 function ModulosEvento({ evento }: { evento: EventoDetail }) {
   const guardar = useModulosEvento(evento.id)
-  const actuales: EventoModulo[] = evento.modules ?? MODULOS.map((m) => m.clave)
+  const actuales: EventoModulo[] =
+    evento.modules ?? MODULOS.map((m) => m.clave).filter((c) => c !== 'walk_ins')
   const alternar = (m: EventoModulo) =>
     guardar.mutate(actuales.includes(m) ? actuales.filter((x) => x !== m) : [...actuales, m])
   return (

@@ -64,38 +64,55 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
   const hayPublicas = (sesiones ?? []).some((x) => x.publicRegistration && !x.cancelled)
 
   return (
-    <Card className="space-y-4 border border-slate-200 p-5 dark:border-slate-800">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-          <CalendarClock className="h-5 w-5 text-brand" aria-hidden /> Sesiones
-        </h3>
+    <Card className="space-y-5 border border-border p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <CalendarClock className="h-4 w-4 text-brand" aria-hidden /> Sesiones
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Conferencias, salas o zonas. Una fiesta no necesita sesiones: basta la entrada general.
+          </p>
+        </div>
         {hayPublicas && (
           <a
             href={`/inscripcion/${eventId}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-brand hover:bg-muted"
           >
-            <ExternalLink className="h-4 w-4" aria-hidden /> Formulario de inscripción
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Formulario de inscripción
           </a>
         )}
       </div>
-      <p className="text-xs text-slate-600 dark:text-slate-300">
-        Conferencias, salas o zonas. Una fiesta no necesita sesiones: basta la entrada general.
-      </p>
+
       {(sesiones ?? []).length > 0 && (
-        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-800">
+        <ul className="divide-y divide-border rounded-lg border border-border text-sm">
           {sesiones!.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-              <span className={x.cancelled ? 'line-through opacity-60' : ''}>
-                <span className="font-semibold">{x.name}</span>{' '}
-                <span className="text-xs text-slate-500">
-                  · {dia(x.startsAt)} {hora(x.startsAt)}–{hora(x.endsAt)}
+            <li
+              key={x.id}
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+            >
+              <div className={x.cancelled ? 'space-y-0.5 line-through opacity-60' : 'space-y-0.5'}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-foreground">{x.name}</span>
+                  {x.publicRegistration && (
+                    <span className="rounded-md bg-brand/10 px-2 py-0.5 text-xs font-medium text-brand">
+                      Pública
+                    </span>
+                  )}
+                  {x.cancelled && (
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      Cancelada
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {dia(x.startsAt)} {hora(x.startsAt)} - {hora(x.endsAt)}
                   {x.location && ` · ${x.location}`} · {x.registered} inscritos
                   {x.capacity != null && ` de ${x.capacity}`} · {x.checkedIn} entraron
-                  {x.publicRegistration && ' · pública'}
-                </span>
-              </span>
+                </p>
+              </div>
               {canEdit && !x.cancelled && (
                 <Button
                   type="button"
@@ -110,8 +127,9 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
           ))}
         </ul>
       )}
+
       {canEdit && (
-        <form onSubmit={submit} className="space-y-3">
+        <form onSubmit={submit} className="space-y-4 border-t border-border pt-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <Field label="Sesión">
               <TextInput value={form.name} onChange={set('name')} placeholder="Conferencia de IA" />
@@ -138,23 +156,29 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
               />
             </Field>
           </div>
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.requiresRegistration}
-                onChange={(e) => setForm((f) => ({ ...f, requiresRegistration: e.target.checked }))}
-              />
-              Pide inscripción para entrar
-            </label>
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.publicRegistration}
-                onChange={(e) => setForm((f) => ({ ...f, publicRegistration: e.target.checked }))}
-              />
-              Abierta en el formulario público
-            </label>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-4 text-sm text-foreground">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={form.requiresRegistration}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, requiresRegistration: e.target.checked }))
+                  }
+                />
+                Pide inscripción para entrar
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={form.publicRegistration}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, publicRegistration: e.target.checked }))
+                  }
+                />
+                Abierta en el formulario público
+              </label>
+            </div>
             <Button type="submit" disabled={!form.name.trim() || crear.isPending}>
               <Plus className="mr-1 h-4 w-4" /> Agregar sesión
             </Button>

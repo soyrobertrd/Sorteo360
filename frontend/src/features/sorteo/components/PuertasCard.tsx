@@ -7,7 +7,7 @@ import { doorAudienceLabel } from '@/lib/labels'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ErrorNote } from '@/components/ui/Feedback'
-import { TextInput } from '@/components/ui/Field'
+import { Field, TextInput } from '@/components/ui/Field'
 
 const puertasKey = (eventId: string) => ['puertas', eventId] as const
 
@@ -67,44 +67,66 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
   const porPuerta = new Map((resumen?.byDoor ?? []).map((r) => [r.label, r.count]))
 
   return (
-    <Card className="space-y-4 border border-slate-200 p-5 dark:border-slate-800">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-          <DoorOpen className="h-5 w-5 text-brand" aria-hidden /> Puertas y entrada
-        </h3>
+    <Card className="space-y-5 border border-border p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <DoorOpen className="h-4 w-4 text-brand" aria-hidden /> Puertas y entrada
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Varias puertas funcionan a la vez; la primera entrada de cada persona es la que cuenta.
+          </p>
+        </div>
         <a
           href={`/puerta/${eventId}`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-brand hover:bg-muted"
         >
-          <ExternalLink className="h-4 w-4" aria-hidden /> Abrir la puerta
+          <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Abrir la puerta
         </a>
       </div>
+
       {resumen && (
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          Entraron <strong>{resumen.checkedIn}</strong> de {resumen.registered}.
-          {resumen.byOperator.length > 0 &&
-            ` Registraron: ${resumen.byOperator.map((o) => `${o.label} (${o.count})`).join(', ')}.`}
-        </p>
-      )}
-      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm dark:divide-slate-800 dark:border-slate-800">
-        {(puertas ?? []).map((d) => (
-          <li key={d.id} className="flex items-center justify-between gap-2 px-3 py-2">
-            <span>
-              <span
-                className={d.active ? 'font-semibold' : 'font-semibold line-through opacity-60'}
-              >
-                {d.name}
-              </span>{' '}
-              <span className="text-xs text-slate-500">
-                · {d.sessionId ? (nombreSesion.get(d.sessionId) ?? 'sesión') : 'entrada general'} ·{' '}
-                {porPuerta.get(d.name) ?? 0} entradas
-                {!canEdit && ` · ${doorAudienceLabel[d.audience ?? 'all']}`}
-              </span>
+        <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground">
+          <span>
+            Entraron <strong className="font-semibold">{resumen.checkedIn}</strong> de{' '}
+            {resumen.registered}.
+          </span>
+          {resumen.byOperator.length > 0 && (
+            <span className="text-muted-foreground">
+              {' '}
+              Registraron: {resumen.byOperator.map((o) => `${o.label} (${o.count})`).join(', ')}.
             </span>
+          )}
+        </div>
+      )}
+
+      <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+        {(puertas ?? []).map((d) => (
+          <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div className="space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={
+                    d.active
+                      ? 'font-semibold text-foreground'
+                      : 'font-semibold text-foreground line-through opacity-60'
+                  }
+                >
+                  {d.name}
+                </span>
+                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  {porPuerta.get(d.name) ?? 0} entradas
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {d.sessionId ? (nombreSesion.get(d.sessionId) ?? 'sesión') : 'Entrada general'}
+                {!canEdit && ` · ${doorAudienceLabel[d.audience ?? 'all']}`}
+              </p>
+            </div>
             {canEdit && (
-              <span className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center gap-2">
                 {!d.sessionId && (
                   <select
                     aria-label={`Quién entra por ${d.name}`}
@@ -117,7 +139,7 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
                         audience: e.target.value as DoorAudience,
                       })
                     }
-                    className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                    className="select-chevron h-8 rounded-lg border border-border bg-card px-2.5 text-xs text-foreground"
                   >
                     {(Object.keys(doorAudienceLabel) as DoorAudience[]).map((a) => (
                       <option key={a} value={a}>
@@ -143,59 +165,71 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
-              </span>
+              </div>
             )}
           </li>
         ))}
         {puertas?.length === 0 && (
-          <li className="px-3 py-3 text-slate-500">
+          <li className="px-4 py-4 text-muted-foreground">
             Sin puertas: la entrada se registra sin indicar por dónde.
           </li>
         )}
       </ul>
+
       {canEdit && (
-        <form onSubmit={submit} className="flex flex-wrap gap-2">
-          <TextInput
-            aria-label="Nombre de la puerta nueva"
-            placeholder="Ej. Puerta norte"
-            value={nombre}
-            maxLength={60}
-            onChange={(e) => setNombre(e.target.value)}
-          />
+        <form
+          onSubmit={submit}
+          className="grid grid-cols-1 items-end gap-3 border-t border-border pt-4 sm:grid-cols-4"
+        >
+          <Field label="Nombre de la puerta">
+            <TextInput
+              aria-label="Nombre de la puerta nueva"
+              placeholder="Ej. Puerta norte"
+              value={nombre}
+              maxLength={60}
+              onChange={(e) => setNombre(e.target.value)}
+            />
+          </Field>
           {!sesionId && (
-            <select
-              aria-label="Quién entra por la puerta nueva"
-              value={publico}
-              onChange={(e) => setPublico(e.target.value as DoorAudience)}
-              className="rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-800"
-            >
-              {(Object.keys(doorAudienceLabel) as DoorAudience[]).map((a) => (
-                <option key={a} value={a}>
-                  {doorAudienceLabel[a]}
-                </option>
-              ))}
-            </select>
-          )}
-          {(sesiones ?? []).length > 0 && (
-            <select
-              aria-label="De qué es la puerta"
-              value={sesionId}
-              onChange={(e) => setSesionId(e.target.value)}
-              className="rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-800"
-            >
-              <option value="">Entrada general</option>
-              {(sesiones ?? [])
-                .filter((x) => !x.cancelled)
-                .map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
+            <Field label="Quién entra">
+              <select
+                aria-label="Quién entra por la puerta nueva"
+                value={publico}
+                onChange={(e) => setPublico(e.target.value as DoorAudience)}
+                className="select-chevron h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground"
+              >
+                {(Object.keys(doorAudienceLabel) as DoorAudience[]).map((a) => (
+                  <option key={a} value={a}>
+                    {doorAudienceLabel[a]}
                   </option>
                 ))}
-            </select>
+              </select>
+            </Field>
           )}
-          <Button type="submit" disabled={!nombre.trim() || crear.isPending}>
-            <Plus className="mr-1 h-4 w-4" /> Agregar puerta
-          </Button>
+          {(sesiones ?? []).length > 0 && (
+            <Field label="Sesión">
+              <select
+                aria-label="De qué es la puerta"
+                value={sesionId}
+                onChange={(e) => setSesionId(e.target.value)}
+                className="select-chevron h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground"
+              >
+                <option value="">Entrada general</option>
+                {(sesiones ?? [])
+                  .filter((x) => !x.cancelled)
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          )}
+          <div>
+            <Button type="submit" disabled={!nombre.trim() || crear.isPending}>
+              <Plus className="mr-1 h-4 w-4" /> Agregar puerta
+            </Button>
+          </div>
         </form>
       )}
       {[crear.error, cambiar.error, borrar.error].map(

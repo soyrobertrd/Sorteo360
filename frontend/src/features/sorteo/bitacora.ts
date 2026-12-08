@@ -1,7 +1,7 @@
 import type { RaffleResponse } from '@/api/types'
 import { csvCell } from '../../lib/csvCell'
 
-export type AccionBitacora = 'sorteo' | 'anulacion' | 'entrega' | 'reversion'
+export type AccionBitacora = 'sorteo' | 'anulacion' | 'entrega' | 'reversion' | 'reinicio'
 
 export interface EntradaBitacora {
   fecha: string
@@ -19,6 +19,7 @@ export const accionLabel: Record<AccionBitacora, string> = {
   anulacion: 'Anulación',
   entrega: 'Entrega',
   reversion: 'Entrega revertida',
+  reinicio: 'Reinicio del sorteo',
 }
 
 /**
@@ -68,6 +69,19 @@ export function bitacoraDe(raffle: RaffleResponse): EntradaBitacora[] {
         }
       }
     }
+  }
+  for (const r of raffle.resets ?? []) {
+    const sorteos = r.drawsCleared === 1 ? '1 sorteo borrado' : `${r.drawsCleared} sorteos borrados`
+    const excl = r.keptExclusions ? 'exclusiones conservadas' : 'exclusiones borradas'
+    entradas.push({
+      fecha: r.resetAt,
+      accion: 'reinicio',
+      ronda: '',
+      premio: '',
+      participante: '',
+      usuario: r.resetByName ?? null,
+      detalle: `${sorteos}; ${excl}`,
+    })
   }
   return entradas.sort((a, b) => b.fecha.localeCompare(a.fecha))
 }

@@ -20,6 +20,7 @@ import { PuertasCard } from './components/PuertasCard'
 import { ProveedoresCard } from './components/ProveedoresCard'
 import { SesionesCard } from './components/SesionesCard'
 import { ParticipantesTable } from './components/ParticipantesTable'
+import { ReglaGanadoresEventoCard } from './components/ReglaGanadoresEventoCard'
 import { ResumenEvento, type PestanaEvento } from './components/ResumenEvento'
 import { usaModulo } from './tiposDeEvento'
 import { cuandoEs, useBorrarEvento, useEditarEvento, useEventosConSorteos } from './eventosPadre'
@@ -144,10 +145,9 @@ export function EventoSorteoDetailPage() {
       {tab === 'sorteos' && (
         <>
           <p className="max-w-2xl text-sm text-slate-600 dark:text-slate-300">
-            Todos los sorteos usan la lista de la pestaña Participantes. Quien gana en uno no entra
-            a los demás, salvo que se desactive en el sorteo («Un premio por persona en todo el
-            evento»).
+            Todos los sorteos usan la lista de la pestaña Participantes.
           </p>
+          <ReglaGanadoresEventoCard eventoId={evento.id} sorteos={sorteos} canWrite={canWrite} />
           <Card className="overflow-hidden border border-slate-200 dark:border-slate-800">
             {sorteos.length === 0 ? (
               <p className="p-8 text-center text-sm text-slate-500">

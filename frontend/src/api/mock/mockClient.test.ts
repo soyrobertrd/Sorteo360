@@ -152,4 +152,75 @@ describe('MockApiClient, sorteos vinculados', () => {
       code: 'RAFFLE_LINK_INVALID',
     })
   })
+
+  it('en un evento con sorteos mezclados, los vinculados excluyen ganadores y el suelto permite repetir', async () => {
+    const api = new MockApiClient()
+    const padre = await api.createEvento({
+      name: 'Congreso Anual',
+      type: 'Corporate',
+      startDate: '2027-06-01',
+      endDate: '2027-06-01',
+      city: 'Santo Domingo',
+      country: 'República Dominicana',
+      timeZone: 'America/Santo_Domingo',
+    })
+    await api.iniciarEvento(padre)
+    await api.importRaffleParticipants(padre, {
+      participants: [{ fullName: 'Ana Gómez', email: 'ana@evento.example' }],
+    })
+
+    const crearHijo = async (nombre: string) => {
+      const id = await api.createEvento({
+        parentEventId: padre,
+        name: nombre,
+        type: 'Corporate',
+        startDate: '2027-06-01',
+        endDate: '2027-06-01',
+        city: 'Santo Domingo',
+        country: 'República Dominicana',
+        timeZone: 'America/Santo_Domingo',
+      })
+      await api.iniciarEvento(id)
+      await api.createRaffle(id)
+      const r = await api.getRaffle(id)
+      await api.updateRaffle(id, toUpdateRaffleRequest(r, { requiresCheckIn: false }))
+      return id
+    }
+
+    const agregarPremio = async (eventId: string, nombre: string) => {
+      const roundId = await api.createRaffleRound(eventId, { name: 'Ronda 1', description: null })
+      const [premio] = await api.createPrizes(eventId, {
+        roundId,
+        name: nombre,
+        description: null,
+        value: null,
+        quantity: 1,
+      })
+      return premio.id
+    }
+
+    const salonA = await crearHijo('Salón A')
+    const salonB = await crearHijo('Salón B')
+    const salonC = await crearHijo('Salón C')
+    // Salón A y Salón B quedan vinculados al padre; Salón C se desvincula.
+    await vincular(api, salonC, null)
+
+    const premioA = await agregarPremio(salonA, 'Premio A')
+    await api.startRaffle(salonA)
+    await api.drawPrize(salonA, premioA)
+
+    // Salón B (vinculado): Ana ya ganó en Salón A, no entra al bombo.
+    const premioB = await agregarPremio(salonB, 'Premio B')
+    await api.startRaffle(salonB)
+    const elegiblesB = await api.getPrizeEligible(salonB, premioB)
+    expect(elegiblesB.count).toBe(0)
+
+    // Salón C (desvinculado): Ana sigue elegible y puede ganar también.
+    const premioC = await agregarPremio(salonC, 'Premio C')
+    await api.startRaffle(salonC)
+    const elegiblesC = await api.getPrizeEligible(salonC, premioC)
+    expect(elegiblesC.count).toBe(1)
+    const resC = await api.drawPrize(salonC, premioC)
+    expect(resC.draws[0]?.winnerName).toBe('Ana Gómez')
+  }, 15_000)
 })

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { SearchableSelect } from '@/components/ui/SearchableSelect'
 import { Link } from 'react-router-dom'
 import {
@@ -74,16 +74,29 @@ import {
   useContactLists,
   useContacts,
 } from './destinatarios'
-import { PlantillaEditorModal } from './components/PlantillaEditorModal'
 import { PLANTILLAS_MULTI_IDIOMA, PLANTILLAS_DEFAULT } from './plantillasCorreo'
-import { CampanaDetalleModal } from './components/CampanaDetalleModal'
-import { UploadReconciliationModal } from './components/UploadReconciliationModal'
-import { CampanaApprovalModal } from './components/CampanaApprovalModal'
-import {
-  PublicFormBuilderModal,
-  type FormularioConvocatoriaConfig,
-} from './components/PublicFormBuilderModal'
+import type { FormularioConvocatoriaConfig } from './components/PublicFormBuilderModal'
 import { descargarBlob } from '@/lib/download'
+
+const PlantillaEditorModal = lazy(() =>
+  import('./components/PlantillaEditorModal').then((m) => ({ default: m.PlantillaEditorModal })),
+)
+const CampanaDetalleModal = lazy(() =>
+  import('./components/CampanaDetalleModal').then((m) => ({ default: m.CampanaDetalleModal })),
+)
+const UploadReconciliationModal = lazy(() =>
+  import('./components/UploadReconciliationModal').then((m) => ({
+    default: m.UploadReconciliationModal,
+  })),
+)
+const CampanaApprovalModal = lazy(() =>
+  import('./components/CampanaApprovalModal').then((m) => ({ default: m.CampanaApprovalModal })),
+)
+const PublicFormBuilderModal = lazy(() =>
+  import('./components/PublicFormBuilderModal').then((m) => ({
+    default: m.PublicFormBuilderModal,
+  })),
+)
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const CAMPAIGN_STATE_CLASS: Record<CampaignState, string> = {
@@ -601,49 +614,53 @@ export function CampanasPage() {
         total={tabla.total}
       />
 
-      {/* Modal de Gestor de Plantillas */}
-      {showPlantillasModal && (
-        <PlantillaEditorModal
-          open={showPlantillasModal}
-          onClose={() => setShowPlantillasModal(false)}
-          onSave={() => {}}
-        />
-      )}
+      <Suspense fallback={null}>
+        {/* Modal de Gestor de Plantillas */}
+        {showPlantillasModal && (
+          <PlantillaEditorModal
+            open={showPlantillasModal}
+            onClose={() => setShowPlantillasModal(false)}
+            onSave={() => {}}
+          />
+        )}
 
-      {/* Modal de Aprobación y Lanzamiento de Convocatoria */}
-      <CampanaApprovalModal
-        campana={campanaPorAprobar}
-        onClose={() => setCampanaPorAprobar(null)}
-        onApprove={(id) => {
-          setEstadoOverrides((prev) => ({ ...prev, [id]: 'Enviada' }))
-        }}
-        onReject={(id) => {
-          setEstadoOverrides((prev) => ({ ...prev, [id]: 'Rechazada' }))
-        }}
-      />
+        {/* Modal de Aprobación y Lanzamiento de Convocatoria */}
+        {campanaPorAprobar && (
+          <CampanaApprovalModal
+            campana={campanaPorAprobar}
+            onClose={() => setCampanaPorAprobar(null)}
+            onApprove={(id) => {
+              setEstadoOverrides((prev) => ({ ...prev, [id]: 'Enviada' }))
+            }}
+            onReject={(id) => {
+              setEstadoOverrides((prev) => ({ ...prev, [id]: 'Rechazada' }))
+            }}
+          />
+        )}
 
-      {/* Modal de Creación de Nueva Campaña */}
-      {showCreate && (
-        <NuevaCampanaModal
-          eventos={eventosVigentes}
-          onClose={() => setShowCreate(false)}
-          onLaunched={() => setShowCreate(false)}
-        />
-      )}
+        {/* Modal de Creación de Nueva Campaña */}
+        {showCreate && (
+          <NuevaCampanaModal
+            eventos={eventosVigentes}
+            onClose={() => setShowCreate(false)}
+            onLaunched={() => setShowCreate(false)}
+          />
+        )}
 
-      {/* Modal de Detalle de Envío: destinatarios, rebotes, .ics */}
-      {detalleCampana && (
-        <CampanaDetalleModal
-          campana={detalleCampana}
-          evento={(() => {
-            const evento = eventosMap.get(detalleCampana.eventoId)
-            if (!evento) return undefined
-            return { name: evento.name, startDate: evento.startDate, endDate: evento.endDate }
-          })()}
-          onClose={() => setDetalleCampana(null)}
-          onReenviarRebotados={() => handleReenviarRebotados(detalleCampana)}
-        />
-      )}
+        {/* Modal de Detalle de Envío: destinatarios, rebotes, .ics */}
+        {detalleCampana && (
+          <CampanaDetalleModal
+            campana={detalleCampana}
+            evento={(() => {
+              const evento = eventosMap.get(detalleCampana.eventoId)
+              if (!evento) return undefined
+              return { name: evento.name, startDate: evento.startDate, endDate: evento.endDate }
+            })()}
+            onClose={() => setDetalleCampana(null)}
+            onReenviarRebotados={() => handleReenviarRebotados(detalleCampana)}
+          />
+        )}
+      </Suspense>
     </div>
   )
 }
@@ -2276,31 +2293,35 @@ export function NuevaCampanaModal({
         </form>
       </div>
 
-      {/* Reconciliación de la carga en 2 pasos, con lo que el servicio contó del archivo */}
-      <UploadReconciliationModal
-        upload={showReconciliation ? wizard.staged : null}
-        isConfirming={wizard.isConfirming}
-        error={wizard.confirmError}
-        onClose={() => setShowReconciliation(false)}
-        onConfirm={() =>
-          wizard
-            .confirm()
-            .then(() => setShowReconciliation(false))
-            .catch(() => {})
-        }
-      />
+      <Suspense fallback={null}>
+        {/* Reconciliación de la carga en 2 pasos, con lo que el servicio contó del archivo */}
+        {showReconciliation && wizard.staged && (
+          <UploadReconciliationModal
+            upload={wizard.staged}
+            isConfirming={wizard.isConfirming}
+            error={wizard.confirmError}
+            onClose={() => setShowReconciliation(false)}
+            onConfirm={() =>
+              wizard
+                .confirm()
+                .then(() => setShowReconciliation(false))
+                .catch(() => {})
+            }
+          />
+        )}
 
-      {showFormBuilderModal && (
-        <PublicFormBuilderModal
-          isOpen={showFormBuilderModal}
-          onClose={() => setShowFormBuilderModal(false)}
-          configInicial={formPersonalizado ?? undefined}
-          eventoNombre={eventos.find((e) => e.id === eventoId)?.name}
-          onSave={(config) => {
-            setFormPersonalizado(config)
-          }}
-        />
-      )}
+        {showFormBuilderModal && (
+          <PublicFormBuilderModal
+            isOpen={showFormBuilderModal}
+            onClose={() => setShowFormBuilderModal(false)}
+            configInicial={formPersonalizado ?? undefined}
+            eventoNombre={eventos.find((e) => e.id === eventoId)?.name}
+            onSave={(config) => {
+              setFormPersonalizado(config)
+            }}
+          />
+        )}
+      </Suspense>
     </Modal>
   )
 }

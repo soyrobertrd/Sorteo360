@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   Building2,
+  CreditCard,
   Inbox,
   Settings2,
   ToggleRight,
@@ -38,6 +39,14 @@ const HERRAMIENTAS: readonly Herramienta[] = [
     description:
       'Las personas que pidieron una demo desde el landing: sus datos, su evento y si ya se les contactó.',
     icon: Inbox,
+    role: ROLES.platformAdmin,
+  },
+  {
+    to: '/admin/planes',
+    title: 'Solicitudes de plan',
+    description:
+      'Aprobar o rechazar solicitudes de cambio de plan por transferencia bancaria y fijar el período pagado.',
+    icon: CreditCard,
     role: ROLES.platformAdmin,
   },
   {

@@ -5,7 +5,9 @@ import { Modal } from '@/components/ui/Modal'
 import { FileDropzone } from '@/components/ui/FileDropzone'
 import { Button } from '@/components/ui/Button'
 import { ErrorNote } from '@/components/ui/Feedback'
-import { useImportRaffleParticipants, useRaffle } from '../hooks'
+import { useImportRaffleParticipants, useRaffle, useRaffleParticipants } from '../hooks'
+import { useCurrentAccount } from '@/features/cuenta/hooks'
+import { Link } from 'react-router-dom'
 import { useBranding } from '@/lib/branding'
 import { sinPuerta } from '../raffleView'
 import {
@@ -40,6 +42,8 @@ export function CargarParticipantesModal({
   const importMutation = useImportRaffleParticipants(eventId)
   // Sin puerta todos llegan presentes: no se ofrece elegir.
   const { data: raffle } = useRaffle(eventId)
+  const { data: account } = useCurrentAccount()
+  const { data: existingParticipants } = useRaffleParticipants(eventId)
   const todosPresentes = raffle ? sinPuerta(raffle) : false
   const [fileName, setFileName] = useState('')
   const [source, setSource] = useState<FileSource>('excel')
@@ -69,6 +73,12 @@ export function CargarParticipantesModal({
   )
   const parsed = result?.rows ?? []
   const problems = result?.problems ?? []
+  const maxParticipants = account?.limits.maxParticipantsPerRaffle ?? null
+  const existingCount = existingParticipants?.length ?? 0
+  const projectedTotal = (replaceExisting ? 0 : existingCount) + parsed.length
+  const exceedsPlanLimit = maxParticipants !== null && parsed.length > 0 && projectedTotal > maxParticipants
+  const remainingSlots =
+    maxParticipants !== null ? Math.max(0, maxParticipants - (replaceExisting ? 0 : existingCount)) : null
   const parseError =
     readError ??
     (result && parsed.length === 0
@@ -263,6 +273,35 @@ export function CargarParticipantesModal({
           <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
             <AlertTriangle size={15} className="mt-0.5 shrink-0" />
             <span>{parseError}</span>
+          </div>
+        )}
+
+        {maxParticipants !== null && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+            <span>
+              Uso del plan ({account?.planName}): <strong>{existingCount} de {maxParticipants} participantes</strong>
+            </span>
+            <Link to="/configuracion?tab=plan" className="font-bold text-brand-deep hover:underline dark:text-blue-400">
+              Mi plan
+            </Link>
+          </div>
+        )}
+
+        {exceedsPlanLimit && maxParticipants !== null && (
+          <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <AlertTriangle size={15} className="mt-0.5 shrink-0" />
+            <div>
+              <p className="font-bold">Este lote pasa el tope de tu plan</p>
+              <p className="mt-0.5 text-[11px]">
+                El archivo trae {parsed.length} participantes y el total llegaría a {projectedTotal},
+                pero tu plan permite hasta {maxParticipants} (quedan {remainingSlots} espacios).
+                Quita filas o{' '}
+                <Link to="/configuracion?tab=plan" className="underline font-bold">
+                  sube de plan
+                </Link>
+                .
+              </p>
+            </div>
           </div>
         )}
 

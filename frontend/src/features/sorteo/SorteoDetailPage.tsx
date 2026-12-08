@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { errorMessage } from '@/lib/errorMessage'
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   CalendarDays,
@@ -78,18 +78,12 @@ import {
 import { ActaNotarialCard } from './components/ActaNotarialCard'
 import { AnuladosCard } from './components/AnuladosCard'
 import { BitacoraSorteoCard } from './components/BitacoraSorteoCard'
-import { CertificadoPremioModal } from './components/CertificadoPremioModal'
-import { CompletarSorteoModal } from './components/CompletarSorteoModal'
-import { EntregaPremioModal } from './components/EntregaPremioModal'
-import { EscanerCanjeModal } from './components/EscanerCanjeModal'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { FirmantesCertificadoCard } from './components/FirmantesCertificadoCard'
-import { AccionSorteoModal } from './components/AccionSorteoModal'
 import { leerEtiquetas } from './etiquetasPadron'
 import { RondaPremios } from './components/RondaPremios'
 import { rutaProyector } from './proyeccion'
 import { ViewModeToggle, type ViewMode } from '@/components/ui/ViewModeToggle'
-import { ConfigurarPremiosModal } from './components/ConfigurarPremiosModal'
 import { CamposVisiblesCard } from './components/CamposVisiblesCard'
 import { SorteosVinculadosCard } from './components/SorteosVinculadosCard'
 import { DisenoPantallaCard } from './components/DisenoPantallaCard'
@@ -102,20 +96,56 @@ import { muestraSeccion } from './tiposDeSorteo'
 import { GanadoresSinConfirmar } from './components/GanadoresSinConfirmar'
 import { filasNoSePresentaron, presenciaDe } from './informe'
 import { PRINCIPALES, SIMULACION, useCargarSimulacion } from './simulacion'
-import { ImportarPremiosModal } from './components/ImportarPremiosModal'
-import { ConfigurarRondaModal, type SegmentoRonda } from './components/ConfigurarRondaModal'
+import type { SegmentoRonda } from './components/ConfigurarRondaModal'
 import { ModalidadesSorteoCard } from './components/ModalidadesSorteoCard'
-import { IniciarSorteoModal } from './components/IniciarSorteoModal'
 import { ParticipantesTable } from './components/ParticipantesTable'
-import { ExcluirEnLoteModal } from './components/ExcluirEnLoteModal'
-import { RevertirEntregaModal } from './components/RevertirEntregaModal'
-import { VoidDrawModal } from './components/VoidDrawModal'
 import { descargarBlob } from '@/lib/download'
 import { exportSheetsToExcel } from '@/lib/exportUtils'
 import { segundosDePresencia } from './presencia'
 import { TiempoPresencia } from './components/TiempoPresencia'
 import { useBranding } from '@/lib/branding'
 import { PersonalizacionMarcaCard } from './components/PersonalizacionMarcaCard'
+
+const CertificadoPremioModal = lazy(() =>
+  import('./components/CertificadoPremioModal').then((m) => ({
+    default: m.CertificadoPremioModal,
+  })),
+)
+const CompletarSorteoModal = lazy(() =>
+  import('./components/CompletarSorteoModal').then((m) => ({ default: m.CompletarSorteoModal })),
+)
+const EntregaPremioModal = lazy(() =>
+  import('./components/EntregaPremioModal').then((m) => ({ default: m.EntregaPremioModal })),
+)
+const EscanerCanjeModal = lazy(() =>
+  import('./components/EscanerCanjeModal').then((m) => ({ default: m.EscanerCanjeModal })),
+)
+const AccionSorteoModal = lazy(() =>
+  import('./components/AccionSorteoModal').then((m) => ({ default: m.AccionSorteoModal })),
+)
+const ConfigurarPremiosModal = lazy(() =>
+  import('./components/ConfigurarPremiosModal').then((m) => ({
+    default: m.ConfigurarPremiosModal,
+  })),
+)
+const ImportarPremiosModal = lazy(() =>
+  import('./components/ImportarPremiosModal').then((m) => ({ default: m.ImportarPremiosModal })),
+)
+const ConfigurarRondaModal = lazy(() =>
+  import('./components/ConfigurarRondaModal').then((m) => ({ default: m.ConfigurarRondaModal })),
+)
+const IniciarSorteoModal = lazy(() =>
+  import('./components/IniciarSorteoModal').then((m) => ({ default: m.IniciarSorteoModal })),
+)
+const ExcluirEnLoteModal = lazy(() =>
+  import('./components/ExcluirEnLoteModal').then((m) => ({ default: m.ExcluirEnLoteModal })),
+)
+const RevertirEntregaModal = lazy(() =>
+  import('./components/RevertirEntregaModal').then((m) => ({ default: m.RevertirEntregaModal })),
+)
+const VoidDrawModal = lazy(() =>
+  import('./components/VoidDrawModal').then((m) => ({ default: m.VoidDrawModal })),
+)
 import { csvCell } from '../../lib/csvCell'
 
 const menuItemClass =
@@ -1002,10 +1032,12 @@ export function SorteoDetailPage() {
               )}
               <ParticipantesTable raffle={sorteo} />
               {excluirEnLote && (
-                <ExcluirEnLoteModal
-                  eventId={sorteo.eventId}
-                  onClose={() => setExcluirEnLote(false)}
-                />
+                <Suspense fallback={null}>
+                  <ExcluirEnLoteModal
+                    eventId={sorteo.eventId}
+                    onClose={() => setExcluirEnLote(false)}
+                  />
+                </Suspense>
               )}
             </div>
           )}
@@ -1588,8 +1620,9 @@ export function SorteoDetailPage() {
         )}
       </div>
 
-      {/* Modal Configurar Ronda */}
-      {showRondaModal && (
+      <Suspense fallback={null}>
+        {/* Modal Configurar Ronda */}
+        {showRondaModal && (
         <ConfigurarRondaModal
           numeroRonda={editingRonda ? editingRonda.number : sorteo.rounds.length + 1}
           initialNombre={editingRonda?.name}
@@ -1780,6 +1813,7 @@ export function SorteoDetailPage() {
           onClose={() => setShowReset(false)}
         />
       )}
+      </Suspense>
     </div>
   )
 }

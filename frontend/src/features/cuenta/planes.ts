@@ -156,3 +156,66 @@ export function precioTexto(plan: Plan, periodo: BillingPeriod): string {
     ? `${pesos.format(plan.precioMensual)} / mes`
     : `${pesos.format(plan.precioMensual * MESES_COBRADOS_AL_ANO)} / año`
 }
+
+export interface PlanDefinition {
+  key: PlanKey
+  displayName: string
+  monthlyPriceDop: number
+  limits: {
+    maxParticipantsPerRaffle: number | null
+    maxActiveRaffles: number | null
+    maxMonthlyRaffles: number | null
+    maxRoundsPerRaffle: number | null
+    maxPrizesPerRaffle: number | null
+    maxUsers: number | null
+  }
+  features: {
+    projector: boolean
+    api: boolean
+    branding: boolean
+  }
+  description: string
+}
+
+const DEFAULT_MONTHLY_DOP: Record<PlanKey, number> = {
+  free: 0,
+  basic: 2900,
+  pro: 7900,
+  advanced: 19900,
+}
+
+export function getPlanDefinition(key: string | null | undefined): PlanDefinition {
+  const plan = planPorClave(key)
+  return {
+    key: plan.key,
+    displayName: plan.nombre,
+    monthlyPriceDop: plan.precioMensual ?? DEFAULT_MONTHLY_DOP[plan.key],
+    limits: {
+      maxParticipantsPerRaffle: plan.participantesPorSorteo,
+      maxActiveRaffles: plan.sorteos.por === 'activos' ? plan.sorteos.tope : null,
+      maxMonthlyRaffles: plan.sorteos.por === 'mes' ? plan.sorteos.tope : null,
+      maxRoundsPerRaffle: plan.rondasPorSorteo,
+      maxPrizesPerRaffle: plan.premiosPorSorteo,
+      maxUsers: plan.usuarios,
+    },
+    features: {
+      projector: plan.proyector,
+      api: plan.apiWebhook,
+      branding: plan.marcaPropia,
+    },
+    description: plan.resumen,
+  }
+}
+
+export const PAID_PLANS: readonly PlanDefinition[] = (['basic', 'pro', 'advanced'] as const).map(
+  (k) => getPlanDefinition(k),
+)
+
+export function isPaidPlan(key: string | null | undefined): key is Exclude<PlanKey, 'free'> {
+  return key === 'basic' || key === 'pro' || key === 'advanced'
+}
+
+export function formatDop(amount: number): string {
+  if (amount <= 0) return 'RD$ 0'
+  return `RD$ ${numero.format(amount)}`
+}

@@ -87,6 +87,14 @@ import type {
   DoorPeopleResponse,
   DoorSummary,
   EventDoor,
+  DoorWalkInRequest,
+  AccountSummary,
+  AccountPlanRequestsResponse,
+  PlanRequest,
+  PlanRequestStatus,
+  CreatePlanRequestInput,
+  ApprovePlanRequestInput,
+  RejectPlanRequestInput,
   DoorAudience,
   ConnectorInput,
   ConnectorKind,
@@ -185,6 +193,8 @@ export interface ApiClient {
   ): Promise<EventDoor>
   deleteDoor(eventId: string, doorId: string): Promise<void>
   doorCheckIn(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse>
+  /** Registrar en la puerta a quien no está en la lista, si el evento lo permite. */
+  doorWalkIn(eventId: string, body: DoorWalkInRequest): Promise<DoorCheckInResponse>
   undoDoorCheckIn(eventId: string, checkInId: string): Promise<void>
   searchDoorPeople(
     eventId: string,
@@ -561,6 +571,21 @@ export interface ApiClient {
   ): Promise<RaffleParticipantItem>
   bulkRaffleCheckIn(eventId: string, checkedIn: boolean): Promise<void>
   removeRaffleParticipant(eventId: string, email: string): Promise<void>
+
+  /** Plan vigente, uso actual, topes y funciones habilitadas (`GET /v1/account`). */
+  getCurrentAccount(): Promise<AccountSummary>
+  /** Solicitudes de plan de la cuenta actual y datos para transferencia. */
+  listAccountPlanRequests(): Promise<AccountPlanRequestsResponse>
+  /** Abre una solicitud de plan de pago por transferencia. */
+  createAccountPlanRequest(body: CreatePlanRequestInput): Promise<PlanRequest>
+  /** Cancela una solicitud de plan pendiente de la cuenta actual. */
+  cancelAccountPlanRequest(id: string): Promise<PlanRequest>
+  /** Lista todas las solicitudes de plan (`platform-admin`). */
+  listAdminPlanRequests(status?: PlanRequestStatus): Promise<PlanRequest[]>
+  /** Aprueba una solicitud pendiente y activa el plan (`platform-admin`). */
+  approvePlanRequest(id: string, body?: ApprovePlanRequestInput): Promise<PlanRequest>
+  /** Rechaza una solicitud pendiente con motivo (`platform-admin`). */
+  rejectPlanRequest(id: string, body: RejectPlanRequestInput): Promise<PlanRequest>
 }
 
 /** Error de negocio/HTTP normalizado para la UI (RFC 7807 en modo http). */

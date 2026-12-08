@@ -20,6 +20,7 @@ import { useRaffleList, useRaffleTotals } from './hooks'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { NuevoSorteoModal } from './components/NuevoSorteoModal'
 import { IniciarSorteoModal } from './components/IniciarSorteoModal'
+import { UsoPlanCard } from '@/features/cuenta/UsoPlanCard'
 
 export function SorteoDashboardPage() {
   const { data } = useRaffleList()
@@ -63,6 +64,8 @@ export function SorteoDashboardPage() {
           </Button>
         </div>
       </div>
+
+      <UsoPlanCard />
 
       {/* Banner Sorteo Listo Para Ejecutar */}
       {proximoSorteo && (

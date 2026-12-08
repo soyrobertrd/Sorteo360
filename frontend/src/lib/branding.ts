@@ -37,13 +37,6 @@ export const DEFAULT_GLOBAL_BRANDING: GlobalBranding = {
   accentColor: '#5eead4',
 }
 
-// Logos por defecto de antes: un ajuste guardado con ellos pasa a los de Sorteo360-logos.
-const LOGOS_ANTERIORES: Record<string, string> = {
-  '/logo-brand.svg': DEFAULT_GLOBAL_BRANDING.logoUrl,
-  '/logo-brand-dark.svg': DEFAULT_GLOBAL_BRANDING.logoDarkUrl,
-}
-const logoVigente = (url: string) => LOGOS_ANTERIORES[url] ?? url
-
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
 /** El color si es un hex #rrggbb válido; si no, el de respaldo (lo guardado puede venir alterado). */
@@ -96,11 +89,7 @@ function readStore(): BrandingStoreState {
     cachedRaw = raw
     const global = { ...DEFAULT_GLOBAL_BRANDING, ...(parsed.global ?? {}) }
     cachedState = {
-      global: {
-        ...global,
-        logoUrl: logoVigente(global.logoUrl),
-        logoDarkUrl: logoVigente(global.logoDarkUrl),
-      },
+      global,
       byEvent: { ...(parsed.byEvent ?? {}) },
     }
     return cachedState
@@ -168,9 +157,8 @@ export async function syncBrandingFromServer(eventId?: string): Promise<void> {
       byEvent[id] = { companyName: ev.companyName ?? undefined, logoUrl: ev.logoUrl ?? undefined }
     }
     const global = { ...DEFAULT_GLOBAL_BRANDING, ...res.global }
-    // El servidor aún guarda los logos viejos por omisión (/logo-brand.svg), que ya no existen.
-    global.logoUrl = logoVigente(global.logoUrl || DEFAULT_GLOBAL_BRANDING.logoUrl)
-    global.logoDarkUrl = logoVigente(global.logoDarkUrl || DEFAULT_GLOBAL_BRANDING.logoDarkUrl)
+    global.logoUrl = global.logoUrl || DEFAULT_GLOBAL_BRANDING.logoUrl
+    global.logoDarkUrl = global.logoDarkUrl || DEFAULT_GLOBAL_BRANDING.logoDarkUrl
     writeStore({ global, byEvent })
   } catch {
     // Sin red o sin permiso: se sigue con la copia local.

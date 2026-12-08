@@ -10,6 +10,7 @@ import {
   Smartphone,
 } from 'lucide-react'
 import { IconoGanador, IconoGirar, IconoProyector } from '@/components/icons/sorteo360'
+import { useCurrentAccount } from '@/features/cuenta/hooks'
 import type {
   EligibleParticipantResponse,
   PrizeDrawSummary,
@@ -267,6 +268,8 @@ function SorteoEjecucionClasica() {
   // El proyector: un canal entre ventanas de esta laptop. Se abre una vez por sorteo. Con él
   // abierto, esta pantalla es el control remoto: la ruleta grande la ve el público allá.
   const control = useProyectorConectado(eventId)
+  const { data: account } = useCurrentAccount()
+  const proyectorHabilitado = account ? account.features.projector : true
   const [canalProyector, setCanalProyector] = useState<BroadcastChannel | null>(null)
   useEffect(() => {
     const canal = abrirCanalProyector(eventId)
@@ -470,17 +473,19 @@ function SorteoEjecucionClasica() {
 
         {/* Botones de Control: Fondo y Pantalla Completa */}
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              window.open(rutaProyector(eventId), 'sorteo360-proyector', 'width=1366,height=768')
-            }
-            className="p-2 text-blue-200 hover:text-white rounded-lg bg-brand-deep/80 hover:bg-brand-deep border border-blue-400/30 backdrop-blur-md transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-bold px-3"
-            title="Abre la pantalla del público en otra ventana; esta queda como control remoto"
-          >
-            <IconoProyector className="w-4 h-4" />
-            <span className="hidden sm:inline">{control ? 'Traer proyector' : 'Proyector'}</span>
-          </button>
+          {proyectorHabilitado && (
+            <button
+              type="button"
+              onClick={() =>
+                window.open(rutaProyector(eventId), 'sorteo360-proyector', 'width=1366,height=768')
+              }
+              className="p-2 text-blue-200 hover:text-white rounded-lg bg-brand-deep/80 hover:bg-brand-deep border border-blue-400/30 backdrop-blur-md transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-bold px-3"
+              title="Abre la pantalla del público en otra ventana; esta queda como control remoto"
+            >
+              <IconoProyector className="w-4 h-4" />
+              <span className="hidden sm:inline">{control ? 'Traer proyector' : 'Proyector'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setVerRemoto(true)}

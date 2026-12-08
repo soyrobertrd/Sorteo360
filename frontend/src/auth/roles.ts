@@ -248,18 +248,8 @@ export type ModuleKey =
  */
 const moduleGrants: Record<ModuleKey, { label: string; grants: readonly FunctionRole[] }> = {
   events: {
-    label: 'Agenda de eventos',
-    grants: [
-      ROLES.eventsWrite,
-      ROLES.eventsStart,
-      ROLES.eventsCancel,
-      ROLES.eventsClose,
-      ROLES.quotesWrite,
-      ROLES.quotesSubmit,
-      ROLES.quotesApprove,
-      ROLES.serviceSuppliersWrite,
-      ROLES.serviceSuppliersDelete,
-    ],
+    label: 'Eventos',
+    grants: [ROLES.eventsWrite, ROLES.eventsStart, ROLES.eventsCancel, ROLES.eventsClose],
   },
   crm: {
     label: 'CRM',

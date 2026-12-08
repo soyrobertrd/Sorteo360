@@ -90,6 +90,8 @@ const UsuariosPage = () => lazyPage(() => import('@/features/admin/UsuariosPage'
 const ClientesPage = () => lazyPage(() => import('@/features/admin/ClientesPage'), 'ClientesPage')
 const SolicitudesDemoPage = () =>
   lazyPage(() => import('@/features/admin/SolicitudesDemoPage'), 'SolicitudesDemoPage')
+const SolicitudesPlanPage = () =>
+  lazyPage(() => import('@/features/admin/SolicitudesPlanPage'), 'SolicitudesPlanPage')
 const LandingPage = () => lazyPage(() => import('@/features/landing/LandingPage'), 'LandingPage')
 const InscripcionPublicaPage = () =>
   lazyPage(() => import('@/features/sorteo/InscripcionPublicaPage'), 'InscripcionPublicaPage')
@@ -261,6 +263,7 @@ const router = createBrowserRouter([
             children: [
               { path: '/admin/clientes', element: ClientesPage() },
               { path: '/admin/demos', element: SolicitudesDemoPage() },
+              { path: '/admin/planes', element: SolicitudesPlanPage() },
             ],
           },
         ],

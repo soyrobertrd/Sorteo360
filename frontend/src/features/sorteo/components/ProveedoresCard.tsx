@@ -121,11 +121,17 @@ export function ProveedoresCard({ eventId }: { eventId: string }) {
   const fueraDeFranja = (adentro ?? []).filter((r) => r.outsideWindow.length > 0)
 
   return (
-    <Card className="space-y-5 border border-slate-200 p-5 dark:border-slate-800">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-base font-bold text-slate-900 dark:text-white">
-          <Truck className="h-5 w-5 text-brand" aria-hidden /> Proveedores
-        </h3>
+    <Card className="space-y-5 border border-border p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
+            <Truck className="h-4 w-4 text-brand" aria-hidden /> Proveedores
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Quienes trabajan en el evento. No entran a los sorteos. Sus IDs, teléfonos y placas se
+            borran 90 días después del evento.
+          </p>
+        </div>
         <Button
           type="button"
           size="sm"
@@ -136,18 +142,14 @@ export function ProveedoresCard({ eventId }: { eventId: string }) {
           <Download className="mr-1 h-4 w-4" aria-hidden /> Exportar accesos y horas
         </Button>
       </div>
-      <p className="text-xs text-slate-600 dark:text-slate-300">
-        Quienes trabajan en el evento. No entran a los sorteos. Sus IDs, teléfonos y placas se
-        borran 90 días después del evento.
-      </p>
 
       <section
         aria-label="Adentro ahora"
-        className="rounded-lg bg-slate-50 p-3 text-sm dark:bg-slate-900"
+        className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground"
       >
         <p className="font-semibold">Adentro ahora: {totalAdentro}</p>
         {(adentro ?? []).map((r) => (
-          <p key={r.vendorId} className="text-xs text-slate-600 dark:text-slate-300">
+          <p key={r.vendorId} className="mt-1 text-xs text-muted-foreground">
             {r.vendorName}: {r.people.join(', ')}
           </p>
         ))}
@@ -191,17 +193,22 @@ export function ProveedoresCard({ eventId }: { eventId: string }) {
       )}
 
       {(proveedores ?? []).length > 0 && (
-        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+        <ul className="divide-y divide-border rounded-lg border border-border">
           {proveedores!.map((v) => (
-            <li key={v.id} className="p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <span>
-                  <span className="font-semibold">{v.name}</span>
-                  <span className="text-xs text-slate-500">
-                    {v.serviceType && ` · ${v.serviceType}`} · {vendorStatusLabel[v.status]} ·{' '}
+            <li key={v.id} className="px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-foreground">{v.name}</span>
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      {vendorStatusLabel[v.status]}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {v.serviceType ? `${v.serviceType} · ` : ''}
                     {v.approved} aprobadas de {v.maxStaff} · {v.inside} adentro
-                  </span>
-                </span>
+                  </p>
+                </div>
                 <Button
                   type="button"
                   size="sm"
@@ -679,47 +686,54 @@ function DetalleProveedor({
         </ConfirmDialog>
       )}
       {(personal ?? []).length === 0 ? (
-        <p className="text-sm text-slate-500">Todavía no registró a su personal en el portal.</p>
+        <p className="text-sm text-muted-foreground">
+          Todavía no registró a su personal en el portal.
+        </p>
       ) : (
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-slate-500">
-            <tr>
-              <th className="py-1">Foto</th>
-              <th>Nombre</th>
-              <th>ID</th>
-              <th>Cargo</th>
-              <th>Placa</th>
-              <th>Franjas</th>
-              <th>Estado</th>
-              <th>
-                <span className="sr-only">Acciones</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {personal!.map((s) => (
-              <tr key={s.id} className="border-t border-slate-100 dark:border-slate-800">
-                <td className="py-1.5">
-                  <FotoPersona
-                    persona={s}
-                    subiendo={foto.isPending}
-                    onSubir={(file) => foto.mutate({ s, file })}
-                  />
-                </td>
-                <td>{s.fullName}</td>
-                <td>{s.idNumber ?? '—'}</td>
-                <td>{s.position ?? ''}</td>
-                <td>{s.plate ?? ''}</td>
-                <td>
-                  <FranjasPersona
-                    persona={s}
-                    franjas={franjas}
-                    franjasProveedor={proveedor.windowIds}
-                    onGuardar={(ids) => franjasPersona.mutate({ s, ids })}
-                  />
-                </td>
-                <td>{vendorStaffStatusLabel[s.status]}</td>
-                <td className="space-x-1 text-right">
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-muted/40 text-xs text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2 font-medium">Foto</th>
+                <th className="px-3 py-2 font-medium">Nombre</th>
+                <th className="px-3 py-2 font-medium">ID</th>
+                <th className="px-3 py-2 font-medium">Cargo</th>
+                <th className="px-3 py-2 font-medium">Placa</th>
+                <th className="px-3 py-2 font-medium">Franjas</th>
+                <th className="px-3 py-2 font-medium">Estado</th>
+                <th className="px-3 py-2 font-medium">
+                  <span className="sr-only">Acciones</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {personal!.map((s) => (
+                <tr key={s.id}>
+                  <td className="px-3 py-2">
+                    <FotoPersona
+                      persona={s}
+                      subiendo={foto.isPending}
+                      onSubir={(file) => foto.mutate({ s, file })}
+                    />
+                  </td>
+                  <td className="px-3 py-2 font-medium text-foreground">{s.fullName}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{s.idNumber ?? '-'}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{s.position ?? ''}</td>
+                  <td className="px-3 py-2 text-muted-foreground">{s.plate ?? ''}</td>
+                  <td className="px-3 py-2">
+                    <FranjasPersona
+                      persona={s}
+                      franjas={franjas}
+                      franjasProveedor={proveedor.windowIds}
+                      onGuardar={(ids) => franjasPersona.mutate({ s, ids })}
+                    />
+                  </td>
+                  <td className="px-3 py-2">
+                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                      {vendorStaffStatusLabel[s.status]}
+                    </span>
+                  </td>
+                  <td className="space-x-1 px-3 py-2 text-right">
                   {s.status !== 'approved' && s.status !== 'revoked' && (
                     <Button
                       type="button"
@@ -756,6 +770,7 @@ function DetalleProveedor({
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </div>
   )

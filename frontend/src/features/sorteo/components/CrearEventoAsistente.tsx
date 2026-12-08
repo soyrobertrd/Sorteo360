@@ -52,7 +52,13 @@ export function CrearEventoAsistente({
   const set = (k: keyof DatosEvento) => (e: { target: { value: string } }) =>
     setDatos((d) => ({ ...d, [k]: e.target.value }))
   const alternar = (m: EventoModulo) =>
-    setModulos((ms) => (ms.includes(m) ? ms.filter((x) => x !== m) : [...ms, m]))
+    setModulos((ms) => {
+      if (ms.includes(m)) {
+        const siguientes = ms.filter((x) => x !== m)
+        return m === 'access' ? siguientes.filter((x) => x !== 'walk_ins') : siguientes
+      }
+      return [...ms, m]
+    })
 
   const conEntrada = modulos.includes('access')
   const conProveedores = modulos.includes('vendors')
@@ -208,7 +214,7 @@ export function CrearEventoAsistente({
                 Siempre está la lista de participantes. ¿Qué más necesita{' '}
                 {datos.name || 'el evento'}?
               </legend>
-              {MODULOS.map((m) => (
+              {MODULOS.filter((m) => m.clave !== 'walk_ins').map((m) => (
                 <label
                   key={m.clave}
                   className="flex gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700"
@@ -233,6 +239,27 @@ export function CrearEventoAsistente({
 
             {conEntrada && (
               <div className="space-y-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-900">
+                {(() => {
+                  const walkIns = MODULOS.find((m) => m.clave === 'walk_ins')!
+                  return (
+                    <label className="flex gap-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-950">
+                      <input
+                        type="checkbox"
+                        checked={modulos.includes('walk_ins')}
+                        onChange={() => alternar('walk_ins')}
+                        className="mt-0.5"
+                      />
+                      <span>
+                        <span className="block font-semibold text-slate-900 dark:text-white">
+                          {walkIns.nombre}
+                        </span>
+                        <span className="block text-slate-600 dark:text-slate-300">
+                          {walkIns.descripcion}
+                        </span>
+                      </span>
+                    </label>
+                  )
+                })()}
                 <Field label="Entradas para participantes">
                   <TextInput
                     type="number"

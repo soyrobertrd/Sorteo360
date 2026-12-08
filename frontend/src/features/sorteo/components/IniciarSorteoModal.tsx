@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
+import { useCurrentAccount } from '@/features/cuenta/hooks'
 import {
   Monitor,
   Maximize2,
@@ -104,6 +105,8 @@ function IniciarSorteoForm({
   // Un formato que Administración apagó no se puede lanzar: queda el tablero.
   const formato =
     formatoElegido !== 'tablero' && !permitido(formatoElegido) ? 'tablero' : formatoElegido
+  const { data: account } = useCurrentAccount()
+  const proyectorHabilitado = account ? account.features.projector : true
   const [pantalla, setPantalla] = useState<ModoPantalla>('misma_pantalla')
   const [mostrarPremio, setMostrarPremio] = useState(raffle.showPrizeOnScreen)
   const [confirmarPresencia, setConfirmarPresencia] = useState(raffle.requiresPresenceConfirmation)
@@ -259,13 +262,15 @@ function IniciarSorteoForm({
                 titulo="Esta pestaña"
                 texto="Para pruebas o cuando se proyecta esta misma laptop."
               />
-              <Opcion
-                activa={pantalla === 'proyector'}
-                onClick={() => setPantalla('proyector')}
-                icono={<Maximize2 className="h-5 w-5" />}
-                titulo="Modo proyector"
-                texto="Abre una ventana aparte para arrastrarla a la TV, pantalla LED o proyector."
-              />
+              {proyectorHabilitado && (
+                <Opcion
+                  activa={pantalla === 'proyector'}
+                  onClick={() => setPantalla('proyector')}
+                  icono={<Maximize2 className="h-5 w-5" />}
+                  titulo="Modo proyector"
+                  texto="Abre una ventana aparte para arrastrarla a la TV, pantalla LED o proyector."
+                />
+              )}
             </div>
           </Seccion>
         )}
