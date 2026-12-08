@@ -174,3 +174,10 @@ comm -23 \
 En 26.6 el conteo da 497 y el `comm` sale vacío. Cada línea que aparezca ahí es una clave
 nuestra a renombrar o a borrar. Y ojo con el orden: si el conteo sale mal, el `comm` lista
 **todas** nuestras claves, que parece una catástrofe y es solo la extracción rota.
+
+## Favicon
+
+`keycloak.v2` pide `${url.resourcesPath}/img/favicon.ico`, y un tema hijo gana sobre el padre en
+sus recursos: `resources/img/favicon.ico` es el ícono de la app (`sorteo360-favicon-32px.png`
+de `frontend/public/Sorteo360-logos/` dentro de un ICO). Si cambia el logo, se regenera desde ese PNG.
+Keycloak guarda los temas en caché: tras cambiarlo, reiniciar el contenedor `keycloak`.

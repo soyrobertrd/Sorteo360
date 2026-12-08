@@ -23,8 +23,6 @@ export function initKeycloak(): Promise<boolean> {
   if (!initPromise) {
     initPromise = getKeycloak().init({
       onLoad: 'login-required',
-      // v1.0: el landing está oculto; quien entra por la raíz vuelve del login directo a /app.
-      redirectUri: window.location.pathname === '/' ? `${window.location.origin}/app` : undefined,
       pkceMethod: 'S256',
       checkLoginIframe: false,
     })

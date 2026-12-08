@@ -20,6 +20,7 @@ import { grantsModuleAccess, requiredRoleHint, type FunctionRole, type ModuleKey
 import { setTokenProvider, setUnauthorizedHandler } from '@/api/http'
 import { config } from '@/lib/config'
 import { vaciarColas } from '@/features/sorteo/colaCheckin'
+import { isAnonymousPath } from './rutasPublicas'
 
 export interface AuthUser {
   /** Identificador del sujeto (claim `sub`): con él se compara quién sometió. */
@@ -71,25 +72,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return <AuthContext.Provider value={ANONYMOUS}>{children}</AuthContext.Provider>
   }
   return <KeycloakProvider>{children}</KeycloakProvider>
-}
-
-/**
- * Las rutas que se abren sin login (la raíz `/` ya no: va directo al login): los textos legales
- * (`/terminos`, `/privacidad`), el registro `/crear-cuenta` y su
- * activación `/activar/:token`, todo `/publico/*` (cartelera, calendario, detalle, casos de
- * éxito y las tres páginas de los correos), el formulario suelto `/registro/:id` y el enlace de
- * completar datos de viático `/viatico/completar/:token`.
- */
-function isAnonymousPath(pathname: string): boolean {
-  return (
-    pathname === '/crear-cuenta' ||
-    pathname === '/terminos' ||
-    pathname === '/privacidad' ||
-    /^\/activar\/[^/]+\/?$/.test(pathname) ||
-    /^\/publico(\/|$)/.test(pathname) ||
-    /^\/registro\/[^/]+\/?$/.test(pathname) ||
-    /^\/viatico\/completar\/[^/]+\/?$/.test(pathname)
-  )
 }
 
 /**
