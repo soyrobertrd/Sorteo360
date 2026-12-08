@@ -61,6 +61,11 @@ public sealed class UpdateRaffleRequestValidator : AbstractValidator<UpdateRaffl
             .WithMessage("Elige entre 1 y 50 sesiones o puertas.")
             .When(x => x.EligibilityMode is not null && x.EligibilityMode != RaffleEligibility.Event);
 
+        RuleFor(x => x.Kind)
+            .Must(k => RaffleKind.All.Contains(k!))
+            .WithMessage($"El tipo de sorteo es uno de: {string.Join(", ", RaffleKind.All)}.")
+            .When(x => x.Kind is not null);
+
         RuleFor(x => x.DisplaySettings)
             .Must(d => d!.Value.ValueKind == System.Text.Json.JsonValueKind.Object
                 && d.Value.GetRawText().Length <= 16 * 1024)

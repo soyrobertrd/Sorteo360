@@ -145,7 +145,10 @@ public sealed class EventTests
     public void EventType_ExposesGenericEventTypesWithoutLegacyTravelValues()
     {
         EventType.All.ShouldBe(
-            ["Corporate", "Christmas", "Wedding", "Birthday", "Concert", "Graduation", "Conference", "Other"],
+            [
+                "Corporate", "Christmas", "Wedding", "Birthday", "Concert", "Graduation", "Conference", "Other",
+                "Webinar", "Seminar", "Workshop", "Anniversary", "Expo", "Launch", "Gala", "Sports",
+            ],
             ignoreOrder: true);
     }
 

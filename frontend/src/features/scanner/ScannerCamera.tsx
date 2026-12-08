@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { BarcodeDetector } from 'barcode-detector/ponyfill'
 import zxingWasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url'
-import { CameraOff, Loader2 } from 'lucide-react'
+import { CameraOff, Flashlight, Loader2, SwitchCamera } from 'lucide-react'
 import { freshCodes } from './repeatGuard'
 
 /** Cada cuánto se mira un fotograma. Más seguido solo gasta batería: la cámara repite igual. */
@@ -17,6 +17,9 @@ type QrDetector = Pick<BarcodeDetector, 'detect'>
 import type { Formato } from './formatos'
 
 const detectores = new Map<string, Promise<QrDetector>>()
+
+/** La cámara elegida en este equipo (`deviceId`). */
+const CLAVE_CAMARA = 'sorteo360.camara'
 
 /**
  * El `BarcodeDetector` nativo donde el navegador lo tiene con QR (Android Chrome), y si no el de
@@ -49,7 +52,8 @@ function qrDetector(formats: Formato[] = ['qr_code']): Promise<QrDetector> {
 }
 
 /**
- * La cámara trasera, leyendo QR mientras está montada. A `onRead` llega cada código una sola vez
+ * La cámara del equipo (la trasera, o la que se eligió), leyendo en vivo mientras está montada: no
+ * toma fotos. A `onRead` llega cada código una sola vez
  * mientras siga a la vista (`freshCodes`). En pausa la cámara sigue abierta pero no lee: así no hay
  * que volver a pedirla, que en iOS puede volver a preguntar el permiso.
  */
@@ -73,6 +77,32 @@ export function ScannerCamera({
   }, [onRead, paused])
   const [state, setState] = useState<CameraState>('starting')
   const [flashing, setFlashing] = useState(false)
+  // La cámara elegida se recuerda en el equipo: el teléfono de la puerta siempre abre la misma.
+  const [deviceId, setDeviceId] = useState(() => localStorage.getItem(CLAVE_CAMARA) ?? '')
+  const [camaras, setCamaras] = useState<MediaDeviceInfo[]>([])
+  const trackRef = useRef<MediaStreamTrack | null>(null)
+  const [linterna, setLinterna] = useState<boolean | null>(null)
+
+  const elegirCamara = (id: string) => {
+    localStorage.setItem(CLAVE_CAMARA, id)
+    setState('starting')
+    setDeviceId(id)
+  }
+  const siguienteCamara = () => {
+    const actual = trackRef.current?.getSettings().deviceId ?? deviceId
+    const i = camaras.findIndex((c) => c.deviceId === actual)
+    elegirCamara(camaras[(i + 1) % camaras.length].deviceId)
+  }
+  const cambiarLinterna = async () => {
+    const track = trackRef.current
+    if (!track || linterna === null) return
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !linterna } as MediaTrackConstraintSet] })
+      setLinterna(!linterna)
+    } catch {
+      setLinterna(null)
+    }
+  }
 
   useEffect(() => {
     let stopped = false
@@ -90,15 +120,47 @@ export function ScannerCamera({
     async function start() {
       if (!navigator.mediaDevices?.getUserMedia) return fail('unavailable')
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment' },
-          audio: false,
-        })
+        // La cámara del equipo en buena resolución y con enfoque continuo: un código de barras
+        // pequeño (carné, cédula) no se lee con la imagen de 640 px que dan por omisión.
+        const video: MediaTrackConstraints = {
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          ...(deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'environment' }),
+        }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video, audio: false })
+        } catch (e) {
+          // La cámara guardada ya no está (otro teléfono, otra webcam): se vuelve a la trasera.
+          if (!deviceId || (e instanceof DOMException && e.name === 'NotAllowedError')) throw e
+          localStorage.removeItem(CLAVE_CAMARA)
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment' },
+            audio: false,
+          })
+        }
       } catch (e) {
         return fail(
           e instanceof DOMException && e.name === 'NotAllowedError' ? 'denied' : 'unavailable',
         )
       }
+      const track = stream.getVideoTracks()[0] ?? null
+      trackRef.current = track
+      try {
+        await track?.applyConstraints({
+          advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+        })
+      } catch {
+        // No todos los equipos dejan elegir el enfoque: sigue con el suyo.
+      }
+      const capacidades = (track?.getCapabilities?.() ?? {}) as { torch?: boolean }
+      if (!stopped) setLinterna(capacidades.torch ? false : null)
+      // Con el permiso dado, los nombres de las cámaras ya se pueden leer.
+      navigator.mediaDevices
+        .enumerateDevices()
+        .then((ds) => {
+          if (!stopped) setCamaras(ds.filter((d) => d.kind === 'videoinput'))
+        })
+        .catch(() => {})
       const video = videoRef.current
       if (stopped || !video) return fail('unavailable')
       video.srcObject = stream
@@ -142,8 +204,9 @@ export function ScannerCamera({
       clearTimeout(timer)
       clearTimeout(flashTimer)
       stream?.getTracks().forEach((t) => t.stop())
+      trackRef.current = null
     }
-  }, [])
+  }, [deviceId])
 
   return (
     <div className="relative mx-auto w-full aspect-square max-w-72 rounded-3xl overflow-hidden bg-slate-900 shadow-lg shadow-blue-900/10">
@@ -155,6 +218,31 @@ export function ScannerCamera({
         className={`h-full w-full object-cover ${state === 'running' ? '' : 'invisible'}`}
       />
       {state === 'running' && <Viewfinder flashing={flashing} />}
+      {state === 'running' && (camaras.length > 1 || linterna !== null) && (
+        <div className="absolute right-2 bottom-2 flex gap-2">
+          {linterna !== null && (
+            <button
+              type="button"
+              aria-label={linterna ? 'Apagar la linterna' : 'Encender la linterna'}
+              aria-pressed={linterna}
+              onClick={() => void cambiarLinterna()}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white"
+            >
+              <Flashlight className="h-5 w-5" aria-hidden />
+            </button>
+          )}
+          {camaras.length > 1 && (
+            <button
+              type="button"
+              aria-label="Cambiar de cámara"
+              onClick={siguienteCamara}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white"
+            >
+              <SwitchCamera className="h-5 w-5" aria-hidden />
+            </button>
+          )}
+        </div>
+      )}
       {state !== 'running' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-6 text-center text-xs font-semibold text-slate-200">
           {state === 'starting' ? (

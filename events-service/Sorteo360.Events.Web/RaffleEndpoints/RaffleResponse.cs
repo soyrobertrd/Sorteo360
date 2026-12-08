@@ -32,6 +32,9 @@ public record RaffleResponse
     /// <summary>El diseño de la pantalla tal como se guardó; nulo, el diseño por omisión.</summary>
     public System.Text.Json.JsonElement? DisplaySettings { get; init; }
 
+    /// <summary>El tipo de sorteo; nulo en los de antes.</summary>
+    public string? Kind { get; init; }
+
     /// <summary>Quiénes participan (sesiones o puertas); nulo, la regla de siempre.</summary>
     public string? EligibilityMode { get; init; }
     public IReadOnlyList<Guid> EligibilityIds { get; init; } = [];
@@ -196,6 +199,7 @@ public record RaffleResponse
             ? null
             : System.Text.Json.JsonDocument.Parse(raffle.DisplaySettings).RootElement.Clone(),
         GroupPrizes = raffle.GroupPrizes,
+        Kind = raffle.Kind,
         BoardTitle = raffle.BoardTitle,
         BoardSubtitle = raffle.BoardSubtitle,
         BoardIdentifier = raffle.BoardIdentifier,

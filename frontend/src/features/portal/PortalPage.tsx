@@ -1,6 +1,6 @@
 import { Link, Navigate } from 'react-router-dom'
 import { FileText, ArrowRight, Lock, Settings2 } from 'lucide-react'
-import { IconoEvento, IconoRuleta } from '@/components/icons/sorteo360'
+import { IconoRuleta } from '@/components/icons/sorteo360'
 import { Card } from '@/components/ui/Card'
 import { useAuth } from '@/auth/AuthProvider'
 import { ADMIN_ROLES, landsOnScanner } from '@/auth/roles'
@@ -120,16 +120,6 @@ export function PortalPage() {
       colorScheme: 'amber' as const,
       to: '/sorteo',
       module: 'sorteo' as const,
-      comingSoon: false,
-    },
-    {
-      title: 'Agenda de eventos',
-      description:
-        'Las fiestas y actividades de la empresa en un calendario: fecha, lugar y estado de cada una.',
-      icon: IconoEvento,
-      colorScheme: 'blue' as const,
-      to: '/eventos',
-      module: 'events' as const,
       comingSoon: false,
     },
     {

@@ -7,7 +7,8 @@ internal sealed class EventDoorConfiguration : IEntityTypeConfiguration<EventDoo
 {
     public void Configure(EntityTypeBuilder<EventDoorData> builder)
     {
-        builder.ToTable("event_door", "events");
+        builder.ToTable("event_door", "events", t =>
+            t.HasCheckConstraint("ck_event_door_audience", "audience IN ('all', 'participants', 'vendors')"));
         builder.HasKey(d => d.Id);
         builder.Property(d => d.Id).HasColumnName("id");
         builder.Property(d => d.EventId).HasColumnName("event_id").IsRequired();
@@ -15,6 +16,7 @@ internal sealed class EventDoorConfiguration : IEntityTypeConfiguration<EventDoo
         builder.Property(d => d.Active).HasColumnName("active").IsRequired();
         builder.Property(d => d.SessionId).HasColumnName("session_id");
         builder.Property(d => d.CreatedAt).HasColumnName("created_at").IsRequired();
+        builder.Property(d => d.Audience).HasColumnName("audience").HasMaxLength(20).HasDefaultValue("all").IsRequired();
         builder.HasOne<EventData>().WithMany().HasForeignKey(d => d.EventId)
             .HasConstraintName("fk_event_door_event").OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(d => new { d.EventId, d.Name }).IsUnique().HasDatabaseName("ux_event_door_event_name");

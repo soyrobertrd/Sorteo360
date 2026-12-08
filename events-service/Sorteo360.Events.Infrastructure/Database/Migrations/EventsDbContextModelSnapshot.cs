@@ -450,6 +450,75 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.DemoRequestData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int?>("Attendees")
+                        .HasColumnType("integer")
+                        .HasColumnName("attendees");
+
+                    b.Property<string>("Company")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("company");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("email");
+
+                    b.Property<DateOnly?>("EventDate")
+                        .HasColumnType("date")
+                        .HasColumnName("event_date");
+
+                    b.Property<string>("EventType")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("event_type");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("full_name");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("message");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_demo_request_created_at");
+
+                    b.ToTable("demo_request", "events", t =>
+                        {
+                            t.HasCheckConstraint("ck_demo_request_status", "status IN ('new', 'contacted', 'closed')");
+                        });
+                });
+
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.EventData", b =>
                 {
                     b.Property<Guid>("Id")
@@ -487,6 +556,10 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasColumnType("date")
                         .HasColumnName("end_date");
 
+                    b.Property<TimeOnly?>("EndTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("end_time");
+
                     b.Property<string>("ExternalUrl")
                         .HasColumnType("text")
                         .HasColumnName("external_url");
@@ -499,6 +572,10 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("language");
+
+                    b.PrimitiveCollection<List<string>>("Modules")
+                        .HasColumnType("text[]")
+                        .HasColumnName("modules");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -516,6 +593,10 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date")
                         .HasColumnName("start_date");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("start_time");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -606,6 +687,14 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("all")
+                        .HasColumnName("audience");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -630,7 +719,10 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_event_door_event_name");
 
-                    b.ToTable("event_door", "events");
+                    b.ToTable("event_door", "events", t =>
+                        {
+                            t.HasCheckConstraint("ck_event_door_audience", "audience IN ('all', 'participants', 'vendors')");
+                        });
                 });
 
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.EventImageData", b =>
@@ -1443,6 +1535,11 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)
                         .HasColumnName("group_prizes");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
 
                     b.Property<Guid?>("LinkedEventId")
                         .HasColumnType("uuid")

@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { DoorOpen, ExternalLink, Plus, Trash2 } from 'lucide-react'
 import { api } from '@/api'
+import type { DoorAudience } from '@/api/types'
+import { doorAudienceLabel } from '@/lib/labels'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ErrorNote } from '@/components/ui/Feedback'
@@ -26,6 +28,7 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
   })
   const [nombre, setNombre] = useState('')
   const [sesionId, setSesionId] = useState('')
+  const [publico, setPublico] = useState<DoorAudience>('all')
   const { data: sesiones } = useQuery({
     queryKey: ['sesiones', eventId],
     queryFn: () => api.listSessions(eventId),
@@ -33,15 +36,24 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
   const nombreSesion = new Map((sesiones ?? []).map((x) => [x.id, x.name]))
   const refrescar = () => queryClient.invalidateQueries({ queryKey: puertasKey(eventId) })
   const crear = useMutation({
-    mutationFn: () => api.createDoor(eventId, nombre.trim(), sesionId || null),
+    mutationFn: () => api.createDoor(eventId, nombre.trim(), sesionId || null, publico),
     onSuccess: () => {
       setNombre('')
       void refrescar()
     },
   })
   const cambiar = useMutation({
-    mutationFn: ({ id, name, active }: { id: string; name: string; active: boolean }) =>
-      api.updateDoor(eventId, id, name, active),
+    mutationFn: ({
+      id,
+      name,
+      active,
+      audience,
+    }: {
+      id: string
+      name: string
+      active: boolean
+      audience?: DoorAudience
+    }) => api.updateDoor(eventId, id, name, active, audience),
     onSettled: refrescar,
   })
   const borrar = useMutation({
@@ -88,10 +100,32 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
               <span className="text-xs text-slate-500">
                 · {d.sessionId ? (nombreSesion.get(d.sessionId) ?? 'sesión') : 'entrada general'} ·{' '}
                 {porPuerta.get(d.name) ?? 0} entradas
+                {!canEdit && ` · ${doorAudienceLabel[d.audience ?? 'all']}`}
               </span>
             </span>
             {canEdit && (
-              <span className="flex gap-1">
+              <span className="flex items-center gap-1">
+                {!d.sessionId && (
+                  <select
+                    aria-label={`Quién entra por ${d.name}`}
+                    value={d.audience ?? 'all'}
+                    onChange={(e) =>
+                      cambiar.mutate({
+                        id: d.id,
+                        name: d.name,
+                        active: d.active,
+                        audience: e.target.value as DoorAudience,
+                      })
+                    }
+                    className="h-8 rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    {(Object.keys(doorAudienceLabel) as DoorAudience[]).map((a) => (
+                      <option key={a} value={a}>
+                        {doorAudienceLabel[a]}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <Button
                   type="button"
                   size="sm"
@@ -120,7 +154,7 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
         )}
       </ul>
       {canEdit && (
-        <form onSubmit={submit} className="flex gap-2">
+        <form onSubmit={submit} className="flex flex-wrap gap-2">
           <TextInput
             aria-label="Nombre de la puerta nueva"
             placeholder="Ej. Puerta norte"
@@ -128,6 +162,20 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
             maxLength={60}
             onChange={(e) => setNombre(e.target.value)}
           />
+          {!sesionId && (
+            <select
+              aria-label="Quién entra por la puerta nueva"
+              value={publico}
+              onChange={(e) => setPublico(e.target.value as DoorAudience)}
+              className="rounded-md border border-slate-300 bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+            >
+              {(Object.keys(doorAudienceLabel) as DoorAudience[]).map((a) => (
+                <option key={a} value={a}>
+                  {doorAudienceLabel[a]}
+                </option>
+              ))}
+            </select>
+          )}
           {(sesiones ?? []).length > 0 && (
             <select
               aria-label="De qué es la puerta"

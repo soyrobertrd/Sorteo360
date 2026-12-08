@@ -373,6 +373,13 @@ public sealed class VendorService
             staff, vendor, windows.Value, doorId, doors.Value.ToDictionary(x => x.Id, x => x.Name), now, last.Value, direction);
         var result = decision.Result;
         var message = decision.Message;
+        // Una puerta solo de participantes no deja entrar a un proveedor (salir sí: nunca se bloquea).
+        if (result == VendorAccessResult.Allowed && decision.Direction == VendorDirection.In
+            && door?.Audience == DoorAudience.Participants)
+        {
+            result = VendorAccessResult.DeniedDoor;
+            message = "Esta puerta es solo para participantes: los proveedores entran por la suya.";
+        }
         if (result != VendorAccessResult.Allowed && force)
         {
             result = VendorAccessResult.Override;

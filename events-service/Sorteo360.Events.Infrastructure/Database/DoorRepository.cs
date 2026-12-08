@@ -32,7 +32,7 @@ public sealed class DoorRepository : IDoorRepository
             return found is null ? Maybe<Guid>.None : Maybe.From(found.ParentEventId ?? eventId);
         });
 
-    private static Door Map(EventDoorData d) => new(d.Id, d.EventId, d.Name, d.Active, d.SessionId, d.CreatedAt);
+    private static Door Map(EventDoorData d) => new(d.Id, d.EventId, d.Name, d.Active, d.SessionId, d.CreatedAt, d.Audience);
 
     public Task<Result<IReadOnlyList<Door>, BaseError>> ListAsync(Guid rosterId, CancellationToken cancellationToken) =>
         DbResult.TryAsync<IReadOnlyList<Door>>(_logger, "listar las puertas", async () =>
@@ -55,13 +55,14 @@ public sealed class DoorRepository : IDoorRepository
                 Active = door.Active,
                 SessionId = door.SessionId,
                 CreatedAt = door.CreatedAt,
+                Audience = door.Audience,
             });
             await _context.SaveChangesAsync(cancellationToken);
             return Result.Success<Door, BaseError>(door);
         });
 
     public Task<Result<Maybe<Door>, BaseError>> UpdateAsync(
-        Guid rosterId, Guid doorId, string name, bool active, CancellationToken cancellationToken) =>
+        Guid rosterId, Guid doorId, string name, bool active, CancellationToken cancellationToken, string? audience = null) =>
         DbResult.TryResultAsync(_logger, "editar la puerta", async () =>
         {
             var data = await _context.EventDoors.FirstOrDefaultAsync(d => d.Id == doorId && d.EventId == rosterId, cancellationToken);
@@ -71,6 +72,7 @@ public sealed class DoorRepository : IDoorRepository
                 return Result.Failure<Maybe<Door>, BaseError>(DoorErrors.NameTaken());
             data.Name = name;
             data.Active = active;
+            data.Audience = audience ?? data.Audience;
             await _context.SaveChangesAsync(cancellationToken);
             return Result.Success<Maybe<Door>, BaseError>(Maybe.From(Map(data)));
         });

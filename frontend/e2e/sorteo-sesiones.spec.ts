@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { abrir } from './sorteo.helpers'
+import { abrir, crearEvento } from './sorteo.helpers'
 
 // Un congreso con sesiones, en modo `mock`: el formulario público no deja inscribirse en dos a la
 // misma hora, y la puerta de una sesión deja pasar solo a quien está inscrito (o lo inscribe ahí).
@@ -14,18 +14,17 @@ async function sesion(page: Page, nombre: string, desde: string, hasta: string) 
 
 test('inscripción pública sin choques y puerta de sesión', async ({ page }) => {
   test.setTimeout(120_000)
-  await abrir(page, '/sorteo/eventos')
-  await page.getByRole('button', { name: 'Nuevo evento' }).click()
-  await page.getByLabel('Nombre del evento').fill('Congreso 2027')
-  await page.getByRole('button', { name: 'Crear evento' }).click()
-  await expect(page.getByRole('heading', { name: 'Congreso 2027' })).toBeVisible()
-  const eventoUrl = page.url()
+  await abrir(page, '/eventos')
+  await crearEvento(page, 'Congreso 2027', 'Conferencia o congreso')
+  const eventoUrl = page.url().split('?')[0]
 
+  await page.getByRole('tab', { name: 'Sesiones' }).click()
   await sesion(page, 'Conferencia IA', '10:00', '11:00')
   await sesion(page, 'Conferencia Ventas', '10:00', '11:00')
   await sesion(page, 'Cierre', '11:00', '12:00')
 
   // La puerta de la conferencia de IA.
+  await page.getByRole('tab', { name: 'Puertas' }).click()
   await page.getByLabel('Nombre de la puerta nueva').fill('Sala A')
   await page.getByLabel('De qué es la puerta').selectOption({ label: 'Conferencia IA' })
   await page.getByRole('button', { name: 'Agregar puerta' }).click()

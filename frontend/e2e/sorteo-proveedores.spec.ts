@@ -56,13 +56,11 @@ test('un proveedor registra a su personal, se aprueba y entra y sale por la puer
   await expect(page.getByAltText('Foto de Pedro Almonte')).toBeVisible()
   await page.getByLabel('Nombre del documento').fill('Póliza de seguro')
   await page.getByLabel('Vence').fill('2020-01-31')
-  await page
-    .locator('input[type=file][accept^="application/pdf"]')
-    .setInputFiles({
-      name: 'poliza.pdf',
-      mimeType: 'application/pdf',
-      buffer: Buffer.from('%PDF-1.4'),
-    })
+  await page.locator('input[type=file][accept^="application/pdf"]').setInputFiles({
+    name: 'poliza.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4'),
+  })
   await page.getByRole('button', { name: 'Subir documento' }).click()
   await expect(page.getByText('Vencido el 31/01/2020')).toBeVisible()
 

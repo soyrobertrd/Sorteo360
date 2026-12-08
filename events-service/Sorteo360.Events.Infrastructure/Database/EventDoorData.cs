@@ -9,6 +9,7 @@ internal sealed class EventDoorData
     public bool Active { get; set; }
     public Guid? SessionId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+    public string Audience { get; set; } = "all";
 }
 
 /// <summary>Una entrada por la puerta: quién, por dónde, cómo y cuándo; deshecha si tiene <c>UndoneAt</c>.</summary>

@@ -31,4 +31,7 @@ public record CreateEventDto(
     string CityCountry,
     CityTimeZone CityTimeZone,
     Guid CreatedById,
-    Guid? ParentEventId = null);
+    Guid? ParentEventId = null,
+    TimeOnly? StartTime = null,
+    TimeOnly? EndTime = null,
+    IReadOnlyList<string>? Modules = null);

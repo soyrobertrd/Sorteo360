@@ -26,6 +26,23 @@ Para seguir:
    reconstruir `events-service` y `frontend`. Las migraciones se aplican solas al arrancar.
 3. Con Docker encendido: correr las pruebas de integración (`dotnet test` completo).
 
+### Pedidos de Robert del 2026-12-08 (por hacer)
+
+- [x] Formulario "Solicitar una demo" guardado en base (`demo_request`), visible en
+      Administración → Solicitudes de demo.
+- [x] Eventos en `/eventos` (el módulo viejo de PGTI se retiró); ficha con pestañas Sorteos,
+      Sesiones, Puertas, Proveedores y Conexiones; formulario con fecha y hora de inicio y fin,
+      descripción, y edición.
+- [x] Asistente "Nuevo evento" (tipo, datos, qué usa con cantidad de puertas y si proveedores
+      entran aparte); ficha con Resumen (preparación, estado iniciar/cerrar/cancelar, módulos) y
+      pestañas según lo que usa. Catálogos en `features/sorteo/tiposDeEvento.ts` y `tiposDeSorteo.ts`
+      para que Robert agregue o quite tipos. Migración `AddEventSetupAndRaffleKind`.
+- [x] Puertas por público (todos / participantes / proveedores), aplicado en el servicio.
+- [x] Tipos de sorteo con configuración de partida y secciones visibles.
+- [x] Cámara: lectura en vivo, abre sola en teléfono, elige cámara, linterna, 1080p y enfoque.
+- [ ] Revisar con Robert los tipos de evento y de sorteo propuestos.
+- [ ] Rediseño visual de Sesiones, Puertas y Proveedores (falta el pase de diseño).
+
 ## Después del sorteo de Banreservas (anotado el 2026-12-01)
 
 **Leer esto primero.** Lo que quedó abierto al cerrar la preparación del sorteo. El estado de

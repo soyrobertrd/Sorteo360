@@ -2013,6 +2013,7 @@ public sealed class RaffleRepository : IRaffleRepository
         data.AlternatesPerPrize = raffle.AlternatesPerPrize;
         data.PresenceSeconds = raffle.PresenceSeconds;
         data.DisplaySettings = raffle.DisplaySettings;
+        data.Kind = raffle.Kind;
         data.EligibilityMode = raffle.EligibilityMode;
         data.EligibilityIds = raffle.EligibilityIds.ToList();
         data.GroupPrizes = raffle.GroupPrizes;
@@ -2193,6 +2194,7 @@ public sealed class RaffleRepository : IRaffleRepository
         AlternatesPerPrize = data.AlternatesPerPrize,
         PresenceSeconds = data.PresenceSeconds,
         DisplaySettings = data.DisplaySettings,
+        Kind = data.Kind,
         EligibilityMode = data.EligibilityMode,
         EligibilityIds = data.EligibilityIds,
         GroupPrizes = data.GroupPrizes,

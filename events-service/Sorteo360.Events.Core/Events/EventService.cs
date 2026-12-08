@@ -67,6 +67,9 @@ public sealed class EventService : IEventService
             deletedAt: null)
         {
             ParentEventId = dto.ParentEventId,
+            StartTime = dto.StartTime,
+            EndTime = dto.EndTime,
+            Modules = dto.Modules,
         };
 
         var city = new RoadshowCity(

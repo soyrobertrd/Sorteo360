@@ -39,6 +39,26 @@ public sealed class DoorServiceTests
     }
 
     [Fact]
+    public async Task CheckIn_RefusesParticipants_AtAVendorsOnlyDoor()
+    {
+        var door = new Door(Guid.NewGuid(), Roster, "Carga", true, null, DateTimeOffset.UtcNow, DoorAudience.Vendors);
+        _repository.ListAsync(Roster, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<Door>, BaseError>([door]));
+
+        var result = await _sut.CheckInAsync(Event, "123", null, door.Id, "qr", Guid.NewGuid(), null, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("DOOR_VENDORS_ONLY");
+    }
+
+    [Fact]
+    public async Task Create_RefusesAnUnknownAudience()
+    {
+        var result = await _sut.CreateAsync(Event, "Principal", null, CancellationToken.None, "vip");
+
+        result.Error.Code.ShouldBe("DOOR_INVALID");
+    }
+
+    [Fact]
     public async Task CheckIn_ReturnsTheCandidatesWithoutCheckingAnyoneIn_WhenTheCodeIsAmbiguous()
     {
         SetupFound(Person("Ana"), Person("Luis"));

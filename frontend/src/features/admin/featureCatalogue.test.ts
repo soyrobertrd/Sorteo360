@@ -25,8 +25,8 @@ describe('el catálogo de interruptores', () => {
     }
   })
 
-  it('los módulos son los tres configurables en la plataforma', () => {
-    expect(FEATURE_CATALOGUE.map((m) => m.key)).toEqual(['sorteo', 'events', 'convocatorias'])
+  it('los módulos son los dos configurables en la plataforma', () => {
+    expect(FEATURE_CATALOGUE.map((m) => m.key)).toEqual(['sorteo', 'convocatorias'])
   })
 })
 
@@ -34,7 +34,7 @@ describe('moduleForPath', () => {
   it.each([
     ['/convocatorias/eventos/1/campanas/2', 'convocatorias'],
     ['/sorteo/historial', 'sorteo'],
-    ['/eventos/todos', 'events'],
+    ['/eventos/ev-1', 'sorteo'],
   ])('%s es de %s', (ruta, modulo) => {
     expect(moduleForPath(ruta).key).toBe(modulo)
   })
@@ -59,7 +59,7 @@ describe('menuForPath', () => {
     expect(menu.heading).toBe('Rifas en vivo')
     expect(menu.dashboard.to).toBe('/sorteo')
     expect(menu.entries.map((e) => e.to)).toEqual([
-      '/sorteo/eventos',
+      '/eventos',
       '/sorteo/sorteos',
       '/sorteo/historial',
     ])

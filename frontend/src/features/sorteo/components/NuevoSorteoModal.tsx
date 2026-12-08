@@ -15,6 +15,9 @@ import { raffleKeys, useAllRaffles, useCreateRaffle, useRaffleList } from '../ho
 import { useEventosConSorteos } from '../eventosPadre'
 import { FORMATOS, type FormatoPantalla } from '../diseno'
 import { EmpresaAnfitriona } from './EmpresaAnfitriona'
+import type { RaffleKind } from '@/api/types'
+import { TIPOS_DE_SORTEO, tipoDeSorteo } from '../tiposDeSorteo'
+import { tipoDeEvento } from '../tiposDeEvento'
 
 interface NuevoSorteoModalProps {
   onClose: () => void
@@ -27,9 +30,9 @@ interface NuevoSorteoModalProps {
 export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSorteoModalProps) {
   const queryClient = useQueryClient()
   const globalBrand = useBranding()
-  // Vincular un sorteo a un evento existente solo tiene sentido con el módulo de eventos encendido.
+  // Vincular un sorteo a un evento existente solo tiene sentido con Eventos encendido.
   const { isEnabled } = useFeatureSwitches()
-  const conEventos = isEnabled('events') && isEnabled('events.events')
+  const conEventos = isEnabled('sorteo.events')
   const { data: eventosData } = useEventosList({ page: 1, pageSize: 100 }, conEventos)
   const { data: rafflesData } = useRaffleList()
   const createRaffle = useCreateRaffle()
@@ -39,6 +42,12 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
   // El sorteo de un evento comparte su padrón y nace vinculado a sus hermanos.
   const { data: eventosPadre } = useEventosConSorteos()
   const [padreId, setPadreId] = useState(eventoPadreId ?? '')
+  // El tipo de sorteo propone su configuración; el del evento sugiere cuál va primero.
+  const tipoPadre = eventosPadre?.find((x) => x.evento.id === padreId)?.evento.type
+  const sugeridos = padreId ? tipoDeEvento(tipoPadre).sorteos : (['registered'] as RaffleKind[])
+  const [kindElegido, setKind] = useState<RaffleKind | null>(null)
+  const kind = kindElegido ?? sugeridos[0]
+  const ajustesDelTipo = { kind, ...(tipoDeSorteo(kind)?.ajustes ?? {}) }
   // El formato de la pantalla se elige al crear y queda guardado en el sorteo.
   const [formato, setFormato] = useState<FormatoPantalla>('tablero')
 
@@ -89,13 +98,14 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
       setSubmitting(true)
       try {
         await createRaffle.mutateAsync(eventoId)
-        if (vincularCon) {
-          const creado = await api.getRaffle(eventoId)
-          await api.updateRaffle(
-            eventoId,
-            toUpdateRaffleRequest(creado, { linkedEventId: vincularCon }),
-          )
-        }
+        const creado = await api.getRaffle(eventoId)
+        await api.updateRaffle(
+          eventoId,
+          toUpdateRaffleRequest(creado, {
+            ...ajustesDelTipo,
+            ...(vincularCon ? { linkedEventId: vincularCon } : {}),
+          }),
+        )
         onCreated(eventoId)
       } catch (err) {
         setSubmitError(err)
@@ -139,6 +149,7 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
         createdEventId,
         toUpdateRaffleRequest(creado, {
           requiresCheckIn: false,
+          ...ajustesDelTipo,
           displaySettings: { formato },
           ...(formato === 'roulette' || formato === 'sequential_names'
             ? { visualStyle: formato }
@@ -226,6 +237,49 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
             </select>
           </Field>
         )}
+
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold text-slate-900 dark:text-white">
+            Tipo de sorteo
+          </legend>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {[...TIPOS_DE_SORTEO]
+              .sort((a, b) => {
+                const ia = sugeridos.indexOf(a.kind)
+                const ib = sugeridos.indexOf(b.kind)
+                return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
+              })
+              .map((t) => (
+                <label
+                  key={t.kind}
+                  className={`flex cursor-pointer gap-2.5 rounded-lg border p-2.5 text-sm transition-colors ${
+                    kind === t.kind
+                      ? 'border-brand bg-brand/5'
+                      : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="tipo-sorteo"
+                    checked={kind === t.kind}
+                    onChange={() => setKind(t.kind)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="block font-semibold text-slate-900 dark:text-white">
+                      {t.nombre}
+                      {sugeridos[0] === t.kind && (
+                        <span className="ml-1.5 text-xs font-normal text-slate-500">sugerido</span>
+                      )}
+                    </span>
+                    <span className="block text-xs text-slate-600 dark:text-slate-300">
+                      {t.descripcion}
+                    </span>
+                  </span>
+                </label>
+              ))}
+          </div>
+        </fieldset>
 
         {mode === 'nuevo' ? (
           <div className="space-y-3.5">

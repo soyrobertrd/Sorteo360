@@ -67,11 +67,11 @@ export function usePrizeDrawByCode(code: string) {
  * Las dos listas de la puerta. No hay botón de refrescar (spec raffles/01 §10): se vuelve a leer
  * cuando la ventana recupera el foco, y `start` es quien lee la puerta en vivo.
  */
-export function useRaffleAttendees(eventId: string) {
+export function useRaffleAttendees(eventId: string, enabled = true) {
   return useQuery({
     queryKey: raffleKeys.attendees(eventId),
     queryFn: () => api.getRaffleAttendees(eventId),
-    enabled: Boolean(eventId),
+    enabled: enabled && Boolean(eventId),
     // Llega gente mientras se arma el sorteo: la pantalla del operador relee al volver a ella.
     refetchOnWindowFocus: true,
   })

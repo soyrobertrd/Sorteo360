@@ -6,6 +6,15 @@ public record UpdateEventRequest
     public DateOnly StartDate { get; init; }
     public DateOnly EndDate { get; init; }
 
+    /// <summary>Hora de inicio (<c>HH:mm</c>) del primer día; opcional.</summary>
+    public TimeOnly? StartTime { get; init; }
+
+    /// <summary>Hora de fin (<c>HH:mm</c>) del último día; opcional.</summary>
+    public TimeOnly? EndTime { get; init; }
+
+    /// <summary>Lo que el evento usa: raffles, sessions, access, vendors, connectors. Sin lista, todo.</summary>
+    public IReadOnlyList<string>? Modules { get; init; }
+
     /// <summary>
     /// Idioma en el que corre el evento. <b>Obligatorio</b>: este PATCH reemplaza la
     /// representación editable completa, así que omitirlo lo borraría, y un evento sin idioma no

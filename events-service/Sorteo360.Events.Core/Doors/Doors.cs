@@ -9,7 +9,19 @@ namespace Sorteo360.Events.Core.Doors;
 /// Una puerta del evento: la entrada general (sin sesión) o la de una sesión. Varias puertas de la
 /// entrada general funcionan a la vez; la primera entrada de cada persona es la que cuenta.
 /// </summary>
-public sealed record Door(Guid Id, Guid EventId, string Name, bool Active, Guid? SessionId, DateTimeOffset CreatedAt);
+public sealed record Door(
+    Guid Id, Guid EventId, string Name, bool Active, Guid? SessionId, DateTimeOffset CreatedAt,
+    string Audience = DoorAudience.All);
+
+/// <summary>Quién entra por la puerta: todos, solo participantes o solo proveedores.</summary>
+public static class DoorAudience
+{
+    public const string All = "all";
+    public const string Participants = "participants";
+    public const string Vendors = "vendors";
+
+    public static bool IsValid(string? a) => a is All or Participants or Vendors;
+}
 
 /// <summary>Cómo se identificó a la persona en la puerta.</summary>
 public static class CheckInMethod
@@ -113,6 +125,8 @@ public static class DoorErrors
     public static BaseError NotFound() => new("La puerta no existe.", "DOOR_NOT_FOUND", ErrorKind.NotFound);
     public static BaseError NameTaken() => new("Ya hay una puerta con ese nombre.", "DOOR_NAME_TAKEN", ErrorKind.Conflict);
     public static BaseError Inactive() => new("La puerta está desactivada.", "DOOR_INACTIVE", ErrorKind.Conflict);
+    public static BaseError VendorsOnly() => new(
+        "Esta puerta es solo para proveedores: los participantes entran por otra.", "DOOR_VENDORS_ONLY", ErrorKind.Conflict);
     public static BaseError CheckInNotFound() => new("Esa entrada no existe o ya se deshizo.", "CHECK_IN_NOT_FOUND", ErrorKind.NotFound);
 }
 
@@ -123,7 +137,8 @@ public interface IDoorRepository
 
     Task<Result<IReadOnlyList<Door>, BaseError>> ListAsync(Guid rosterId, CancellationToken cancellationToken);
     Task<Result<Door, BaseError>> AddAsync(Door door, CancellationToken cancellationToken);
-    Task<Result<Maybe<Door>, BaseError>> UpdateAsync(Guid rosterId, Guid doorId, string name, bool active, CancellationToken cancellationToken);
+    Task<Result<Maybe<Door>, BaseError>> UpdateAsync(
+        Guid rosterId, Guid doorId, string name, bool active, CancellationToken cancellationToken, string? audience = null);
 
     /// <summary>Borra una puerta sin entradas; con entradas solo se desactiva. Devuelve si existía.</summary>
     Task<Result<bool, BaseError>> DeleteAsync(Guid rosterId, Guid doorId, CancellationToken cancellationToken);
@@ -196,8 +211,11 @@ public sealed class DoorService
             : await _repository.ListAsync(roster.Value, cancellationToken);
     }
 
-    public async Task<Result<Door, BaseError>> CreateAsync(Guid eventId, string? name, Guid? sessionId, CancellationToken cancellationToken)
+    public async Task<Result<Door, BaseError>> CreateAsync(
+        Guid eventId, string? name, Guid? sessionId, CancellationToken cancellationToken, string? audience = null)
     {
+        if (audience is not null && !DoorAudience.IsValid(audience))
+            return Result.Failure<Door, BaseError>(DoorErrors.Invalid("La puerta es para todos, solo participantes o solo proveedores."));
         var trimmed = name?.Trim() ?? string.Empty;
         if (trimmed.Length is 0 or > MaxNameLength)
             return Result.Failure<Door, BaseError>(DoorErrors.Invalid($"El nombre de la puerta debe tener entre 1 y {MaxNameLength} caracteres."));
@@ -205,18 +223,22 @@ public sealed class DoorService
         if (roster.IsFailure)
             return Result.Failure<Door, BaseError>(roster.Error);
         return await _repository.AddAsync(
-            new Door(Guid.NewGuid(), roster.Value, trimmed, true, sessionId, _clock.GetUtcNow()), cancellationToken);
+            new Door(Guid.NewGuid(), roster.Value, trimmed, true, sessionId, _clock.GetUtcNow(), audience ?? DoorAudience.All),
+            cancellationToken);
     }
 
-    public async Task<Result<Door, BaseError>> UpdateAsync(Guid eventId, Guid doorId, string? name, bool active, CancellationToken cancellationToken)
+    public async Task<Result<Door, BaseError>> UpdateAsync(
+        Guid eventId, Guid doorId, string? name, bool active, CancellationToken cancellationToken, string? audience = null)
     {
+        if (audience is not null && !DoorAudience.IsValid(audience))
+            return Result.Failure<Door, BaseError>(DoorErrors.Invalid("La puerta es para todos, solo participantes o solo proveedores."));
         var trimmed = name?.Trim() ?? string.Empty;
         if (trimmed.Length is 0 or > MaxNameLength)
             return Result.Failure<Door, BaseError>(DoorErrors.Invalid($"El nombre de la puerta debe tener entre 1 y {MaxNameLength} caracteres."));
         var roster = await RosterAsync(eventId, cancellationToken);
         if (roster.IsFailure)
             return Result.Failure<Door, BaseError>(roster.Error);
-        var updated = await _repository.UpdateAsync(roster.Value, doorId, trimmed, active, cancellationToken);
+        var updated = await _repository.UpdateAsync(roster.Value, doorId, trimmed, active, cancellationToken, audience);
         if (updated.IsFailure)
             return Result.Failure<Door, BaseError>(updated.Error);
         return updated.Value.HasValue
@@ -268,6 +290,8 @@ public sealed class DoorService
                 return Result.Failure<DoorCheckInResult, BaseError>(DoorErrors.NotFound());
             if (!door.Active)
                 return Result.Failure<DoorCheckInResult, BaseError>(DoorErrors.Inactive());
+            if (door.Audience == DoorAudience.Vendors)
+                return Result.Failure<DoorCheckInResult, BaseError>(DoorErrors.VendorsOnly());
         }
 
         var found = await _repository.FindByCodeAsync(roster.Value, participantId?.ToString() ?? code!.Trim(), cancellationToken);

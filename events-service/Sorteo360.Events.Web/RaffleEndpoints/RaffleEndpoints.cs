@@ -582,7 +582,8 @@ public sealed class RaffleEndpoints : IEndpoint
             PresenceSeconds: request.PresenceSeconds,
             DisplaySettings: request.DisplaySettings?.GetRawText(),
             EligibilityMode: request.EligibilityMode,
-            EligibilityIds: request.EligibilityIds);
+            EligibilityIds: request.EligibilityIds,
+            Kind: request.Kind);
     }
 }
 

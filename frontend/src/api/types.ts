@@ -18,6 +18,20 @@ export type EventoType =
   | 'Graduation'
   | 'Conference'
   | 'Other'
+  | 'Webinar'
+  | 'Seminar'
+  | 'Workshop'
+  | 'Anniversary'
+  | 'Expo'
+  | 'Launch'
+  | 'Gala'
+  | 'Sports'
+/** Lo que un evento usa además de su lista (events-service `EventModule`). */
+export type EventoModulo = 'raffles' | 'sessions' | 'access' | 'vendors' | 'connectors'
+/** Quién entra por una puerta. */
+export type DoorAudience = 'all' | 'participants' | 'vendors'
+/** El tipo de sorteo (events-service `RaffleKind`). */
+export type RaffleKind = 'attendees' | 'registered' | 'grand_prize' | 'rounds' | 'session' | 'quick'
 export type EventoStatus = 'planning' | 'in_progress' | 'closed' | 'cancelled'
 export type Idioma = 'es' | 'en' | 'fr' | 'de' | 'pt' | 'it'
 /** Si el evento sale en la cartelera pública de convocatorias-service. */
@@ -54,6 +68,8 @@ export type ApiErrorCode =
   | 'VENDOR_STAFF_DUPLICATE_ID'
   | 'VENDOR_DOCUMENT_NOT_FOUND'
   | 'VENDOR_DOCUMENT_LIMIT'
+  | 'DEMO_REQUEST_INVALID'
+  | 'DEMO_REQUEST_NOT_FOUND'
   | 'CONNECTOR_NOT_FOUND'
   | 'CONNECTOR_UNAVAILABLE'
   | 'CONNECTOR_SECRET_KEY_MISSING'
@@ -63,6 +79,7 @@ export type ApiErrorCode =
   | 'DOOR_NOT_FOUND'
   | 'DOOR_NAME_TAKEN'
   | 'DOOR_INACTIVE'
+  | 'DOOR_VENDORS_ONLY'
   | 'CHECK_IN_NOT_FOUND'
   | 'PRESENCE_INVALID'
   | 'PRESENCE_NO_LIVE_DRAW'
@@ -749,6 +766,12 @@ export interface EventoDetail {
   name: string
   startDate: string
   endDate: string
+  /** Hora de inicio del primer día (`HH:mm:ss`), o nula. */
+  startTime?: string | null
+  /** Hora de fin del último día (`HH:mm:ss`), o nula. */
+  endTime?: string | null
+  /** Lo que el evento usa; nulo o ausente, todo (eventos de antes). */
+  modules?: EventoModulo[] | null
   status: EventoStatus
   visibility: EventoVisibility
   language?: Idioma | null
@@ -780,6 +803,12 @@ export interface EventoListItem {
   visibility: EventoVisibility
   startDate: string
   endDate: string
+  /** Hora de inicio del primer día (`HH:mm:ss`), o nula. */
+  startTime?: string | null
+  /** Hora de fin del último día (`HH:mm:ss`), o nula. */
+  endTime?: string | null
+  /** Lo que el evento usa; nulo o ausente, todo (eventos de antes). */
+  modules?: EventoModulo[] | null
   language?: Idioma | null
   invitedCount?: number | null
   /** (frontend) sin respaldo en events-service todavía. */
@@ -827,6 +856,12 @@ export interface CreateEventoRequest {
   name: string
   startDate: string
   endDate: string
+  /** Hora de inicio del primer día (`HH:mm:ss`), o nula. */
+  startTime?: string | null
+  /** Hora de fin del último día (`HH:mm:ss`), o nula. */
+  endTime?: string | null
+  /** Lo que el evento usa; nulo o ausente, todo (eventos de antes). */
+  modules?: EventoModulo[] | null
   language?: Idioma | null
   /** Sin valor el evento nace privado: nada sale a la cartelera sin que alguien lo decida. */
   visibility?: EventoVisibility | null
@@ -859,6 +894,12 @@ export interface UpdateEventoRequest {
   name: string
   startDate: string
   endDate: string
+  /** Hora de inicio del primer día (`HH:mm:ss`), o nula. */
+  startTime?: string | null
+  /** Hora de fin del último día (`HH:mm:ss`), o nula. */
+  endTime?: string | null
+  /** Lo que el evento usa; nulo o ausente, todo (eventos de antes). */
+  modules?: EventoModulo[] | null
   /**
    * Obligatorio. El PATCH reemplaza la representación editable completa, así que mandarlo nulo
    * (o no mandarlo) borraría el idioma guardado, y events-service lo rechaza con
@@ -1790,6 +1831,8 @@ export interface RaffleResponse {
   presenceSeconds?: number
   /** El diseño de la pantalla tal como se guardó (lo arma `features/sorteo/diseno.ts`). */
   displaySettings?: Record<string, unknown> | null
+  /** El tipo de sorteo; nulo en los de antes. */
+  kind?: RaffleKind | null
   /** Quiénes participan; nulo, la regla de siempre (`requiresCheckIn`). */
   eligibilityMode?: RaffleEligibilityMode | null
   eligibilityIds?: string[]
@@ -1873,6 +1916,8 @@ export interface UpdateRaffleRequest {
   presenceSeconds?: number
   /** Objeto JSON de hasta 16 KB; omitido conserva el guardado. */
   displaySettings?: Record<string, unknown>
+  /** El tipo de sorteo; nulo en los de antes. */
+  kind?: RaffleKind | null
   /** `event` vuelve a la regla de siempre; con sesiones o puertas, `eligibilityIds` dice cuáles. */
   eligibilityMode?: RaffleEligibilityMode
   eligibilityIds?: string[]
@@ -2505,6 +2550,7 @@ export interface EventDoor {
   name: string
   active: boolean
   sessionId: string | null
+  audience: DoorAudience
 }
 
 export interface DoorPerson {
@@ -2620,4 +2666,27 @@ export type UpdateBrandingRequest = Partial<BrandingResponse['global']>
 export interface UpdateEventBrandingRequest {
   companyName?: string
   logoUrl?: string
+}
+
+/** Una solicitud de demo del landing (events-service `/demo-requests`). */
+export type DemoRequestStatus = 'new' | 'contacted' | 'closed'
+
+export interface DemoRequestInput {
+  fullName: string
+  company: string
+  email: string
+  phone: string | null
+  eventType: string | null
+  /** `yyyy-MM-dd`. */
+  eventDate: string | null
+  attendees: number | null
+  message: string | null
+  /** Trampa para bots: siempre vacía desde el formulario. */
+  website: string
+}
+
+export interface DemoRequest extends Omit<DemoRequestInput, 'website'> {
+  id: string
+  status: DemoRequestStatus
+  createdAt: string
 }

@@ -114,7 +114,7 @@ public sealed class DoorEndpoints : IEndpoint
     private static async Task<IResult> CreateDoor(
         [FromRoute] Guid eventId, [FromBody] DoorRequest request, [FromServices] DoorService service, CancellationToken ct)
     {
-        var result = await service.CreateAsync(eventId, request.Name, request.SessionId, ct);
+        var result = await service.CreateAsync(eventId, request.Name, request.SessionId, ct, request.Audience);
         return result.IsFailure
             ? result.Error.ToProblem()
             : Results.Created($"/v1/events/{eventId}/doors/{result.Value.Id}", DoorResponse.From(result.Value));
@@ -124,7 +124,7 @@ public sealed class DoorEndpoints : IEndpoint
         [FromRoute] Guid eventId, [FromRoute] Guid doorId, [FromBody] DoorRequest request,
         [FromServices] DoorService service, CancellationToken ct)
     {
-        var result = await service.UpdateAsync(eventId, doorId, request.Name, request.Active ?? true, ct);
+        var result = await service.UpdateAsync(eventId, doorId, request.Name, request.Active ?? true, ct, request.Audience);
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(DoorResponse.From(result.Value));
     }
 
@@ -182,11 +182,11 @@ public sealed class DoorEndpoints : IEndpoint
         user.FindFirstValue("name") ?? user.FindFirstValue("preferred_username");
 }
 
-public sealed record DoorRequest(string? Name, bool? Active = null, Guid? SessionId = null);
+public sealed record DoorRequest(string? Name, bool? Active = null, Guid? SessionId = null, string? Audience = null);
 
-public sealed record DoorResponse(Guid Id, string Name, bool Active, Guid? SessionId)
+public sealed record DoorResponse(Guid Id, string Name, bool Active, Guid? SessionId, string Audience)
 {
-    public static DoorResponse From(Door d) => new(d.Id, d.Name, d.Active, d.SessionId);
+    public static DoorResponse From(Door d) => new(d.Id, d.Name, d.Active, d.SessionId, d.Audience);
 }
 
 public sealed record DoorCheckInRequest(string? Code, Guid? ParticipantId, Guid? DoorId, string? Method);

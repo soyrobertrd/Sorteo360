@@ -218,6 +218,9 @@ public sealed class EventRepository : IEventRepository
             eventData.Name            = @event.Name;
             eventData.StartDate       = @event.StartDate;
             eventData.EndDate         = @event.EndDate;
+            eventData.StartTime       = @event.StartTime;
+            eventData.EndTime         = @event.EndTime;
+            eventData.Modules         = @event.Modules?.ToList();
             eventData.Language        = @event.Language;
             eventData.Visibility      = @event.Visibility;
             eventData.SeatingLayout   = @event.SeatingLayout;
@@ -510,6 +513,9 @@ public sealed class EventRepository : IEventRepository
             Name                 = @event.Name,
             StartDate            = @event.StartDate,
             EndDate              = @event.EndDate,
+            StartTime            = @event.StartTime,
+            EndTime              = @event.EndTime,
+            Modules              = @event.Modules?.ToList(),
             Status               = @event.Status,
             Language             = @event.Language,
             Visibility           = @event.Visibility,
@@ -558,6 +564,9 @@ public sealed class EventRepository : IEventRepository
             deletedAt:           data.DeletedAt)
         {
             ParentEventId = data.ParentEventId,
+            StartTime = data.StartTime,
+            EndTime = data.EndTime,
+            Modules = data.Modules,
         };
     }
 

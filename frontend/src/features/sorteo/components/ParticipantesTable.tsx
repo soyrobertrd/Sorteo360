@@ -239,8 +239,21 @@ function extractLookupCode(rawInput: string): string {
   return trimmed
 }
 
-export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
-  const eventId = raffle.eventId
+/**
+ * Sin `raffle` es la lista de un evento sin sorteo propio (un seminario, la ficha del evento): se
+ * carga y se edita igual, sin el estado del bombo.
+ */
+export function ParticipantesTable({
+  raffle,
+  eventId: eventIdSinSorteo,
+}: {
+  raffle?: RaffleResponse
+  eventId?: string
+}) {
+  const eventId = raffle?.eventId ?? eventIdSinSorteo ?? ''
+  const estadoSorteo = raffle?.state ?? 'draft'
+  // Sin sorteo, la lista es la del evento y la entrada se registra en la puerta.
+  const reglas = raffle ?? { requiresCheckIn: true }
   const etiquetas = useEtiquetasPadron(eventId)
   const canWrite = useCan(ROLES.rafflesWrite)
   const branding = useBranding(eventId)
@@ -248,7 +261,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
   const eventoNombre = evento?.name ?? 'Sorteo'
 
   const participantsQuery = useRaffleParticipants(eventId)
-  const attendeesQuery = useRaffleAttendees(eventId)
+  const attendeesQuery = useRaffleAttendees(eventId, raffle != null)
 
   const setOverride = useSetAttendeeOverride(eventId)
   const removeOverride = useRemoveAttendeeOverride(eventId)
@@ -285,7 +298,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
     decision: AttendeeOverrideDecision
   } | null>(null)
 
-  const enBorrador = raffle.state === 'draft'
+  const enBorrador = estadoSorteo === 'draft'
   const editableList = canWrite.allowed && enBorrador
   const actionDisabledReason = !canWrite.allowed
     ? canWrite.title
@@ -474,11 +487,13 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
 
   return (
     <div className="space-y-4">
-      <DoorListStatus
-        state={raffle.state}
-        attendees={attendeesQuery.data}
-        warnings={raffle.warnings ?? []}
-      />
+      {raffle && (
+        <DoorListStatus
+          state={raffle.state}
+          attendees={attendeesQuery.data}
+          warnings={raffle.warnings ?? []}
+        />
+      )}
 
       {/* Una sola barra: filtros a la izquierda; búsqueda y acciones a la derecha. Las acciones
           de uso ocasional van en "Más", para que la vista no se llene de botones. */}
@@ -497,7 +512,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
             ] as const
           )
             // Sin puerta todos están presentes: el filtro de check-in no dice nada.
-            .filter(([key]) => !(sinPuerta(raffle) && key === 'pendientes'))
+            .filter(([key]) => !(sinPuerta(reglas) && key === 'pendientes'))
             .map(([key, label, n]) => {
               const active = filterTab === key
               return (
@@ -546,7 +561,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
               className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand/30 dark:border-slate-700 dark:bg-card dark:text-slate-100"
             />
           </div>
-          {raffle.state !== 'completed' && (
+          {estadoSorteo !== 'completed' && (
             <>
               <Button
                 type="button"
@@ -592,9 +607,9 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
             anchorRef={masRef}
             className="w-60"
           >
-            {raffle.state !== 'completed' && (
+            {estadoSorteo !== 'completed' && (
               <>
-                {!sinPuerta(raffle) && (
+                {!sinPuerta(reglas) && (
                   <>
                     <MenuItem
                       disabled={!editableList}
@@ -682,7 +697,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
               <tr className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                 <th className="px-4 py-3">Participante</th>
                 <th className="px-4 py-3">{etiquetas.department}</th>
-                <th className="px-4 py-3">{sinPuerta(raffle) ? 'Boleto' : 'Check-in · Boleto'}</th>
+                <th className="px-4 py-3">{sinPuerta(reglas) ? 'Boleto' : 'Check-in · Boleto'}</th>
                 <th className="px-4 py-3">Elegibilidad</th>
                 <th className="px-4 py-3 text-right">Acciones</th>
               </tr>
@@ -755,7 +770,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
 
                       <td className="px-4 py-3 align-top">
                         <div className="flex flex-wrap items-center gap-2">
-                          {sinPuerta(raffle) ? null : row.participantId || row.qrCode ? (
+                          {sinPuerta(reglas) ? null : row.participantId || row.qrCode ? (
                             <button
                               type="button"
                               disabled={!editableList || setParticipantCheckIn.isPending}
@@ -855,7 +870,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
                               <Pencil className="h-4 w-4" /> Editar datos
                             </MenuItem>
                           )}
-                          {!sinPuerta(raffle) &&
+                          {!sinPuerta(reglas) &&
                             editableList &&
                             (row.participantId || row.qrCode) && (
                               <MenuItem
@@ -1016,7 +1031,7 @@ export function ParticipantesTable({ raffle }: { raffle: RaffleResponse }) {
         />
       )}
 
-      {showPasarModal && (
+      {showPasarModal && raffle && (
         <PasarNoGanadoresModal
           raffle={raffle}
           participantes={participantsQuery.data ?? []}

@@ -17,6 +17,16 @@ public sealed class UpdateEventRequestValidator : AbstractValidator<UpdateEventR
             .GreaterThanOrEqualTo(x => x.StartDate)
             .WithMessage("La fecha de fin debe ser igual o posterior a la fecha de inicio.");
 
+        // Un evento de un solo día no puede terminar antes de empezar.
+        RuleFor(x => x.EndTime)
+            .GreaterThan(x => x.StartTime)
+            .When(x => x.StartDate == x.EndDate && x.StartTime is not null && x.EndTime is not null)
+            .WithMessage("La hora de fin debe ser posterior a la de inicio.");
+
+        RuleForEach(x => x.Modules)
+            .Must(m => EventModule.All.Contains(m))
+            .WithMessage($"Cada módulo del evento es uno de: {string.Join(", ", EventModule.All)}.");
+
         RuleFor(x => x.Language)
             .Must(l => AllowedLanguage.All.Contains(l!))
             .WithMessage($"El idioma debe ser uno de: {string.Join(", ", AllowedLanguage.All)}.")

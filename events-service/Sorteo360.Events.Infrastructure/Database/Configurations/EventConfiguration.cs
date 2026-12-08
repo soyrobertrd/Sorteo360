@@ -74,6 +74,10 @@ internal sealed class EventConfiguration : IEntityTypeConfiguration<EventData>
             .HasColumnName("end_date")
             .IsRequired();
 
+        builder.Property(e => e.StartTime).HasColumnName("start_time");
+        builder.Property(e => e.EndTime).HasColumnName("end_time");
+        builder.Property(e => e.Modules).HasColumnName("modules");
+
         builder.Property(e => e.Status)
             .HasColumnName("status")
             .HasDefaultValue("planning")

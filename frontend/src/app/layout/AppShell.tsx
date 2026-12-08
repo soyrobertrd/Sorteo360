@@ -68,8 +68,7 @@ export function AppShell() {
   // La búsqueda encuentra sorteos y, con el módulo de Eventos encendido, también eventos.
   const { isEnabled } = useFeatureSwitches()
   const buscaSorteos = canAccessModule('sorteo')
-  const buscaEventos =
-    canAccessModule('events') && isEnabled('events') && isEnabled('events.events')
+  const buscaEventos = buscaSorteos && isEnabled('sorteo.events')
   const { data: rafflesData } = useRaffleList(buscaSorteos)
   const { data: eventosData } = useEventosList({ page: 1, pageSize: 100 }, buscaEventos)
 

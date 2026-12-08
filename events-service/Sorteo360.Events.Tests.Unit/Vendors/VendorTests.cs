@@ -212,4 +212,28 @@ public sealed class VendorTests
         r.Error.Code.ShouldBe("VENDOR_DOCUMENT_LIMIT");
         await store.DidNotReceiveWithAnyArgs().SaveAsync(default!, default!, default!, default);
     }
+
+    [Fact]
+    public async Task Access_DeniesAVendor_AtAParticipantsOnlyDoor_ButLetsThemOut()
+    {
+        var eventId = Guid.NewGuid();
+        var door = new Door(DoorA, eventId, "Principal", true, null, Now, DoorAudience.Participants);
+        var vendor = Vendor();
+        var staff = Staff();
+        _repo.RosterOfAsync(eventId, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<Maybe<(Guid, string)>, BaseError>(Maybe.From((eventId, "Fiesta"))));
+        _doors.ListAsync(eventId, Arg.Any<CancellationToken>()).Returns(Result.Success<IReadOnlyList<Door>, BaseError>([door]));
+        _repo.FindStaffAsync(default, default!, default).ReturnsForAnyArgs(
+            Result.Success<Maybe<(VendorStaff, Vendor)>, BaseError>(Maybe.From((staff, vendor))));
+        _repo.ListWindowsAsync(default, default).ReturnsForAnyArgs(Result.Success<IReadOnlyList<VendorWindow>, BaseError>([Montaje, Evento]));
+        _repo.AddEntryAsync(default!, default).ReturnsForAnyArgs(Result.Success<Guid, BaseError>(Guid.NewGuid()));
+        var sut = new VendorService(_repo, _doors, Clock());
+
+        _repo.LastDirectionAsync(default, default).ReturnsForAnyArgs(Result.Success<string?, BaseError>(null));
+        var entrada = await sut.AccessAsync(eventId, "V-ABCDEFGHJK", DoorA, null, false, null, Guid.NewGuid(), null, CancellationToken.None);
+        entrada.Value.Result.ShouldBe(VendorAccessResult.DeniedDoor);
+
+        var salida = await sut.AccessAsync(eventId, "V-ABCDEFGHJK", DoorA, VendorDirection.Out, false, null, Guid.NewGuid(), null, CancellationToken.None);
+        salida.Value.Result.ShouldBe(VendorAccessResult.Allowed);
+    }
 }

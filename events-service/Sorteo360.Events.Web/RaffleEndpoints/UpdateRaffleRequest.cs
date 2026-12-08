@@ -37,6 +37,9 @@ public record UpdateRaffleRequest
     /// </summary>
     public System.Text.Json.JsonElement? DisplaySettings { get; init; }
 
+    /// <summary>El tipo de sorteo, uno de <c>RaffleKind.All</c>; omitido conserva el guardado.</summary>
+    public string? Kind { get; init; }
+
     /// <summary>
     /// event, sessions_registered, sessions_checked_in o doors; omitido conserva el guardado. Con
     /// sesiones o puertas, <see cref="EligibilityIds"/> trae cuáles (hasta 50).

@@ -78,12 +78,16 @@ import type {
   CreatePlatformAccountRequest,
   CreatedPlatformAccount,
   PlatformAccount,
+  DemoRequest,
+  DemoRequestInput,
+  DemoRequestStatus,
   AccountAsset,
   DoorCheckInRequest,
   DoorCheckInResponse,
   DoorPeopleResponse,
   DoorSummary,
   EventDoor,
+  DoorAudience,
   ConnectorInput,
   ConnectorKind,
   ConnectorSyncResult,
@@ -145,6 +149,10 @@ export interface ApiClient {
   resetAccountUserPassword(userId: string, temporaryPassword: string): Promise<void>
 
   // Clientes de la plataforma (events-service, `platform-admin`).
+  /** El formulario "Solicitar una demo" del landing, sin sesión. */
+  createDemoRequest(body: DemoRequestInput): Promise<void>
+  listDemoRequests(): Promise<DemoRequest[]>
+  setDemoRequestStatus(id: string, status: DemoRequestStatus): Promise<DemoRequest>
   listPlatformAccounts(): Promise<PlatformAccount[]>
   createPlatformAccount(body: CreatePlatformAccountRequest): Promise<CreatedPlatformAccount>
   setPlatformAccountEnabled(accountId: string, enabled: boolean): Promise<PlatformAccount>
@@ -162,8 +170,19 @@ export interface ApiClient {
   // Puertas del evento y entrada por ellas (events-service). Con el id de un sorteo de un evento,
   // todo se resuelve al evento: sus sorteos comparten puertas y entradas.
   listDoors(eventId: string): Promise<EventDoor[]>
-  createDoor(eventId: string, name: string, sessionId?: string | null): Promise<EventDoor>
-  updateDoor(eventId: string, doorId: string, name: string, active: boolean): Promise<EventDoor>
+  createDoor(
+    eventId: string,
+    name: string,
+    sessionId?: string | null,
+    audience?: DoorAudience,
+  ): Promise<EventDoor>
+  updateDoor(
+    eventId: string,
+    doorId: string,
+    name: string,
+    active: boolean,
+    audience?: DoorAudience,
+  ): Promise<EventDoor>
   deleteDoor(eventId: string, doorId: string): Promise<void>
   doorCheckIn(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse>
   undoDoorCheckIn(eventId: string, checkInId: string): Promise<void>

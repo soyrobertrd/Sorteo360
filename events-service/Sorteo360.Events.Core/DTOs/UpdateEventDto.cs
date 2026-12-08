@@ -26,4 +26,7 @@ public record UpdateEventDto(
     string? Description,
     int? InvitedCount,
     Money? EstimatedBudget,
-    Guid UpdatedById);
+    Guid UpdatedById,
+    TimeOnly? StartTime = null,
+    TimeOnly? EndTime = null,
+    IReadOnlyList<string>? Modules = null);

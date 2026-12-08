@@ -30,6 +30,8 @@ public sealed class AnonymousRoutesTests : IClassFixture<EventsApiFactory>
         anonymous.ShouldBe([
             "v{version:apiVersion}/accounts/{**path}",
             "v{version:apiVersion}/branding/",
+            // El formulario "Solicitar una demo" del landing (con límite de peticiones por IP).
+            "v{version:apiVersion}/demo-requests",
             // El formulario público de inscripción a las sesiones (con límite de peticiones por IP).
             "v{version:apiVersion}/event-registration/{eventId:guid}/",
             "v{version:apiVersion}/event-registration/{eventId:guid}/sessions",

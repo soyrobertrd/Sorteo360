@@ -97,6 +97,8 @@ import { ConexionesCard } from './components/ConexionesCard'
 import { PuertasCard } from './components/PuertasCard'
 import { ProveedoresCard } from './components/ProveedoresCard'
 import { QuienesParticipanCard } from './components/QuienesParticipanCard'
+import { TipoDeSorteoCard } from './components/TipoDeSorteoCard'
+import { muestraSeccion } from './tiposDeSorteo'
 import { GanadoresSinConfirmar } from './components/GanadoresSinConfirmar'
 import { filasNoSePresentaron, presenciaDe } from './informe'
 import { PRINCIPALES, SIMULACION, useCargarSimulacion } from './simulacion'
@@ -1219,6 +1221,7 @@ export function SorteoDetailPage() {
           {activeTab === 'reglas' && (
             <div className="space-y-4">
               {updateRaffle.error != null && <ErrorNote error={updateRaffle.error} />}
+              <TipoDeSorteoCard sorteo={sorteo} canEdit={canSetup} onSave={saveChanges} />
               <PersonalizacionMarcaCard eventId={eventId} canEdit={canSetup} />
               <CamposVisiblesCard
                 eventId={eventId}
@@ -1302,35 +1305,38 @@ export function SorteoDetailPage() {
                       </p>
                     )}
 
-                    <label className="flex items-start gap-3 cursor-pointer" title={setupTitle}>
-                      <input
-                        type="checkbox"
-                        checked={sorteo.requiresPresenceConfirmation}
-                        disabled={!canSetup}
-                        onChange={(e) =>
-                          saveChanges({ requiresPresenceConfirmation: e.target.checked })
-                        }
-                        className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                      />
-                      <div>
-                        <span className="text-sm font-bold text-slate-900 dark:text-white block">
-                          Temporizador de Confirmación de Presencia en Sala
-                        </span>
-                        <span className="text-xs text-slate-500 block">
-                          Muestra una cuenta regresiva en la pantalla del ganador para confirmar que
-                          se encuentra presente.
-                        </span>
-                      </div>
-                    </label>
-                    {sorteo.requiresPresenceConfirmation && (
-                      <div className="pl-7">
-                        <TiempoPresencia
-                          valor={segundosDePresencia(sorteo)}
+                    {muestraSeccion(sorteo.kind, 'presencia') && (
+                      <label className="flex items-start gap-3 cursor-pointer" title={setupTitle}>
+                        <input
+                          type="checkbox"
+                          checked={sorteo.requiresPresenceConfirmation}
                           disabled={!canSetup}
-                          onChange={(s) => saveChanges({ presenceSeconds: s })}
+                          onChange={(e) =>
+                            saveChanges({ requiresPresenceConfirmation: e.target.checked })
+                          }
+                          className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                         />
-                      </div>
+                        <div>
+                          <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                            Temporizador de Confirmación de Presencia en Sala
+                          </span>
+                          <span className="text-xs text-slate-500 block">
+                            Muestra una cuenta regresiva en la pantalla del ganador para confirmar
+                            que se encuentra presente.
+                          </span>
+                        </div>
+                      </label>
                     )}
+                    {sorteo.requiresPresenceConfirmation &&
+                      muestraSeccion(sorteo.kind, 'presencia') && (
+                        <div className="pl-7">
+                          <TiempoPresencia
+                            valor={segundosDePresencia(sorteo)}
+                            disabled={!canSetup}
+                            onChange={(s) => saveChanges({ presenceSeconds: s })}
+                          />
+                        </div>
+                      )}
                   </div>
                 </Card>
 
@@ -1341,11 +1347,13 @@ export function SorteoDetailPage() {
                   onChange={saveChanges}
                 />
 
-                <QuienesParticipanCard
-                  sorteo={sorteo}
-                  canEdit={canWrite.allowed && sorteo.state !== 'completed'}
-                  onSave={saveChanges}
-                />
+                {muestraSeccion(sorteo.kind, 'elegibilidad') && (
+                  <QuienesParticipanCard
+                    sorteo={sorteo}
+                    canEdit={canWrite.allowed && sorteo.state !== 'completed'}
+                    onSave={saveChanges}
+                  />
+                )}
 
                 <DisenoPantallaCard
                   sorteo={sorteo}

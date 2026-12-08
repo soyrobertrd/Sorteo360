@@ -31,4 +31,5 @@ public record UpdateRaffleDto(
     int? PresenceSeconds = null,
     string? DisplaySettings = null,
     string? EligibilityMode = null,
-    IReadOnlyList<Guid>? EligibilityIds = null);
+    IReadOnlyList<Guid>? EligibilityIds = null,
+    string? Kind = null);

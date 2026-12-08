@@ -56,7 +56,7 @@ export function SorteosVinculadosCard({
             </h3>
           </div>
           <Link
-            to={`/sorteo/eventos/${padreId}`}
+            to={`/eventos/${padreId}`}
             className="text-xs font-semibold text-brand hover:underline"
           >
             Ver el evento

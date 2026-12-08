@@ -122,6 +122,10 @@ internal sealed class RaffleConfiguration : IEntityTypeConfiguration<RaffleData>
             .HasColumnName("display_settings")
             .HasColumnType("jsonb");
 
+        builder.Property(r => r.Kind)
+            .HasColumnName("kind")
+            .HasMaxLength(30);
+
         builder.Property(r => r.EligibilityMode)
             .HasColumnName("eligibility_mode")
             .HasMaxLength(30);

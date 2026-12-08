@@ -5,7 +5,7 @@ import type { EventoType } from '@/api/types'
  * imágenes de portada todavía, así que el portal público usa una por tipo, igual
  * que el resto del mockup usa fotos de referencia para candidatos/proveedores.
  */
-const COVER_BY_TYPE: Record<EventoType, string> = {
+const COVER_BY_TYPE: Partial<Record<EventoType, string>> & { Other: string } = {
   Corporate:
     'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1600&q=80',
   Christmas:

@@ -342,7 +342,10 @@ public sealed class EventEndpoints : IEndpoint
             CityCountry: string.IsNullOrWhiteSpace(request.Country) ? "República Dominicana" : request.Country.Trim(),
             CityTimeZone: cityTimeZone,
             CreatedById: actorId,
-            ParentEventId: request.ParentEventId);
+            ParentEventId: request.ParentEventId,
+            StartTime: request.StartTime,
+            EndTime: request.EndTime,
+            Modules: request.Modules?.Distinct().ToList());
     }
 
     /// <summary>
@@ -365,7 +368,10 @@ public sealed class EventEndpoints : IEndpoint
             Description: request.Description,
             InvitedCount: request.InvitedCount,
             EstimatedBudget: estimatedBudget,
-            UpdatedById: actorId);
+            UpdatedById: actorId,
+            StartTime: request.StartTime,
+            EndTime: request.EndTime,
+            Modules: request.Modules?.Distinct().ToList());
     }
 
     /// <summary>
@@ -383,6 +389,9 @@ public sealed class EventEndpoints : IEndpoint
             Name        = e.Name,
             StartDate   = e.StartDate,
             EndDate     = e.EndDate,
+            StartTime   = e.StartTime,
+            EndTime     = e.EndTime,
+            Modules     = e.Modules,
             Status       = e.Status,
             Language     = e.Language,
             Visibility   = e.Visibility,
@@ -586,6 +595,9 @@ public sealed class EventEndpoints : IEndpoint
             Status       = e.Status,
             StartDate    = e.StartDate,
             EndDate      = e.EndDate,
+            StartTime    = e.StartTime,
+            EndTime      = e.EndTime,
+            Modules      = e.Modules,
             Language     = e.Language,
             Visibility   = e.Visibility,
             SeatingLayout = e.SeatingLayout,

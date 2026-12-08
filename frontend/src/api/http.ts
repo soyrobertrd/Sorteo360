@@ -87,6 +87,7 @@ import type {
   DoorPeopleResponse,
   DoorSummary,
   EventDoor,
+  DoorAudience,
   ConnectorInput,
   ConnectorKind,
   ConnectorSyncResult,
@@ -100,6 +101,9 @@ import type {
   VendorInsideRow,
   VendorPortal,
   VendorDocument,
+  DemoRequest,
+  DemoRequestInput,
+  DemoRequestStatus,
   VendorStaffInput,
   VendorStaffMember,
   VendorWindow,
@@ -347,6 +351,21 @@ export class HttpApiClient implements ApiClient {
   }
 
   // ---------- Clientes de la plataforma (events-service, `platform-admin`) ----------
+
+  async createDemoRequest(body: DemoRequestInput): Promise<void> {
+    await request('/v1/demo-requests', { method: 'POST', body: JSON.stringify(body) })
+  }
+
+  listDemoRequests(): Promise<DemoRequest[]> {
+    return request('/v1/admin/demo-requests')
+  }
+
+  setDemoRequestStatus(id: string, status: DemoRequestStatus): Promise<DemoRequest> {
+    return request(`/v1/admin/demo-requests/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    })
+  }
 
   listPlatformAccounts(): Promise<PlatformAccount[]> {
     return request('/v1/admin/accounts')
@@ -664,17 +683,28 @@ export class HttpApiClient implements ApiClient {
     return request(`/v1/events/${eventId}/doors`)
   }
 
-  createDoor(eventId: string, name: string, sessionId?: string | null): Promise<EventDoor> {
+  createDoor(
+    eventId: string,
+    name: string,
+    sessionId?: string | null,
+    audience?: DoorAudience,
+  ): Promise<EventDoor> {
     return request(`/v1/events/${eventId}/doors`, {
       method: 'POST',
-      body: JSON.stringify({ name, sessionId: sessionId ?? null }),
+      body: JSON.stringify({ name, sessionId: sessionId ?? null, audience: audience ?? null }),
     })
   }
 
-  updateDoor(eventId: string, doorId: string, name: string, active: boolean): Promise<EventDoor> {
+  updateDoor(
+    eventId: string,
+    doorId: string,
+    name: string,
+    active: boolean,
+    audience?: DoorAudience,
+  ): Promise<EventDoor> {
     return request(`/v1/events/${eventId}/doors/${doorId}`, {
       method: 'PUT',
-      body: JSON.stringify({ name, active }),
+      body: JSON.stringify({ name, active, audience: audience ?? null }),
     })
   }
 

@@ -17,6 +17,9 @@ internal sealed class EventData
     public string Name { get; set; } = string.Empty;
     public DateOnly StartDate { get; set; }
     public DateOnly EndDate { get; set; }
+    public TimeOnly? StartTime { get; set; }
+    public TimeOnly? EndTime { get; set; }
+    public List<string>? Modules { get; set; }
     public string Status { get; set; } = string.Empty;
     public string Language { get; set; } = string.Empty;
     public string Visibility { get; set; } = string.Empty;

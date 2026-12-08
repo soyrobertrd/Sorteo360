@@ -15,6 +15,15 @@ public sealed record Event
     public string Name { get; init => field = value ?? throw new ArgumentNullException(nameof(Name)); }
     public DateOnly StartDate { get; init; }
     public DateOnly EndDate { get; init; }
+
+    /// <summary>Hora de inicio del primer día; nula si el evento no la fija.</summary>
+    public TimeOnly? StartTime { get; init; }
+
+    /// <summary>Hora de fin del último día; nula si el evento no la fija.</summary>
+    public TimeOnly? EndTime { get; init; }
+
+    /// <summary>Lo que el evento usa (<see cref="EventModule"/>); nulo es todo.</summary>
+    public IReadOnlyList<string>? Modules { get; init; }
     public string Status { get; init => field = value ?? throw new ArgumentNullException(nameof(Status)); }
 
     /// <summary>
@@ -164,6 +173,10 @@ public sealed record Event
             Name = dto.Name,
             StartDate = dto.StartDate,
             EndDate = dto.EndDate,
+            StartTime = dto.StartTime,
+            EndTime = dto.EndTime,
+            // Una edición que no trae la lista la deja como estaba.
+            Modules = dto.Modules ?? Modules,
             Language = dto.Language,
             Visibility = dto.Visibility ?? Visibility,
             SeatingLayout = dto.SeatingLayout,

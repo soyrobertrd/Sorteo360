@@ -68,6 +68,9 @@ public sealed record Raffle
     /// </summary>
     public string? DisplaySettings { get; init; }
 
+    /// <summary>El tipo de sorteo (<see cref="RaffleKind"/>): la pantalla arma su configuración con él.</summary>
+    public string? Kind { get; init; }
+
     /// <summary>
     /// Quiénes participan, cuando no basta <see cref="RequiresCheckIn"/>: <see cref="RaffleEligibility"/>.
     /// Nulo: la regla de siempre (todo el padrón, o solo quien entró al evento).
@@ -236,6 +239,7 @@ public sealed record Raffle
             AlternatesPerPrize = dto.AlternatesPerPrize ?? AlternatesPerPrize,
             PresenceSeconds = dto.PresenceSeconds ?? PresenceSeconds,
             DisplaySettings = dto.DisplaySettings ?? DisplaySettings,
+            Kind = dto.Kind ?? Kind,
             // "event" vuelve a la regla de siempre; omitido conserva la guardada.
             EligibilityMode = dto.EligibilityMode is null ? EligibilityMode
                 : dto.EligibilityMode == RaffleEligibility.Event ? null : dto.EligibilityMode,

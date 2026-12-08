@@ -20,6 +20,7 @@ import { esCredencialDeProveedor } from './proveedores'
 import { FotoPersona } from './components/ArchivosProveedor'
 
 type Modo = 'lector' | 'camara' | 'nombre'
+const CLAVE_MODO = 'sorteo360.puerta.modo'
 
 const clavePuerta = (eventId: string) => `sorteo360.puerta.${eventId}`
 
@@ -46,7 +47,17 @@ export function PuertaPage() {
     localStorage.setItem(clavePuerta(eventId), id)
   }
 
-  const [modo, setModo] = useState<Modo>('lector')
+  // En un teléfono o tableta se abre leyendo con la cámara; en una PC, con el lector o el teclado.
+  // Lo que se eligió la última vez en este equipo manda.
+  const [modo, setModoEstado] = useState<Modo>(() => {
+    const guardado = localStorage.getItem(CLAVE_MODO)
+    if (guardado === 'lector' || guardado === 'camara' || guardado === 'nombre') return guardado
+    return window.matchMedia?.('(pointer: coarse)').matches ? 'camara' : 'lector'
+  })
+  const setModo = (m: Modo) => {
+    localStorage.setItem(CLAVE_MODO, m)
+    setModoEstado(m)
+  }
   const [resultado, setResultado] = useState<DoorCheckInResponse | null>(null)
   const [deshacible, setDeshacible] = useState(0)
   const [sentido, setSentido] = useState<VendorDirection | null>(null)
@@ -87,8 +98,9 @@ export function PuertaPage() {
     mutationFn: (body: { code?: string; participantId?: string; method: DoorCheckInMethod }) =>
       api.doorCheckIn(eventId, { ...body, doorId: puerta?.id ?? null }),
     onSuccess: (r, body) => {
-      // Un ID que no está en el padrón puede ser de alguien de un proveedor.
-      if (r.status === 'not_found' && body.code)
+      // Un ID que no está en el padrón puede ser de alguien de un proveedor (salvo en una puerta
+      // solo de participantes, donde un proveedor no entra).
+      if (r.status === 'not_found' && body.code && puerta?.audience !== 'participants')
         accesoProveedor.mutate({ code: body.code.trim(), sinPadron: r })
       else mostrarPadron(r)
     },
@@ -99,9 +111,14 @@ export function PuertaPage() {
     error:
       registrarPadron.error ??
       (accesoProveedor.variables?.sinPadron ? null : accesoProveedor.error),
+    // En la puerta de proveedores todo código es de un proveedor (su credencial o su ID).
     mutate: (body: { code?: string; participantId?: string; method: DoorCheckInMethod }) =>
-      body.code && esCredencialDeProveedor(body.code)
-        ? accesoProveedor.mutate({ code: body.code.trim().toUpperCase() })
+      body.code && (esCredencialDeProveedor(body.code) || puerta?.audience === 'vendors')
+        ? accesoProveedor.mutate({
+            code: esCredencialDeProveedor(body.code)
+              ? body.code.trim().toUpperCase()
+              : body.code.trim(),
+          })
         : registrarPadron.mutate(body),
   }
   // En la puerta de una sesión: inscribir a quien llegó sin inscripción (si hay cupo y no choca).
@@ -150,6 +167,11 @@ export function PuertaPage() {
             {activas.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
+                {p.audience === 'vendors'
+                  ? ' (proveedores)'
+                  : p.audience === 'participants'
+                    ? ' (participantes)'
+                    : ''}
               </option>
             ))}
           </select>

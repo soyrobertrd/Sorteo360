@@ -3,6 +3,8 @@ import type {
   VendorAccessResult,
   VendorStaffStatus,
   VendorStatus,
+  DoorAudience,
+  DemoRequestStatus,
   ApiErrorCode,
   EventoStatus,
   EventoVisibility,
@@ -61,6 +63,12 @@ export const participantSendStatusLabel: Record<ParticipantSendStatus, string> =
   failed: 'Fallido',
   suppressed: 'Suprimido',
   none: 'Sin envío',
+}
+
+export const demoRequestStatusLabel: Record<DemoRequestStatus, string> = {
+  new: 'Nueva',
+  contacted: 'Contactada',
+  closed: 'Cerrada',
 }
 
 export const vendorStatusLabel: Record<VendorStatus, string> = {
@@ -193,6 +201,12 @@ export const winnerNotificationStatusLabel: Record<WinnerNotificationStatus, str
   no_recipient: 'Sin correo',
 }
 
+export const doorAudienceLabel: Record<DoorAudience, string> = {
+  all: 'Todos',
+  participants: 'Solo participantes',
+  vendors: 'Solo proveedores',
+}
+
 export const eventoTypeLabel: Record<EventoType, string> = {
   Corporate: 'Fiesta corporativa',
   Christmas: 'Fiesta de Navidad',
@@ -200,8 +214,16 @@ export const eventoTypeLabel: Record<EventoType, string> = {
   Birthday: 'Cumpleaños',
   Concert: 'Concierto',
   Graduation: 'Graduación',
-  Conference: 'Conferencia',
+  Conference: 'Conferencia o congreso',
   Other: 'Otro',
+  Webinar: 'Webinar',
+  Seminar: 'Seminario',
+  Workshop: 'Taller',
+  Anniversary: 'Aniversario',
+  Expo: 'Feria o exposición',
+  Launch: 'Lanzamiento',
+  Gala: 'Gala o premiación',
+  Sports: 'Torneo deportivo',
 }
 
 /** Los tipos en el orden en que se ofrecen en los selectores. */
@@ -287,6 +309,8 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   VENDOR_STAFF_DUPLICATE_ID: 'Ese ID ya está registrado en este evento.',
   VENDOR_DOCUMENT_NOT_FOUND: 'Ese documento no existe.',
   VENDOR_DOCUMENT_LIMIT: 'El proveedor ya tiene el máximo de 10 documentos.',
+  DEMO_REQUEST_INVALID: 'Revisa tu nombre, tu empresa y tu correo.',
+  DEMO_REQUEST_NOT_FOUND: 'Esa solicitud no existe.',
   CONNECTOR_INVALID:
     'Revisa la conexión: dirección https, {id} en la consulta y dónde está el nombre.',
   CONNECTOR_NOT_FOUND: 'Esa conexión no está configurada.',
@@ -299,6 +323,7 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   DOOR_NOT_FOUND: 'Esa puerta no existe.',
   DOOR_NAME_TAKEN: 'Ya hay una puerta con ese nombre.',
   DOOR_INACTIVE: 'Esa puerta está desactivada. Elige otra.',
+  DOOR_VENDORS_ONLY: 'Esta puerta es solo para proveedores: los participantes entran por otra.',
   CHECK_IN_NOT_FOUND: 'Esa entrada no existe o ya se deshizo.',
   PRESENCE_INVALID: 'La presencia debe ser confirmada o sin confirmar, con una nota corta.',
   PRESENCE_NO_LIVE_DRAW: 'Ese premio ya no tiene un ganador vivo.',

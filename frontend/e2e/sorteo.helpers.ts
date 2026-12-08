@@ -78,3 +78,24 @@ export async function sortearUnPremio(page: Page) {
   await sortear(page)
   await salir(page, 'ev-0001')
 }
+
+/**
+ * Crea un evento con el asistente desde `/eventos`: tipo, datos y lo que propone el tipo. `datos`
+ * llena lo que haga falta en el paso 2 (el nombre ya va puesto).
+ */
+export async function crearEvento(
+  page: Page,
+  nombre: string,
+  tipo = 'Fiesta de empresa',
+  datos?: (dialogo: ReturnType<Page['getByRole']>) => Promise<void>,
+) {
+  await page.getByRole('button', { name: 'Nuevo evento' }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Nuevo evento' })
+  await dialogo.getByRole('radio', { name: new RegExp(`^${tipo}`) }).check()
+  await dialogo.getByRole('button', { name: 'Siguiente' }).click()
+  await dialogo.getByLabel('Nombre del evento').fill(nombre)
+  if (datos) await datos(dialogo)
+  await dialogo.getByRole('button', { name: 'Siguiente' }).click()
+  await dialogo.getByRole('button', { name: 'Crear evento' }).click()
+  await expect(page.getByRole('heading', { name: nombre })).toBeVisible()
+}

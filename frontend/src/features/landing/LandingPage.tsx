@@ -10,8 +10,9 @@ import {
 } from '@/components/icons/sorteo360'
 import { Modal } from '@/components/ui/Modal'
 import { Field, TextArea, TextInput } from '@/components/ui/Field'
-import { config } from '@/lib/config'
-import { correoDeDemo } from './demo'
+import { useMutation } from '@tanstack/react-query'
+import { api } from '@/api'
+import { ErrorNote } from '@/components/ui/Feedback'
 import { MiniaturaFormato, MovilPuerta, MovilSortea, TombolaIlustrada } from './Ilustraciones'
 
 /**
@@ -364,41 +365,46 @@ function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
     personas: '',
     mensaje: '',
   })
-  const [enviada, setEnviada] = useState(false)
+  // La trampa para bots: un campo que una persona no ve; si viene lleno, no se guarda.
+  const [website, setWebsite] = useState('')
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [k]: e.target.value }))
+  const enviar = useMutation({
+    mutationFn: () =>
+      api.createDemoRequest({
+        fullName: form.nombre,
+        company: form.empresa,
+        email: form.correo,
+        phone: form.telefono.trim() || null,
+        eventType: form.tipo,
+        eventDate: form.fecha || null,
+        attendees: form.personas ? Number(form.personas) : null,
+        message: form.mensaje.trim() || null,
+        website,
+      }),
+  })
+  const enviada = enviar.isSuccess
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    // shortcut: la solicitud sale por el correo de quien la llena; si hace falta registrarla sin
-    // depender de su cliente de correo, agregar un endpoint público con límite de peticiones.
-    const asunto = `Demo de Sorteo360: ${form.empresa}`
-    window.location.href = `mailto:${config.contactEmail}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(correoDeDemo(form))}`
-    setEnviada(true)
+    enviar.mutate()
   }
 
   return (
     <Modal title="Solicitar una demo" onClose={onClose} width="sm:max-w-lg">
-      {!config.contactEmail ? (
-        <p className="text-sm text-muted-foreground">
-          Escríbenos y te mostramos Sorteo360 con tu tipo de evento.
-        </p>
-      ) : enviada ? (
+      {enviada ? (
         <div className="space-y-3 text-sm">
-          <p>
-            Se abrió tu correo con la solicitud lista. Envíalo y te contactamos para agendar la
-            demo.
-          </p>
-          <p className="text-muted-foreground">
-            ¿No se abrió? Escríbenos a{' '}
-            <a
-              className="font-semibold text-brand underline"
-              href={`mailto:${config.contactEmail}`}
+          <p className="font-semibold">Recibimos tu solicitud.</p>
+          <p>Te escribimos a {form.correo} para agendar la demo.</p>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg bg-brand px-5 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep"
             >
-              {config.contactEmail}
-            </a>
-            .
-          </p>
+              Cerrar
+            </button>
+          </div>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-3">
@@ -463,9 +469,20 @@ function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
               />
             </Field>
           </div>
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden
+            value={website}
+            onChange={(e) => setWebsite(e.target.value)}
+            className="absolute -left-[9999px] h-px w-px opacity-0"
+          />
           <Field label="Algo más que debamos saber">
             <TextArea rows={3} value={form.mensaje} onChange={set('mensaje')} />
           </Field>
+          {enviar.error != null && <ErrorNote error={enviar.error} />}
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
@@ -476,9 +493,10 @@ function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-brand px-5 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep"
+              disabled={enviar.isPending}
+              className="rounded-lg bg-brand px-5 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep disabled:opacity-50"
             >
-              Preparar solicitud
+              {enviar.isPending ? 'Enviando…' : 'Enviar solicitud'}
             </button>
           </div>
         </form>

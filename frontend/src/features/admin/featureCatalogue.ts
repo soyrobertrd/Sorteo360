@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, FileText, type LucideIcon } from 'lucide-react'
+import { BarChart3, FileText, type LucideIcon } from 'lucide-react'
 import {
   IconoCheckInQr,
   IconoCorreo,
@@ -23,30 +23,16 @@ export const FEATURE_CATALOGUE = [
     sidebarHeading: 'Rifas en vivo',
     icon: IconoRuleta,
     route: '/sorteo',
+    // Los eventos viven en /eventos pero son de este módulo: sus sorteos, puertas y proveedores.
+    aliases: ['/eventos'],
     features: [
-      { key: 'sorteo.events', label: 'Eventos', icon: IconoEvento, route: '/sorteo/eventos' },
+      { key: 'sorteo.events', label: 'Eventos', icon: IconoEvento, route: '/eventos' },
       { key: 'sorteo.raffles', label: 'Sorteos', icon: IconoRuleta, route: '/sorteo/sorteos' },
       {
         key: 'sorteo.winners-history',
         label: 'Historial de Ganadores',
         icon: BarChart3,
         route: '/sorteo/historial',
-      },
-    ],
-  },
-  {
-    key: 'events',
-    label: 'Agenda de eventos',
-    sidebarHeading: 'Agenda de eventos',
-    icon: IconoEvento,
-    route: '/eventos',
-    features: [
-      { key: 'events.events', label: 'Eventos', icon: IconoEvento, route: '/eventos/todos' },
-      {
-        key: 'events.calendar',
-        label: 'Calendario',
-        icon: CalendarDays,
-        route: '/eventos/calendario',
       },
     ],
   },

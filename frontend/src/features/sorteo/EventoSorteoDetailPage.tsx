@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { CalendarDays, Plus, Trash2, Users } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { CalendarDays, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { api } from '@/api'
 import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
@@ -9,16 +11,26 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
-import { formatDate } from '@/lib/format'
+import { Tabs } from '@/components/ui/Tabs'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
+import { EventoModal } from './components/EventoModal'
 import { NuevoSorteoModal } from './components/NuevoSorteoModal'
 import { ConexionesCard } from './components/ConexionesCard'
 import { PuertasCard } from './components/PuertasCard'
 import { ProveedoresCard } from './components/ProveedoresCard'
 import { SesionesCard } from './components/SesionesCard'
-import { useBorrarEvento, useEventosConSorteos } from './eventosPadre'
+import { ParticipantesTable } from './components/ParticipantesTable'
+import { ResumenEvento, type PestanaEvento } from './components/ResumenEvento'
+import { usaModulo } from './tiposDeEvento'
+import { cuandoEs, useBorrarEvento, useEditarEvento, useEventosConSorteos } from './eventosPadre'
 
-/** `/sorteo/eventos/:id`: un evento y sus sorteos. */
+type Pestana = PestanaEvento
+
+/**
+ * `/eventos/:id`: el evento con una pestaña por cosa que se prepara: sus sorteos, las sesiones
+ * con inscripción, las puertas de entrada, los proveedores y las conexiones con el sistema del
+ * cliente. La pestaña va en `?tab=` para poder enlazarla.
+ */
 export function EventoSorteoDetailPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
@@ -28,18 +40,39 @@ export function EventoSorteoDetailPage() {
   const borrar = useBorrarEvento()
   const [nuevoSorteo, setNuevoSorteo] = useState(false)
   const [confirmarBorrado, setConfirmarBorrado] = useState(false)
+  const [editando, setEditando] = useState(false)
+  const editar = useEditarEvento(id)
+  const { data: detalle } = useQuery({
+    queryKey: ['eventos', 'detalle', id],
+    queryFn: () => api.getEvento(id),
+    enabled: Boolean(id),
+  })
+  const [searchParams, setSearchParams] = useSearchParams()
+  const modulos = detalle?.modules
+  // Las pestañas salen de lo que el evento usa; Resumen y Participantes están siempre.
+  const visibles: { key: Pestana; label: string }[] = [
+    { key: 'resumen', label: 'Resumen' },
+    { key: 'participantes', label: 'Participantes' },
+    ...(usaModulo(modulos, 'sessions') ? [{ key: 'sesiones' as const, label: 'Sesiones' }] : []),
+    ...(usaModulo(modulos, 'access') ? [{ key: 'puertas' as const, label: 'Puertas' }] : []),
+    ...(usaModulo(modulos, 'vendors') && canWrite
+      ? [{ key: 'proveedores' as const, label: 'Proveedores' }]
+      : []),
+    ...(usaModulo(modulos, 'raffles') ? [{ key: 'sorteos' as const, label: 'Sorteos' }] : []),
+    ...(usaModulo(modulos, 'connectors') && canWrite
+      ? [{ key: 'conexiones' as const, label: 'Conexiones' }]
+      : []),
+  ]
+  const pedida = searchParams.get('tab')
+  const tab: Pestana = visibles.find((v) => v.key === pedida)?.key ?? 'resumen'
+  const setTab = (t: Pestana) => setSearchParams({ tab: t }, { replace: true })
 
   if (isLoading) return <Spinner label="Cargando evento…" />
   const actual = data?.find((d) => d.evento.id === id)
   if (error != null || !actual) {
     return (
       <div className="space-y-4">
-        <Breadcrumbs
-          items={[
-            { label: 'Rifas en vivo', to: '/sorteo' },
-            { label: 'Eventos', to: '/sorteo/eventos' },
-          ]}
-        />
+        <Breadcrumbs items={[{ label: 'Eventos', to: '/eventos' }]} />
         {error != null ? <ErrorNote error={error} /> : <p>Ese evento no existe.</p>}
       </div>
     )
@@ -48,29 +81,40 @@ export function EventoSorteoDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Breadcrumbs
-        items={[
-          { label: 'Rifas en vivo', to: '/sorteo' },
-          { label: 'Eventos', to: '/sorteo/eventos' },
-          { label: evento.name },
-        ]}
-      />
+      <Breadcrumbs items={[{ label: 'Eventos', to: '/eventos' }, { label: evento.name }]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             {evento.name}
           </h1>
-          <p className="mt-1 flex items-center gap-1 text-sm text-slate-500">
-            <CalendarDays className="h-4 w-4" aria-hidden /> {formatDate(evento.startDate)}
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
+            <span className="flex items-center gap-1">
+              <CalendarDays className="h-4 w-4" aria-hidden /> {cuandoEs(evento)}
+            </span>
+            {evento.cities?.[0] && (
+              <span className="flex items-center gap-1">
+                <MapPin className="h-4 w-4" aria-hidden /> {evento.cities[0].name}
+              </span>
+            )}
           </p>
+          {detalle?.description && (
+            <p className="mt-2 max-w-2xl text-sm whitespace-pre-line text-slate-600 dark:text-slate-300">
+              {detalle.description}
+            </p>
+          )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {canWrite && (
+            <Button type="button" variant="outline" onClick={() => setEditando(true)}>
+              <Pencil className="mr-1.5 h-4 w-4" /> Editar
+            </Button>
+          )}
           {canDelete && sorteos.length === 0 && (
             <Button type="button" variant="outline" onClick={() => setConfirmarBorrado(true)}>
               <Trash2 className="mr-1.5 h-4 w-4" /> Eliminar evento
             </Button>
           )}
-          {canWrite && (
+          {canWrite && usaModulo(modulos, 'raffles') && (
             <Button type="button" onClick={() => setNuevoSorteo(true)}>
               <Plus className="mr-1.5 h-4 w-4" /> Nuevo sorteo
             </Button>
@@ -78,49 +122,92 @@ export function EventoSorteoDetailPage() {
         </div>
       </div>
 
-      <Card className="flex items-start gap-3 border border-slate-200 p-4 text-sm text-slate-600 dark:border-slate-800 dark:text-slate-300">
-        <Users className="mt-0.5 h-5 w-5 shrink-0 text-brand" aria-hidden />
-        <p>
-          Los sorteos de este evento comparten la lista de participantes y su entrada: cárgala desde
-          la pestaña Participantes de cualquiera de ellos. Quien gana en uno no entra a los demás,
-          salvo que lo desactives en el sorteo («Un premio por persona en todo el evento»).
-        </p>
-      </Card>
-
-      <SesionesCard eventId={evento.id} canEdit={canWrite} />
-      <PuertasCard eventId={evento.id} canEdit={canWrite} />
-      {canWrite && <ConexionesCard eventId={evento.id} />}
-      {canWrite && <ProveedoresCard eventId={evento.id} />}
-
-      <Card className="overflow-hidden border border-slate-200 dark:border-slate-800">
-        {sorteos.length === 0 ? (
-          <p className="p-8 text-center text-sm text-slate-500">
-            Este evento no tiene sorteos todavía.
-          </p>
-        ) : (
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-            {sorteos.map((s) => (
-              <li
-                key={s.eventId}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
-              >
-                <div className="min-w-0">
-                  <Link
-                    to={`/sorteo/sorteos/${s.eventId}`}
-                    className="font-semibold text-slate-900 hover:text-brand dark:text-white"
-                  >
-                    {s.eventName}
-                  </Link>
-                  <p className="text-xs text-slate-500">
-                    {s.prizeCount} premios · {s.drawnCount} ganadores · {s.redeemedCount} entregados
-                  </p>
-                </div>
-                <EstadoSorteoBadge estado={s.state} />
-              </li>
-            ))}
-          </ul>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        variant="underline"
+        items={visibles.map((v) =>
+          v.key === 'sorteos' ? { ...v, label: `Sorteos (${sorteos.length})` } : v,
         )}
-      </Card>
+      />
+
+      {tab === 'resumen' && detalle && (
+        <ResumenEvento evento={detalle} sorteos={sorteos} canWrite={canWrite} irA={setTab} />
+      )}
+      {tab === 'participantes' && <ParticipantesTable eventId={evento.id} />}
+
+      {tab === 'sesiones' && <SesionesCard eventId={evento.id} canEdit={canWrite} />}
+      {tab === 'puertas' && <PuertasCard eventId={evento.id} canEdit={canWrite} />}
+      {tab === 'proveedores' && canWrite && <ProveedoresCard eventId={evento.id} />}
+      {tab === 'conexiones' && canWrite && <ConexionesCard eventId={evento.id} />}
+
+      {tab === 'sorteos' && (
+        <>
+          <p className="max-w-2xl text-sm text-slate-600 dark:text-slate-300">
+            Todos los sorteos usan la lista de la pestaña Participantes. Quien gana en uno no entra
+            a los demás, salvo que se desactive en el sorteo («Un premio por persona en todo el
+            evento»).
+          </p>
+          <Card className="overflow-hidden border border-slate-200 dark:border-slate-800">
+            {sorteos.length === 0 ? (
+              <p className="p-8 text-center text-sm text-slate-500">
+                Este evento no tiene sorteos todavía.
+              </p>
+            ) : (
+              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                {sorteos.map((s) => (
+                  <li
+                    key={s.eventId}
+                    className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"
+                  >
+                    <div className="min-w-0">
+                      <Link
+                        to={`/sorteo/sorteos/${s.eventId}`}
+                        className="font-semibold text-slate-900 hover:text-brand dark:text-white"
+                      >
+                        {s.eventName}
+                      </Link>
+                      <p className="text-xs text-slate-500">
+                        {s.prizeCount} premios · {s.drawnCount} ganadores · {s.redeemedCount}{' '}
+                        entregados
+                      </p>
+                    </div>
+                    <EstadoSorteoBadge estado={s.state} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </>
+      )}
+
+      {editando && (
+        <EventoModal
+          titulo="Editar evento"
+          inicial={{
+            name: evento.name,
+            fechaInicio: evento.startDate,
+            horaInicio: evento.startTime?.slice(0, 5) ?? '',
+            fechaFin: evento.endDate,
+            horaFin: evento.endTime?.slice(0, 5) ?? '',
+            ciudad: '',
+            descripcion: detalle?.description ?? '',
+          }}
+          conLugar={false}
+          pendiente={editar.isPending}
+          error={editar.error}
+          textoBoton="Guardar cambios"
+          onClose={() => setEditando(false)}
+          onGuardar={(d) =>
+            editar.mutate(d, {
+              onSuccess: () => {
+                setEditando(false)
+                toast.success('Evento guardado.')
+              },
+            })
+          }
+        />
+      )}
 
       {nuevoSorteo && (
         <NuevoSorteoModal
@@ -143,7 +230,7 @@ export function EventoSorteoDetailPage() {
             borrar.mutate(evento.id, {
               onSuccess: () => {
                 toast.success('Evento eliminado.')
-                navigate('/sorteo/eventos')
+                navigate('/eventos')
               },
             })
           }

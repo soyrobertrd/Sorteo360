@@ -1,6 +1,13 @@
 import { lazy, Suspense, type ComponentType } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { createBrowserRouter, Navigate, RouterProvider, type RouteObject } from 'react-router-dom'
+import {
+  createBrowserRouter,
+  Navigate,
+  RouterProvider,
+  useLocation,
+  useParams,
+  type RouteObject,
+} from 'react-router-dom'
 import { config } from '@/lib/config'
 import { AuthProvider, requireLoginOutsidePublicPaths } from '@/auth/AuthProvider'
 import { RequireModule, RequireRole } from '@/auth/RequireModule'
@@ -39,14 +46,6 @@ const CrearCuentaPage = () =>
 const ActivarCuentaPage = () =>
   lazyPage(() => import('@/features/cuenta/ActivarCuentaPage'), 'ActivarCuentaPage')
 const PortalPage = () => lazyPage(() => import('@/features/portal/PortalPage'), 'PortalPage')
-const DashboardPage = () =>
-  lazyPage(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage')
-const EventosListPage = () =>
-  lazyPage(() => import('@/features/eventos/EventosListPage'), 'EventosListPage')
-const EventoDetailPage = () =>
-  lazyPage(() => import('@/features/eventos/EventoDetailPage'), 'EventoDetailPage')
-const CalendarioPage = () =>
-  lazyPage(() => import('@/features/eventos/CalendarioPage'), 'CalendarioPage')
 const PublicEventosListPage = () =>
   lazyPage(() => import('@/features/publico/PublicEventosListPage'), 'PublicEventosListPage')
 const PublicEventoDetailPage = () =>
@@ -89,6 +88,8 @@ const PlantillasConvocatoriaPage = () =>
 const AdminHubPage = () => lazyPage(() => import('@/features/admin/AdminHubPage'), 'AdminHubPage')
 const UsuariosPage = () => lazyPage(() => import('@/features/admin/UsuariosPage'), 'UsuariosPage')
 const ClientesPage = () => lazyPage(() => import('@/features/admin/ClientesPage'), 'ClientesPage')
+const SolicitudesDemoPage = () =>
+  lazyPage(() => import('@/features/admin/SolicitudesDemoPage'), 'SolicitudesDemoPage')
 const LandingPage = () => lazyPage(() => import('@/features/landing/LandingPage'), 'LandingPage')
 const InscripcionPublicaPage = () =>
   lazyPage(() => import('@/features/sorteo/InscripcionPublicaPage'), 'InscripcionPublicaPage')
@@ -143,6 +144,13 @@ const feature = (featureKey: FeatureKey, children: RouteObject[]): RouteObject =
   children,
 })
 
+/** `/sorteo/eventos/:id` → `/eventos/:id`, conservando la pestaña pedida. */
+function RedirigirEvento() {
+  const { id = '' } = useParams()
+  const { search } = useLocation()
+  return <Navigate to={`/eventos/${id}${search}`} replace />
+}
+
 const router = createBrowserRouter([
   // La página pública: para que nos encuentren. "Entrar" lleva a /app.
   { path: '/', element: LandingPage() },
@@ -187,17 +195,6 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       {
-        element: <RequireModule module="events" />,
-        children: [
-          { path: '/eventos', element: DashboardPage() },
-          feature('events.events', [
-            { path: '/eventos/todos', element: EventosListPage() },
-            { path: '/eventos/:id', element: EventoDetailPage() },
-          ]),
-          feature('events.calendar', [{ path: '/eventos/calendario', element: CalendarioPage() }]),
-        ],
-      },
-      {
         element: <RequireModule module="sorteo" />,
         children: [
           { path: '/convocatorias', element: ConvocatoriasDashboardPage() },
@@ -230,8 +227,11 @@ const router = createBrowserRouter([
         children: [
           { path: '/sorteo', element: SorteoDashboardPage() },
           feature('sorteo.events', [
-            { path: '/sorteo/eventos', element: EventosSorteoPage() },
-            { path: '/sorteo/eventos/:id', element: EventoSorteoDetailPage() },
+            { path: '/eventos', element: EventosSorteoPage() },
+            { path: '/eventos/:id', element: EventoSorteoDetailPage() },
+            // Las direcciones de antes siguen sirviendo.
+            { path: '/sorteo/eventos', element: <Navigate to="/eventos" replace /> },
+            { path: '/sorteo/eventos/:id', element: <RedirigirEvento /> },
           ]),
           feature('sorteo.raffles', [
             { path: '/sorteo/sorteos', element: SorteosListPage() },
@@ -258,7 +258,10 @@ const router = createBrowserRouter([
           },
           {
             element: <RequireRole role={ROLES.platformAdmin} />,
-            children: [{ path: '/admin/clientes', element: ClientesPage() }],
+            children: [
+              { path: '/admin/clientes', element: ClientesPage() },
+              { path: '/admin/demos', element: SolicitudesDemoPage() },
+            ],
           },
         ],
       },

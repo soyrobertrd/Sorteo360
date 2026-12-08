@@ -111,6 +111,7 @@ import type {
   DoorPerson,
   DoorSummary,
   EventDoor,
+  DoorAudience,
   ConnectorInput,
   ConnectorKind,
   ConnectorSyncResult,
@@ -123,6 +124,9 @@ import type {
   VendorInput,
   VendorInsideRow,
   VendorPortal,
+  DemoRequest,
+  DemoRequestInput,
+  DemoRequestStatus,
   VendorDocument,
   VendorStaffInput,
   VendorStaffMember,
@@ -663,6 +667,7 @@ export class MockApiClient implements ApiClient {
         puertas: Record<string, EventDoor[]>
         conexiones: Record<string, EventConnector[]>
         proveedores: MockApiClient['proveedores']
+        solicitudesDemo: MockApiClient['solicitudesDemo']
         franjas: Record<string, VendorWindow[]>
         accesosProveedor: MockApiClient['accesosProveedor']
         sesiones: Record<string, (EventSession & { eventId: string })[]>
@@ -686,6 +691,7 @@ export class MockApiClient implements ApiClient {
       if (saved.puertas) this.puertas = saved.puertas
       if (saved.conexiones) this.conexiones = saved.conexiones
       if (saved.proveedores) this.proveedores = saved.proveedores
+      if (saved.solicitudesDemo) this.solicitudesDemo = saved.solicitudesDemo
       if (saved.franjas) this.franjas = saved.franjas
       if (saved.accesosProveedor) this.accesosProveedor = saved.accesosProveedor
       if (saved.sesiones) this.sesiones = saved.sesiones
@@ -716,6 +722,7 @@ export class MockApiClient implements ApiClient {
           puertas: this.puertas,
           conexiones: this.conexiones,
           proveedores: this.proveedores,
+          solicitudesDemo: this.solicitudesDemo,
           franjas: this.franjas,
           accesosProveedor: this.accesosProveedor,
           sesiones: this.sesiones,
@@ -1085,6 +1092,47 @@ export class MockApiClient implements ApiClient {
     }
   }
 
+  /** Como `DemoRequestService`: la trampa llena contesta bien y no guarda; nombre, empresa y correo. */
+  async createDemoRequest(body: DemoRequestInput): Promise<void> {
+    await this.delay()
+    if (body.website.trim()) return
+    const fullName = body.fullName.trim()
+    const company = body.company.trim()
+    const email = body.email.trim()
+    if (!fullName || !company || !/^[^@\s]+@[^@\s]+$/.test(email))
+      throw rechazo('DEMO_REQUEST_INVALID', 400)
+    this.solicitudesDemo.unshift({
+      fullName,
+      company,
+      email,
+      phone: body.phone,
+      eventType: body.eventType,
+      eventDate: body.eventDate,
+      attendees: body.attendees,
+      message: body.message,
+      id: crypto.randomUUID(),
+      status: 'new',
+      createdAt: new Date().toISOString(),
+    })
+    this.persistState()
+  }
+
+  async listDemoRequests(): Promise<DemoRequest[]> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    return structuredClone(this.solicitudesDemo)
+  }
+
+  async setDemoRequestStatus(id: string, status: DemoRequestStatus): Promise<DemoRequest> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    const d = this.solicitudesDemo.find((x) => x.id === id)
+    if (!d) throw rechazo('DEMO_REQUEST_NOT_FOUND', 404)
+    d.status = status
+    this.persistState()
+    return structuredClone(d)
+  }
+
   async listPlatformAccounts(): Promise<PlatformAccount[]> {
     await this.delay()
     this.assertPlatformAdmin()
@@ -1368,6 +1416,7 @@ export class MockApiClient implements ApiClient {
     })[]
   > = {}
   private franjas: Record<string, VendorWindow[]> = {}
+  private solicitudesDemo: DemoRequest[] = []
   private accesosProveedor: Record<string, (VendorAccessEntry & { staffId: string })[]> = {}
 
   private proveedoresDe(eventId: string) {
@@ -1670,6 +1719,11 @@ export class MockApiClient implements ApiClient {
       message = `Puerta no permitida. Puede entrar por: ${actual.doorIds
         .map((d) => puertas.find((p) => p.id === d)?.name ?? '?')
         .join(', ')}.`
+    }
+    // Como el servicio: una puerta solo de participantes no deja entrar a un proveedor.
+    if (result === 'allowed' && direction === 'in' && door?.audience === 'participants') {
+      result = 'denied_door'
+      message = 'Esta puerta es solo para participantes: los proveedores entran por la suya.'
     }
     if (result !== 'allowed' && body.force) {
       result = 'override'
@@ -2012,7 +2066,12 @@ export class MockApiClient implements ApiClient {
     return structuredClone(this.puertasDe(eventId)).sort((a, b) => a.name.localeCompare(b.name))
   }
 
-  async createDoor(eventId: string, name: string, sessionId?: string | null): Promise<EventDoor> {
+  async createDoor(
+    eventId: string,
+    name: string,
+    sessionId?: string | null,
+    audience: DoorAudience = 'all',
+  ): Promise<EventDoor> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     const nombre = name.trim()
@@ -2024,6 +2083,7 @@ export class MockApiClient implements ApiClient {
       name: nombre,
       active: true,
       sessionId: sessionId ?? null,
+      audience,
     }
     puertas.push(door)
     this.persistState()
@@ -2035,6 +2095,7 @@ export class MockApiClient implements ApiClient {
     doorId: string,
     name: string,
     active: boolean,
+    audience?: DoorAudience,
   ): Promise<EventDoor> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
@@ -2045,7 +2106,7 @@ export class MockApiClient implements ApiClient {
     if (!door) throw rechazo('DOOR_NOT_FOUND', 404)
     if (nombre !== door.name && puertas.some((d) => d.name === nombre))
       throw rechazo('DOOR_NAME_TAKEN')
-    Object.assign(door, { name: nombre, active })
+    Object.assign(door, { name: nombre, active, audience: audience ?? door.audience ?? 'all' })
     this.persistState()
     return structuredClone(door)
   }
@@ -2095,6 +2156,7 @@ export class MockApiClient implements ApiClient {
       door = this.puertasDe(eventId).find((d) => d.id === body.doorId) ?? null
       if (!door) throw rechazo('DOOR_NOT_FOUND', 404)
       if (!door.active) throw rechazo('DOOR_INACTIVE')
+      if (door.audience === 'vendors') throw rechazo('DOOR_VENDORS_ONLY')
     }
     const codigo = (body.participantId ?? body.code ?? '').trim()
     if (!codigo) throw rechazo('DOOR_INVALID', 400)
@@ -2511,6 +2573,9 @@ export class MockApiClient implements ApiClient {
         visibility: e.visibility,
         startDate: e.startDate,
         endDate: e.endDate,
+        startTime: e.startTime ?? null,
+        modules: e.modules ?? null,
+        endTime: e.endTime ?? null,
         language: e.language,
         invitedCount: e.invitedCount,
         estimatedBudget: e.estimatedBudget,
@@ -2548,6 +2613,9 @@ export class MockApiClient implements ApiClient {
       name: body.name,
       startDate: body.startDate,
       endDate: body.endDate,
+      startTime: body.startTime ?? null,
+      endTime: body.endTime ?? null,
+      modules: body.modules ?? null,
       status: 'planning',
       // Sin visibilidad nace privado, como en el servicio.
       visibility: body.visibility ?? 'private',
@@ -2590,6 +2658,10 @@ export class MockApiClient implements ApiClient {
       name: body.name,
       startDate: body.startDate,
       endDate: body.endDate,
+      startTime: body.startTime ?? null,
+      endTime: body.endTime ?? null,
+      // Como el servicio: sin lista, queda la que tenía.
+      modules: body.modules ?? evento.modules ?? null,
       language: body.language,
       // El único campo que omitir no borra: sin valor, queda la visibilidad que tenía.
       visibility: body.visibility ?? evento.visibility,
@@ -4047,6 +4119,15 @@ export class MockApiClient implements ApiClient {
     if (!currentMockIdentity().roles.includes(role)) throw new ApiError(FORBIDDEN_MESSAGE, 403)
   }
 
+  /**
+   * El sorteo del evento si lo tiene. La lista de participantes es del evento: uno sin sorteo propio
+   * (un seminario) también la carga, como en el servicio.
+   */
+  private sorteoSiHay(eventId: string): MockRaffle | undefined {
+    this.findEvento(eventId)
+    return this.raffles.find((r) => r.eventId === eventId)
+  }
+
   private findRaffle(eventId: string): MockRaffle {
     const raffle = this.raffles.find((r) => r.eventId === eventId)
     if (!raffle) throw rechazo('RAFFLE_NOT_FOUND', 404)
@@ -5385,7 +5466,7 @@ export class MockApiClient implements ApiClient {
 
   async listRaffleParticipants(eventId: string): Promise<RaffleParticipantItem[]> {
     await this.delay()
-    this.findRaffle(eventId)
+    this.sorteoSiHay(eventId)
     const overrides = this.raffleOverrides[eventId] ?? []
     // Los participantes de antes del número de boleto reciben uno la primera vez que se listan.
     const padron = this.raffleParticipants[this.padronDe(eventId)] ?? []
@@ -5430,9 +5511,9 @@ export class MockApiClient implements ApiClient {
     }
 
     const decisionDe = new Map(overrides.map((o) => [o.identityKey, o.decision]))
-    const raffle = this.findRaffle(eventId)
-    const exigeLlegada = raffle.requiresCheckIn !== false
-    const ganaronEnVinculados = this.linkedWinnerKeys(raffle)
+    const raffle = this.sorteoSiHay(eventId)
+    const exigeLlegada = raffle?.requiresCheckIn !== false
+    const ganaronEnVinculados = raffle ? this.linkedWinnerKeys(raffle) : new Set<string>()
     return structuredClone(
       base.map((p) => {
         const override = decisionDe.get(p.identityKey) ?? null
@@ -5460,8 +5541,8 @@ export class MockApiClient implements ApiClient {
   ): Promise<ImportRaffleParticipantsResponse> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
-    const raffle = this.findRaffle(eventId)
-    if (raffle.state === 'completed') throw rechazo('RAFFLE_COMPLETED')
+    const raffle = this.sorteoSiHay(eventId)
+    if (raffle?.state === 'completed') throw rechazo('RAFFLE_COMPLETED')
 
     const source = body.source ?? 'excel'
     const current = body.replaceExisting
@@ -5604,7 +5685,7 @@ export class MockApiClient implements ApiClient {
     checkedIn: boolean,
   ): Promise<RaffleParticipantItem> {
     await this.delay()
-    this.findRaffle(eventId)
+    this.sorteoSiHay(eventId)
     const norm = registrationIdOrCode.trim().toLowerCase()
     const list = this.raffleParticipants[this.padronDe(eventId)] ?? []
     const item = list.find(
@@ -5637,7 +5718,7 @@ export class MockApiClient implements ApiClient {
 
   async bulkRaffleCheckIn(eventId: string, checkedIn: boolean): Promise<void> {
     await this.delay()
-    this.findRaffle(eventId)
+    this.sorteoSiHay(eventId)
     const list = this.raffleParticipants[this.padronDe(eventId)] ?? []
     const now = this.now()
     const sub = currentMockIdentity().sub
@@ -5660,8 +5741,8 @@ export class MockApiClient implements ApiClient {
   async removeRaffleParticipant(eventId: string, emailOrCode: string): Promise<void> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
-    const raffle = this.findRaffle(eventId)
-    if (raffle.state !== 'draft') throw rechazo('RAFFLE_NOT_DRAFT')
+    const raffle = this.sorteoSiHay(eventId)
+    if (raffle && raffle.state !== 'draft') throw rechazo('RAFFLE_NOT_DRAFT')
     // Como el servicio: por id, correo o ID de empleado.
     const norm = emailOrCode.trim().toLowerCase()
     const existing = this.raffleParticipants[this.padronDe(eventId)] ?? []

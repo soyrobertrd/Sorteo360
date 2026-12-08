@@ -6,7 +6,6 @@ import { useFeatureSwitches } from '@/features/admin/hooks'
 /** Los módulos que se abren desde el portal, en su orden. */
 export const MODULOS_DEL_PORTAL = [
   'sorteo',
-  'events',
   'convocatorias',
 ] as const satisfies readonly ModuleKey[]
 
