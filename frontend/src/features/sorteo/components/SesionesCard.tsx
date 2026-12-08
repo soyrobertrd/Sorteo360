@@ -89,10 +89,7 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
       {(sesiones ?? []).length > 0 && (
         <ul className="divide-y divide-border rounded-lg border border-border text-sm">
           {sesiones!.map((x) => (
-            <li
-              key={x.id}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-            >
+            <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className={x.cancelled ? 'space-y-0.5 line-through opacity-60' : 'space-y-0.5'}>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-foreground">{x.name}</span>
@@ -172,9 +169,7 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
                 <input
                   type="checkbox"
                   checked={form.publicRegistration}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, publicRegistration: e.target.checked }))
-                  }
+                  onChange={(e) => setForm((f) => ({ ...f, publicRegistration: e.target.checked }))}
                 />
                 Abierta en el formulario público
               </label>

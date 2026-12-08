@@ -277,9 +277,7 @@ export function LandingPage() {
 
         <section id="funciones" className="scroll-mt-20 border-t border-border bg-card">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <p className="text-xs font-semibold tracking-wider text-brand uppercase">
-              Capacidades
-            </p>
+            <p className="text-xs font-semibold tracking-wider text-brand uppercase">Capacidades</p>
             <h2 className="mt-2 max-w-2xl text-3xl font-black tracking-tight text-balance">
               Todo lo que pasa entre la lista de invitados y el último premio
             </h2>

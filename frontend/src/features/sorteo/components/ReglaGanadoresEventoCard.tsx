@@ -78,9 +78,7 @@ export function ReglaGanadoresEventoCard({
           `Regla aplicada a ${actualizados} sorteo(s). No se pudieron cambiar porque no están en borrador: ${omitidos.join(', ')}.`,
         )
       } else if (omitidos.length > 0) {
-        toast.warning(
-          `No se pudo cambiar porque no están en borrador: ${omitidos.join(', ')}.`,
-        )
+        toast.warning(`No se pudo cambiar porque no están en borrador: ${omitidos.join(', ')}.`)
       } else {
         toast.success(
           vincular

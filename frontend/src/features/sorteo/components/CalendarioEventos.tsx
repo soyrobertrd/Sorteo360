@@ -166,7 +166,10 @@ export function CalendarioEventos({ items }: { items: readonly EventoConSorteos[
 
         <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: primerDia }).map((_, i) => (
-            <div key={`vacio-${i}`} className="min-h-20 rounded-lg bg-slate-50/50 dark:bg-slate-900/30" />
+            <div
+              key={`vacio-${i}`}
+              className="min-h-20 rounded-lg bg-slate-50/50 dark:bg-slate-900/30"
+            />
           ))}
 
           {Array.from({ length: diasEnMes }, (_, i) => i + 1).map((dia) => {

@@ -144,5 +144,5 @@ test('una credencial revocada no entra, salvo que la dejen pasar con nota', asyn
   // Un ID que no es de nadie sigue diciendo que no está en la lista.
   await lector.fill('999-0000000-9')
   await lector.press('Enter')
-  await expect(resultado).toContainText('No está en la lista')
+  await expect(resultado).toContainText(/no está en la lista/i)
 })

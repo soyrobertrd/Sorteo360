@@ -1623,196 +1623,196 @@ export function SorteoDetailPage() {
       <Suspense fallback={null}>
         {/* Modal Configurar Ronda */}
         {showRondaModal && (
-        <ConfigurarRondaModal
-          numeroRonda={editingRonda ? editingRonda.number : sorteo.rounds.length + 1}
-          initialNombre={editingRonda?.name}
-          initialDescripcion={editingRonda?.description ?? undefined}
-          conSegmento={sorteo.segmentedRounds ?? false}
-          initialSegmento={
-            editingRonda?.segmentField && editingRonda.segmentValue
-              ? { field: editingRonda.segmentField, value: editingRonda.segmentValue }
-              : null
-          }
-          saving={saveRound.isPending}
-          error={saveRound.error}
-          onClose={() => setShowRondaModal(false)}
-          onSave={handleSaveRonda}
-        />
-      )}
-
-      {/* Modal Agregar Premio */}
-      {showAddPremioModal && (
-        <ConfigurarPremiosModal
-          rondas={sorteo.rounds}
-          defaultRondaId={selectedRondaIdForPremio}
-          conPremiosGrupales={sorteo.groupPrizes ?? false}
-          saving={createPrizes.isPending}
-          error={createPrizes.error}
-          onClose={() => setShowAddPremioModal(false)}
-          onAdd={(body, foto) =>
-            createPrizes.mutate(body, {
-              onSuccess: (creados) => {
-                setShowAddPremioModal(false)
-                if (foto)
-                  prizeImage.mutate(
-                    { prizeIds: creados.map((p) => p.id), foto },
-                    { onError: (err) => toast.error(errorMessage(err)) },
-                  )
-              },
-            })
-          }
-        />
-      )}
-
-      {showImportarPremios && (
-        <ImportarPremiosModal
-          eventId={eventId}
-          rondas={sorteo.rounds}
-          onClose={() => setShowImportarPremios(false)}
-          onImported={(n) => {
-            setShowImportarPremios(false)
-            toast.success(`${n} premio(s) importados.`)
-          }}
-        />
-      )}
-
-      {/* Modal Iniciar Sorteo (Selector de Tómbola/Ruleta y Pantalla/Proyector) */}
-      {showIniciarModal && (
-        <IniciarSorteoModal
-          eventId={eventId}
-          subtitulo={nombreEvento}
-          textoBotonAccion={textoBotonAccion}
-          onClose={() => setShowIniciarModal(false)}
-          onLaunch={(modoPantalla) => {
-            setShowIniciarModal(false)
-            const targetUrl = `/sorteo/sorteos/${eventId}/ejecutar`
-            // Con proyector, la pantalla del público se abre aparte (para arrastrarla a la segunda
-            // pantalla) y esta pestaña pasa a ser la consola del operador.
-            if (modoPantalla === 'proyector') {
-              window.open(rutaProyector(eventId), 'sorteo360-proyector', 'width=1366,height=768')
+          <ConfigurarRondaModal
+            numeroRonda={editingRonda ? editingRonda.number : sorteo.rounds.length + 1}
+            initialNombre={editingRonda?.name}
+            initialDescripcion={editingRonda?.description ?? undefined}
+            conSegmento={sorteo.segmentedRounds ?? false}
+            initialSegmento={
+              editingRonda?.segmentField && editingRonda.segmentValue
+                ? { field: editingRonda.segmentField, value: editingRonda.segmentValue }
+                : null
             }
-            navigate(targetUrl)
-          }}
-        />
-      )}
+            saving={saveRound.isPending}
+            error={saveRound.error}
+            onClose={() => setShowRondaModal(false)}
+            onSave={handleSaveRonda}
+          />
+        )}
 
-      {voiding && (
-        <VoidDrawModal
-          eventId={eventId}
-          prize={voiding.prize}
-          draw={voiding.draw}
-          onVoided={() => setVoiding(null)}
-          onClose={() => setVoiding(null)}
-        />
-      )}
+        {/* Modal Agregar Premio */}
+        {showAddPremioModal && (
+          <ConfigurarPremiosModal
+            rondas={sorteo.rounds}
+            defaultRondaId={selectedRondaIdForPremio}
+            conPremiosGrupales={sorteo.groupPrizes ?? false}
+            saving={createPrizes.isPending}
+            error={createPrizes.error}
+            onClose={() => setShowAddPremioModal(false)}
+            onAdd={(body, foto) =>
+              createPrizes.mutate(body, {
+                onSuccess: (creados) => {
+                  setShowAddPremioModal(false)
+                  if (foto)
+                    prizeImage.mutate(
+                      { prizeIds: creados.map((p) => p.id), foto },
+                      { onError: (err) => toast.error(errorMessage(err)) },
+                    )
+                },
+              })
+            }
+          />
+        )}
 
-      {showEscaner && (
-        <EscanerCanjeModal
-          raffle={sorteo}
-          onEntregar={(prizeId) => {
-            setShowEscaner(false)
-            setEntrega(prizeId)
-          }}
-          onClose={() => setShowEscaner(false)}
-        />
-      )}
+        {showImportarPremios && (
+          <ImportarPremiosModal
+            eventId={eventId}
+            rondas={sorteo.rounds}
+            onClose={() => setShowImportarPremios(false)}
+            onImported={(n) => {
+              setShowImportarPremios(false)
+              toast.success(`${n} premio(s) importados.`)
+            }}
+          />
+        )}
 
-      {entregaId && (
-        <EntregaPremioModal
-          eventId={eventId}
-          prize={premios.find((p) => p.id === entregaId)}
-          onClose={() => setEntrega(null)}
-        />
-      )}
+        {/* Modal Iniciar Sorteo (Selector de Tómbola/Ruleta y Pantalla/Proyector) */}
+        {showIniciarModal && (
+          <IniciarSorteoModal
+            eventId={eventId}
+            subtitulo={nombreEvento}
+            textoBotonAccion={textoBotonAccion}
+            onClose={() => setShowIniciarModal(false)}
+            onLaunch={(modoPantalla) => {
+              setShowIniciarModal(false)
+              const targetUrl = `/sorteo/sorteos/${eventId}/ejecutar`
+              // Con proyector, la pantalla del público se abre aparte (para arrastrarla a la segunda
+              // pantalla) y esta pestaña pasa a ser la consola del operador.
+              if (modoPantalla === 'proyector') {
+                window.open(rutaProyector(eventId), 'sorteo360-proyector', 'width=1366,height=768')
+              }
+              navigate(targetUrl)
+            }}
+          />
+        )}
 
-      {revirtiendo && (
-        <RevertirEntregaModal
-          eventId={eventId}
-          prize={revirtiendo.prize}
-          draw={revirtiendo.draw}
-          handover={revirtiendo.handover}
-          onClose={() => setRevirtiendo(null)}
-        />
-      )}
+        {voiding && (
+          <VoidDrawModal
+            eventId={eventId}
+            prize={voiding.prize}
+            draw={voiding.draw}
+            onVoided={() => setVoiding(null)}
+            onClose={() => setVoiding(null)}
+          />
+        )}
 
-      {certificado && (
-        <CertificadoPremioModal
-          premio={certificado.prize}
-          draw={certificado.draw}
-          signers={sorteo.certificateSigners}
-          sorteoNombre={nombreEvento}
-          eventId={eventId}
-          onClose={() => setCertificado(null)}
-        />
-      )}
+        {showEscaner && (
+          <EscanerCanjeModal
+            raffle={sorteo}
+            onEntregar={(prizeId) => {
+              setShowEscaner(false)
+              setEntrega(prizeId)
+            }}
+            onClose={() => setShowEscaner(false)}
+          />
+        )}
 
-      {showCompletar && (
-        <CompletarSorteoModal
-          eventId={eventId}
-          raffle={sorteo}
-          onClose={() => setShowCompletar(false)}
-        />
-      )}
+        {entregaId && (
+          <EntregaPremioModal
+            eventId={eventId}
+            prize={premios.find((p) => p.id === entregaId)}
+            onClose={() => setEntrega(null)}
+          />
+        )}
 
-      {showSimulacion && (
-        <ConfirmDialog
-          title="Cargar datos de simulación"
-          confirmLabel="Cargar simulación"
-          pending={cargarSimulacion.isPending}
-          error={cargarSimulacion.error}
-          onCancel={() => {
-            setShowSimulacion(false)
-            cargarSimulacion.reset()
-          }}
-          onConfirm={() =>
-            cargarSimulacion.mutate(undefined, {
-              onSuccess: () => {
-                setShowSimulacion(false)
-                toast.success(
-                  `Simulación cargada: ${SIMULACION.empleados} empleados, ${SIMULACION.premios} premios y ${SIMULACION.principales} premios principales.`,
-                )
-              },
-            })
-          }
-        >
-          <p>
-            Se agregan al sorteo <strong>{SIMULACION.empleados} empleados de prueba</strong>, todos
-            presentes, y <strong>{SIMULACION.premios} premios</strong> en una ronda nueva (bonos,
-            canastas y tablets) más <strong>{SIMULACION.principales} premios principales</strong>{' '}
-            con foto en otra ronda al final ({PRINCIPALES.join(' y ')}), que el tablero sortea uno a
-            uno.
-          </p>
-          <p className="mt-2 text-xs text-slate-500">
-            Es para ensayar o enseñar: antes del sorteo real, quita el padrón y los premios de
-            prueba, o usa un sorteo aparte.
-          </p>
-        </ConfirmDialog>
-      )}
-      {showReopen && (
-        <ConfirmDialog
-          title="Reabrir el sorteo"
-          confirmLabel="Reabrir sorteo"
-          destructive
-          pending={reopenRaffle.isPending}
-          error={reopenRaffle.error}
-          onConfirm={() =>
-            reopenRaffle.mutate(undefined, { onSuccess: () => setShowReopen(false) })
-          }
-          onCancel={() => setShowReopen(false)}
-        >
-          <p>
-            El sorteo vuelve a borrador y se descarta la lista congelada al iniciarlo. Los ajustes a
-            mano se conservan, y al iniciar de nuevo se vuelve a leer la puerta.
-          </p>
-        </ConfirmDialog>
-      )}
-      {showReset && (
-        <AccionSorteoModal
-          eventId={eventId}
-          accion={{ tipo: 'reiniciar' }}
-          onClose={() => setShowReset(false)}
-        />
-      )}
+        {revirtiendo && (
+          <RevertirEntregaModal
+            eventId={eventId}
+            prize={revirtiendo.prize}
+            draw={revirtiendo.draw}
+            handover={revirtiendo.handover}
+            onClose={() => setRevirtiendo(null)}
+          />
+        )}
+
+        {certificado && (
+          <CertificadoPremioModal
+            premio={certificado.prize}
+            draw={certificado.draw}
+            signers={sorteo.certificateSigners}
+            sorteoNombre={nombreEvento}
+            eventId={eventId}
+            onClose={() => setCertificado(null)}
+          />
+        )}
+
+        {showCompletar && (
+          <CompletarSorteoModal
+            eventId={eventId}
+            raffle={sorteo}
+            onClose={() => setShowCompletar(false)}
+          />
+        )}
+
+        {showSimulacion && (
+          <ConfirmDialog
+            title="Cargar datos de simulación"
+            confirmLabel="Cargar simulación"
+            pending={cargarSimulacion.isPending}
+            error={cargarSimulacion.error}
+            onCancel={() => {
+              setShowSimulacion(false)
+              cargarSimulacion.reset()
+            }}
+            onConfirm={() =>
+              cargarSimulacion.mutate(undefined, {
+                onSuccess: () => {
+                  setShowSimulacion(false)
+                  toast.success(
+                    `Simulación cargada: ${SIMULACION.empleados} empleados, ${SIMULACION.premios} premios y ${SIMULACION.principales} premios principales.`,
+                  )
+                },
+              })
+            }
+          >
+            <p>
+              Se agregan al sorteo <strong>{SIMULACION.empleados} empleados de prueba</strong>,
+              todos presentes, y <strong>{SIMULACION.premios} premios</strong> en una ronda nueva
+              (bonos, canastas y tablets) más{' '}
+              <strong>{SIMULACION.principales} premios principales</strong> con foto en otra ronda
+              al final ({PRINCIPALES.join(' y ')}), que el tablero sortea uno a uno.
+            </p>
+            <p className="mt-2 text-xs text-slate-500">
+              Es para ensayar o enseñar: antes del sorteo real, quita el padrón y los premios de
+              prueba, o usa un sorteo aparte.
+            </p>
+          </ConfirmDialog>
+        )}
+        {showReopen && (
+          <ConfirmDialog
+            title="Reabrir el sorteo"
+            confirmLabel="Reabrir sorteo"
+            destructive
+            pending={reopenRaffle.isPending}
+            error={reopenRaffle.error}
+            onConfirm={() =>
+              reopenRaffle.mutate(undefined, { onSuccess: () => setShowReopen(false) })
+            }
+            onCancel={() => setShowReopen(false)}
+          >
+            <p>
+              El sorteo vuelve a borrador y se descarta la lista congelada al iniciarlo. Los ajustes
+              a mano se conservan, y al iniciar de nuevo se vuelve a leer la puerta.
+            </p>
+          </ConfirmDialog>
+        )}
+        {showReset && (
+          <AccionSorteoModal
+            eventId={eventId}
+            accion={{ tipo: 'reiniciar' }}
+            onClose={() => setShowReset(false)}
+          />
+        )}
       </Suspense>
     </div>
   )

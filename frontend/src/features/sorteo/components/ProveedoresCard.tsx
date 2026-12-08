@@ -734,42 +734,42 @@ function DetalleProveedor({
                     </span>
                   </td>
                   <td className="space-x-1 px-3 py-2 text-right">
-                  {s.status !== 'approved' && s.status !== 'revoked' && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => decidirPersona.mutate({ s, status: 'approved' })}
-                    >
-                      Aprobar
-                    </Button>
-                  )}
-                  {s.status === 'approved' ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => decidirPersona.mutate({ s, status: 'revoked' })}
-                    >
-                      Revocar
-                    </Button>
-                  ) : (
-                    s.status === 'pending' && (
+                    {s.status !== 'approved' && s.status !== 'revoked' && (
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() => decidirPersona.mutate({ s, status: 'rejected' })}
+                        onClick={() => decidirPersona.mutate({ s, status: 'approved' })}
                       >
-                        Rechazar
+                        Aprobar
                       </Button>
-                    )
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                    )}
+                    {s.status === 'approved' ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => decidirPersona.mutate({ s, status: 'revoked' })}
+                      >
+                        Revocar
+                      </Button>
+                    ) : (
+                      s.status === 'pending' && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => decidirPersona.mutate({ s, status: 'rejected' })}
+                        >
+                          Rechazar
+                        </Button>
+                      )
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

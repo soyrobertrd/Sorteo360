@@ -56,7 +56,7 @@ test('inscripción pública sin choques y puerta de sesión', async ({ page }) =
   const lector = page.getByLabel('Código, ID o cédula')
   await lector.fill('marta@congreso.example')
   await lector.press('Enter')
-  await expect(page.getByRole('status')).toContainText('Entró')
+  await expect(page.getByRole('status')).toContainText(/entró/i)
 
   await lector.fill('pablo@congreso.example')
   await lector.press('Enter')

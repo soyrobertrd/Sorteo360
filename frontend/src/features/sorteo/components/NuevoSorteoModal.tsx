@@ -162,11 +162,7 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
             ? { visualStyle: formato }
             : {}),
           // En un evento se respeta la regla elegida (por omisión, la actual del evento).
-          linkedEventId: padreId
-            ? vincularConEvento
-              ? padreId
-              : null
-            : vincularCon || null,
+          linkedEventId: padreId ? (vincularConEvento ? padreId : null) : vincularCon || null,
         }),
       )
 

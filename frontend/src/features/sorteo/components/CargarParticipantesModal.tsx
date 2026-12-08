@@ -76,9 +76,12 @@ export function CargarParticipantesModal({
   const maxParticipants = account?.limits.maxParticipantsPerRaffle ?? null
   const existingCount = existingParticipants?.length ?? 0
   const projectedTotal = (replaceExisting ? 0 : existingCount) + parsed.length
-  const exceedsPlanLimit = maxParticipants !== null && parsed.length > 0 && projectedTotal > maxParticipants
+  const exceedsPlanLimit =
+    maxParticipants !== null && parsed.length > 0 && projectedTotal > maxParticipants
   const remainingSlots =
-    maxParticipants !== null ? Math.max(0, maxParticipants - (replaceExisting ? 0 : existingCount)) : null
+    maxParticipants !== null
+      ? Math.max(0, maxParticipants - (replaceExisting ? 0 : existingCount))
+      : null
   const parseError =
     readError ??
     (result && parsed.length === 0
@@ -279,9 +282,15 @@ export function CargarParticipantesModal({
         {maxParticipants !== null && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
             <span>
-              Uso del plan ({account?.planName}): <strong>{existingCount} de {maxParticipants} participantes</strong>
+              Uso del plan ({account?.planName}):{' '}
+              <strong>
+                {existingCount} de {maxParticipants} participantes
+              </strong>
             </span>
-            <Link to="/configuracion?tab=plan" className="font-bold text-brand-deep hover:underline dark:text-blue-400">
+            <Link
+              to="/configuracion?tab=plan"
+              className="font-bold text-brand-deep hover:underline dark:text-blue-400"
+            >
               Mi plan
             </Link>
           </div>
@@ -293,8 +302,8 @@ export function CargarParticipantesModal({
             <div>
               <p className="font-bold">Este lote pasa el tope de tu plan</p>
               <p className="mt-0.5 text-[11px]">
-                El archivo trae {parsed.length} participantes y el total llegaría a {projectedTotal},
-                pero tu plan permite hasta {maxParticipants} (quedan {remainingSlots} espacios).
+                El archivo trae {parsed.length} participantes y el total llegaría a {projectedTotal}
+                , pero tu plan permite hasta {maxParticipants} (quedan {remainingSlots} espacios).
                 Quita filas o{' '}
                 <Link to="/configuracion?tab=plan" className="underline font-bold">
                   sube de plan

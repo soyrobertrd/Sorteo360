@@ -2341,7 +2341,9 @@ export class MockApiClient implements ApiClient {
     if (!dueno.modules?.includes('walk_ins')) throw rechazo('DOOR_WALK_INS_CLOSED')
     const id = MockApiClient.idNormalizado(idNumber)
     const padron = this.raffleParticipants[this.padronDe(eventId)] ?? []
-    let persona = padron.find((p) => id !== null && MockApiClient.idNormalizado(p.employeeCode) === id)
+    let persona = padron.find(
+      (p) => id !== null && MockApiClient.idNormalizado(p.employeeCode) === id,
+    )
     if (!persona) {
       await this.importarPadron(eventId, {
         participants: [{ fullName, employeeCode: idNumber, email: body.email?.trim() || null }],
@@ -5964,9 +5966,7 @@ export class MockApiClient implements ApiClient {
   async listAdminPlanRequests(status?: PlanRequestStatus): Promise<PlanRequest[]> {
     await this.delay()
     this.assertPlatformAdmin()
-    const list = status
-      ? this.planRequests.filter((r) => r.status === status)
-      : this.planRequests
+    const list = status ? this.planRequests.filter((r) => r.status === status) : this.planRequests
     return structuredClone(list.toSorted((a, b) => b.requestedAt.localeCompare(a.requestedAt)))
   }
 

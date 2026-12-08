@@ -77,7 +77,9 @@ export function SolicitudesPlanPage() {
       },
       {
         onSuccess: () => {
-          toast.success(`Plan ${approving.requestedPlanName} activado para ${approving.accountName}`)
+          toast.success(
+            `Plan ${approving.requestedPlanName} activado para ${approving.accountName}`,
+          )
           setApproving(null)
         },
         onError: (err) => toast.error(errorMessage(err)),

@@ -223,8 +223,8 @@ export function MiPlanTab() {
               Cambiar o subir de plan
             </h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Elige el plan que necesitas, realiza la transferencia con los datos de abajo y envíanos
-              la referencia para activarlo.
+              Elige el plan que necesitas, realiza la transferencia con los datos de abajo y
+              envíanos la referencia para activarlo.
             </p>
           </div>
 

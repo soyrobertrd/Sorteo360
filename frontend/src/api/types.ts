@@ -27,13 +27,7 @@ export type EventoType =
   | 'Gala'
   | 'Sports'
 /** Lo que un evento usa además de su lista (events-service `EventModule`). */
-export type EventoModulo =
-  | 'raffles'
-  | 'sessions'
-  | 'access'
-  | 'vendors'
-  | 'connectors'
-  | 'walk_ins'
+export type EventoModulo = 'raffles' | 'sessions' | 'access' | 'vendors' | 'connectors' | 'walk_ins'
 /** Quién entra por una puerta. */
 export type DoorAudience = 'all' | 'participants' | 'vendors'
 /** El tipo de sorteo (events-service `RaffleKind`). */
