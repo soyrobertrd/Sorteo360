@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Pause, Play } from 'lucide-react'
 
 /**
  * Ilustraciones del landing. Son dibujos hechos para la página, no capturas de la app: muestran la
@@ -91,7 +90,10 @@ export function TombolaIlustrada() {
           strokeLinecap="round"
           className="stroke-slate-200 dark:stroke-slate-700"
         />
-        <g key={ganadora} className="motion-safe:animate-[bola-sale_0.9s_ease-out]">
+        <g
+          key={ganadora}
+          className={pausada ? undefined : 'motion-safe:animate-[bola-sale_0.9s_ease-out]'}
+        >
           <circle cx="264" cy="236" r="22" style={{ fill: bola.c }} />
           <text x="264" y="243" textAnchor="middle" className="fill-white text-[18px] font-black">
             {bola.n}
@@ -100,10 +102,11 @@ export function TombolaIlustrada() {
       </svg>
       <button
         type="button"
+        aria-pressed={pausada}
+        aria-label={pausada ? 'Animar tómbola' : 'Pausar animación de la tómbola'}
         onClick={() => setPausada((v) => !v)}
-        className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand"
+        className="absolute right-2 top-2 inline-flex items-center rounded-md bg-background/85 px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
-        {pausada ? <Play size={12} aria-hidden /> : <Pause size={12} aria-hidden />}
         {pausada ? 'Animar' : 'Pausar'}
       </button>
     </figure>

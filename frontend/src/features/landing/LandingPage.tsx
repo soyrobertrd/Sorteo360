@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Building2, Plus, Scale, Smartphone, Timer, Truck, WifiOff } from 'lucide-react'
+import { Building2, Plus, Scale, Smartphone, Timer, Truck, WifiOff } from 'lucide-react'
 import {
   IconoActa,
   IconoCheckInQr,
@@ -21,66 +21,91 @@ import { MiniaturaFormato, MovilPuerta, MovilSortea, TombolaIlustrada } from './
  * son ilustraciones, nunca capturas de la app ni datos de un cliente.
  */
 
-const FUNCIONES: { icono: ReactNode; titulo: string; texto: string }[] = [
+type GrupoFuncionId = 'preparacion' | 'envivo' | 'cierre'
+
+interface FuncionItem {
+  icono: ReactNode
+  titulo: string
+  texto: string
+  grupo: GrupoFuncionId
+}
+
+const GRUPOS_FUNCIONES: { id: GrupoFuncionId; etiqueta: string }[] = [
+  { id: 'preparacion', etiqueta: 'Preparación y acceso' },
+  { id: 'envivo', etiqueta: 'Sorteo en vivo' },
+  { id: 'cierre', etiqueta: 'Reglas y cierre' },
+]
+
+const FUNCIONES: FuncionItem[] = [
   {
-    icono: <IconoProyector size={22} />,
-    titulo: 'Diez formas de mostrar el sorteo',
-    texto:
-      'Ruleta, nombres pasando, tablero de ganadores, libreta, bombo, rodillos, cartas, letrero de estación, sobre dorado o cuadrícula. Cada sorteo elige la suya.',
-  },
-  {
-    icono: <IconoMarca size={22} />,
-    titulo: 'Con tu diseño',
-    texto:
-      'Tus colores, tu tipografía, tu logo y el marco de tu evento en la pantalla, los gafetes y los certificados.',
-  },
-  {
-    icono: <IconoImportar size={22} />,
+    grupo: 'preparacion',
+    icono: <IconoImportar size={20} aria-hidden />,
     titulo: 'La lista de participantes como la tengas',
     texto:
       'Excel, CSV o TXT, a mano, por API, por webhook o con un enlace a tu sistema de personal. Cada fila con problema se informa sin frenar la carga.',
   },
   {
-    icono: <IconoCheckInQr size={22} />,
+    grupo: 'preparacion',
+    icono: <IconoCheckInQr size={20} aria-hidden />,
     titulo: 'Puertas y entrada',
     texto:
       'Puertas con nombre, lectura de QR o código de barras con el móvil o un lector, búsqueda por ID, cédula o nombre, y quién registró cada entrada.',
   },
   {
-    icono: <Building2 size={22} />,
+    grupo: 'preparacion',
+    icono: <Building2 size={20} aria-hidden />,
     titulo: 'Eventos con varios sorteos',
     texto:
       'Una fiesta con tres sorteos o un congreso con diez conferencias: la lista se carga una vez y cada sorteo decide quién participa.',
   },
   {
-    icono: <Timer size={22} />,
-    titulo: 'Presencia del ganador',
+    grupo: 'preparacion',
+    icono: <Truck size={20} aria-hidden />,
+    titulo: 'Proveedores',
     texto:
-      'Una cuenta de hasta 5 minutos en pantalla para que el ganador se presente. Quien no llega queda aparte, con su nota, para confirmarlo o descartarlo.',
+      'Cada proveedor registra a su personal, tú lo apruebas y cada persona recibe su credencial con QR y su horario de acceso.',
   },
   {
-    icono: <Smartphone size={22} />,
+    grupo: 'envivo',
+    icono: <IconoProyector size={20} aria-hidden />,
+    titulo: 'Diez formas de mostrar el sorteo',
+    texto:
+      'Ruleta, nombres pasando, tablero de ganadores, libreta, bombo, rodillos, cartas, letrero de estación, sobre dorado o cuadrícula. Cada sorteo elige la suya.',
+  },
+  {
+    grupo: 'envivo',
+    icono: <IconoMarca size={20} aria-hidden />,
+    titulo: 'Con tu diseño',
+    texto:
+      'Tus colores, tu tipografía, tu logo y el marco de tu evento en la pantalla, los gafetes y los certificados.',
+  },
+  {
+    grupo: 'envivo',
+    icono: <Smartphone size={20} aria-hidden />,
     titulo: 'Control remoto',
     texto:
       'El presentador sortea desde su teléfono y una segunda pantalla muestra el premio en juego.',
   },
   {
-    icono: <Scale size={22} />,
+    grupo: 'cierre',
+    icono: <Timer size={20} aria-hidden />,
+    titulo: 'Presencia del ganador',
+    texto:
+      'Una cuenta de hasta 5 minutos en pantalla para que el ganador se presente. Quien no llega queda aparte, con su nota, para confirmarlo o descartarlo.',
+  },
+  {
+    grupo: 'cierre',
+    icono: <Scale size={20} aria-hidden />,
     titulo: 'Reglas que se cumplen solas',
     texto:
       'Un premio por persona en todo el evento, uno por departamento, rondas por segmento, suplentes y exclusiones con motivo.',
   },
   {
-    icono: <IconoActa size={22} />,
+    grupo: 'cierre',
+    icono: <IconoActa size={20} aria-hidden />,
     titulo: 'Acta, certificados y entrega',
     texto:
       'Acta notarial en PDF, certificado para cada ganador, entrega con firma y código de canje, e informe en Excel.',
-  },
-  {
-    icono: <Truck size={22} />,
-    titulo: 'Proveedores',
-    texto:
-      'Cada proveedor registra a su personal, tú lo apruebas y cada persona recibe su credencial con QR y su horario de acceso.',
   },
 ]
 
@@ -135,27 +160,92 @@ const TIPOS_DE_EVENTO = [
   'Otro',
 ] as const
 
-export function LandingPage() {
-  const [demo, setDemo] = useState(false)
-  const botonDemo = (clase: string, texto = 'Solicitar una demo') => (
-    <button type="button" onClick={() => setDemo(true)} className={clase}>
-      {texto} <ArrowRight size={18} aria-hidden />
+interface DemoButtonProps {
+  onClick: () => void
+  variant?: 'primary' | 'header' | 'inverted'
+  children?: string
+  className?: string
+}
+
+function DemoButton({
+  onClick,
+  variant = 'primary',
+  children = 'Solicitar una demo',
+  className = '',
+}: DemoButtonProps) {
+  const base =
+    'inline-flex items-center justify-center rounded-md font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2'
+  const variants: Record<NonNullable<DemoButtonProps['variant']>, string> = {
+    primary:
+      'bg-brand px-6 py-3 text-(--brand-primary-contrast) shadow-sm hover:bg-brand-deep focus-visible:outline-brand',
+    header:
+      'hidden bg-brand px-4 py-2 text-sm text-(--brand-primary-contrast) hover:bg-brand-deep focus-visible:outline-brand sm:inline-flex',
+    inverted:
+      'self-start bg-white px-6 py-3 text-brand-deep hover:bg-white/90 focus-visible:outline-white md:self-center',
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`${base} ${variants[variant]} ${className}`.trim()}
+    >
+      {children}
     </button>
   )
+}
+
+interface LandingSectionHeaderProps {
+  title: string
+  description?: string
+}
+
+function LandingSectionHeader({ title, description }: LandingSectionHeaderProps) {
+  return (
+    <div>
+      <h2 className="max-w-2xl text-3xl font-black tracking-tight text-balance">{title}</h2>
+      {description && (
+        <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">{description}</p>
+      )}
+    </div>
+  )
+}
+
+export function LandingPage() {
+  const [demo, setDemo] = useState(false)
+  const [grupoActivo, setGrupoActivo] = useState<GrupoFuncionId>('preparacion')
+  const funcionesVisibles = FUNCIONES.filter((f) => f.grupo === grupoActivo)
+
+  const focusLink =
+    'rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand'
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
-      <header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
+      <a
+        href="#contenido-principal"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-(--brand-primary-contrast) focus:outline-2 focus:outline-offset-2 focus:outline-brand"
+      >
+        Saltar al contenido
+      </a>
+
+      <header className="sticky top-0 z-20 border-b border-border bg-background">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center" aria-label="Sorteo360, inicio">
+          <Link
+            to="/"
+            className="flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            aria-label="Sorteo360, inicio"
+          >
             <img
               src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg"
-              alt="Sorteo360"
+              alt=""
+              width={160}
+              height={36}
               className="h-9 w-auto dark:hidden"
             />
             <img
               src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg"
-              alt="Sorteo360"
+              alt=""
+              width={160}
+              height={36}
               className="hidden h-9 w-auto dark:block"
             />
           </Link>
@@ -163,63 +253,54 @@ export function LandingPage() {
             aria-label="Secciones"
             className="hidden gap-6 text-sm font-medium text-muted-foreground md:flex"
           >
-            <a href="#pantallas" className="hover:text-foreground">
+            <a href="#pantallas" className={focusLink}>
               Pantallas
             </a>
-            <a href="#funciones" className="hover:text-foreground">
+            <a href="#funciones" className={focusLink}>
               Funciones
             </a>
-            <a href="#como-funciona" className="hover:text-foreground">
+            <a href="#como-funciona" className={focusLink}>
               Cómo funciona
             </a>
-            <a href="#preguntas" className="hover:text-foreground">
+            <a href="#preguntas" className={focusLink}>
               Preguntas
             </a>
           </nav>
           <div className="flex items-center gap-2">
             <Link
               to="/app"
-              className="rounded-lg px-4 py-2 text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              className="rounded-md px-4 py-2 text-sm font-bold transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               Entrar
             </Link>
-            {botonDemo(
-              'hidden items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:inline-flex',
-            )}
+            <DemoButton variant="header" onClick={() => setDemo(true)} />
           </div>
         </div>
       </header>
 
-      <main>
+      <main id="contenido-principal">
         <section className="relative overflow-hidden">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 -top-24 -z-10 h-96 bg-[radial-gradient(ellipse_at_top,color-mix(in_oklab,var(--brand-accent)_16%,transparent),transparent_70%)]"
-          />
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.08fr_0.92fr]">
             <div>
-              <p className="inline-flex items-center rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold tracking-wide text-brand">
-                Plataforma de sorteos y eventos en vivo
-              </p>
-              <h1 className="mt-5 text-4xl font-black leading-[1.04] tracking-tight text-balance lg:text-6xl">
-                Sorteos en vivo para eventos que se recuerdan
+              <h1 className="text-4xl font-black leading-[1.06] tracking-tight text-balance lg:text-5xl">
+                Sorteos en vivo, de la puerta al acta notarial
               </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-muted-foreground">
-                Sorteo360 lleva la rifa de tu evento de principio a fin: la lista de participantes,
-                la entrada por la puerta, el sorteo en pantalla grande, la presencia del ganador, la
-                entrega y el acta para el notario.
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
+                Carga la lista de invitados, valida entradas con QR, proyecta el sorteo en pantalla
+                grande y genera el acta notarial en PDF.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                {botonDemo(
-                  'inline-flex items-center gap-2 rounded-lg bg-brand px-6 py-3 font-bold text-(--brand-primary-contrast) shadow-sm transition-colors hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-                )}
+                <DemoButton variant="primary" onClick={() => setDemo(true)} />
                 <a
                   href="#pantallas"
-                  className="inline-flex items-center rounded-lg border border-border bg-card px-6 py-3 font-bold transition-colors hover:bg-muted"
+                  className="inline-flex items-center rounded-md border border-border bg-card px-6 py-3 font-bold transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   Ver las pantallas
                 </a>
               </div>
+              <p className="mt-5 text-xs font-medium text-muted-foreground">
+                10 formatos en pantalla · Funciona sin internet · Demo con tu tipo de evento
+              </p>
             </div>
             <TombolaIlustrada />
           </div>
@@ -227,24 +308,17 @@ export function LandingPage() {
 
         <section id="pantallas" className="scroll-mt-20 border-y border-border bg-card">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <p className="text-xs font-semibold tracking-wider text-brand uppercase">
-              Proyección en vivo
-            </p>
-            <h2 className="mt-2 max-w-2xl text-3xl font-black tracking-tight text-balance">
-              Diez formas de mostrar al ganador
-            </h2>
-            <p className="mt-3 max-w-2xl text-muted-foreground">
-              Todas muestran el nombre, el ID (completo o los últimos cuatro), la empresa, el
-              departamento o la ubicación, y el premio. Se eligen al crear cada sorteo, con tus
-              colores y tu tipografía.
-            </p>
+            <LandingSectionHeader
+              title="Diez formas de mostrar al ganador"
+              description="Todas muestran el nombre, el ID (completo o los últimos cuatro), la empresa, el departamento o la ubicación, y el premio. Se eligen al crear cada sorteo, con tus colores y tu tipografía."
+            />
             <ul className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
               {FORMATOS.map(([clave, nombre]) => (
                 <li
                   key={clave}
-                  className="rounded-xl border border-border bg-background p-3 text-center transition-colors hover:border-brand/40"
+                  className="rounded-lg border border-border bg-background p-3 text-center transition-colors hover:border-brand/40"
                 >
-                  <div className="aspect-[3/2] rounded-lg bg-muted/60 p-2">
+                  <div className="aspect-[3/2] rounded-md bg-muted/60 p-2">
                     <MiniaturaFormato formato={clave} />
                   </div>
                   <p className="mt-2.5 text-sm font-semibold">{nombre}</p>
@@ -255,42 +329,61 @@ export function LandingPage() {
         </section>
 
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 md:py-20">
-          <div className="flex justify-center gap-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
+          <div className="flex justify-center gap-3 rounded-lg border border-border bg-card p-4 sm:gap-6 sm:p-8">
             <MovilSortea />
             <MovilPuerta />
           </div>
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-brand uppercase">
-              Operación móvil
-            </p>
-            <h2 className="mt-2 text-3xl font-black tracking-tight text-balance">
-              El teléfono sortea y el teléfono recibe
-            </h2>
-            <p className="mt-4 leading-relaxed text-muted-foreground">
-              El presentador lleva el control en la mano: elige el premio, sortea y pasa al
-              siguiente mientras el salón lo ve en la pantalla grande. En la puerta, cualquier
-              teléfono lee el QR o el código de barras y dice al instante si la persona entró, por
-              qué puerta y a qué hora.
-            </p>
-          </div>
+          <LandingSectionHeader
+            title="El teléfono sortea y el teléfono recibe"
+            description="El presentador lleva el control en la mano: elige el premio, sortea y pasa al siguiente mientras el salón lo ve en la pantalla grande. En la puerta, cualquier teléfono lee el QR o el código de barras y dice al instante si la persona entró, por qué puerta y a qué hora."
+          />
         </section>
 
         <section id="funciones" className="scroll-mt-20 border-t border-border bg-card">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <p className="text-xs font-semibold tracking-wider text-brand uppercase">Capacidades</p>
-            <h2 className="mt-2 max-w-2xl text-3xl font-black tracking-tight text-balance">
-              Todo lo que pasa entre la lista de invitados y el último premio
-            </h2>
-            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {FUNCIONES.map((f) => (
+            <LandingSectionHeader title="Todo lo que pasa entre la lista de invitados y el último premio" />
+            <div
+              role="tablist"
+              aria-label="Categorías de capacidades"
+              className="mt-8 flex flex-wrap gap-2 border-b border-border pb-3"
+            >
+              {GRUPOS_FUNCIONES.map((g) => {
+                const activo = g.id === grupoActivo
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    role="tab"
+                    id={`tab-func-${g.id}`}
+                    aria-selected={activo}
+                    aria-controls={`panel-func-${g.id}`}
+                    onClick={() => setGrupoActivo(g.id)}
+                    className={`rounded-md px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
+                      activo
+                        ? 'bg-brand text-(--brand-primary-contrast)'
+                        : 'bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
+                    }`}
+                  >
+                    {g.etiqueta}
+                  </button>
+                )
+              })}
+            </div>
+            <ul
+              role="tabpanel"
+              id={`panel-func-${grupoActivo}`}
+              aria-labelledby={`tab-func-${grupoActivo}`}
+              className={`mt-6 grid gap-4 sm:grid-cols-2 ${
+                funcionesVisibles.length === 4 ? 'lg:grid-cols-2' : 'lg:grid-cols-3'
+              }`}
+            >
+              {funcionesVisibles.map((f) => (
                 <li
                   key={f.titulo}
-                  className="rounded-xl border border-border bg-background p-6 transition-colors hover:border-brand/40"
+                  className="rounded-lg border border-border bg-background p-6 transition-colors hover:border-brand/40"
                 >
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-brand/10 text-brand dark:text-brand-accent">
-                    {f.icono}
-                  </span>
-                  <h3 className="mt-4 text-lg font-bold tracking-tight">{f.titulo}</h3>
+                  <span className="inline-flex text-brand dark:text-brand-accent">{f.icono}</span>
+                  <h3 className="mt-3 text-base font-bold tracking-tight">{f.titulo}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.texto}</p>
                 </li>
               ))}
@@ -300,48 +393,53 @@ export function LandingPage() {
 
         <section id="como-funciona" className="scroll-mt-20">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <h2 className="text-3xl font-black">Cómo funciona</h2>
+            <LandingSectionHeader title="Cómo funciona" />
             <ol className="mt-10 grid gap-6 md:grid-cols-4">
               {PASOS.map(([titulo, texto], i) => (
-                <li key={titulo} className="border-t-4 border-brand pt-5">
-                  <span className="text-sm font-bold text-brand">Paso {i + 1}</span>
-                  <h3 className="mt-1 text-xl font-bold">{titulo}</h3>
+                <li key={titulo} className="border-t border-border pt-5">
+                  <span className="text-sm font-semibold text-brand dark:text-brand-accent">
+                    Paso {i + 1}
+                  </span>
+                  <h3 className="mt-1 text-lg font-bold tracking-tight">{titulo}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{texto}</p>
                 </li>
               ))}
             </ol>
-          </div>
-        </section>
 
-        <section className="px-4 pb-16 sm:px-6 md:pb-24">
-          <div className="mx-auto flex max-w-6xl flex-col gap-6 rounded-3xl bg-brand-deep p-8 text-white md:flex-row md:items-center md:p-12">
-            <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/10">
-              <WifiOff size={28} />
-            </span>
-            <div className="flex-1">
-              <h2 className="text-2xl font-black sm:text-3xl">Listo aunque falle el internet</h2>
-              <p className="mt-2 max-w-2xl text-white/75">
-                La puerta, la consola y el proyector siguen funcionando dentro de la red del salón.
-              </p>
+            <div className="mt-14 flex flex-col gap-6 rounded-lg bg-brand-deep p-8 text-white md:flex-row md:items-center md:p-10">
+              <WifiOff size={24} aria-hidden className="shrink-0 text-white/90" />
+              <div className="flex-1">
+                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+                  Listo aunque falle el internet
+                </h2>
+                <p className="mt-2 max-w-2xl text-white/90">
+                  La puerta, la consola y el proyector siguen funcionando dentro de la red local del
+                  salón y sincronizan cuando vuelve la conexión.
+                </p>
+              </div>
+              <DemoButton variant="inverted" onClick={() => setDemo(true)} />
             </div>
-            {botonDemo(
-              'inline-flex items-center gap-2 self-start rounded-lg bg-white px-6 py-3 font-bold text-brand-deep hover:bg-white/90 md:self-center',
-            )}
           </div>
         </section>
 
         <section id="preguntas" className="scroll-mt-20 border-t border-border">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-[1fr_1.6fr]">
-            <h2 className="text-3xl font-black text-balance">Preguntas frecuentes</h2>
+            <div className="space-y-4">
+              <LandingSectionHeader title="Preguntas frecuentes" />
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                ¿Tienes un evento en puerta y quieres verlo con tus propias reglas y premios?
+              </p>
+              <DemoButton variant="primary" onClick={() => setDemo(true)} />
+            </div>
             <div className="divide-y divide-border border-y border-border">
               {PREGUNTAS.map(([pregunta, respuesta]) => (
                 <details key={pregunta} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
                     {pregunta}
                     <Plus
                       size={18}
                       aria-hidden
-                      className="shrink-0 text-muted-foreground transition-transform group-open:rotate-45"
+                      className="shrink-0 text-muted-foreground transition-transform group-open:rotate-45 motion-reduce:transition-none"
                     />
                   </summary>
                   <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
@@ -358,10 +456,10 @@ export function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted-foreground sm:px-6">
           <span>© {new Date().getFullYear()} Sorteo360</span>
           <nav aria-label="Legal" className="flex gap-4">
-            <Link to="/terminos" className="hover:text-foreground">
+            <Link to="/terminos" className={focusLink}>
               Términos de uso
             </Link>
-            <Link to="/privacidad" className="hover:text-foreground">
+            <Link to="/privacidad" className={focusLink}>
               Privacidad
             </Link>
           </nav>
@@ -412,27 +510,35 @@ function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Solicitar una demo" onClose={onClose} width="sm:max-w-lg">
       {enviada ? (
-        <div className="space-y-3 text-sm">
+        <div role="status" className="space-y-3 text-sm">
           <p className="font-semibold">Recibimos tu solicitud.</p>
-          <p>Te escribimos a {form.correo} para agendar la demo.</p>
-          <div className="flex justify-end">
+          <p className="text-muted-foreground">
+            Te escribimos a <span className="font-medium text-foreground">{form.correo}</span> en
+            menos de 24 horas hábiles para coordinar la demo.
+          </p>
+          <div className="flex justify-end pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg bg-brand px-5 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep"
+              className="rounded-md bg-brand px-5 py-2 text-sm font-bold text-(--brand-primary-contrast) transition-colors hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               Cerrar
             </button>
           </div>
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-3">
+        <form onSubmit={submit} className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Cuéntanos sobre tu próximo evento y coordinamos una demo en vivo de 20 minutos.
+          </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Field label="Nombre" required>
               <TextInput
                 value={form.nombre}
                 onChange={set('nombre')}
+                placeholder="Ej. Carla Méndez"
                 required
+                disabled={enviar.isPending}
                 autoComplete="name"
               />
             </Field>
@@ -440,7 +546,9 @@ function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
               <TextInput
                 value={form.empresa}
                 onChange={set('empresa')}
+                placeholder="Ej. Hotel del Mar"
                 required
+                disabled={enviar.isPending}
                 autoComplete="organization"
               />
             </Field>
@@ -449,7 +557,9 @@ function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
                 type="email"
                 value={form.correo}
                 onChange={set('correo')}
+                placeholder="nombre@empresa.com"
                 required
+                disabled={enviar.isPending}
                 autoComplete="email"
               />
             </Field>
@@ -458,33 +568,57 @@ function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
                 type="tel"
                 value={form.telefono}
                 onChange={set('telefono')}
+                placeholder="+1 (809) 555-0123"
+                disabled={enviar.isPending}
                 autoComplete="tel"
               />
             </Field>
           </div>
-          <Field label="Tipo de evento" required>
-            <select
-              aria-label="Tipo de evento"
-              value={form.tipo}
-              onChange={set('tipo')}
-              className="select-chevron h-10 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground"
-            >
-              {TIPOS_DE_EVENTO.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </Field>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Fecha aproximada">
-              <TextInput type="date" value={form.fecha} onChange={set('fecha')} />
+          <div className="space-y-3 border-t border-border pt-3">
+            <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+              Sobre tu evento (opcional)
+            </p>
+            <Field label="Tipo de evento" required>
+              <select
+                aria-label="Tipo de evento"
+                value={form.tipo}
+                onChange={set('tipo')}
+                disabled={enviar.isPending}
+                className="select-chevron h-10 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                {TIPOS_DE_EVENTO.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
             </Field>
-            <Field label="Personas">
-              <TextInput
-                type="number"
-                min={1}
-                inputMode="numeric"
-                value={form.personas}
-                onChange={set('personas')}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Field label="Fecha aproximada">
+                <TextInput
+                  type="date"
+                  value={form.fecha}
+                  onChange={set('fecha')}
+                  disabled={enviar.isPending}
+                />
+              </Field>
+              <Field label="Personas">
+                <TextInput
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  placeholder="Ej. 250"
+                  value={form.personas}
+                  onChange={set('personas')}
+                  disabled={enviar.isPending}
+                />
+              </Field>
+            </div>
+            <Field label="Algo más que debamos saber">
+              <TextArea
+                rows={3}
+                value={form.mensaje}
+                onChange={set('mensaje')}
+                placeholder="Cantidad de sorteos, control de entrada en puerta o si requieren acta notarial."
+                disabled={enviar.isPending}
               />
             </Field>
           </div>
@@ -496,24 +630,21 @@ function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
             aria-hidden
             value={website}
             onChange={(e) => setWebsite(e.target.value)}
-            className="absolute -left-[9999px] h-px w-px opacity-0"
+            className="sr-only"
           />
-          <Field label="Algo más que debamos saber">
-            <TextArea rows={3} value={form.mensaje} onChange={set('mensaje')} />
-          </Field>
           {enviar.error != null && <ErrorNote error={enviar.error} />}
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-border px-4 py-2 text-sm font-bold hover:bg-muted"
+              className="rounded-md border border-border px-4 py-2 text-sm font-bold transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={enviar.isPending}
-              className="rounded-lg bg-brand px-5 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep disabled:opacity-50"
+              className="rounded-md bg-brand px-5 py-2 text-sm font-bold text-(--brand-primary-contrast) transition-colors hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50"
             >
               {enviar.isPending ? 'Enviando…' : 'Enviar solicitud'}
             </button>
