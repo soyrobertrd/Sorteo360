@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/Badge'
 import { useAuth } from '@/auth/AuthProvider'
 import { MOCK_IDENTITIES, setMockIdentity } from '@/auth/mockIdentity'
 import { compositeRoleLabel } from '@/auth/roles'
-import { useBranding } from '@/lib/branding'
+import { DEFAULT_GLOBAL_BRANDING, useBranding } from '@/lib/branding'
 import { config } from '@/lib/config'
 import { useTheme } from '@/lib/theme'
 
@@ -31,13 +31,27 @@ export function PortalHeader() {
         {/* Marca y Versión (Izquierda) */}
         <div className="flex min-w-0 items-center gap-3">
           <img
-            src={branding.logoUrl}
+            src={branding.logoUrl || DEFAULT_GLOBAL_BRANDING.logoUrl}
             alt={branding.appName}
+            width={142}
+            height={32}
+            onError={(e) => {
+              if (!e.currentTarget.src.endsWith(DEFAULT_GLOBAL_BRANDING.logoUrl)) {
+                e.currentTarget.src = DEFAULT_GLOBAL_BRANDING.logoUrl
+              }
+            }}
             className="h-8 w-auto max-w-[45vw] object-contain dark:hidden"
           />
           <img
-            src={branding.logoDarkUrl}
+            src={branding.logoDarkUrl || DEFAULT_GLOBAL_BRANDING.logoDarkUrl}
             alt={branding.appName}
+            width={142}
+            height={32}
+            onError={(e) => {
+              if (!e.currentTarget.src.endsWith(DEFAULT_GLOBAL_BRANDING.logoDarkUrl)) {
+                e.currentTarget.src = DEFAULT_GLOBAL_BRANDING.logoDarkUrl
+              }
+            }}
             className="hidden h-8 w-auto max-w-[45vw] object-contain dark:block"
           />
           {/* El logo ya dice el nombre: al lado solo la versión. */}

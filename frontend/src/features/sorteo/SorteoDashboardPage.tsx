@@ -43,11 +43,11 @@ export function SorteoDashboardPage() {
       {/* Header institucional con botón "+ Nuevo Sorteo" en la esquina superior derecha */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white">
-            Módulo de Sorteos & Rifas
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Sorteos en vivo
           </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Gestión de rifas corporativas, carga de participantes, check-in QR y ejecución en vivo.
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Organiza tus sorteos, controla la entrada en puerta y sigue las entregas desde aquí.
           </p>
         </div>
 

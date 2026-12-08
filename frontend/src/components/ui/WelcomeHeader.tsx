@@ -15,7 +15,7 @@ export function WelcomeHeader({ subtitle }: WelcomeHeaderProps) {
     return 'Buenas noches'
   }
 
-  const defaultSubtitle = `Resumen general de la actividad de PFGTI360 Pulse.`
+  const defaultSubtitle = 'Resumen general de la actividad de Sorteo360.'
 
   return (
     <div className="mb-6">

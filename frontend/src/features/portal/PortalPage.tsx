@@ -146,9 +146,11 @@ export function PortalPage() {
     <div className="py-4 sm:py-6 lg:py-8">
       {/* Sección Hero / Título Principal */}
       <div className="mb-6 sm:mb-8 lg:mb-10 -mt-3">
-        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-          {branding.organizationName}
-        </p>
+        {branding.organizationName.trim() && (
+          <p className="mb-2 text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+            {branding.organizationName}
+          </p>
+        )}
         <h1 className="max-w-4xl font-sans text-[18px] font-extrabold tracking-tight text-brand-deep sm:text-[30px] lg:text-[42px] leading-tight sm:leading-tight lg:leading-tight dark:text-white">
           {branding.appName}
         </h1>

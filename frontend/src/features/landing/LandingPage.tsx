@@ -13,7 +13,7 @@ import { Field, TextArea, TextInput } from '@/components/ui/Field'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '@/api'
 import { ErrorNote } from '@/components/ui/Feedback'
-import { MiniaturaFormato, MovilPuerta, MovilSortea, TombolaIlustrada } from './Ilustraciones'
+import { MovilPuerta, MovilSortea, TombolaIlustrada } from './Ilustraciones'
 
 /**
  * La página pública de Sorteo360, en `/`: para que nos encuentren. No hay registro propio: el
@@ -110,16 +110,24 @@ const FUNCIONES: FuncionItem[] = [
 ]
 
 const FORMATOS = [
-  ['ruleta', 'Ruleta'],
-  ['nombres', 'Nombres pasando'],
-  ['tablero', 'Tablero de ganadores'],
-  ['libreta', 'Libreta'],
-  ['bombo', 'Bombo'],
-  ['rodillos', 'Rodillos'],
-  ['cartas', 'Cartas'],
-  ['letrero', 'Letrero de estación'],
-  ['sobre', 'Sobre dorado'],
-  ['cuadricula', 'Cuadrícula que se apaga'],
+  ['ruleta', 'Ruleta', 'Disco giratorio clásico que frena sobre el nombre ganador.'],
+  ['nombres', 'Nombres pasando', 'Carrusel rápido de participantes hasta detenerse en el elegido.'],
+  [
+    'tablero',
+    'Tablero de ganadores',
+    'Mural en vivo que acumula a todos los ganadores de la jornada.',
+  ],
+  ['libreta', 'Libreta', 'Páginas que pasan hasta revelar el boleto premiado.'],
+  ['bombo', 'Bombo', 'Tómbola con bolas numeradas que suelta el número ganador.'],
+  ['rodillos', 'Rodillos', 'Tres columnas giratorias que se alinean con el ganador.'],
+  ['cartas', 'Cartas', 'Baraja en pantalla que voltea la carta premiada.'],
+  ['letrero', 'Letrero de estación', 'Tablero mecánico de letras que gira hasta formar el nombre.'],
+  ['sobre', 'Sobre dorado', 'Sobre cerrado que se abre en pantalla para anunciar el premio.'],
+  [
+    'cuadricula',
+    'Cuadrícula que se apaga',
+    'Mosaico de nombres que descarta casillas hasta dejar una.',
+  ],
 ] as const
 
 const PASOS = [
@@ -312,16 +320,16 @@ export function LandingPage() {
               title="Diez formas de mostrar al ganador"
               description="Todas muestran el nombre, el ID (completo o los últimos cuatro), la empresa, el departamento o la ubicación, y el premio. Se eligen al crear cada sorteo, con tus colores y tu tipografía."
             />
-            <ul className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {FORMATOS.map(([clave, nombre]) => (
+            <ul className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              {FORMATOS.map(([clave, nombre, descripcion]) => (
                 <li
                   key={clave}
-                  className="rounded-lg border border-border bg-background p-3 text-center transition-colors hover:border-brand/40"
+                  className="rounded-lg border border-border bg-background p-4 transition-colors hover:border-brand/40"
                 >
-                  <div className="aspect-[3/2] rounded-md bg-muted/60 p-2">
-                    <MiniaturaFormato formato={clave} />
-                  </div>
-                  <p className="mt-2.5 text-sm font-semibold">{nombre}</p>
+                  <p className="text-sm font-bold text-foreground">{nombre}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                    {descripcion}
+                  </p>
                 </li>
               ))}
             </ul>

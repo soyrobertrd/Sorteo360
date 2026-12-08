@@ -29,7 +29,7 @@ const STORAGE_KEY = 'sorteo360.branding.v1'
 export const DEFAULT_GLOBAL_BRANDING: GlobalBranding = {
   appName: 'Sorteo360',
   appSubtitle: 'Plataforma de Rifas y Check-in QR',
-  organizationName: 'Empresa Anfitriona',
+  organizationName: '',
   logoUrl: '/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg',
   logoDarkUrl: '/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg',
   // Los colores del logo de Sorteo360 (verde menta).
@@ -43,7 +43,15 @@ const LOGOS_ANTERIORES: Record<string, string> = {
   '/logo-brand.svg': DEFAULT_GLOBAL_BRANDING.logoUrl,
   '/logo-brand-dark.svg': DEFAULT_GLOBAL_BRANDING.logoDarkUrl,
 }
-const logoVigente = (url: string) => LOGOS_ANTERIORES[url] ?? url
+const logoVigente = (url: string | undefined, fallback: string) => {
+  const trimmed = url?.trim()
+  if (!trimmed) return fallback
+  return LOGOS_ANTERIORES[trimmed] ?? trimmed
+}
+const organizacionVigente = (name: string | undefined) => {
+  const trimmed = name?.trim() ?? ''
+  return trimmed === 'Empresa Anfitriona' ? '' : trimmed
+}
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i
 
@@ -99,8 +107,9 @@ function readStore(): BrandingStoreState {
     cachedState = {
       global: {
         ...global,
-        logoUrl: logoVigente(global.logoUrl),
-        logoDarkUrl: logoVigente(global.logoDarkUrl),
+        organizationName: organizacionVigente(global.organizationName),
+        logoUrl: logoVigente(global.logoUrl, DEFAULT_GLOBAL_BRANDING.logoUrl),
+        logoDarkUrl: logoVigente(global.logoDarkUrl, DEFAULT_GLOBAL_BRANDING.logoDarkUrl),
       },
       byEvent: { ...(parsed.byEvent ?? {}) },
     }
@@ -169,8 +178,9 @@ export async function syncBrandingFromServer(eventId?: string): Promise<void> {
       byEvent[id] = { companyName: ev.companyName ?? undefined, logoUrl: ev.logoUrl ?? undefined }
     }
     const global = { ...DEFAULT_GLOBAL_BRANDING, ...res.global }
-    global.logoUrl = logoVigente(global.logoUrl || DEFAULT_GLOBAL_BRANDING.logoUrl)
-    global.logoDarkUrl = logoVigente(global.logoDarkUrl || DEFAULT_GLOBAL_BRANDING.logoDarkUrl)
+    global.organizationName = organizacionVigente(global.organizationName)
+    global.logoUrl = logoVigente(global.logoUrl, DEFAULT_GLOBAL_BRANDING.logoUrl)
+    global.logoDarkUrl = logoVigente(global.logoDarkUrl, DEFAULT_GLOBAL_BRANDING.logoDarkUrl)
     writeStore({ global, byEvent })
   } catch {
     // Sin red o sin permiso: se sigue con la copia local.
