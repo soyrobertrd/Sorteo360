@@ -182,14 +182,14 @@ function DemoButton({
   className = '',
 }: DemoButtonProps) {
   const base =
-    'inline-flex items-center justify-center rounded-md font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2'
+    'inline-flex items-center justify-center rounded-xl font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2'
   const variants: Record<NonNullable<DemoButtonProps['variant']>, string> = {
     primary:
-      'bg-brand px-6 py-3 text-(--brand-primary-contrast) shadow-sm hover:bg-brand-deep focus-visible:outline-brand',
+      'bg-brand px-6 py-3 text-(--brand-primary-contrast) shadow-sm hover:bg-brand-deep hover:shadow focus-visible:outline-brand',
     header:
-      'hidden bg-brand px-4 py-2 text-sm text-(--brand-primary-contrast) hover:bg-brand-deep focus-visible:outline-brand sm:inline-flex',
+      'hidden bg-brand px-4 py-2 text-sm text-(--brand-primary-contrast) shadow-xs hover:bg-brand-deep focus-visible:outline-brand sm:inline-flex',
     inverted:
-      'self-start bg-white px-6 py-3 text-brand-deep hover:bg-white/90 focus-visible:outline-white md:self-center',
+      'self-start bg-white px-6 py-3 text-brand-deep shadow-sm hover:bg-white/95 hover:shadow focus-visible:outline-white md:self-center',
   }
   return (
     <button
@@ -235,7 +235,7 @@ export function LandingPage() {
         Saltar al contenido
       </a>
 
-      <header className="sticky top-0 z-20 border-b border-border bg-background">
+      <header className="sticky top-0 z-20 border-b border-border/80 bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link
             to="/"
@@ -288,8 +288,16 @@ export function LandingPage() {
 
       <main id="contenido-principal">
         <section className="relative overflow-hidden">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-80 w-full max-w-4xl -translate-x-1/2 rounded-full bg-gradient-to-r from-brand/14 via-brand-accent/18 to-brand/10 blur-3xl dark:from-brand/18 dark:via-brand-accent/10 dark:to-brand/10"
+          />
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.08fr_0.92fr]">
             <div>
+              <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/8 px-3.5 py-1 text-xs font-semibold text-brand-deep dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent">
+                <span className="h-1.5 w-1.5 rounded-full bg-brand dark:bg-brand-accent" />
+                Plataforma de sorteos y control de acceso
+              </span>
               <h1 className="text-4xl font-black leading-[1.06] tracking-tight text-balance lg:text-5xl">
                 Sorteos en vivo, de la puerta al acta notarial
               </h1>
@@ -301,14 +309,22 @@ export function LandingPage() {
                 <DemoButton variant="primary" onClick={() => setDemo(true)} />
                 <a
                   href="#pantallas"
-                  className="inline-flex items-center rounded-md border border-border bg-card px-6 py-3 font-bold transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  className="inline-flex items-center rounded-xl border border-border bg-card px-6 py-3 font-bold shadow-xs transition-all hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   Ver las pantallas
                 </a>
               </div>
-              <p className="mt-5 text-xs font-medium text-muted-foreground">
-                10 formatos en pantalla · Funciona sin internet · Demo con tu tipo de evento
-              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+                <span className="rounded-full border border-border bg-card px-3 py-1">
+                  10 formatos en pantalla
+                </span>
+                <span className="rounded-full border border-border bg-card px-3 py-1">
+                  Funciona sin internet
+                </span>
+                <span className="rounded-full border border-border bg-card px-3 py-1">
+                  Demo con tu tipo de evento
+                </span>
+              </div>
             </div>
             <TombolaIlustrada />
           </div>

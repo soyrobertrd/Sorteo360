@@ -121,36 +121,53 @@ export function ProveedoresCard({ eventId }: { eventId: string }) {
   const fueraDeFranja = (adentro ?? []).filter((r) => r.outsideWindow.length > 0)
 
   return (
-    <Card className="space-y-5 border border-border p-5">
+    <Card className="space-y-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
-            <Truck className="h-4 w-4 text-brand" aria-hidden /> Proveedores
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Quienes trabajan en el evento. No entran a los sorteos. Sus IDs, teléfonos y placas se
-            borran 90 días después del evento.
-          </p>
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-brand/10 text-brand dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent">
+            <Truck className="h-5 w-5 stroke-[1.9]" aria-hidden />
+          </span>
+          <div className="space-y-0.5">
+            <h3 className="font-sans text-base font-bold tracking-tight text-foreground">
+              Proveedores
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Quienes trabajan en el evento. No entran a los sorteos. Sus IDs, teléfonos y placas se
+              borran 90 días después del evento.
+            </p>
+          </div>
         </div>
         <Button
           type="button"
           size="sm"
           variant="outline"
+          className="rounded-xl"
           disabled={exportar.isPending}
           onClick={() => exportar.mutate()}
         >
-          <Download className="mr-1 h-4 w-4" aria-hidden /> Exportar accesos y horas
+          <Download className="mr-1.5 h-4 w-4" aria-hidden /> Exportar accesos y horas
         </Button>
       </div>
 
       <section
         aria-label="Adentro ahora"
-        className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground"
+        className="rounded-xl border border-slate-200/80 bg-slate-50/75 px-4 py-3.5 text-sm text-foreground dark:border-slate-800 dark:bg-slate-800/40"
       >
-        <p className="font-semibold">Adentro ahora: {totalAdentro}</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="flex items-center gap-2 font-semibold">
+            <span
+              aria-hidden
+              className={`h-2 w-2 rounded-full ${
+                totalAdentro > 0 ? 'animate-pulse bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+              }`}
+            />
+            Adentro ahora: <span className="tabular-nums">{totalAdentro}</span>
+          </p>
+        </div>
         {(adentro ?? []).map((r) => (
-          <p key={r.vendorId} className="mt-1 text-xs text-muted-foreground">
-            {r.vendorName}: {r.people.join(', ')}
+          <p key={r.vendorId} className="mt-1.5 pl-4 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">{r.vendorName}:</span>{' '}
+            {r.people.join(', ')}
           </p>
         ))}
       </section>

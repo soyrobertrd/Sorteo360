@@ -64,22 +64,27 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
   const hayPublicas = (sesiones ?? []).some((x) => x.publicRegistration && !x.cancelled)
 
   return (
-    <Card className="space-y-5 border border-border p-5">
+    <Card className="space-y-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
-            <CalendarClock className="h-4 w-4 text-brand" aria-hidden /> Sesiones
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Conferencias, salas o zonas. Una fiesta no necesita sesiones: basta la entrada general.
-          </p>
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-brand/10 text-brand dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent">
+            <CalendarClock className="h-5 w-5 stroke-[1.9]" aria-hidden />
+          </span>
+          <div className="space-y-0.5">
+            <h3 className="font-sans text-base font-bold tracking-tight text-foreground">
+              Sesiones
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Conferencias, salas o zonas. Una fiesta no necesita sesiones: basta la entrada general.
+            </p>
+          </div>
         </div>
         {hayPublicas && (
           <a
             href={`/inscripcion/${eventId}`}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-brand hover:bg-muted"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-brand/25 bg-brand/8 px-3.5 py-2 text-xs font-semibold text-brand-deep transition-colors hover:bg-brand/15 dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent"
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Formulario de inscripción
           </a>
@@ -87,41 +92,64 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
       </div>
 
       {(sesiones ?? []).length > 0 && (
-        <ul className="divide-y divide-border rounded-lg border border-border text-sm">
-          {sesiones!.map((x) => (
-            <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div className={x.cancelled ? 'space-y-0.5 line-through opacity-60' : 'space-y-0.5'}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-foreground">{x.name}</span>
-                  {x.publicRegistration && (
-                    <span className="rounded-md bg-brand/10 px-2 py-0.5 text-xs font-medium text-brand">
-                      Pública
-                    </span>
-                  )}
-                  {x.cancelled && (
-                    <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                      Cancelada
-                    </span>
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200/80 bg-white text-sm dark:divide-slate-800/80 dark:border-slate-800 dark:bg-slate-900/60">
+          {sesiones!.map((x) => {
+            const pct =
+              x.capacity != null && x.capacity > 0
+                ? Math.min(100, Math.round((x.registered / x.capacity) * 100))
+                : null
+            return (
+              <li
+                key={x.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+              >
+                <div className={x.cancelled ? 'min-w-0 flex-1 space-y-1 line-through opacity-60' : 'min-w-0 flex-1 space-y-1'}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-foreground">{x.name}</span>
+                    {x.publicRegistration && (
+                      <span className="rounded-full border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand-deep dark:text-brand-accent">
+                        Pública
+                      </span>
+                    )}
+                    {x.cancelled && (
+                      <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                        Cancelada
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    {dia(x.startsAt)} · {hora(x.startsAt)} – {hora(x.endsAt)}
+                    {x.location && ` · ${x.location}`} · {x.registered} inscritos
+                    {x.capacity != null && ` de ${x.capacity}`} · {x.checkedIn} entraron
+                  </p>
+                  {pct !== null && (
+                    <div className="flex max-w-xs items-center gap-2 pt-0.5">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                        <div
+                          className="h-full rounded-full bg-brand transition-all duration-300"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                        {pct}%
+                      </span>
+                    </div>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {dia(x.startsAt)} {hora(x.startsAt)} - {hora(x.endsAt)}
-                  {x.location && ` · ${x.location}`} · {x.registered} inscritos
-                  {x.capacity != null && ` de ${x.capacity}`} · {x.checkedIn} entraron
-                </p>
-              </div>
-              {canEdit && !x.cancelled && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => cancelar.mutate(x.id)}
-                >
-                  Cancelar
-                </Button>
-              )}
-            </li>
-          ))}
+                {canEdit && !x.cancelled && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="rounded-xl"
+                    onClick={() => cancelar.mutate(x.id)}
+                  >
+                    Cancelar
+                  </Button>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
 

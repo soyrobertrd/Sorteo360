@@ -66,47 +66,76 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
   }
   const porPuerta = new Map((resumen?.byDoor ?? []).map((r) => [r.label, r.count]))
 
+  const pctEntrada =
+    resumen && resumen.registered > 0
+      ? Math.min(100, Math.round((resumen.checkedIn / resumen.registered) * 100))
+      : 0
+
   return (
-    <Card className="space-y-5 border border-border p-5">
+    <Card className="space-y-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
-            <DoorOpen className="h-4 w-4 text-brand" aria-hidden /> Puertas y entrada
-          </h3>
-          <p className="text-xs text-muted-foreground">
-            Varias puertas funcionan a la vez; la primera entrada de cada persona es la que cuenta.
-          </p>
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand/20 bg-brand/10 text-brand dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent">
+            <DoorOpen className="h-5 w-5 stroke-[1.9]" aria-hidden />
+          </span>
+          <div className="space-y-0.5">
+            <h3 className="font-sans text-base font-bold tracking-tight text-foreground">
+              Puertas y entrada
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              Varias puertas funcionan a la vez; la primera entrada de cada persona es la que cuenta.
+            </p>
+          </div>
         </div>
         <a
           href={`/puerta/${eventId}`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-semibold text-brand hover:bg-muted"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-brand/25 bg-brand/8 px-3.5 py-2 text-xs font-semibold text-brand-deep transition-colors hover:bg-brand/15 dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Abrir la puerta
         </a>
       </div>
 
       {resumen && (
-        <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-foreground">
-          <span>
-            Entraron <strong className="font-semibold">{resumen.checkedIn}</strong> de{' '}
-            {resumen.registered}.
-          </span>
-          {resumen.byOperator.length > 0 && (
-            <span className="text-muted-foreground">
-              {' '}
-              Registraron: {resumen.byOperator.map((o) => `${o.label} (${o.count})`).join(', ')}.
+        <div className="space-y-2.5 rounded-xl border border-slate-200/80 bg-slate-50/75 px-4 py-3.5 text-sm text-foreground dark:border-slate-800 dark:bg-slate-800/40">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              Entraron <strong className="font-bold tabular-nums">{resumen.checkedIn}</strong> de{' '}
+              <span className="tabular-nums">{resumen.registered}</span>.
             </span>
+            <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-brand-deep dark:text-brand-accent">
+              {pctEntrada}%
+            </span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/70">
+            <div
+              className="h-full rounded-full bg-brand transition-all duration-500"
+              style={{ width: `${pctEntrada}%` }}
+            />
+          </div>
+          {resumen.byOperator.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Registraron: {resumen.byOperator.map((o) => `${o.label} (${o.count})`).join(', ')}.
+            </p>
           )}
         </div>
       )}
 
-      <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+      <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200/80 bg-white text-sm dark:divide-slate-800/80 dark:border-slate-800 dark:bg-slate-900/60">
         {(puertas ?? []).map((d) => (
-          <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <li
+            key={d.id}
+            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
+          >
             <div className="space-y-0.5">
               <div className="flex flex-wrap items-center gap-2">
+                <span
+                  aria-hidden
+                  className={`h-2 w-2 rounded-full ${
+                    d.active ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'
+                  }`}
+                />
                 <span
                   className={
                     d.active
@@ -116,11 +145,11 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
                 >
                   {d.name}
                 </span>
-                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   {porPuerta.get(d.name) ?? 0} entradas
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="pl-4 text-xs text-muted-foreground">
                 {d.sessionId ? (nombreSesion.get(d.sessionId) ?? 'sesión') : 'Entrada general'}
                 {!canEdit && ` · ${doorAudienceLabel[d.audience ?? 'all']}`}
               </p>

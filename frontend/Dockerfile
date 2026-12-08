@@ -5,7 +5,7 @@
 # Vite inyecta las variables VITE_* en el bundle EN BUILD, no en runtime:
 # cambiar el modo de datos o la URL del API requiere reconstruir la imagen.
 # ============================================================================
-FROM node:22-alpine3.21 AS build
+FROM node:22-alpine AS build
 WORKDIR /src
 
 # Copiar primero los manifiestos para aprovechar la caché de capas en el install.
@@ -34,7 +34,7 @@ RUN npm run build
 # Etapa de runtime: nginx sin privilegios (usuario no-root, puerto 8080) que
 # sirve los estáticos y reenvía /v1 a eventos-service por DNS de la red.
 # ============================================================================
-FROM nginxinc/nginx-unprivileged:1.27-alpine3.21 AS final
+FROM nginxinc/nginx-unprivileged:1.28-alpine AS final
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist /usr/share/nginx/html
