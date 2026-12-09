@@ -77,6 +77,8 @@ export type ApiErrorCode =
   | 'VENDOR_DOCUMENT_LIMIT'
   | 'DEMO_REQUEST_INVALID'
   | 'DEMO_REQUEST_NOT_FOUND'
+  | 'QUICK_RAFFLE_INVALID'
+  | 'QUICK_RAFFLE_LOCKED'
   | 'CONNECTOR_NOT_FOUND'
   | 'CONNECTOR_UNAVAILABLE'
   | 'CONNECTOR_SECRET_KEY_MISSING'
@@ -2689,6 +2691,27 @@ export interface UpdateEventBrandingRequest {
 
 /** Una solicitud de demo del landing (events-service `/demo-requests`). */
 export type DemoRequestStatus = 'new' | 'contacted' | 'closed'
+
+/** El sorteo rápido de la web pública (`/v1/quick-raffle`): sin sesión, 30 personas, 20 premios, uno por IP al día. */
+export const QUICK_RAFFLE_MAX_PARTICIPANTS = 30
+export const QUICK_RAFFLE_MAX_PRIZES = 20
+
+export interface QuickRaffleInput {
+  participants: string[]
+  prizes: string[]
+  /** Trampa para bots: una persona no la ve. */
+  website: string
+}
+
+export interface QuickRaffleResult {
+  winners: { prize: string; winner: string }[]
+  nextAvailableAt: string
+}
+
+export interface QuickRaffleStatus {
+  available: boolean
+  nextAvailableAt: string | null
+}
 
 export interface DemoRequestInput {
   fullName: string

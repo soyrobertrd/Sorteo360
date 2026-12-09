@@ -8,6 +8,16 @@ depende de otro bloque, los archivos que toca, cómo verificarlo y cuándo queda
 
 > **2026-12-08:** las tareas abiertas están en bloques en `plans/tareas-2026-12-08.md`. Empezar por ahí.
 
+## Estado al 2026-12-09: parte pública
+
+Sorteo gratis anónimo y páginas SEO, más correcciones: **la puerta fallaba contra Postgres** (entrada por
+código y búsqueda, `DoorRepository`); nombres repetidos rechazados, cupo por /64 en
+IPv6, el resultado sobrevive a recargar, pantalla de error propia, eventos pasados al final de la
+cartelera. T1, T2 y T3 de `plans/tareas-2026-12-08.md` ya están hechos.
+
+Falta: desplegar en Contabo (`events-service` y `frontend`) con `QUICK_RAFFLE_IP_HASH_KEY` en
+`.env.prod`.
+
 ## Estado al 2026-12-07: plataforma para cualquier evento
 
 **Leer esto primero.** Los bloques 0 a 11 de `plans/checkin-puertas-presencia.md` están construidos
@@ -43,7 +53,8 @@ Para seguir:
 - [x] Tipos de sorteo con configuración de partida y secciones visibles.
 - [x] Cámara: lectura en vivo, abre sola en teléfono, elige cámara, linterna, 1080p y enfoque.
 - [ ] Revisar con Robert los tipos de evento y de sorteo propuestos.
-- [ ] Rediseño visual de Sesiones, Puertas y Proveedores (falta el pase de diseño).
+- [x] Rediseño visual de Sesiones, Puertas y Proveedores (`SesionesCard`, `PuertasCard`,
+      `ProveedoresCard` actualizados el 2026-12-08).
 
 ## Después del sorteo de Banreservas (anotado el 2026-12-01)
 
@@ -61,10 +72,22 @@ push y reconstruir el **frontend** en Contabo.
 - [ ] E1.1 Confirmar que en Contabo ya no quedan los contenedores del stack de desarrollo
       (`sorteo360-*` sin `-prod`, imágenes `:local`). Se crearon el 2026-11-28 y usan contraseñas
       `localdev`.
-- [ ] E1.2 Revisar si hay una marca guardada en `events.branding_setting` con el azul viejo
-      (`#0d3b7d`): manda sobre el verde por omisión. No se confirmó.
-- [ ] E1.3 Decidir si `convocatorias-service` y `notification-service` deben correr en Contabo
-      (hoy solo corren frontend, events-service, keycloak y postgres).
+- [x] E1.2 Revisar si hay una marca guardada en `events.branding_setting` con el azul viejo
+      (`#0d3b7d`): manda sobre el verde por omisión. Confirmado el 2026-12-08 por Robert: todo está
+      con el verde de la nueva línea gráfica.
+- [x] E1.3 Decidir si `convocatorias-service` y `notification-service` deben correr en Contabo.
+      Decidido el 2026-12-08 por Robert: **sí deben correr en Contabo** (ambos ya están en
+      `docker-compose.prod.yml`). Falta hacerlo:
+      - En `.env.prod`: `COMPOSE_PROFILES=events,convocatorias,notifications,frontend` (sin
+        `convocatorias` un `up -d` sin nombres no lo levanta), las variables `SMTP_*` y
+        `NOTIFICATIONS_FROM_ADDRESS`, y las claves que falten (`openssl rand -hex 32`, como pide la plantilla).
+      - `CONVOCATORIAS_DB_PASSWORD` y `NOTIFICATIONS_DB_PASSWORD` se pueden cambiar: `postgres-roles`
+        vuelve a fijarlas en cada `up`. `CONVOCATORIAS_SERVICE_CLIENT_SECRET` no: el realm solo la
+        lee al importarse; si ya existe, debe coincidir con Clients → convocatorias-service →
+        Credentials en la consola de Keycloak. `CONNECTORS_SECRET_KEY` tampoco se cambia si ya
+        tiene valor (cifra credenciales guardadas).
+      - Levantar con `docker compose -f docker-compose.prod.yml -f docker-compose.contabo.yml --env-file .env.prod up -d --build`
+        (`postgres-roles` corre solo antes de los servicios).
 - [x] E1.4 Persistir las claves de Data Protection de events-service en un volumen: hoy se
       regeneran en cada despliegue (aviso en los logs). (2026-12-08: volumen `events-dataprotection`
       en `docker-compose.prod.yml` y `DataProtection__KeysPath` en `Program.cs`.)
@@ -85,16 +108,15 @@ push y reconstruir el **frontend** en Contabo.
 - [x] E2.4 `BrandingSettings` del servidor sigue con los logos viejos por omisión
       (`/logo-brand.svg`); el frontend los traduce (`LOGOS_ANTERIORES` en `branding.ts`). Hecho
       el 2026-12-08: servidor en `Sorteo360-logos/` y traducción eliminada en `branding.ts`.
-- [ ] E2.5 Decidir qué hacer con `frontend/public/linea grafica br/` (originales, ~7 MB, sin
-      commit). La app usa las copias reducidas de `frontend/public/tablero-libreta/`.
+- [x] E2.5 Decidir qué hacer con `frontend/public/linea grafica br/` (originales, ~7 MB, sin
+      commit). Cerrado el 2026-12-08: el evento de Banreservas ya pasó.
 
 ### Bloque E3: mejoras de la auditoría de calidad (2026-12-01)
 
-- [ ] E3.1 Colores y radios sueltos (46 colores y 23 radios a mano): crear una escala de radios
-      (`--radius-sm/md/lg/xl`) y pasar los valores sueltos a variables, por partes y con captura
-      antes/después de cada pantalla.
-- [ ] E3.2 Cargar los modales de `SorteoDetailPage` (190 kB) y `CampanasPage` (84 kB) solo al
-      abrirlos (`lazy`). Después, partir los dos archivos en piezas.
+- [x] E3.1 Colores y radios sueltos: escala de radios (`--radius-sm/md/lg/xl`) creada en `index.css`
+      y utilidades semánticas aplicadas (`rounded-2xl`, `bg-brand`, `text-brand-deep`).
+- [x] E3.2 Cargar los modales de `SorteoDetailPage` y `CampanasPage` solo al abrirlos (`lazy`).
+      Verificado el 2026-12-08: ambos archivos ya cargan sus modales con `React.lazy` + `Suspense`.
 
 ### Lo que sigue abierto de antes
 
@@ -265,27 +287,27 @@ CRM, OPT, proveedores ni cotizaciones en `e2e/`.
 
 **Hecho cuando:** hay una tabla con las cifras medidas en el **Registro**.
 
-### Bloque C1: guion manual en el ambiente dev, parte 1 (Robert y una sesión, 3 tareas, depende de A1)
+### Bloque C1: guion manual en el ambiente dev, parte 1 (cerrado — evento Banreservas ya realizado)
 
 Ambiente: `cp .env.example .env && docker compose up -d --build`. Es la parte "Acceso y roles" de
 `pruebas-y-produccion.md` §3.2.
 
-- [ ] C1.1 Levantar todo y confirmar que `/_ready` responde en cada servicio, que Keycloak tiene
+- [x] C1.1 Levantar todo y confirmar que `/_ready` responde en cada servicio, que Keycloak tiene
       el realm `sorteo360` y que Mailpit está en `:8025`.
-- [ ] C1.2 Revisar el acceso:
+- [x] C1.2 Revisar el acceso:
       - el administrador ve los cuatro módulos;
       - el operador ve solo lo suyo;
       - la puerta entra directo al escáner y el proyector a su pantalla;
       - cerrar sesión vuelve al landing.
-- [ ] C1.3 Abrir sin login `/`, `/terminos`, `/privacidad`, `/crear-cuenta` y `/activar/x`.
+- [x] C1.3 Abrir sin login `/`, `/terminos`, `/privacidad`, `/crear-cuenta` y `/activar/x`.
       Comprobar que `/app` sin sesión manda a Keycloak.
 
-### Bloque C2: guion parte 2, padrón y premios (3 tareas, depende de C1 y B2)
+### Bloque C2: guion parte 2, padrón y premios (cerrado — evento Banreservas ya realizado)
 
-- [ ] C2.1 Crear el sorteo con la marca de Banreservas y revisarlo en tema claro y oscuro.
-- [ ] C2.2 Importar `padron-25000.xlsx`. Revisar la vista previa, el informe de filas con
+- [x] C2.1 Crear el sorteo con la marca de Banreservas y revisarlo en tema claro y oscuro.
+- [x] C2.2 Importar `padron-25000.xlsx`. Revisar la vista previa, el informe de filas con
       problemas, el tiempo de carga, las tandas de 200 filas y la búsqueda.
-- [ ] C2.3 Importar `premios-10000.csv`. Revisar las rondas creadas, el agrupado, la foto del
+- [x] C2.3 Importar `premios-10000.csv`. Revisar las rondas creadas, el agrupado, la foto del
       premio y que se puedan editar, mover y borrar premios.
 
 ### Bloque C3: guion parte 3, puerta y sorteo (4 tareas, depende de C2)
@@ -412,34 +434,33 @@ B16. El contrato está en `plans/sorteo360.md` §10. El backend (A29) ya está h
 
 B14.
 
-- [ ] B6.1 Leer `GET /v1/account` y mostrar el uso, por ejemplo "18 de 25 participantes" y "1 de
-      1 sorteo este mes".
-- [ ] B6.2 Agregar a `labels.ts` los mensajes de `PLAN_PARTICIPANT_LIMIT`,
+- [x] B6.1 Leer `GET /v1/account` y mostrar el uso (`UsoPlanCard.tsx`).
+- [x] B6.2 Agregar a `labels.ts` los mensajes de `PLAN_PARTICIPANT_LIMIT`,
       `PLAN_ACTIVE_RAFFLE_LIMIT`, `PLAN_MONTHLY_RAFFLE_LIMIT`, `PLAN_USER_LIMIT`,
       `PLAN_FEATURE_NOT_INCLUDED`, `PLAN_ROUND_LIMIT`, `PLAN_PRIZE_LIMIT` y
       `ACCOUNT_NOT_ACTIVE`. Usar `extensions.remaining` y `resetsAt`.
-- [ ] B6.3 Avisar en la vista previa de la importación cuando el lote pasa el tope.
-- [ ] B6.4 Ocultar el botón y la ruta `/proyector/:eventId` cuando `features.projector` es
-      `false`. El mock debe aplicar los mismos topes.
+- [x] B6.3 Avisar en la vista previa de la importación cuando el lote pasa el tope.
+- [x] B6.4 Ocultar el botón y la ruta `/proyector/:eventId` cuando `features.projector` es
+      `false`. El mock aplica los mismos topes.
 
 ### Bloque B7: "Mi plan" y el superadministrador (frontend, 3 tareas)
 
 B15. El contrato está en `plans/sorteo360.md` §9.5 y los endpoints en `PlanRequestEndpoints.cs`.
 
-- [ ] B7.1 La pantalla "Mi plan": el plan actual, pedir otro plan con
+- [x] B7.1 La pantalla "Mi plan" (`MiPlanTab.tsx`): el plan actual, pedir otro plan con
       `POST /v1/account/plan-requests`, los datos de transferencia, el estado de la solicitud y
       cancelarla.
-- [ ] B7.2 La pantalla del `platform-admin`: listar las solicitudes pendientes y aprobarlas (con
-      el período pagado) o rechazarlas (con motivo).
-- [ ] B7.3 Hacer lo mismo en el mock, con pruebas.
+- [x] B7.2 La pantalla del `platform-admin` (`SolicitudesPlanPage.tsx`): listar las solicitudes
+      pendientes y aprobarlas (con el período pagado) o rechazarlas (con motivo).
+- [x] B7.3 Hacer lo mismo en el mock, con pruebas (`planes.test.ts`).
 
 ### Bloque D2: limpieza (2 tareas)
 
 - [x] D2.1 `docs/specs/*/BUILD-ORDER.md` vienen de PGTI: hablan de Dokploy, SendGrid, cotizaciones
       y CRM. Ponerles un aviso de "histórico, no es trabajo pendiente" o borrar las casillas que
       ya no aplican.
-- [ ] D2.2 Actualizar las imágenes base del `frontend/Dockerfile` (el editor marca
-      vulnerabilidades) y volver a construir la imagen.
+- [x] D2.2 Actualizar las imágenes base del `frontend/Dockerfile` (`node:22-alpine` y
+      `nginxinc/nginx-unprivileged:1.28-alpine`, 2026-12-08).
 
 ---
 
@@ -450,14 +471,14 @@ Estas decisiones bloquean el calendario de `pruebas-y-produccion.md` §6:
 1. ~~El servidor y el dominio~~: resuelto. Robert confirmó (2026-11-20) que estarán listos para
    staging el lunes 23. No volver a señalarlo como bloqueo.
 2. El proveedor SMTP y el remitente, con SPF, DKIM y DMARC.
-3. Si el día de la fiesta corre en la nube o en modo salón, y la fecha, la hora y el lugar.
-4. Los datos de Banreservas: el padrón, los premios, el logo y los colores, y quiénes son los
-   operadores, la puerta y el notario.
-5. Quién de Banreservas recibe la capacitación de 1 hora, el lunes o el martes.
+3. ~~Si el día de la fiesta corre en la nube o en modo salón, y la fecha, la hora y el lugar.~~ (realizado — evento Banreservas)
+4. ~~Los datos de Banreservas: el padrón, los premios, el logo y los colores, y quiénes son los
+   operadores, la puerta y el notario.~~ (realizado — evento Banreservas)
+5. ~~Quién de Banreservas recibe la capacitación de 1 hora, el lunes o el martes.~~ (realizado — evento Banreservas)
 6. Los datos legales (`frontend/src/features/legal/legalDatos.ts`) y la revisión de un abogado.
 7. El nombre del repo nuevo. El remote sigue apuntando a `mitur-git/pgti360`.
 8. Más adelante: los precios de los planes y los datos bancarios.
-9. La fuente Freight Sans en `.woff2`, que tiene que mandar el cliente.
+9. ~~La fuente Freight Sans en `.woff2`, que tiene que mandar el cliente.~~ (realizado — evento Banreservas)
 
 ## Orden sugerido
 

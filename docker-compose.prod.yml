@@ -161,6 +161,7 @@ services:
       RaffleWebhooks__ApiKey: "${RAFFLE_WEBHOOK_API_KEY:-}"
       RaffleWebhooks__SigningSecret: "${RAFFLE_WEBHOOK_SIGNING_SECRET:-}"
       Connectors__SecretKey: "${CONNECTORS_SECRET_KEY:-}"
+      QuickRaffle__IpHashKey: "${QUICK_RAFFLE_IP_HASH_KEY:-}"
       FileStore__Provider: "filesystem"
       FileStore__Filesystem__RootPath: "/var/lib/sorteo360/files"
       FileStore__MaxSizeBytes: "${FILE_MAX_SIZE_BYTES:-26214400}"
@@ -266,6 +267,7 @@ services:
         VITE_KEYCLOAK_URL: "https://${AUTH_DOMAIN:?}"
         VITE_SIGNUP_ENABLED: ${SIGNUP_ENABLED:-false}
         VITE_CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+        VITE_SITE_URL: "https://${APP_DOMAIN:?}"
     image: sorteo360/frontend:prod
     depends_on:
       events-service:

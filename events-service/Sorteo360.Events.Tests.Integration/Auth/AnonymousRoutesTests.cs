@@ -38,6 +38,9 @@ public sealed class AnonymousRoutesTests : IClassFixture<EventsApiFactory>
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/check-in",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/participants",
             "v{version:apiVersion}/public/feature-switches/",
+            // El sorteo rápido de la web pública: hasta 30 y 20, uno por IP cada 24 horas.
+            "v{version:apiVersion}/quick-raffle/",
+            "v{version:apiVersion}/quick-raffle/status",
             // El portal del proveedor: el enlace con su token es la credencial (con límite por IP).
             "v{version:apiVersion}/vendor-portal/{token}/",
             "v{version:apiVersion}/vendor-portal/{token}/documents",

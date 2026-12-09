@@ -8,15 +8,30 @@ import { EVENTO_TYPES, eventoTypeLabel } from '@/lib/labels'
 import { coverImageFor } from './coverImages'
 import { usePublicEventos } from './hooks'
 import { PublicNav } from './PublicNav'
+import { useSeo } from '@/lib/seo'
+import { useBranding } from '@/lib/branding'
 
 export function PublicEventosListPage() {
+  const { organizationName } = useBranding()
+  useSeo({
+    title: ['Eventos', organizationName].filter(Boolean).join(' · '),
+    description: 'Cartelera de eventos: fechas, sedes y registro abierto.',
+    path: '/publico/eventos',
+  })
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedType, setSelectedType] = useState('')
 
   // La cartelera de convocatorias ya viene recortada a lo público y vigente: un evento
   // privado, cancelado o cerrado no llega hasta acá.
   const { data, isLoading, error } = usePublicEventos()
-  const eventosVigentes = data ?? []
+  // El servicio filtra por estado, no por fecha: un evento ya pasado que nadie cerró va al final.
+  const hoy = new Date().toLocaleDateString('en-CA')
+  const yaPaso = (fin: string) => fin.slice(0, 10) < hoy
+  const eventosVigentes = [...(data ?? [])].sort(
+    (a, b) =>
+      Number(yaPaso(a.endDate)) - Number(yaPaso(b.endDate)) ||
+      a.startDate.localeCompare(b.startDate),
+  )
 
   const filteredEventos = eventosVigentes.filter((evento) => {
     const term = searchTerm.toLowerCase()
@@ -46,16 +61,15 @@ export function PublicEventosListPage() {
             className="absolute inset-0 h-full w-full object-cover opacity-25"
           />
           <div className="absolute inset-0 bg-linear-to-r from-brand-deep via-brand-deep/95 to-brand-deep/60" />
-          <div className="absolute -right-12 -top-12 h-64 w-64 rounded-full bg-blue-600/20 blur-3xl" />
 
           <div className="relative z-10 max-w-3xl space-y-5">
-            <span className="inline-block rounded-full border border-blue-400/30 bg-blue-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-blue-200">
+            <span className="inline-block rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
               Cartelera
             </span>
             <h1 className="font-sans text-3xl font-extrabold tracking-tight sm:text-5xl text-white">
               Próximos eventos
             </h1>
-            <p className="font-body text-sm sm:text-base leading-relaxed text-blue-100/90 max-w-2xl">
+            <p className="font-body text-sm sm:text-base leading-relaxed text-white/90 max-w-2xl">
               Consulta los eventos abiertos y regístrate en los que te interesen.
             </p>
           </div>
@@ -75,7 +89,7 @@ export function PublicEventosListPage() {
                 aria-label="Buscar por nombre de evento o ciudad"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs sm:text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs sm:text-sm text-slate-900 focus:border-brand focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
             </div>
 
@@ -84,7 +98,7 @@ export function PublicEventosListPage() {
                 aria-label="Tipo de evento"
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:border-brand focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               >
                 <option value="">Todos los tipos de eventos</option>
                 {EVENTO_TYPES.map((t) => (
@@ -103,7 +117,8 @@ export function PublicEventosListPage() {
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {filteredEventos.map((evento) => {
-              const registroAbierto = evento.registrationOpen
+              const pasado = yaPaso(evento.endDate)
+              const registroAbierto = evento.registrationOpen && !pasado
 
               return (
                 <Card
@@ -111,14 +126,15 @@ export function PublicEventosListPage() {
                   className="group flex flex-col justify-between overflow-hidden bg-white transition-all duration-200 hover:-translate-y-1 hover:shadow-xl dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-0"
                 >
                   <Link to={`/publico/eventos/${evento.id}`} className="block">
-                    <div className="relative h-40 w-full overflow-hidden">
+                    <div className="relative h-40 w-full overflow-hidden bg-brand-deep">
                       <img
                         src={coverImageFor(evento.type)}
                         alt=""
+                        loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/0 to-black/0" />
-                      <span className="absolute left-3 top-3 rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-bold text-brand-deep shadow-sm dark:bg-slate-900/90 dark:text-blue-300">
+                      <span className="absolute left-3 top-3 rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-bold text-brand-deep shadow-sm dark:bg-slate-900/90 dark:text-brand-accent">
                         {eventoTypeLabel[evento.type]}
                       </span>
                       {registroAbierto && (
@@ -132,7 +148,7 @@ export function PublicEventosListPage() {
 
                   <div className="flex flex-1 flex-col justify-between p-6">
                     <div className="space-y-4">
-                      <h2 className="font-sans text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors dark:text-white dark:group-hover:text-blue-400">
+                      <h2 className="font-sans text-lg font-bold text-slate-900 group-hover:text-brand transition-colors dark:text-white dark:group-hover:text-brand-accent">
                         <Link to={`/publico/eventos/${evento.id}`}>{evento.name}</Link>
                       </h2>
 
@@ -147,7 +163,9 @@ export function PublicEventosListPage() {
                         <p className="font-semibold text-slate-700 dark:text-slate-200">
                           {registroAbierto
                             ? 'Registro de invitados habilitado.'
-                            : 'Publicación oficial. Las inscripciones están cerradas.'}
+                            : pasado
+                              ? 'Este evento ya se realizó.'
+                              : 'Publicación oficial. Las inscripciones están cerradas.'}
                         </p>
                       </div>
                     </div>
@@ -155,7 +173,7 @@ export function PublicEventosListPage() {
                     <div className="mt-6 border-t border-slate-100 pt-4 dark:border-slate-800">
                       <Link
                         to={`/publico/eventos/${evento.id}`}
-                        className="inline-flex w-full items-center justify-between font-sans text-xs font-bold text-brand-deep transition-colors group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400"
+                        className="inline-flex w-full items-center justify-between font-sans text-xs font-bold text-brand-deep transition-colors group-hover:text-brand dark:text-white dark:group-hover:text-brand-accent"
                       >
                         <span>Ver detalle del evento</span>
                         <ArrowRight

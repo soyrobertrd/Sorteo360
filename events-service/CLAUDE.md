@@ -63,6 +63,14 @@ dotnet ef migrations add <Name> \
 - Notarial PDFs render via MigraDoc (`MigraDocNotarialRecordRenderer`), listing winners, redemptions, voids,
   reinstatements, and operator names resolved via `KeycloakRaffleOperatorDirectory`.
 
+## Quick raffle (public)
+
+- `POST /v1/quick-raffle` and `GET /v1/quick-raffle/status` are anonymous: up to 30 participants and
+  20 prizes, one raffle per IP per 24 h (`QUICK_RAFFLE_LOCKED`, 409). The server draws (Fisher-Yates over
+  `RandomNumberGenerator`); `quick_raffle_usage` keeps only an HMAC of the IP (`QuickRaffle__IpHashKey`)
+  and the claim is a single `INSERT ... ON CONFLICT ... WHERE used_at <= cutoff`. The IP is the one left
+  by `UseForwardedHeaders` (2 proxy hops); IPv6 is counted per /64 (`QuickRaffleLimits.ClientKey`). Repeated names are rejected (`QUICK_RAFFLE_INVALID`).
+
 ## Doors, connectors and vendors
 
 - Doors (`DoorService`) check people in atomically; a code not in the roster asks the client's system

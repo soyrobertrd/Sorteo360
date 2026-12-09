@@ -171,6 +171,12 @@ public sealed class VendorEndpointsTests : IClassFixture<EventsApiDbFactory>
 
     private async Task<VendorCreatedResponse> CreateVendorAsync(Guid eventId, string name)
     {
+        // Sin una franja en curso la puerta niega la entrada.
+        var windowRes = await _client.PostAsJsonAsync($"v1/events/{eventId}/vendors/windows", new VendorWindowRequest(
+            "Montaje", DateTimeOffset.UtcNow.AddHours(-1), DateTimeOffset.UtcNow.AddHours(1), null));
+        windowRes.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var window = await windowRes.Content.ReadFromJsonAsync<VendorWindowResponse>();
+
         var res = await _client.PostAsJsonAsync($"v1/events/{eventId}/vendors", new VendorInput(
             Name: name,
             TaxId: "101-12345-6",
@@ -181,7 +187,7 @@ public sealed class VendorEndpointsTests : IClassFixture<EventsApiDbFactory>
             Notes: null,
             MaxStaff: 5,
             RegistrationDeadline: null,
-            WindowIds: null));
+            WindowIds: [window!.Id]));
         res.StatusCode.ShouldBe(HttpStatusCode.Created);
         var created = await res.Content.ReadFromJsonAsync<VendorCreatedResponse>();
         created.ShouldNotBeNull();
@@ -200,6 +206,6 @@ public sealed class VendorEndpointsTests : IClassFixture<EventsApiDbFactory>
         });
         res.StatusCode.ShouldBe(HttpStatusCode.Created);
         using var json = System.Text.Json.JsonDocument.Parse(await res.Content.ReadAsStringAsync());
-        return json.RootElement.GetProperty("id").GetGuid();
+        return json.RootElement.GetGuid();
     }
 }

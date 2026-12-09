@@ -42,7 +42,7 @@ public sealed class ConnectorEndpointsTests : IClassFixture<ConnectorEndpointsTe
         var saveRes = await _client.PutAsJsonAsync(
             $"v1/events/{eventId}/connectors/{ConnectorKind.Lookup}",
             new ConnectorInput(
-                UrlTemplate: "https://api.cliente.example/v1/personas/{code}",
+                UrlTemplate: "https://api.cliente.example/v1/personas/{id}",
                 AuthType: ConnectorAuth.Bearer,
                 AuthHeaderName: null,
                 Secret: "secreto-super-privado-123",
@@ -62,7 +62,7 @@ public sealed class ConnectorEndpointsTests : IClassFixture<ConnectorEndpointsTe
         var keepSecretRes = await _client.PutAsJsonAsync(
             $"v1/events/{eventId}/connectors/{ConnectorKind.Lookup}",
             new ConnectorInput(
-                UrlTemplate: "https://api.cliente.example/v2/personas/{code}",
+                UrlTemplate: "https://api.cliente.example/v2/personas/{id}",
                 AuthType: ConnectorAuth.Bearer,
                 AuthHeaderName: null,
                 Secret: null,
@@ -75,7 +75,7 @@ public sealed class ConnectorEndpointsTests : IClassFixture<ConnectorEndpointsTe
         var clearSecretRes = await _client.PutAsJsonAsync(
             $"v1/events/{eventId}/connectors/{ConnectorKind.Lookup}",
             new ConnectorInput(
-                UrlTemplate: "https://api.cliente.example/v2/personas/{code}",
+                UrlTemplate: "https://api.cliente.example/v2/personas/{id}",
                 AuthType: ConnectorAuth.None,
                 AuthHeaderName: null,
                 Secret: "",
@@ -127,6 +127,6 @@ public sealed class ConnectorEndpointsTests : IClassFixture<ConnectorEndpointsTe
         });
         res.StatusCode.ShouldBe(HttpStatusCode.Created);
         using var json = System.Text.Json.JsonDocument.Parse(await res.Content.ReadAsStringAsync());
-        return json.RootElement.GetProperty("id").GetGuid();
+        return json.RootElement.GetGuid();
     }
 }

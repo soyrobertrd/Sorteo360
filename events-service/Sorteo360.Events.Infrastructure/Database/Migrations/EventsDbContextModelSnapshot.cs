@@ -1271,6 +1271,22 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.QuickRaffleUsageData", b =>
+                {
+                    b.Property<string>("IpHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("ip_hash");
+
+                    b.Property<DateTimeOffset>("UsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("used_at");
+
+                    b.HasKey("IpHash");
+
+                    b.ToTable("quick_raffle_usage", "events");
+                });
+
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleAttendeeData", b =>
                 {
                     b.Property<Guid>("Id")

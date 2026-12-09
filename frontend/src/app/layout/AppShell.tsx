@@ -369,7 +369,7 @@ export function AppShell() {
 
       {/* Contenedor Principal con Scroll Independiente */}
       <div
-        className={`relative flex h-dvh min-w-0 flex-1 flex-col overflow-y-auto ${conPestanas ? 'pb-16 lg:pb-0' : ''}`}
+        className={`relative flex h-dvh min-w-0 flex-1 flex-col overflow-y-auto ${conPestanas ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}
       >
         <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/75 bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-8 dark:border-slate-800/90 dark:bg-slate-900/85">
           <div className="flex items-center gap-3">

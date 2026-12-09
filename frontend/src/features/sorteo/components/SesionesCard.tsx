@@ -75,7 +75,8 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
               Sesiones
             </h3>
             <p className="text-xs text-muted-foreground">
-              Conferencias, salas o zonas. Una fiesta no necesita sesiones: basta la entrada general.
+              Conferencias, salas o zonas. Una fiesta no necesita sesiones: basta la entrada
+              general.
             </p>
           </div>
         </div>
@@ -103,7 +104,13 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
                 key={x.id}
                 className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
               >
-                <div className={x.cancelled ? 'min-w-0 flex-1 space-y-1 line-through opacity-60' : 'min-w-0 flex-1 space-y-1'}>
+                <div
+                  className={
+                    x.cancelled
+                      ? 'min-w-0 flex-1 space-y-1 line-through opacity-60'
+                      : 'min-w-0 flex-1 space-y-1'
+                  }
+                >
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-foreground">{x.name}</span>
                     {x.publicRegistration && (

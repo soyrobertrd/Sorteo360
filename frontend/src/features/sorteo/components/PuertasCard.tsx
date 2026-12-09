@@ -83,7 +83,8 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
               Puertas y entrada
             </h3>
             <p className="text-xs text-muted-foreground">
-              Varias puertas funcionan a la vez; la primera entrada de cada persona es la que cuenta.
+              Varias puertas funcionan a la vez; la primera entrada de cada persona es la que
+              cuenta.
             </p>
           </div>
         </div>

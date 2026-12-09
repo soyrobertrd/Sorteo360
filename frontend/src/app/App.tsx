@@ -45,6 +45,12 @@ const CrearCuentaPage = () =>
   lazyPage(() => import('@/features/cuenta/CrearCuentaPage'), 'CrearCuentaPage')
 const ActivarCuentaPage = () =>
   lazyPage(() => import('@/features/cuenta/ActivarCuentaPage'), 'ActivarCuentaPage')
+const SorteoGratisPage = () =>
+  lazyPage(() => import('@/features/sorteos/SorteoGratisPage'), 'SorteoGratisPage')
+const SorteosIndexPage = () =>
+  lazyPage(() => import('@/features/sorteos/SorteosIndexPage'), 'SorteosIndexPage')
+const SorteoPaginaPage = () =>
+  lazyPage(() => import('@/features/sorteos/SorteoPaginaPage'), 'SorteoPaginaPage')
 const PortalPage = () => lazyPage(() => import('@/features/portal/PortalPage'), 'PortalPage')
 const PublicEventosListPage = () =>
   lazyPage(() => import('@/features/publico/PublicEventosListPage'), 'PublicEventosListPage')
@@ -139,6 +145,7 @@ const BajaPage = () => lazyPage(() => import('@/features/publico/portal/BajaPage
 const EntradaPage = () =>
   lazyPage(() => import('@/features/publico/portal/EntradaPage'), 'EntradaPage')
 import { NotFoundPage } from '@/features/errors/NotFoundPage'
+import { ErrorDeRuta } from '@/features/errors/ErrorDeRuta'
 
 /** Las rutas de una función, detrás de su interruptor. */
 const feature = (featureKey: FeatureKey, children: RouteObject[]): RouteObject => ({
@@ -154,140 +161,150 @@ function RedirigirEvento() {
 }
 
 const router = createBrowserRouter([
-  // La página pública: para que nos encuentren. "Entrar" lleva a /app.
-  { path: '/', element: LandingPage() },
-  // Con el registro apagado (VITE_SIGNUP_ENABLED=false) estas rutas vuelven al landing.
   {
-    path: '/crear-cuenta',
-    element: config.signupEnabled ? CrearCuentaPage() : <Navigate to="/" replace />,
-  },
-  { path: '/terminos', element: TerminosPage() },
-  // El formulario público de inscripción a las sesiones de un evento: sin sesión.
-  { path: '/inscripcion/:eventId', element: InscripcionPublicaPage() },
-  // El portal del proveedor: el enlace con su token es la credencial, sin sesión.
-  { path: '/proveedores/:token', element: PortalProveedorPage() },
-  { path: '/privacidad', element: PrivacidadPage() },
-  {
-    path: '/activar/:token',
-    element: config.signupEnabled ? ActivarCuentaPage() : <Navigate to="/" replace />,
-  },
-  {
-    path: '/app',
-    element: <PortalLayout />,
-    children: [{ index: true, element: PortalPage() }],
-  },
-  {
-    element: <RequireRole role={ROLES.checkInWrite} />,
+    // Una sola red de errores para todas las rutas.
+    errorElement: <ErrorDeRuta />,
     children: [
-      { path: '/scanner', element: PwaScannerPage() },
-      { path: '/puerta/:eventId', element: PuertaPage() },
-    ],
-  },
-  {
-    // La pantalla del salón: sin marco, la maneja la consola del operador desde esta laptop.
-    element: <RequireModule module="sorteo" />,
-    children: [
-      { path: '/proyector/:eventId', element: ProyectorPage() },
-      { path: '/control/:eventId', element: ControlRemotoPage() },
-      { path: '/pantalla-premio/:eventId', element: PantallaPremioPage() },
-      { path: '/credenciales/:eventId/:vendorId', element: CredencialesProveedorPage() },
-    ],
-  },
-  {
-    element: <AppShell />,
-    children: [
+      // La página pública: para que nos encuentren. "Entrar" lleva a /app.
+      { path: '/', element: LandingPage() },
+      // Con el registro apagado (VITE_SIGNUP_ENABLED=false) estas rutas vuelven al landing.
       {
-        element: <RequireModule module="sorteo" />,
+        path: '/crear-cuenta',
+        element: config.signupEnabled ? CrearCuentaPage() : <Navigate to="/" replace />,
+      },
+      { path: '/terminos', element: TerminosPage() },
+      // Captación: la herramienta gratuita y las páginas por tipo de evento y formato (SEO).
+      { path: '/sorteo-gratis', element: SorteoGratisPage() },
+      { path: '/sorteos', element: SorteosIndexPage() },
+      { path: '/sorteos/:slug', element: SorteoPaginaPage() },
+      // El formulario público de inscripción a las sesiones de un evento: sin sesión.
+      { path: '/inscripcion/:eventId', element: InscripcionPublicaPage() },
+      // El portal del proveedor: el enlace con su token es la credencial, sin sesión.
+      { path: '/proveedores/:token', element: PortalProveedorPage() },
+      { path: '/privacidad', element: PrivacidadPage() },
+      {
+        path: '/activar/:token',
+        element: config.signupEnabled ? ActivarCuentaPage() : <Navigate to="/" replace />,
+      },
+      {
+        path: '/app',
+        element: <PortalLayout />,
+        children: [{ index: true, element: PortalPage() }],
+      },
+      {
+        element: <RequireRole role={ROLES.checkInWrite} />,
         children: [
-          { path: '/convocatorias', element: ConvocatoriasDashboardPage() },
-          // El detalle de una campaña se abre desde su evento.
-          feature('convocatorias.events', [
-            { path: '/convocatorias/eventos', element: ConvocatoriasEventosPage() },
-            { path: '/convocatorias/eventos/:id', element: ConvocatoriaEventoPage() },
-            {
-              path: '/convocatorias/eventos/:id/campanas/:campaignId',
-              element: CampanaDetallePage(),
-            },
-          ]),
-          feature('convocatorias.campaigns', [
-            { path: '/convocatorias/campanas', element: CampanasPage() },
-          ]),
-          feature('convocatorias.templates', [
-            { path: '/convocatorias/plantillas', element: PlantillasConvocatoriaPage() },
-          ]),
-          feature('convocatorias.guests', [
-            { path: '/convocatorias/invitados', element: InvitadosPage() },
-            { path: '/convocatorias/invitados/:id', element: InvitadosEventoDetailPage() },
-          ]),
-          feature('convocatorias.check-in', [
-            { path: '/convocatorias/checkin', element: CheckinPage() },
-          ]),
+          { path: '/scanner', element: PwaScannerPage() },
+          { path: '/puerta/:eventId', element: PuertaPage() },
         ],
       },
       {
+        // La pantalla del salón: sin marco, la maneja la consola del operador desde esta laptop.
         element: <RequireModule module="sorteo" />,
         children: [
-          { path: '/sorteo', element: SorteoDashboardPage() },
-          feature('sorteo.events', [
-            { path: '/eventos', element: EventosSorteoPage() },
-            { path: '/eventos/:id', element: EventoSorteoDetailPage() },
-            // Las direcciones de antes siguen sirviendo.
-            { path: '/sorteo/eventos', element: <Navigate to="/eventos" replace /> },
-            { path: '/sorteo/eventos/:id', element: <RedirigirEvento /> },
-          ]),
-          feature('sorteo.raffles', [
-            { path: '/sorteo/sorteos', element: SorteosListPage() },
-            { path: '/sorteo/sorteos/:eventId', element: SorteoDetailPage() },
-            { path: '/sorteo/sorteos/:eventId/ejecutar', element: SorteoEjecucionPage() },
-          ]),
-          feature('sorteo.winners-history', [
-            { path: '/sorteo/historial', element: HistorialGanadoresPage() },
-          ]),
+          { path: '/proyector/:eventId', element: ProyectorPage() },
+          { path: '/control/:eventId', element: ControlRemotoPage() },
+          { path: '/pantalla-premio/:eventId', element: PantallaPremioPage() },
+          { path: '/credenciales/:eventId/:vendorId', element: CredencialesProveedorPage() },
         ],
       },
       {
-        // El hub abre con cualquiera de los roles de Administración; cada herramienta pide el suyo.
-        element: <RequireRole role={ADMIN_ROLES} />,
+        element: <AppShell />,
         children: [
-          { path: '/admin', element: AdminHubPage() },
           {
-            element: <RequireRole role={ROLES.featureSwitchesWrite} />,
-            children: [{ path: '/admin/feature-switches', element: FeatureSwitchesPage() }],
-          },
-          {
-            element: <RequireRole role={ROLES.usersManage} />,
-            children: [{ path: '/admin/usuarios', element: UsuariosPage() }],
-          },
-          {
-            element: <RequireRole role={ROLES.platformAdmin} />,
+            element: <RequireModule module="sorteo" />,
             children: [
-              { path: '/admin/clientes', element: ClientesPage() },
-              { path: '/admin/demos', element: SolicitudesDemoPage() },
-              { path: '/admin/planes', element: SolicitudesPlanPage() },
+              { path: '/convocatorias', element: ConvocatoriasDashboardPage() },
+              // El detalle de una campaña se abre desde su evento.
+              feature('convocatorias.events', [
+                { path: '/convocatorias/eventos', element: ConvocatoriasEventosPage() },
+                { path: '/convocatorias/eventos/:id', element: ConvocatoriaEventoPage() },
+                {
+                  path: '/convocatorias/eventos/:id/campanas/:campaignId',
+                  element: CampanaDetallePage(),
+                },
+              ]),
+              feature('convocatorias.campaigns', [
+                { path: '/convocatorias/campanas', element: CampanasPage() },
+              ]),
+              feature('convocatorias.templates', [
+                { path: '/convocatorias/plantillas', element: PlantillasConvocatoriaPage() },
+              ]),
+              feature('convocatorias.guests', [
+                { path: '/convocatorias/invitados', element: InvitadosPage() },
+                { path: '/convocatorias/invitados/:id', element: InvitadosEventoDetailPage() },
+              ]),
+              feature('convocatorias.check-in', [
+                { path: '/convocatorias/checkin', element: CheckinPage() },
+              ]),
             ],
           },
+          {
+            element: <RequireModule module="sorteo" />,
+            children: [
+              { path: '/sorteo', element: SorteoDashboardPage() },
+              feature('sorteo.events', [
+                { path: '/eventos', element: EventosSorteoPage() },
+                { path: '/eventos/:id', element: EventoSorteoDetailPage() },
+                // Las direcciones de antes siguen sirviendo.
+                { path: '/sorteo/eventos', element: <Navigate to="/eventos" replace /> },
+                { path: '/sorteo/eventos/:id', element: <RedirigirEvento /> },
+              ]),
+              feature('sorteo.raffles', [
+                { path: '/sorteo/sorteos', element: SorteosListPage() },
+                { path: '/sorteo/sorteos/:eventId', element: SorteoDetailPage() },
+                { path: '/sorteo/sorteos/:eventId/ejecutar', element: SorteoEjecucionPage() },
+              ]),
+              feature('sorteo.winners-history', [
+                { path: '/sorteo/historial', element: HistorialGanadoresPage() },
+              ]),
+            ],
+          },
+          {
+            // El hub abre con cualquiera de los roles de Administración; cada herramienta pide el suyo.
+            element: <RequireRole role={ADMIN_ROLES} />,
+            children: [
+              { path: '/admin', element: AdminHubPage() },
+              {
+                element: <RequireRole role={ROLES.featureSwitchesWrite} />,
+                children: [{ path: '/admin/feature-switches', element: FeatureSwitchesPage() }],
+              },
+              {
+                element: <RequireRole role={ROLES.usersManage} />,
+                children: [{ path: '/admin/usuarios', element: UsuariosPage() }],
+              },
+              {
+                element: <RequireRole role={ROLES.platformAdmin} />,
+                children: [
+                  { path: '/admin/clientes', element: ClientesPage() },
+                  { path: '/admin/demos', element: SolicitudesDemoPage() },
+                  { path: '/admin/planes', element: SolicitudesPlanPage() },
+                ],
+              },
+            ],
+          },
+          { path: '/configuracion', element: ConfiguracionPage() },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
-      { path: '/configuracion', element: ConfiguracionPage() },
-      { path: '*', element: <NotFoundPage /> },
-    ],
-  },
-  {
-    // El portal público y el registro existen solo con convocatorias encendido.
-    element: <RequirePublicPortal />,
-    children: [
-      { path: '/registro/:id', element: PublicFormStandalonePage() },
       {
-        path: '/publico',
-        element: <PublicLayout />,
+        // El portal público y el registro existen solo con convocatorias encendido.
+        element: <RequirePublicPortal />,
         children: [
-          { path: 'eventos', element: PublicEventosListPage() },
-          { path: 'eventos/:id', element: PublicEventoDetailPage() },
-          { path: 'calendario', element: PublicCalendarioPage() },
-          { path: 'registro', element: RegistroInvitacionPage() },
-          { path: 'baja', element: BajaPage() },
-          { path: 'entrada/:qrCode', element: EntradaPage() },
-          { path: '*', element: <NotFoundPage /> },
+          { path: '/registro/:id', element: PublicFormStandalonePage() },
+          {
+            path: '/publico',
+            element: <PublicLayout />,
+            children: [
+              { path: 'eventos', element: PublicEventosListPage() },
+              { path: 'eventos/:id', element: PublicEventoDetailPage() },
+              { path: 'calendario', element: PublicCalendarioPage() },
+              { path: 'registro', element: RegistroInvitacionPage() },
+              { path: 'baja', element: BajaPage() },
+              { path: 'entrada/:qrCode', element: EntradaPage() },
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
         ],
       },
     ],

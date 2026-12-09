@@ -107,6 +107,8 @@ public class EventsApiDbFactory : WebApplicationFactory<IApiMarker>, IAsyncLifet
         // el contenedor DI, por lo que AddDbContext en DataServicesConfiguration
         // leerá la cadena de conexión del contenedor automáticamente.
         builder.UseSetting("ConnectionStrings:Postgres", _postgres.GetConnectionString());
+        // Clave de prueba (32 bytes en base64): sin ella los conectores no guardan credenciales.
+        builder.UseSetting("Connectors:SecretKey", Convert.ToBase64String(new byte[32]));
         builder.UseSetting("OptDirectory:SnapshotTtlMinutes", OptDirectoryTtlMinutes.ToString());
         builder.UseSetting("CompanyDirectory:SnapshotTtlMinutes", CompanyDirectoryTtlMinutes.ToString());
         builder.UseSetting("FileStore:MaxSizeBytes", MaxUploadSizeBytes.ToString());

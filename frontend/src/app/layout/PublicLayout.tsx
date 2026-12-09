@@ -53,7 +53,7 @@ export function PublicLayout() {
       {/* Pie de página Marca Blanca */}
       {!pantallaCompleta && (
         <footer className="border-t border-slate-200/80 bg-white/80 py-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
-          {branding.appName} · {branding.organizationName}
+          {[branding.appName, branding.organizationName].filter(Boolean).join(' · ')}
         </footer>
       )}
     </div>

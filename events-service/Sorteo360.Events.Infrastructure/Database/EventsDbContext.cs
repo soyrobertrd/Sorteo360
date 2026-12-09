@@ -48,6 +48,7 @@ public sealed class EventsDbContext : DbContext
     internal DbSet<VendorDocumentData> VendorDocuments { get; set; } = null!;
 
     internal DbSet<DemoRequestData> DemoRequests { get; set; } = null!;
+    internal DbSet<QuickRaffleUsageData> QuickRaffleUsages { get; set; } = null!;
 
     internal DbSet<VendorAccessLogData> VendorAccessLog { get; set; } = null!;
 

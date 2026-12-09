@@ -42,6 +42,13 @@ Dos modos: `http` contra los servicios reales y `mock` sin backend, con los dato
 - **Auth:** en `http` el login es Keycloak (`src/auth/`), cliente público `sorteo360-app`, PKCE.
   El token llega al cliente HTTP por `setTokenProvider`; nunca se lee en un componente. Los
   permisos se consultan con `useCan(ROLES.x)`; `src/auth/roles.ts` replica el realm.
+- **SEO:** `index.html` es el molde de todas las rutas; lo propio de cada página lo pone `useSeo`
+  (`src/lib/seo.ts`). `seoPlugin.ts` genera `robots.txt`, `sitemap.xml` y `llms.txt` con
+  `VITE_SITE_URL`; las páginas indexables salen de una lista, así que una ruta pública nueva se
+  suma ahí **y** a `src/auth/rutasPublicas.ts`. En `robots.txt` Disallow compara por prefijo
+  (`/sorteo` tapa `/sorteos`): `src/lib/seoFiles.test.ts` lo vigila. Las páginas de
+  `/sorteos/:slug` salen de `features/sorteos/sorteosData.ts`; el video y la imagen social, de
+  `scripts/generar-medios.mjs`.
 - **Docker:** el servicio `frontend` del compose raíz sirve el build con nginx y reenvía `/v1` a
   events-service; `/v1/public/` y `/v1/convocatorias/` van a convocatorias-service y
   `/v1/notifications` a notification-service. Son **dos listas** (`nginx.conf` y el proxy de Vite)

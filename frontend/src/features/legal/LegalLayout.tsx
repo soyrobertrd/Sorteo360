@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
+import { useSeo } from '@/lib/seo'
 import { ES_BORRADOR, VIGENTE_DESDE } from './legalDatos'
 
 /** El marco de los textos legales: anónimo, legible y con el enlace al otro texto. */
@@ -12,6 +13,12 @@ export function LegalLayout({
   otro: { to: string; label: string }
   children: ReactNode
 }) {
+  const { pathname } = useLocation()
+  useSeo({
+    title: `${titulo} · Sorteo360`,
+    description: `${titulo} de Sorteo360, la plataforma de sorteos en vivo para fiestas y eventos corporativos.`,
+    path: pathname,
+  })
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <header className="border-b border-border">

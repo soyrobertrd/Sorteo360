@@ -111,6 +111,9 @@ import type {
   VendorDocument,
   DemoRequest,
   DemoRequestInput,
+  QuickRaffleInput,
+  QuickRaffleResult,
+  QuickRaffleStatus,
   DemoRequestStatus,
   VendorStaffInput,
   VendorStaffMember,
@@ -363,6 +366,14 @@ export class HttpApiClient implements ApiClient {
 
   async createDemoRequest(body: DemoRequestInput): Promise<void> {
     await request('/v1/demo-requests', { method: 'POST', body: JSON.stringify(body) })
+  }
+
+  quickRaffleStatus(): Promise<QuickRaffleStatus> {
+    return request('/v1/quick-raffle/status')
+  }
+
+  drawQuickRaffle(body: QuickRaffleInput): Promise<QuickRaffleResult> {
+    return request('/v1/quick-raffle', { method: 'POST', body: JSON.stringify(body) })
   }
 
   listDemoRequests(): Promise<DemoRequest[]> {

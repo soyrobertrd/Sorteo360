@@ -96,9 +96,10 @@ public sealed class DoorRepository : IDoorRepository
             return true;
         });
 
-    private IQueryable<DoorPerson> People(Guid rosterId) =>
+    // El filtro va antes de proyectar: EF no traduce un Where sobre el record ya construido.
+    private IQueryable<DoorPerson> People(Guid rosterId, List<Guid> ids) =>
         _context.RaffleParticipants.AsNoTracking()
-            .Where(p => p.EventId == rosterId)
+            .Where(p => p.EventId == rosterId && ids.Contains(p.Id))
             .Select(p => new DoorPerson(
                 p.Id,
                 p.FullName,
@@ -127,7 +128,7 @@ public sealed class DoorRepository : IDoorRepository
                 .Select(p => p.Id)
                 .Distinct()
                 .ToListAsync(cancellationToken);
-            return await People(rosterId).Where(p => ids.Contains(p.Id)).ToListAsync(cancellationToken);
+            return await People(rosterId, ids).ToListAsync(cancellationToken);
         });
 
     public Task<Result<(IReadOnlyList<DoorPerson> Items, int Total), BaseError>> SearchAsync(
@@ -148,7 +149,7 @@ public sealed class DoorRepository : IDoorRepository
                 .Skip((page - 1) * pageSize).Take(pageSize)
                 .Select(p => p.Id)
                 .ToListAsync(cancellationToken);
-            var people = await People(rosterId).Where(p => ids.Contains(p.Id)).ToListAsync(cancellationToken);
+            var people = await People(rosterId, ids).ToListAsync(cancellationToken);
             return ((IReadOnlyList<DoorPerson>)people.OrderBy(p => ids.IndexOf(p.Id)).ToList(), total);
         });
 

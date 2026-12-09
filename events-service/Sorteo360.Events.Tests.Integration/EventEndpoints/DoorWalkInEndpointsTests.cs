@@ -100,6 +100,6 @@ public sealed class DoorWalkInEndpointsTests : IClassFixture<EventsApiDbFactory>
         });
         res.StatusCode.ShouldBe(HttpStatusCode.Created);
         using var json = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
-        return json.RootElement.GetProperty("id").GetGuid();
+        return json.RootElement.GetGuid();
     }
 }

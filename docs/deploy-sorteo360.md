@@ -29,6 +29,12 @@ nano .env.prod
    - `events,frontend` → eventos, padrón Excel/CSV/TXT/webhook, ruleta, premios y acta PDF.
    - `events,convocatorias,notifications,frontend` → incluye portal de registro QR e invitaciones/correos.
 
+4. Claves que no se cambian sin más una vez desplegado:
+   - Las `*_DB_PASSWORD` sí se pueden cambiar: `postgres-roles` las vuelve a fijar en cada `up`.
+   - `EVENTS_SERVICE_CLIENT_SECRET` y `CONVOCATORIAS_SERVICE_CLIENT_SECRET` el realm solo las lee
+     al importarse; después deben coincidir con Clients → <cliente> → Credentials en Keycloak.
+   - `CONNECTORS_SECRET_KEY` cifra credenciales guardadas: cambiarla las deja ilegibles.
+
 ## 3. Arranque y verificación
 
 ```bash

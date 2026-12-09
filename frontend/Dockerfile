@@ -23,11 +23,14 @@ ARG VITE_KEYCLOAK_URL=http://localhost:8082
 # false = el landing no ofrece crear cuenta (el registro del servicio todavía no existe, A25).
 ARG VITE_SIGNUP_ENABLED=false
 ARG VITE_CONTACT_EMAIL=
+# https://dominio público: da URL absoluta a canónica, sitemap, robots y llms.txt. Vacío = sin ellas.
+ARG VITE_SITE_URL=
 ENV VITE_API_MODE=$VITE_API_MODE \
     VITE_EVENTOS_API_URL=$VITE_EVENTOS_API_URL \
     VITE_KEYCLOAK_URL=$VITE_KEYCLOAK_URL \
     VITE_SIGNUP_ENABLED=$VITE_SIGNUP_ENABLED \
-    VITE_CONTACT_EMAIL=$VITE_CONTACT_EMAIL
+    VITE_CONTACT_EMAIL=$VITE_CONTACT_EMAIL \
+    VITE_SITE_URL=$VITE_SITE_URL
 RUN npm run build
 
 # ============================================================================

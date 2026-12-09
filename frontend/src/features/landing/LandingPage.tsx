@@ -13,6 +13,13 @@ import { Field, TextArea, TextInput } from '@/components/ui/Field'
 import { useMutation } from '@tanstack/react-query'
 import { api } from '@/api'
 import { ErrorNote } from '@/components/ui/Feedback'
+import { PREGUNTAS } from './preguntas'
+import { PASOS } from '@/features/sorteos/sorteosData'
+import { useSeo } from '@/lib/seo'
+import { config } from '@/lib/config'
+import { cn } from '@/lib/utils'
+import { VIDEO } from '@/lib/mediaSeo'
+import { PAGINAS_SORTEO, rutaSorteo } from '@/features/sorteos/sorteosData'
 import { MovilPuerta, MovilSortea, TombolaIlustrada } from './Ilustraciones'
 
 /**
@@ -130,36 +137,6 @@ const FORMATOS = [
   ],
 ] as const
 
-const PASOS = [
-  ['Prepara', 'Crea el evento, sus sorteos y premios, y carga la lista de participantes.'],
-  ['Recibe', 'En la puerta se lee el QR, el código de barras o el ID de cada invitado.'],
-  ['Sortea', 'Cada premio se sortea en vivo, desde la consola o el teléfono del presentador.'],
-  ['Entrega', 'El ganador confirma su presencia, firma al recibir y el acta queda lista.'],
-] as const
-
-const PREGUNTAS = [
-  [
-    '¿Para qué eventos sirve?',
-    'Fiestas de empresa, convenciones y congresos con varias conferencias, ferias, aniversarios y lanzamientos: cualquier evento con una lista de personas y premios que sortear.',
-  ],
-  [
-    '¿Qué pasa si se cae el internet en el salón?',
-    'Sorteo360 puede correr en una laptop dentro de la red del salón. La puerta guarda las entradas y las envía cuando vuelve la red.',
-  ],
-  [
-    '¿Cómo sé que el sorteo es justo?',
-    'Cada ganador lo elige el servidor al azar entre quienes cumplen las reglas y queda en la bitácora con la hora y quién sorteó. El acta en PDF lo lista todo para el notario.',
-  ],
-  [
-    '¿Se conecta con nuestro sistema?',
-    'Sí. Puede recibir la lista y las entradas por webhook, consultar tu sistema cuando alguien no está en la lista o traer la lista completa desde un enlace.',
-  ],
-  [
-    '¿Cómo empiezo?',
-    'Solicita una demo. Te mostramos la plataforma con tu tipo de evento y, si sigues, te creamos la cuenta con el acceso para tu equipo.',
-  ],
-] as const
-
 const TIPOS_DE_EVENTO = [
   'Fiesta de empresa',
   'Congreso o convención',
@@ -192,11 +169,7 @@ function DemoButton({
       'self-start bg-white px-6 py-3 text-brand-deep shadow-sm hover:bg-white/95 hover:shadow focus-visible:outline-white md:self-center',
   }
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`${base} ${variants[variant]} ${className}`.trim()}
-    >
+    <button type="button" onClick={onClick} className={cn(base, variants[variant], className)}>
       {children}
     </button>
   )
@@ -219,7 +192,42 @@ function LandingSectionHeader({ title, description }: LandingSectionHeaderProps)
 }
 
 export function LandingPage() {
-  const [demo, setDemo] = useState(false)
+  useSeo({
+    title: 'Sorteo360 · Sorteos en vivo para fiestas, congresos y eventos',
+    description:
+      'Sorteo360 lleva la rifa de tu evento de principio a fin: lista de participantes, entrada con QR, sorteo en pantalla grande, entrega con firma y acta notarial en PDF.',
+    path: '/',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'FAQPage',
+          mainEntity: PREGUNTAS.map(([q, a]) => ({
+            '@type': 'Question',
+            name: q,
+            acceptedAnswer: { '@type': 'Answer', text: a },
+          })),
+        },
+        // Google pide URL absolutas en el video: sin dominio configurado no se declara.
+        ...(config.siteUrl
+          ? [
+              {
+                '@type': 'VideoObject',
+                name: VIDEO.nombre,
+                description: VIDEO.descripcion,
+                thumbnailUrl: config.siteUrl + VIDEO.poster,
+                contentUrl: config.siteUrl + VIDEO.src,
+                uploadDate: VIDEO.subido,
+                duration: VIDEO.duracion,
+                inLanguage: 'es',
+              },
+            ]
+          : []),
+      ],
+    },
+  })
+  // Las páginas de captación enlazan a `/?demo=1` para caer directo en el formulario.
+  const [demo, setDemo] = useState(() => new URLSearchParams(window.location.search).has('demo'))
   const [grupoActivo, setGrupoActivo] = useState<GrupoFuncionId>('preparacion')
   const funcionesVisibles = FUNCIONES.filter((f) => f.grupo === grupoActivo)
 
@@ -273,6 +281,9 @@ export function LandingPage() {
             <a href="#preguntas" className={focusLink}>
               Preguntas
             </a>
+            <Link to="/sorteo-gratis" className={focusLink}>
+              Sorteo gratis
+            </Link>
           </nav>
           <div className="flex items-center gap-2">
             <Link
@@ -446,6 +457,67 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section id="prueba" className="scroll-mt-20 border-t border-border bg-card">
+          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-2">
+            <div className="space-y-4">
+              <LandingSectionHeader
+                title="Haz un sorteo ahora, gratis y sin registro"
+                description="Escribe hasta 30 participantes y 20 premios y el servidor sortea al azar. Un sorteo cada 24 horas por conexión; para sortear sin límite, con QR en la puerta y acta notarial, pide una demo."
+              />
+              <Link
+                to="/sorteo-gratis"
+                className="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3 font-bold text-(--brand-primary-contrast) shadow-sm transition-all hover:bg-brand-deep hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                Probar el sorteo gratis
+              </Link>
+            </div>
+            <figure>
+              <video
+                controls
+                muted
+                playsInline
+                preload="none"
+                poster={VIDEO.poster}
+                width={1280}
+                height={720}
+                aria-describedby="video-descripcion"
+                className="aspect-video w-full rounded-lg border border-border bg-muted"
+              >
+                <source src={VIDEO.src} type="video/webm" />
+                Tu navegador no reproduce este video: {VIDEO.descripcion}
+              </video>
+              <figcaption id="video-descripcion" className="mt-3 text-sm text-muted-foreground">
+                <strong className="font-semibold text-foreground">{VIDEO.nombre}.</strong>{' '}
+                {VIDEO.descripcion}
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section id="guias" className="scroll-mt-20 border-t border-border">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+            <LandingSectionHeader
+              title="Sorteos para cada tipo de evento"
+              description="Guías para sortear en fiestas de empresa, congresos, ferias y lanzamientos, y para elegir cómo se ve el sorteo en la pantalla grande."
+            />
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {PAGINAS_SORTEO.map((p) => (
+                <li key={p.slug}>
+                  <Link
+                    to={rutaSorteo(p.slug)}
+                    className="block h-full rounded-lg border border-border bg-card p-4 transition-colors hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  >
+                    <span className="font-bold">{p.titulo}</span>
+                    <span className="mt-1 block text-sm text-muted-foreground">
+                      {p.descripcion}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         <section id="preguntas" className="scroll-mt-20 border-t border-border">
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-[1fr_1.6fr]">
             <div className="space-y-4">
@@ -479,7 +551,13 @@ export function LandingPage() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted-foreground sm:px-6">
           <span>© {new Date().getFullYear()} Sorteo360</span>
-          <nav aria-label="Legal" className="flex gap-4">
+          <nav aria-label="Legal" className="flex flex-wrap gap-4">
+            <Link to="/sorteo-gratis" className={focusLink}>
+              Sorteo gratis
+            </Link>
+            <Link to="/sorteos" className={focusLink}>
+              Sorteos por tipo de evento
+            </Link>
             <Link to="/terminos" className={focusLink}>
               Términos de uso
             </Link>

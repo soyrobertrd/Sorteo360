@@ -20,6 +20,8 @@ import { eventoTypeLabel, idiomaLabel } from '@/lib/labels'
 import { coverImageFor, GALLERY_PHOTOS } from './coverImages'
 import { RegistroEventoPublicoModal } from './RegistroEventoPublicoModal'
 import { usePublicEvento } from './hooks'
+import { useSeo } from '@/lib/seo'
+import { useBranding } from '@/lib/branding'
 
 // Diccionario multi-idioma para detalles del evento público
 const UI_LANG: Record<
@@ -234,6 +236,37 @@ export function PublicEventoDetailPage() {
   const { id = '' } = useParams()
   // La lectura anónima de convocatorias: un evento privado, cancelado o desconocido es un 404.
   const { data: evento, isLoading, error } = usePublicEvento(id)
+  const { organizationName } = useBranding()
+  const sede0 = evento?.cities[0]
+  useSeo({
+    title: `${evento?.name ?? 'Evento'} · ${organizationName}`,
+    description:
+      evento?.description?.slice(0, 160) ||
+      (evento ? `${evento.name}: fecha, sede e inscripción.` : 'Evento'),
+    path: `/publico/eventos/${id}`,
+    jsonLd: evento && {
+      '@context': 'https://schema.org',
+      '@type': 'Event',
+      name: evento.name,
+      startDate: evento.startDate,
+      endDate: evento.endDate,
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      eventStatus: 'https://schema.org/EventScheduled',
+      ...(evento.description && { description: evento.description }),
+      ...(sede0 && {
+        location: {
+          '@type': 'Place',
+          name: sede0.name,
+          address: {
+            '@type': 'PostalAddress',
+            addressLocality: sede0.name,
+            addressCountry: sede0.country,
+          },
+        },
+      }),
+      ...(evento.organizer && { organizer: { '@type': 'Organization', name: evento.organizer } }),
+    },
+  })
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null)
   const [openRegistroModal, setOpenRegistroModal] = useState(false)
   // Las imágenes del evento viven detrás de `/v1/files`, que es autenticado, y la cartelera

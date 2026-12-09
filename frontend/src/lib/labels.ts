@@ -318,6 +318,10 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   VENDOR_DOCUMENT_LIMIT: 'El proveedor ya tiene el máximo de 10 documentos.',
   DEMO_REQUEST_INVALID: 'Revisa tu nombre, tu empresa y tu correo.',
   DEMO_REQUEST_NOT_FOUND: 'Esa solicitud no existe.',
+  QUICK_RAFFLE_INVALID:
+    'Revisa la lista: hasta 30 participantes, hasta 20 premios y no más premios que personas.',
+  QUICK_RAFFLE_LOCKED:
+    'Esta conexión ya hizo un sorteo en las últimas 24 horas. Vuelve mañana o pide una demo para sortear sin límite.',
   CONNECTOR_INVALID:
     'Revisa la conexión: dirección https, {id} en la consulta y dónde está el nombre.',
   CONNECTOR_NOT_FOUND: 'Esa conexión no está configurada.',

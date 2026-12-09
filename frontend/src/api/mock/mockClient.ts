@@ -136,6 +136,9 @@ import type {
   VendorPortal,
   DemoRequest,
   DemoRequestInput,
+  QuickRaffleInput,
+  QuickRaffleResult,
+  QuickRaffleStatus,
   DemoRequestStatus,
   VendorDocument,
   VendorStaffInput,
@@ -1123,6 +1126,48 @@ export class MockApiClient implements ApiClient {
   private assertPlatformAdmin(): void {
     if (!currentMockIdentity().roles.includes(ROLES.platformAdmin)) {
       throw new ApiError(FORBIDDEN_MESSAGE, 403)
+    }
+  }
+
+  /** El cupo del sorteo rápido en memoria: recargar la página lo libera, y en el servicio es por IP. */
+  private ultimoSorteoRapido: number | null = null
+
+  async quickRaffleStatus(): Promise<QuickRaffleStatus> {
+    await this.delay()
+    const next = (this.ultimoSorteoRapido ?? 0) + 24 * 3_600_000
+    return this.ultimoSorteoRapido !== null && next > Date.now()
+      ? { available: false, nextAvailableAt: new Date(next).toISOString() }
+      : { available: true, nextAvailableAt: null }
+  }
+
+  /** Como `QuickRaffleService`: mismos topes, la trampa no gasta cupo, y el cupo se gasta al sortear. */
+  async drawQuickRaffle(body: QuickRaffleInput): Promise<QuickRaffleResult> {
+    await this.delay()
+    const limpio = (l: string[]) => l.map((s) => s.trim()).filter(Boolean)
+    const personas = limpio(body.participants)
+    const premios = limpio(body.prizes)
+    if (
+      personas.length < 1 ||
+      personas.length > 30 ||
+      premios.length < 1 ||
+      premios.length > 20 ||
+      premios.length > personas.length ||
+      new Set(personas.map((p) => p.toLowerCase())).size !== personas.length ||
+      [...personas, ...premios].some((t) => t.length > 80)
+    )
+      throw rechazo('QUICK_RAFFLE_INVALID', 400)
+    const trampa = body.website.trim() !== ''
+    if (!trampa) {
+      if (!(await this.quickRaffleStatus()).available) throw rechazo('QUICK_RAFFLE_LOCKED', 409)
+      this.ultimoSorteoRapido = Date.now()
+    }
+    for (let i = personas.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[personas[i], personas[j]] = [personas[j], personas[i]]
+    }
+    return {
+      winners: premios.map((prize, i) => ({ prize, winner: personas[i] })),
+      nextAvailableAt: new Date(Date.now() + 24 * 3_600_000).toISOString(),
     }
   }
 

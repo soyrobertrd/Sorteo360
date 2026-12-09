@@ -141,6 +141,8 @@ public static class DomainServicesConfiguration
         services.AddHostedService<VendorRetentionWorker>();
         services.AddScoped<Sorteo360.Events.Core.DemoRequests.IDemoRequestRepository, DemoRequestRepository>();
         services.AddScoped<Sorteo360.Events.Core.DemoRequests.DemoRequestService>();
+        services.AddScoped<Sorteo360.Events.Core.QuickRaffles.IQuickRaffleUsageRepository, QuickRaffleUsageRepository>();
+        services.AddScoped<Sorteo360.Events.Core.QuickRaffles.QuickRaffleService>();
         services.AddScoped<IAccountOnboardingNotifier, AccountOnboardingNotifier>();
         services.AddServiceClient<IKeycloakAccountProvisioner, KeycloakAccountProvisioner>(configuration, "Keycloak");
         services.AddScoped<IPlanLimitGuard, PlanLimitGuard>();

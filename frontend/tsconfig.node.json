@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "seoPlugin.ts", "src/features/landing/preguntas.ts", "src/features/sorteos/sorteosData.ts", "src/lib/mediaSeo.ts"]
 }

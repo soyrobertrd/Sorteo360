@@ -48,7 +48,7 @@ export function MobileMenuNav({ menu, onNavigate }: { menu: SidebarMenu; onNavig
   const soloUnModulo = useSoloUnModulo()
   return (
     <>
-      <span className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-blue-600">
+      <span className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-brand dark:text-brand-accent">
         {menu.heading}
       </span>
       {items.map((entry) => (
@@ -60,7 +60,7 @@ export function MobileMenuNav({ menu, onNavigate }: { menu: SidebarMenu; onNavig
           className={({ isActive }) =>
             `${MOBILE_LINK} ${
               isActive
-                ? 'bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white'
+                ? 'bg-brand/10 text-brand-deep dark:bg-brand/20 dark:text-white'
                 : 'text-slate-600 active:bg-slate-50 dark:text-slate-300 dark:active:bg-slate-800/60'
             }`
           }
@@ -91,7 +91,7 @@ export function MobileTabBar({ menu }: { menu: SidebarMenu }) {
   return (
     <nav
       aria-label={menu.heading}
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200/80 bg-white/95 backdrop-blur-md lg:hidden dark:border-slate-800 dark:bg-slate-900/95"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] backdrop-blur-md lg:hidden dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-none"
     >
       {items.map((entry) => (
         <NavLink
@@ -100,7 +100,9 @@ export function MobileTabBar({ menu }: { menu: SidebarMenu }) {
           end={entry === menu.dashboard}
           className={({ isActive }) =>
             `flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold outline-none transition-colors focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800 ${
-              isActive ? 'text-brand-deep dark:text-blue-300' : 'text-slate-500 dark:text-slate-400'
+              isActive
+                ? 'text-brand-deep dark:text-brand-accent'
+                : 'text-slate-500 dark:text-slate-400'
             }`
           }
         >
@@ -108,7 +110,7 @@ export function MobileTabBar({ menu }: { menu: SidebarMenu }) {
             <>
               <span
                 className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-200 ${
-                  isActive ? 'bg-slate-100 dark:bg-slate-800' : ''
+                  isActive ? 'bg-brand/12 dark:bg-brand/20' : ''
                 }`}
               >
                 <entry.icon size={20} className="stroke-[1.9]" />

@@ -80,6 +80,9 @@ import type {
   PlatformAccount,
   DemoRequest,
   DemoRequestInput,
+  QuickRaffleInput,
+  QuickRaffleResult,
+  QuickRaffleStatus,
   DemoRequestStatus,
   AccountAsset,
   DoorCheckInRequest,
@@ -159,6 +162,10 @@ export interface ApiClient {
   // Clientes de la plataforma (events-service, `platform-admin`).
   /** El formulario "Solicitar una demo" del landing, sin sesión. */
   createDemoRequest(body: DemoRequestInput): Promise<void>
+  /** El sorteo rápido público: ¿esta conexión todavía puede sortear hoy? */
+  quickRaffleStatus(): Promise<QuickRaffleStatus>
+  /** Lo sortea el servidor y gasta el cupo de 24 horas de la IP (`QUICK_RAFFLE_LOCKED`, 409, si ya lo gastó). */
+  drawQuickRaffle(body: QuickRaffleInput): Promise<QuickRaffleResult>
   listDemoRequests(): Promise<DemoRequest[]>
   setDemoRequestStatus(id: string, status: DemoRequestStatus): Promise<DemoRequest>
   listPlatformAccounts(): Promise<PlatformAccount[]>

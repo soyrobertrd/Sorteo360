@@ -22,5 +22,7 @@ export const config = {
   mockLogin: import.meta.env.VITE_MOCK_LOGIN !== 'false',
   signupEnabled: import.meta.env.VITE_SIGNUP_ENABLED === 'true',
   // Sin registro, los planes del landing ofrecen escribir a este correo.
+  // URL pública del sitio (https://dominio, sin barra): da las URL absolutas del SEO. Vacía = sin ellas.
+  siteUrl: (import.meta.env.VITE_SITE_URL ?? '').replace(/\/$/, ''),
   contactEmail: import.meta.env.VITE_CONTACT_EMAIL ?? '',
 }

@@ -1,7 +1,8 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
+import { seoPlugin } from './seoPlugin'
 
 // En modo http sin VITE_EVENTOS_API_URL, la app llama /v1 en su mismo origen y el
 // dev server lo reenvía al servicio dueño de cada ruta — así el navegador no
@@ -40,18 +41,25 @@ const proxy = {
   },
 }
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, 'src'),
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  return {
+    plugins: [
+      react(),
+      tailwindcss(),
+      seoPlugin((env.VITE_SITE_URL ?? '').replace(/\/$/, ''), env.VITE_SIGNUP_ENABLED === 'true'),
+    ],
+    resolve: {
+      alias: {
+        '@': path.resolve(__dirname, 'src'),
+      },
     },
-  },
-  server: {
-    port: 5173,
-    proxy,
-  },
-  preview: {
-    proxy,
-  },
+    server: {
+      port: 5173,
+      proxy,
+    },
+    preview: {
+      proxy,
+    },
+  }
 })
