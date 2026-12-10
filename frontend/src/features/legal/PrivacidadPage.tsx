@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { LegalLayout } from './LegalLayout'
 import { TITULAR } from './legalDatos'
 
@@ -51,7 +52,38 @@ export function PrivacidadPage() {
         </li>
       </ul>
 
-      <h2>3. Para qué los usamos</h2>
+      <h2>3. Sorteo gratis, sin cuenta</h2>
+      <p>
+        La{' '}
+        <Link to="/sorteo-gratis" className="font-semibold underline">
+          página de sorteo gratis
+        </Link>{' '}
+        no pide registro ni correo. Quien la usa escribe una lista de nombres y debe contar con
+        permiso de esas personas.
+      </p>
+      <ul>
+        <li>
+          <strong>Sorteo de premios</strong>: la lista y los premios se envían al servidor para
+          sortear y no se guardan allí.
+        </li>
+        <li>
+          <strong>Amigo secreto, equipos, orden de turnos y reparto de temas</strong>: el resultado,
+          con los nombres y temas escritos, se guarda en el servidor para poder abrirlo con su
+          enlace. Deja de estar disponible a las 24 horas y después se borra; las copias de
+          seguridad que lo contengan se eliminan en sus ciclos normales. Quien tenga un enlace puede
+          ver lo que muestra, así que compártalo solo con quien corresponda.
+        </li>
+        <li>
+          <strong>Límite de uso</strong>: para permitir un sorteo cada 24 horas guardamos un código
+          derivado de la dirección IP, no la dirección. Se borra a partir de los 7 días.
+        </li>
+        <li>
+          <strong>En su navegador</strong> quedan la lista escrita y el último resultado, para que
+          no se pierdan al recargar. Puede borrarlos limpiando los datos del sitio.
+        </li>
+      </ul>
+
+      <h2>4. Para qué los usamos</h2>
       <ul>
         <li>Crear y activar la cuenta, y permitir el acceso de sus usuarios.</li>
         <li>
@@ -66,7 +98,7 @@ export function PrivacidadPage() {
         empresas clientes.
       </p>
 
-      <h2>4. Base legal</h2>
+      <h2>5. Base legal</h2>
       <p>
         Los datos de la cuenta se tratan para cumplir el contrato del servicio y por su
         consentimiento al registrarse. Los de los participantes, según las instrucciones de la
@@ -74,7 +106,7 @@ export function PrivacidadPage() {
         laboral o el consentimiento de cada participante) e informarles del sorteo.
       </p>
 
-      <h2>5. Con quién se comparten</h2>
+      <h2>6. Con quién se comparten</h2>
       <ul>
         <li>
           Con los proveedores que necesitamos para operar (alojamiento de servidores y envío de
@@ -87,21 +119,21 @@ export function PrivacidadPage() {
         <li>Con autoridades, solo cuando una ley o una orden judicial lo exija.</li>
       </ul>
 
-      <h2>6. Cuánto tiempo se guardan</h2>
+      <h2>7. Cuánto tiempo se guardan</h2>
       <p>
         Mientras la cuenta esté activa. Si el cliente cierra la cuenta, borramos sus datos en un
         plazo de 90 días, salvo lo que la ley obligue a conservar (por ejemplo, registros contables
         de los pagos). Las copias de seguridad se renuevan y se eliminan en sus ciclos normales.
       </p>
 
-      <h2>7. Seguridad</h2>
+      <h2>8. Seguridad</h2>
       <p>
         Usamos conexiones cifradas, contraseñas guardadas con cifrado, permisos por rol, separación
         de los datos de cada empresa cliente y copias de seguridad. Si ocurre un incidente que
         afecte datos personales, avisaremos a los clientes afectados sin demora.
       </p>
 
-      <h2>8. Sus derechos</h2>
+      <h2>9. Sus derechos</h2>
       <p>
         Toda persona puede pedir acceso a sus datos, su corrección, su eliminación o oponerse a su
         uso, de acuerdo con la Ley 172-13.
@@ -115,13 +147,13 @@ export function PrivacidadPage() {
       </ul>
       <p>Respondemos en un plazo máximo de 10 días hábiles.</p>
 
-      <h2>9. Cookies y almacenamiento del navegador</h2>
+      <h2>10. Cookies y almacenamiento del navegador</h2>
       <p>
         Usamos solo lo necesario para mantener la sesión, recordar preferencias (como el modo
         oscuro) y permitir que el check-in funcione sin internet. No usamos cookies de publicidad.
       </p>
 
-      <h2>10. Cambios</h2>
+      <h2>11. Cambios</h2>
       <p>
         Si cambiamos esta política, publicaremos la nueva versión aquí con su fecha y avisaremos por
         correo a los administradores de cuenta cuando el cambio sea importante.
