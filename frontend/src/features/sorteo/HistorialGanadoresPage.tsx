@@ -19,6 +19,19 @@ import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 /** Los ganadores de un sorteo están en la pestaña Ganadores de su detalle. */
 const verGanadores = (s: RaffleListItem) => `/sorteo/sorteos/${s.eventId}?tab=ganadores`
 
+function Entregas({ sorteo }: { sorteo: RaffleListItem }) {
+  const faltan = sorteo.drawnCount - sorteo.redeemedCount
+  return faltan > 0 ? (
+    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+      {faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}
+    </span>
+  ) : (
+    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+      Todo entregado
+    </span>
+  )
+}
+
 export function HistorialGanadoresPage() {
   const navigate = useNavigate()
   const { data, isLoading, error } = useRaffleList()
@@ -60,13 +73,7 @@ export function HistorialGanadoresPage() {
         </span>
       ),
     },
-    {
-      key: 'entregados',
-      header: 'ENTREGADOS',
-      cell: (s) => (
-        <span className="font-medium text-slate-600 dark:text-slate-400">{s.redeemedCount}</span>
-      ),
-    },
+    { key: 'entregas', header: 'ENTREGAS', cell: (s) => <Entregas sorteo={s} /> },
     {
       key: 'acciones',
       header: '',
@@ -127,20 +134,44 @@ export function HistorialGanadoresPage() {
         {isLoading ? (
           <Spinner />
         ) : (
-          <DataTable<RaffleListItem>
-            rows={filtrados}
-            getRowKey={(s) => s.raffleId}
-            onRowClick={(s) => navigate(verGanadores(s))}
-            columns={columns}
-            variant="default"
-            className="rounded-none border-0 shadow-none"
-            empty={
-              <div className="py-8 text-center text-slate-500">
-                <IconoGanador className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-                No hay sorteos con ganadores que coincidan con la búsqueda.
-              </div>
-            }
-          />
+          <>
+            <ul className="divide-y divide-border md:hidden">
+              {filtrados.map((s) => (
+                <li key={s.raffleId}>
+                  <Link to={verGanadores(s)} className="block space-y-2 p-4">
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="font-bold">{s.eventName}</span>
+                      <Entregas sorteo={s} />
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {formatDate(s.eventStartDate)} · {s.drawnCount} de {s.prizeCount} premios
+                    </span>
+                  </Link>
+                </li>
+              ))}
+              {filtrados.length === 0 && (
+                <li className="p-8 text-center text-sm text-muted-foreground">
+                  No hay sorteos con ganadores que coincidan con la búsqueda.
+                </li>
+              )}
+            </ul>
+            <div className="max-md:hidden">
+              <DataTable<RaffleListItem>
+                rows={filtrados}
+                getRowKey={(s) => s.raffleId}
+                onRowClick={(s) => navigate(verGanadores(s))}
+                columns={columns}
+                variant="default"
+                className="rounded-none border-0 shadow-none"
+                empty={
+                  <div className="py-8 text-center text-slate-500">
+                    <IconoGanador className="w-10 h-10 mx-auto mb-2 text-slate-300" />
+                    No hay sorteos con ganadores que coincidan con la búsqueda.
+                  </div>
+                }
+              />
+            </div>
+          </>
         )}
       </Card>
     </div>

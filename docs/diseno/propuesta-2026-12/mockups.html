@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>Sorteo360: propuesta de diseño</title>
+<!-- Maquetas estáticas, no es código de la app. PNG: node exportar.cjs. Tokens de frontend/DESIGN.md. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="estilos.css">
+<body>
+
+<!-- 1. Portada: la pantalla del salón es el producto, se muestra en lugar de la ilustración -->
+<section class="screen" id="01-portada" style="background:var(--card)">
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:20px 96px">
+    <img class="logo" src="../../../frontend/public/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg" alt="Sorteo360">
+    <nav class="muted" style="display:flex;gap:32px;font-size:14px;font-weight:500"><span>Pantallas</span><span>Funciones</span><span>Cómo funciona</span><span>Preguntas</span><span>Sorteo gratis</span></nav>
+    <div style="display:flex;gap:24px;align-items:center;font-weight:700;font-size:14px">Entrar<span class="btn" style="height:40px">Solicitar una demo</span></div>
+  </header>
+  <div style="display:grid;grid-template-columns:520px 1fr;gap:56px;padding:70px 96px 0;align-items:center">
+    <div>
+      <h1 style="font-size:58px;line-height:1.05;font-weight:900;letter-spacing:-.035em">Sorteos en vivo, de la puerta al acta notarial</h1>
+      <p class="muted" style="font-size:19px;line-height:1.6;margin:24px 0 32px">Carga la lista de invitados, valida entradas con QR, proyecta el sorteo en pantalla grande y genera el acta en PDF.</p>
+      <div style="display:flex;gap:12px"><span class="btn" style="height:54px">Solicitar una demo</span><span class="btn sec" style="height:54px">Hacer un sorteo gratis</span></div>
+    </div>
+    <figure style="padding:14px;background:var(--ink);border-radius:20px;box-shadow:0 40px 70px -35px color-mix(in oklab,var(--deep),transparent 35%)">
+      <div class="hall" style="height:400px;border-radius:8px;display:grid;place-content:center;gap:14px">
+        <p style="color:var(--accent);font-weight:700;font-size:17px">Ronda 2: Grandes Premios de Navidad</p>
+        <p style="font-size:52px;font-weight:900;letter-spacing:-.02em">María Torres</p>
+        <p style="opacity:.8;font-size:16px">Fiesta de Navidad Corporativa 2026</p>
+      </div>
+    </figure>
+  </div>
+  <div style="margin:84px 96px 0;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;border-top:1px solid var(--line);padding-top:32px">
+    <div><h2>En la puerta</h2><p class="muted" style="margin-top:6px;font-size:14px">Entrada con QR desde cualquier teléfono.</p></div>
+    <div><h2>En la pantalla</h2><p class="muted" style="margin-top:6px;font-size:14px">10 formatos con la marca de tu empresa.</p></div>
+    <div><h2>Al terminar</h2><p class="muted" style="margin-top:6px;font-size:14px">Acta, certificados y control de entregas.</p></div>
+  </div>
+</section>
+
+<!-- 2. Inicio: el próximo sorteo manda; fuera las cuatro tarjetas de métricas -->
+<section class="screen app" id="02-inicio">
+  <aside class="side"><img class="logo" src="../../../frontend/public/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg" alt="Sorteo360"><a class="on">Inicio</a><a>Eventos</a><a>Sorteos</a><a>Historial de ganadores</a><div class="me">María Fernández<span>Administración General</span></div></aside>
+  <main>
+    <div class="head"><div><h1>Inicio</h1><p class="muted" style="margin-top:6px">Tu próximo sorteo y lo que le falta.</p></div><span class="btn sec">Nuevo sorteo</span></div>
+    <div class="card" style="overflow:hidden;display:grid;grid-template-columns:1fr 360px">
+      <div style="background:var(--deep);color:#fff;padding:36px">
+        <p style="color:var(--accent);font-weight:700;font-size:14px">18 de diciembre de 2026, faltan 9 días</p>
+        <p style="font-size:34px;font-weight:800;margin:12px 0 28px;max-width:520px;line-height:1.15">Fiesta de Navidad Corporativa 2026</p>
+        <div style="display:flex;gap:48px;margin-bottom:32px">
+          <p><b style="font-size:32px;display:block">39</b>premios</p>
+          <p><b style="font-size:32px;display:block">51</b>participantes</p>
+          <p><b style="font-size:32px;display:block">4</b>rondas</p>
+        </div>
+        <div style="display:flex;gap:12px"><span class="btn inv">Completar preparación</span><span class="btn" style="background:none;border:1px solid #ffffff66">Ensayar en pantalla</span></div>
+      </div>
+      <div style="padding:28px 28px;font-size:14px">
+        <h2>Preparación</h2><p class="muted" style="margin:6px 0 12px">4 de 6 listos</p><div class="bar"><i style="width:66%"></i></div>
+        <div style="display:grid;gap:14px;margin-top:22px">
+          <p style="display:flex;justify-content:space-between">Rondas creadas<span class="tag ok">Listo</span></p>
+          <p style="display:flex;justify-content:space-between">Participantes cargados<span class="tag ok">Listo</span></p>
+          <p style="display:flex;justify-content:space-between">Premios cargados<span class="tag ok">Listo</span></p>
+          <p style="display:flex;justify-content:space-between">Participantes con entrada<span class="tag ok">Listo</span></p>
+          <p style="display:flex;justify-content:space-between">Firmantes del certificado<span class="tag warn">Pendiente</span></p>
+          <p style="display:flex;justify-content:space-between">Instrucciones de retiro<span class="tag warn">Pendiente</span></p>
+        </div>
+      </div>
+    </div>
+    <h2 style="margin:36px 0 14px">Otros sorteos y entregas</h2>
+    <div class="card" style="overflow:hidden"><table>
+      <tr><th>Sorteo</th><th>Premios sorteados</th><th>Entregas</th><th>Estado</th></tr>
+      <tr><td><b>Fiesta de Navidad Corporativa 2026</b><small>18 de diciembre de 2026</small></td><td>0 de 39</td><td class="muted">Aún no empieza</td><td><span class="tag">Borrador</span></td></tr>
+      <tr><td><b>Fiesta de Navidad 2025</b><small>19 de diciembre de 2025</small></td><td>2 de 2</td><td>1 entregado, 1 pendiente</td><td><span class="tag ok">Completado</span></td></tr>
+    </table></div>
+  </main>
+</section>
+
+<!-- 3. Ficha: la acción principal a la vista y los premios en una sola tabla -->
+<section class="screen app" id="03-ficha-sorteo">
+  <aside class="side"><img class="logo" src="../../../frontend/public/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg" alt="Sorteo360"><a>Inicio</a><a>Eventos</a><a class="on">Sorteos</a><a>Historial de ganadores</a><div class="me">María Fernández<span>Administración General</span></div></aside>
+  <main>
+    <p class="muted" style="font-size:13px;margin-bottom:14px">Sorteos / Fiesta de Navidad Corporativa 2026</p>
+    <div class="head" style="margin:0;align-items:center">
+      <div><h1>Fiesta de Navidad Corporativa 2026</h1><p style="margin-top:10px;font-size:14px" class="muted"><span class="tag">Borrador</span>&nbsp; 18 de diciembre de 2026 · 51 participantes, todos con entrada</p></div>
+      <div style="display:flex;gap:10px"><span class="btn sec">Más</span><span class="btn sec">Abrir pantalla</span><span class="btn">Iniciar sorteo</span></div>
+    </div>
+    <div class="tabs"><span class="on">Premios 39</span><span>Participantes 51</span><span>Proveedores</span><span>Ganadores 0</span><span>Configuración</span></div>
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:start">
+      <div class="card" style="overflow:hidden"><table>
+        <tr><th>Ronda</th><th>Qué se sortea</th><th>Avance</th><th></th></tr>
+        <tr><td><b>1. Tecnología y regalos navideños</b><small>Bienvenida para colaboradores presentes</small></td><td>2 premios</td><td style="width:200px"><div class="bar"></div><small>0 de 2</small></td><td class="muted">Editar</td></tr>
+        <tr><td><b>2. Grandes premios de Navidad</b><small>Bonos, equipos y estadías especiales</small></td><td>2 premios</td><td><div class="bar"></div><small>0 de 2</small></td><td class="muted">Editar</td></tr>
+        <tr><td><b>3. Bonos de compra</b><small>En lotes de 10 con el tablero de ganadores</small></td><td>30 bonos iguales</td><td><div class="bar"></div><small>0 de 30</small></td><td class="muted">Editar</td></tr>
+        <tr><td><b>4. Tecnología</b></td><td>5 premios</td><td><div class="bar"></div><small>0 de 5</small></td><td class="muted">Editar</td></tr>
+        <tr><td colspan="4" style="color:var(--brand);font-weight:700">Agregar ronda o premio</td></tr>
+      </table></div>
+      <div class="card" style="padding:22px;font-size:14px">
+        <h2>Antes de empezar</h2><p class="muted" style="margin:8px 0 18px;line-height:1.5">Faltan dos datos para que el acta salga completa.</p>
+        <p style="display:flex;justify-content:space-between;margin-bottom:12px">Firmantes<b style="color:var(--brand)">Agregar</b></p>
+        <p style="display:flex;justify-content:space-between">Instrucciones de retiro<b style="color:var(--brand)">Escribir</b></p>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- 4. Proyector en espera: hoy solo dice "Sorteo360" -->
+<section class="screen hall" id="04-proyector-espera">
+  <img class="logo" src="../../../frontend/public/Sorteo360-logos/SVG/sorteo360-logo-horizontal-blanco.svg" alt="Sorteo360"><p class="live">En vivo</p>
+  <img class="deco" src="../../../frontend/public/tablero-libreta/estrella-colgando.png" style="left:250px;top:0;height:240px" alt="">
+  <img class="deco" src="../../../frontend/public/tablero-libreta/estrella-colgando.png" style="right:210px;top:0;height:220px" alt="">
+  <img class="deco" src="../../../frontend/public/tablero-libreta/esfera-champana-1.png" style="left:-30px;bottom:30px;width:230px" alt="">
+  <img class="deco" src="../../../frontend/public/tablero-libreta/esfera-roja.png" style="right:-20px;bottom:60px;width:200px" alt="">
+  <p style="margin-top:230px;font-size:30px;font-weight:600;color:var(--accent)">Fiesta de Navidad Corporativa 2026</p>
+  <p style="font-size:104px;font-weight:900;letter-spacing:-.035em;line-height:1.1;margin-top:12px">El sorteo empieza<br>en unos minutos</p>
+  <div style="display:inline-flex;gap:72px;margin-top:70px;border-top:1px solid #ffffff33;padding-top:32px;font-size:22px">
+    <p><b style="font-size:60px;display:block">39</b>premios</p><p><b style="font-size:60px;display:block">51</b>en la tómbola</p><p><b style="font-size:60px;display:block">4</b>rondas</p>
+  </div>
+</section>
+
+<!-- 5. Proyector con ganador -->
+<section class="screen hall" id="05-proyector-ganador">
+  <img class="logo" src="../../../frontend/public/Sorteo360-logos/SVG/sorteo360-logo-horizontal-blanco.svg" alt="Sorteo360"><p class="live">En vivo</p>
+  <img class="deco" src="../../../frontend/public/tablero-libreta/estrella-dorada.png" style="left:130px;top:210px;width:130px" alt="">
+  <img class="deco" src="../../../frontend/public/tablero-libreta/estrella-dorada.png" style="right:150px;top:600px;width:100px" alt="">
+  <img class="deco" src="../../../frontend/public/tablero-libreta/esfera-champana-2.png" style="right:60px;top:200px;width:150px" alt="">
+  <img class="deco" src="../../../frontend/public/tablero-libreta/esfera-verde.png" style="left:80px;top:610px;width:150px" alt="">
+  <p style="margin-top:170px;font-size:28px;font-weight:600;color:var(--accent)">Ronda 2: Grandes Premios de Navidad</p>
+  <p style="font-size:30px;margin-top:40px;opacity:.85">Gana</p>
+  <div style="margin:18px auto 0;width:1000px;background:#fff;color:var(--deep);border-radius:24px;padding:56px 40px;box-shadow:0 40px 80px -30px #000a">
+    <p style="font-size:110px;font-weight:900;letter-spacing:-.04em;line-height:1">María Torres</p>
+  </div>
+  <p style="font-size:34px;font-weight:700;margin-top:48px">Bono Navideño de Compra US$500</p>
+  <p style="position:absolute;bottom:44px;width:100%;font-size:18px;opacity:.7">Fiesta de Navidad Corporativa 2026</p>
+</section>
+
+<!-- 6. Puerta en el teléfono: cámara y respuesta grande -->
+<section class="screen" id="06-puerta" style="width:390px;height:844px;padding:20px 16px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+    <p style="font-weight:800;font-size:19px;line-height:1.25">Fiesta de Navidad Corporativa 2026</p>
+    <p style="text-align:right"><b style="font-size:32px">38</b><span class="muted" style="font-size:12px;display:block;white-space:nowrap">de 51 dentro</span></p>
+  </div>
+  <div class="bar" style="margin:12px 0 16px"><i style="width:74.5%"></i></div>
+  <div style="height:270px;border-radius:20px;background:var(--ink);position:relative">
+    <div style="position:absolute;inset:48px 82px;border:3px solid var(--accent);border-radius:18px"></div>
+    <p style="position:absolute;bottom:14px;width:100%;text-align:center;color:#fff;font-size:13px">Apunta al código QR</p>
+  </div>
+  <div style="background:var(--okbg);color:var(--ok);border-radius:16px;padding:18px;margin-top:14px">
+    <p style="font-weight:800;font-size:15px">Puede pasar</p>
+    <p style="font-size:27px;font-weight:800;color:var(--ink);margin:4px 0">Alejandro Silva</p>
+    <p style="font-size:13px">Participa en el sorteo</p>
+  </div>
+  <h2 style="margin:20px 0 8px;font-size:14px">Últimas entradas</h2>
+  <p style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:14px">Laura Benítez<span class="muted">19:42</span></p>
+  <p style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:14px">Roberto Alvarado<span class="muted">19:41</span></p>
+  <div style="position:absolute;left:16px;right:16px;bottom:20px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><span class="btn sec">Escribir ID</span><span class="btn sec">Buscar nombre</span></div>
+</section>
+</body>
+</html>

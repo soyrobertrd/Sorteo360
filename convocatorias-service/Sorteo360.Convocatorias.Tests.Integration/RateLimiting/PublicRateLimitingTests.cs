@@ -18,7 +18,7 @@ namespace Sorteo360.Convocatorias.Tests.Integration.RateLimiting;
 /// </summary>
 public sealed class PublicRateLimitingTests : IClassFixture<ConvocatoriasApiFactory>
 {
-    private const string PublicPath = "/v1/public/events";
+    private const string PublicPath = "/v1/public/rate-limit-probe";
     private const string InternalPath = "/v1/convocatorias/campaigns";
 
     /// <summary>El permitido por ventana. Una más es la que tiene que rebotar.</summary>

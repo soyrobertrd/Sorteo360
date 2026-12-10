@@ -50,6 +50,9 @@ export function ControlRemotoPage() {
         </div>
       ) : (
         <main className="mt-4 flex flex-1 flex-col gap-4">
+          <p role="status" className="text-center text-sm font-bold text-brand-accent">
+            Conectado a la consola
+          </p>
           <label className="block">
             <span className="text-xs text-white/60">Premio en juego</span>
             <select

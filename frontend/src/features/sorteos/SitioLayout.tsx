@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { SaltarAlContenido } from '@/components/ui/SaltarAlContenido'
 import { PAGINAS_SORTEO, rutaSorteo } from './sorteosData'
 
 /** Clases de los botones de llamada a la acción de las páginas públicas (las del landing). */
@@ -15,6 +16,7 @@ const enlace =
 export function SitioLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-background text-foreground">
+      <SaltarAlContenido destino="contenido-principal" />
       <header className="border-b border-border">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link to="/" aria-label="Sorteo360, página principal">

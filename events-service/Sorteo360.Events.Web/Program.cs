@@ -1,8 +1,6 @@
 using System.IO.Compression;
 using System.Reflection;
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Sorteo360.Events.Core.Accounts;
@@ -62,22 +60,8 @@ if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
 // Register domain services: repositories and application services.
 builder.Services.AddDomainServices(builder.Configuration);
 
-// S1: límite de frecuencia por IP en rutas públicas de alta/activación (/v1/accounts/*).
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("accounts-public", httpContext =>
-    {
-        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 10,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0,
-            AutoReplenishment = true,
-        });
-    });
-});
+// S1: límite de frecuencia por IP en las rutas anónimas, un cupo por superficie.
+builder.Services.AddPublicRateLimits();
 
 // A31 / R15: compresión Brotli/Gzip para respuestas JSON grandes (sorteo con 10.000 premios / padrón de 25.000).
 builder.Services.AddResponseCompression(options =>

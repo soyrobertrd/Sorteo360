@@ -1,13 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Calendar, Play, Plus } from 'lucide-react'
-import {
-  IconoGanador,
-  IconoParticipantes,
-  IconoPremio,
-  IconoRuleta,
-} from '@/components/icons/sorteo360'
-import { StatCard } from '@/components/ui/StatCard'
+import { Check, Plus } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import type { RaffleListItem } from '@/api/types'
@@ -15,274 +8,256 @@ import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
 import { FeatureGate } from '@/features/admin/FeatureGate'
 import { formatDate } from '@/lib/format'
-import { useRaffleList, useRaffleTotals } from './hooks'
+import { cn } from '@/lib/utils'
+import { useRaffle, useRaffleList, useRaffleParticipants } from './hooks'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { NuevoSorteoModal } from './components/NuevoSorteoModal'
 import { IniciarSorteoModal } from './components/IniciarSorteoModal'
+import { rutaProyector } from './proyeccion'
+import { pasosDePreparacion } from './raffleView'
+
+/** Días de calendario desde hoy hasta una fecha `YYYY-MM-DD`; negativo si ya pasó. */
+function diasHasta(fecha: string): number {
+  const [a, m, d] = fecha.split('-').map(Number)
+  const hoy = new Date()
+  const base = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
+  return Math.round((Date.UTC(a, m - 1, d) - base) / 86_400_000)
+}
+
+/** El sorteo en curso; si no, el borrador con la fecha más cercana por venir. */
+function elegirProximo(sorteos: RaffleListItem[]): RaffleListItem | undefined {
+  const borradores = sorteos
+    .filter((s) => s.state === 'draft')
+    .sort((x, y) => x.eventStartDate.localeCompare(y.eventStartDate))
+  return (
+    sorteos.find((s) => s.state === 'in_progress') ??
+    borradores.find((s) => diasHasta(s.eventStartDate) >= 0) ??
+    borradores.at(-1)
+  )
+}
+
+function entregas(s: RaffleListItem): string {
+  if (s.drawnCount === 0) return 'Aún no empieza'
+  const pendientes = s.drawnCount - s.redeemedCount
+  return `${s.redeemedCount} ${s.redeemedCount === 1 ? 'entregado' : 'entregados'}, ${pendientes} ${pendientes === 1 ? 'pendiente' : 'pendientes'}`
+}
+
+function ProximoSorteo({ sorteo, onEjecutar }: { sorteo: RaffleListItem; onEjecutar: () => void }) {
+  const { data: detalle } = useRaffle(sorteo.eventId)
+  const { data: participantes } = useRaffleParticipants(sorteo.eventId)
+  const canDraw = useCan(ROLES.rafflesDraw)
+  const pasos = detalle && participantes ? pasosDePreparacion(detalle, participantes) : []
+  const listos = pasos.filter((p) => p.listo).length
+  const pendiente = pasos.find((p) => !p.listo)
+  const dias = diasHasta(sorteo.eventStartDate)
+  const ficha = `/sorteo/sorteos/${sorteo.eventId}`
+  const enCurso = sorteo.state === 'in_progress'
+  const principal =
+    'inline-flex cursor-pointer items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-bold text-brand-deep hover:bg-white/90'
+
+  return (
+    <Card className="grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="flex flex-col justify-between gap-8 bg-brand-deep p-6 text-white sm:p-8">
+        <div>
+          <p className="text-sm font-semibold text-brand-accent">
+            {formatDate(sorteo.eventStartDate)}
+            {enCurso
+              ? ' · en curso ahora'
+              : dias === 0
+                ? ' · es hoy'
+                : dias > 0
+                  ? ` · ${dias === 1 ? 'falta 1 día' : `faltan ${dias} días`}`
+                  : ''}
+          </p>
+          <h2 className="mt-2 text-balance text-2xl font-extrabold [overflow-wrap:anywhere] sm:text-3xl">
+            {sorteo.eventName}
+          </h2>
+          <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-3 tabular-nums">
+            {[
+              ['premios', sorteo.prizeCount],
+              ['participantes', participantes?.length ?? '—'],
+              ['rondas', detalle?.rounds.length ?? '—'],
+            ].map(([etiqueta, valor]) => (
+              <div key={etiqueta} className="flex flex-col-reverse">
+                <dt className="text-sm text-white/75">{etiqueta}</dt>
+                <dd className="text-3xl font-black">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {pendiente && !enCurso ? (
+            <Link to={`${ficha}?tab=${pendiente.pestana}`} className={principal}>
+              Completar preparación
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={onEjecutar}
+              disabled={!canDraw.allowed}
+              title={canDraw.title}
+              className={cn(principal, 'disabled:cursor-not-allowed disabled:opacity-60')}
+            >
+              Ejecutar en vivo
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              window.open(
+                rutaProyector(sorteo.eventId),
+                'sorteo360-proyector',
+                'width=1366,height=768',
+              )
+            }
+            className="cursor-pointer rounded-xl border border-white/40 px-5 py-3 text-sm font-bold hover:bg-white/10"
+          >
+            Abrir pantalla
+          </button>
+          <Link to={ficha} className="self-center text-sm font-semibold underline">
+            Ver sorteo
+          </Link>
+        </div>
+      </div>
+
+      {pasos.length > 0 && (
+        <div className="p-6">
+          <h2 className="text-base font-bold">
+            Preparación: {listos} de {pasos.length} listos
+          </h2>
+          <div aria-hidden className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full bg-brand"
+              style={{ width: `${(listos / pasos.length) * 100}%` }}
+            />
+          </div>
+          <ul className="mt-3 divide-y divide-border">
+            {pasos.map((paso) => (
+              <li key={paso.texto}>
+                <Link
+                  to={`${ficha}?tab=${paso.pestana}`}
+                  className="flex items-center justify-between gap-3 py-2.5 text-sm hover:underline"
+                >
+                  <span>{paso.texto}</span>
+                  <span
+                    className={cn(
+                      'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold',
+                      paso.listo
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                        : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
+                    )}
+                  >
+                    {paso.listo && <Check className="h-3 w-3" aria-hidden />}
+                    {paso.listo ? 'Listo' : 'Pendiente'}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Card>
+  )
+}
 
 export function SorteoDashboardPage() {
   const { data } = useRaffleList()
-  const { data: totals } = useRaffleTotals()
   const canWrite = useCan(ROLES.rafflesWrite)
-  const canDraw = useCan(ROLES.rafflesDraw)
   const [showNuevoModal, setShowNuevoModal] = useState(false)
   const [sorteoParaEjecutar, setSorteoParaEjecutar] = useState<RaffleListItem | null>(null)
 
   const sorteos = data?.items ?? []
-  const sorteosRecientes = sorteos.slice(0, 5)
-
-  // Encontrar el sorteo en progreso, o si no el primer borrador
-  const proximoSorteo =
-    sorteos.find((s) => s.state === 'in_progress') || sorteos.find((s) => s.state === 'draft')
-
+  const proximoSorteo = elegirProximo(sorteos)
+  const otros = sorteos.filter((s) => s.raffleId !== proximoSorteo?.raffleId).slice(0, 5)
   const navigate = useNavigate()
-
-  const proximoProgreso =
-    proximoSorteo && proximoSorteo.prizeCount > 0
-      ? Math.min(100, Math.round((proximoSorteo.drawnCount / proximoSorteo.prizeCount) * 100))
-      : 0
 
   return (
     <div className="space-y-6">
-      {/* Header institucional con botón "+ Nuevo Sorteo" en la esquina superior derecha */}
-      <div className="flex flex-col gap-4 pb-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand dark:text-brand-accent">
-            Resumen operativo
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px] dark:text-white">
-            Sorteos en vivo
+          <h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
+            Inicio
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Organiza tus sorteos, controla la entrada en puerta y sigue las entregas desde aquí.
-          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Tu próximo sorteo y lo que le falta.</p>
         </div>
-
-        <div className="flex shrink-0 items-center gap-3">
-          <Button
-            onClick={() => setShowNuevoModal(true)}
-            disabled={!canWrite.allowed}
-            title={canWrite.title}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-(--brand-primary-contrast) shadow-sm transition-all hover:bg-brand-deep hover:shadow"
-          >
-            <Plus className="h-4 w-4 stroke-[2.4]" aria-hidden />
-            Nuevo sorteo
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          onClick={() => setShowNuevoModal(true)}
+          disabled={!canWrite.allowed}
+          title={canWrite.title}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold max-lg:hidden"
+        >
+          <Plus className="h-4 w-4" aria-hidden />
+          Nuevo sorteo
+        </Button>
       </div>
 
-      {/* Próximo sorteo listo para ejecutar — Hero banner inspirado en RaffleHub */}
       {proximoSorteo && (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-deep via-brand to-brand/90 p-5 text-white shadow-md sm:p-6">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-accent/25 blur-3xl"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-white/10 blur-3xl"
-          />
-
-          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm ring-1 ring-white/25">
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      proximoSorteo.state === 'in_progress'
-                        ? 'animate-pulse bg-emerald-300'
-                        : 'bg-brand-accent'
-                    }`}
-                  />
-                  {proximoSorteo.state === 'in_progress' ? 'En curso ahora' : 'Listo para ejecutar'}
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white/80">
-                  <Calendar className="h-3.5 w-3.5" aria-hidden />
-                  {formatDate(proximoSorteo.eventStartDate)}
-                </span>
-              </div>
-
-              <h2 className="truncate font-sans text-xl font-extrabold tracking-tight text-white sm:text-2xl">
-                {proximoSorteo.eventName}
-              </h2>
-
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/85 sm:text-sm">
-                <span className="tabular-nums font-medium">
-                  {proximoSorteo.prizeCount}{' '}
-                  {proximoSorteo.prizeCount === 1 ? 'premio configurado' : 'premios configurados'}
-                </span>
-                <span aria-hidden className="text-white/40">
-                  ·
-                </span>
-                <span className="tabular-nums font-medium">
-                  {proximoSorteo.drawnCount}{' '}
-                  {proximoSorteo.drawnCount === 1 ? 'ganador sorteado' : 'ganadores sorteados'}
-                </span>
-              </p>
-            </div>
-
-            <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
-              {/* Tarjeta glass de progreso */}
-              <div className="min-w-[148px] rounded-xl bg-white/12 px-4 py-2.5 backdrop-blur-md ring-1 ring-white/20">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[11px] font-medium text-white/75">Avance</span>
-                  <span className="font-sans text-sm font-bold tabular-nums text-white">
-                    {proximoProgreso}%
-                  </span>
-                </div>
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
-                  <div
-                    className="h-full rounded-full bg-brand-accent transition-all duration-500"
-                    style={{ width: `${proximoProgreso}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Link to={`/sorteo/sorteos/${proximoSorteo.eventId}`}>
-                  <Button
-                    variant="outline"
-                    className="cursor-pointer rounded-xl border-white/30 bg-white/10 text-sm font-semibold text-white backdrop-blur-sm hover:bg-white/20 hover:text-white"
-                  >
-                    Ver detalles
-                  </Button>
-                </Link>
-                <Button
-                  onClick={() => setSorteoParaEjecutar(proximoSorteo)}
-                  disabled={!canDraw.allowed}
-                  title={canDraw.title}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-brand-deep shadow-sm transition-all hover:bg-white/95 hover:shadow"
-                >
-                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden />
-                  Ejecutar en vivo
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ProximoSorteo
+          sorteo={proximoSorteo}
+          onEjecutar={() => setSorteoParaEjecutar(proximoSorteo)}
+        />
       )}
 
-      {/* Métricas */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatCard
-          label="Sorteos"
-          value={totals?.raffles ?? 0}
-          icon={IconoRuleta}
-          color="teal"
-          hint={`${totals?.active ?? 0} en progreso`}
-        />
-        <StatCard
-          label="Premios"
-          value={totals?.prizes ?? 0}
-          icon={IconoPremio}
-          color="amber"
-          hint={`${totals?.redeemed ?? 0} entregados`}
-        />
-        <StatCard
-          label="Ganadores"
-          value={totals?.winners ?? 0}
-          icon={IconoGanador}
-          color="emerald"
-          hint="Premios adjudicados"
-        />
-        <StatCard
-          label="Participantes calificados"
-          value={totals?.qualifiedParticipants ?? 0}
-          icon={IconoParticipantes}
-          color="blue"
-          hint="Listos en padrón"
-        />
-      </div>
-
-      {/* Sorteos recientes — Tabla estructurada estilo Blomstra CRM */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              Sorteos recientes
-            </h3>
-          </div>
+          <h2 className="text-base font-bold text-foreground">
+            {proximoSorteo ? 'Otros sorteos y entregas' : 'Sorteos y entregas'}
+          </h2>
           <FeatureGate featureKey="sorteo.raffles">
             <Link
               to="/sorteo/sorteos"
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-brand transition-colors hover:bg-brand/10 dark:text-brand-accent"
+              className="rounded-lg px-2.5 py-1 text-xs font-semibold text-brand hover:bg-brand/10 dark:text-brand-accent"
             >
               Ver todos ({data?.total ?? 0})
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
           </FeatureGate>
         </div>
 
-        {sorteosRecientes.length === 0 ? (
-          <Card className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            <p>No hay sorteos configurados todavía.</p>
+        {otros.length === 0 ? (
+          <Card className="p-8 text-center text-sm text-muted-foreground">
+            <p>
+              {proximoSorteo ? 'No hay otros sorteos.' : 'No hay sorteos configurados todavía.'}
+            </p>
           </Card>
         ) : (
-          <Card className="overflow-hidden">
-            {/* Cabecera de columnas en escritorio */}
-            <div className="hidden grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto_auto] items-center gap-4 border-b border-slate-100 bg-slate-50/70 px-5 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 md:grid dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
-              <span>Sorteo</span>
-              <span>Fecha</span>
-              <span>Progreso</span>
-              <span>Estado</span>
-              <span className="text-right">Acción</span>
-            </div>
-
-            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-              {sorteosRecientes.map((sorteo) => {
-                const pct =
-                  sorteo.prizeCount > 0
-                    ? Math.min(100, Math.round((sorteo.drawnCount / sorteo.prizeCount) * 100))
-                    : 0
-                return (
-                  <div
-                    key={sorteo.raffleId}
-                    className="grid grid-cols-1 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50/80 md:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto_auto] md:gap-4 md:px-5 dark:hover:bg-slate-800/40"
-                  >
-                    <div className="min-w-0">
+          <Card className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted text-xs font-semibold uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-5 py-3">Sorteo</th>
+                  <th className="px-5 py-3 max-sm:hidden">Premios sorteados</th>
+                  <th className="px-5 py-3 max-md:hidden">Entregas</th>
+                  <th className="px-5 py-3">Estado</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border tabular-nums">
+                {otros.map((sorteo) => (
+                  <tr key={sorteo.raffleId}>
+                    <td className="px-5 py-3.5">
                       <Link
                         to={`/sorteo/sorteos/${sorteo.eventId}`}
-                        className="block truncate text-sm font-semibold text-slate-900 transition-colors hover:text-brand dark:text-slate-100 dark:hover:text-brand-accent"
+                        className="font-semibold text-foreground hover:text-brand dark:hover:text-brand-accent"
                       >
                         {sorteo.eventName}
                       </Link>
-                      <p className="mt-0.5 text-xs text-slate-500 tabular-nums md:hidden dark:text-slate-400">
-                        {formatDate(sorteo.eventStartDate)} · {sorteo.drawnCount}/
-                        {sorteo.prizeCount} {sorteo.prizeCount === 1 ? 'premio' : 'premios'}
+                      <p className="text-xs text-muted-foreground">
+                        {formatDate(sorteo.eventStartDate)}
                       </p>
-                    </div>
-
-                    <div className="hidden text-xs font-medium text-slate-600 tabular-nums md:block dark:text-slate-400">
-                      {formatDate(sorteo.eventStartDate)}
-                    </div>
-
-                    <div className="hidden items-center gap-2.5 md:flex">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-                        <div
-                          className="h-full rounded-full bg-brand transition-all duration-300"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="shrink-0 text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400">
-                        {sorteo.drawnCount}/{sorteo.prizeCount}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 md:contents">
-                      <div>
-                        <EstadoSorteoBadge estado={sorteo.state} />
-                      </div>
-                      <Link
-                        to={`/sorteo/sorteos/${sorteo.eventId}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition-colors hover:border-brand/40 hover:text-brand dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-brand/50 dark:hover:text-brand-accent"
-                      >
-                        Detalles
-                      </Link>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
+                    </td>
+                    <td className="px-5 py-3.5 max-sm:hidden">
+                      {sorteo.drawnCount} de {sorteo.prizeCount}
+                    </td>
+                    <td className="px-5 py-3.5 text-muted-foreground max-md:hidden">
+                      {entregas(sorteo)}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <EstadoSorteoBadge estado={sorteo.state} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </Card>
         )}
       </section>

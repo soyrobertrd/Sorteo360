@@ -308,7 +308,9 @@ public sealed class VendorService
             var id = Clean(row.IdNumber, 30);
             if (name is null || id is null)
                 return Result.Failure<VendorPortalView, BaseError>(VendorErrors.Invalid($"Fila {i}: faltan el nombre o el ID."));
-            if (!seen.Add(PersonText.NormalizeId(id)))
+            if (PersonText.NormalizeId(id) is not { } normalizedId)
+                return Result.Failure<VendorPortalView, BaseError>(VendorErrors.Invalid($"Fila {i}: el ID no tiene letras ni números."));
+            if (!seen.Add(normalizedId))
                 return Result.Failure<VendorPortalView, BaseError>(VendorErrors.DuplicateId(id));
             cleaned.Add(new VendorStaffInput(name, id, Clean(row.Position, 60), Clean(row.Phone, 30), Clean(row.Plate, 15)));
         }

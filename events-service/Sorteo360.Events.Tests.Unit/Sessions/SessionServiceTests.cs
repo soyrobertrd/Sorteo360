@@ -81,6 +81,58 @@ public sealed class SessionServiceTests
         result.Error.Code.ShouldBe("SESSION_NOT_FOUND");
     }
 
+    [Fact]
+    public async Task PublicRegister_DoesNotAddTheStranger_WhenTheSessionIsFull()
+    {
+        var open = _ia with { PublicRegistration = true, Capacity = 1 };
+        SetupSessions((open, 1));
+        SetupModules("walk_ins");
+        _repository.FindPersonAsync(Event, "nuevo@x.do", Arg.Any<CancellationToken>())
+            .Returns(Result.Success<Maybe<Guid>, BaseError>(Maybe<Guid>.None));
+
+        var result = await _sut.RegisterAsync(Event, "nuevo@x.do", "Nuevo", [open.Id], "public_form", anonymous: true, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("SESSION_FULL");
+        await _repository.DidNotReceiveWithAnyArgs().AddPersonAsync(default, default!, default, default, default, default);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("sessions")]
+    public async Task PublicRegister_RejectsAStranger_WhenTheListIsClosed(string? module)
+    {
+        var open = _ia with { PublicRegistration = true };
+        SetupSessions((open, 0));
+        SetupModules(module);
+        _repository.FindPersonAsync(Event, "nuevo@x.do", Arg.Any<CancellationToken>())
+            .Returns(Result.Success<Maybe<Guid>, BaseError>(Maybe<Guid>.None));
+
+        var result = await _sut.RegisterAsync(Event, "nuevo@x.do", "Nuevo", [open.Id], "public_form", anonymous: true, CancellationToken.None);
+
+        result.Error.Code.ShouldBe("SESSION_PERSON_NOT_FOUND");
+        await _repository.DidNotReceiveWithAnyArgs().AddPersonAsync(default, default!, default, default, default, default);
+    }
+
+    [Fact]
+    public async Task PublicRegister_AddsAStranger_WhenTheEventTakesWalkIns()
+    {
+        var open = _ia with { PublicRegistration = true };
+        SetupSessions((open, 0));
+        SetupModules("walk_ins");
+        _repository.FindPersonAsync(Event, "nuevo@x.do", Arg.Any<CancellationToken>())
+            .Returns(Result.Success<Maybe<Guid>, BaseError>(Maybe<Guid>.None));
+        _repository.AddPersonAsync(default, default!, default, default, default, default)
+            .ReturnsForAnyArgs(Result.Success<Guid, BaseError>(Person));
+
+        var result = await _sut.RegisterAsync(Event, "nuevo@x.do", "Nuevo", [open.Id], "public_form", anonymous: true, CancellationToken.None);
+
+        result.IsSuccess.ShouldBeTrue();
+    }
+
+    private void SetupModules(string? module) =>
+        _repository.ModulesOfAsync(Event, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<string>?, BaseError>(module is null ? null : [module]));
+
     private Task<Result<IReadOnlyList<EventSession>, BaseError>> Register(params Guid[] ids) =>
         _sut.RegisterAsync(Event, "A1", null, ids, "manual", anonymous: false, CancellationToken.None);
 

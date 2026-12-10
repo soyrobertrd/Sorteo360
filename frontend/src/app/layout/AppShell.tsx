@@ -30,6 +30,9 @@ import { useCabeEnPestanas } from './useModuleMenu'
 import { useSoloUnModulo } from '@/features/portal/modulosVisibles'
 import { SidebarTooltip } from './SidebarNav'
 import { CuentaActivaBanner } from '@/features/admin/CuentaActivaBanner'
+import { SaltarAlContenido } from '@/components/ui/SaltarAlContenido'
+import { useGuardado } from '@/lib/useGuardado'
+import { sinAcentos } from '@/lib/utils'
 
 const esMac = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform)
 
@@ -49,7 +52,7 @@ export function AppShell() {
   const [theme, toggleTheme] = useTheme()
   const isDark = theme === 'dark'
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useGuardado('sorteo360.lateral-plegada', false)
   const [isOffline, setIsOffline] = useState(!navigator.onLine)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [sidebarUserOpen, setSidebarUserOpen] = useState(false)
@@ -73,10 +76,10 @@ export function AppShell() {
   const { data: eventosData } = useEventosList({ page: 1, pageSize: 100 }, buscaEventos)
 
   const resultados = useMemo<Resultado[]>(() => {
-    const term = searchTerm.trim().toLowerCase()
+    const term = sinAcentos(searchTerm.trim())
     if (term.length < 2) return []
     const sorteos: Resultado[] = (rafflesData?.items ?? [])
-      .filter((r) => r.eventName.toLowerCase().includes(term))
+      .filter((r) => sinAcentos(r.eventName).includes(term))
       .slice(0, 5)
       .map((r) => ({
         clave: `s-${r.raffleId}`,
@@ -86,7 +89,7 @@ export function AppShell() {
       }))
     const eventos: Resultado[] = buscaEventos
       ? (eventosData?.items ?? [])
-          .filter((e) => e.name.toLowerCase().includes(term))
+          .filter((e) => sinAcentos(e.name).includes(term))
           .slice(0, 5)
           .map((e) => ({
             clave: `e-${e.id}`,
@@ -120,12 +123,22 @@ export function AppShell() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo usa un setter y un ref, estables
   }, [])
 
   const menu = menuForPath(location.pathname)
   const soloUnModulo = useSoloUnModulo()
   // El sorteo en vivo ocupa toda la pantalla: ahí la barra inferior estorba y queda el desplegable.
   const conPestanas = useCabeEnPestanas(menu) && !location.pathname.endsWith('/ejecutar')
+
+  // La pestaña del navegador dice en qué sección se está.
+  const seccion = [menu.dashboard, ...menu.entries]
+    .filter((e) => location.pathname === e.to || location.pathname.startsWith(`${e.to}/`))
+    .sort((a, b) => b.to.length - a.to.length)[0]
+  const titulo = seccion === menu.dashboard ? menu.heading : (seccion?.label ?? menu.heading)
+  useEffect(() => {
+    document.title = `${titulo} · ${branding.appName}`
+  }, [titulo, branding.appName])
 
   // Al cambiar de pantalla, el desplegable móvil se cierra solo.
   useEffect(() => setMobileMenuOpen(false), [location.pathname])
@@ -204,6 +217,7 @@ export function AppShell() {
 
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-background text-foreground transition-colors dark:bg-card dark:text-foreground">
+      <SaltarAlContenido destino="contenido" />
       <aside
         className={`hidden h-dvh shrink-0 flex-col border-r border-slate-200/80 bg-white transition-[width] duration-300 ease-in-out lg:flex dark:border-slate-800 dark:bg-card ${
           collapsed ? 'w-20' : 'w-64'
@@ -259,6 +273,7 @@ export function AppShell() {
                 }}
                 onFocus={() => setSearchOpen(true)}
                 onKeyDown={(e) => {
+                  if (e.key === 'Enter' && resultados[0]) goToSearchResult(resultados[0].ruta)
                   if (e.key === 'Escape') {
                     setSearchOpen(false)
                     e.currentTarget.blur()
@@ -468,9 +483,9 @@ export function AppShell() {
         {/* Banner Indicativo de Modo Sin Conexión (Offline / PWA) */}
         {isOffline && (
           <div className="bg-amber-500 px-4 py-2 text-center text-xs font-bold text-slate-950 shadow-xs flex items-center justify-center gap-2">
-            <span>
-              Modo Sin Conexión activo — Se está utilizando la caché local de {branding.appName}.
-              Las modificaciones se sincronizarán al reconectar.
+            <span role="status">
+              Sin conexión. El escáner guarda las entradas y las envía al volver; lo demás necesita
+              internet.
             </span>
           </div>
         )}
@@ -478,7 +493,7 @@ export function AppShell() {
         <CuentaActivaBanner />
 
         {/* Contenido Principal */}
-        <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+        <main id="contenido" tabIndex={-1} className="flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
             <Outlet />
           </div>
@@ -486,7 +501,7 @@ export function AppShell() {
 
         {/* Footer Marca Blanca */}
         <footer className="border-t border-slate-200/80 bg-white/80 py-3 px-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
-          {branding.appName} · {branding.organizationName}
+          {[branding.appName, branding.organizationName].filter(Boolean).join(' · ')}
         </footer>
       </div>
 

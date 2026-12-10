@@ -116,6 +116,7 @@
      colores que se eligen en Configuración. */
   --color-brand: var(--brand-primary);
   --color-brand-deep: color-mix(in oklab, var(--brand-primary), black 35%);
+  --color-brand-night: color-mix(in oklab, var(--brand-primary), black 68%);
   --color-brand-accent: var(--brand-accent);
 
   /* Los acentos azules de Tailwind (blue, sky, indigo, teal, cyan) salen del acento de la marca,

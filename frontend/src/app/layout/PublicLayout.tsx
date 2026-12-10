@@ -1,5 +1,6 @@
 import { Moon, Sun } from 'lucide-react'
 import { matchPath, Outlet, useLocation } from 'react-router-dom'
+import { SaltarAlContenido } from '@/components/ui/SaltarAlContenido'
 import { useBranding } from '@/lib/branding'
 import { useTheme } from '@/lib/theme'
 
@@ -15,6 +16,7 @@ export function PublicLayout() {
 
   return (
     <div className="min-h-screen flex flex-col justify-between overflow-x-hidden bg-background text-foreground transition-colors dark:bg-card dark:text-foreground">
+      <SaltarAlContenido destino="contenido" />
       {/* Encabezado Marca Blanca */}
       <header className="border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/90 sm:px-6">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
@@ -46,7 +48,7 @@ export function PublicLayout() {
       </header>
 
       {/* Contenido Principal sin vacíos ni desbordamiento */}
-      <main className="flex-1 w-full overflow-x-hidden">
+      <main id="contenido" tabIndex={-1} className="flex-1 w-full overflow-x-hidden">
         <Outlet />
       </main>
 

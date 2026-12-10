@@ -68,6 +68,9 @@ public interface ISessionRepository
     /// <summary>La persona por correo o ID normalizado; nula si no está.</summary>
     Task<Result<Maybe<Guid>, BaseError>> FindPersonAsync(Guid rosterId, string idOrEmail, CancellationToken cancellationToken);
 
+    /// <summary>Los módulos del evento dueño del padrón; nulo en un evento sin lista de módulos.</summary>
+    Task<Result<IReadOnlyList<string>?, BaseError>> ModulesOfAsync(Guid rosterId, CancellationToken cancellationToken);
+
     Task<Result<Guid, BaseError>> AddPersonAsync(Guid rosterId, string fullName, string? email, string? employeeCode, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Las sesiones vivas en las que la persona está inscrita.</summary>
@@ -184,8 +187,8 @@ public sealed class SessionService
     /// Inscribe a una persona del padrón (por correo o ID) en una o varias sesiones. Cada una pasa
     /// por el cupo y el choque de horario con las que ya tiene y con las otras pedidas; la primera que
     /// no pasa corta todo y no se inscribe en ninguna. Con <paramref name="anonymous"/> (formulario
-    /// público) solo valen sesiones abiertas a inscripción, y quien no está en la lista se agrega si
-    /// trae nombre.
+    /// público) solo valen sesiones abiertas a inscripción. La lista es cerrada, igual que en la
+    /// puerta: quien no está solo se agrega si el evento tiene <c>walk_ins</c> y trae nombre.
     /// </summary>
     public async Task<Result<IReadOnlyList<EventSession>, BaseError>> RegisterAsync(
         Guid eventId,
@@ -221,26 +224,28 @@ public sealed class SessionService
         var person = await _repository.FindPersonAsync(roster.Value, idOrEmail.Trim(), cancellationToken);
         if (person.IsFailure)
             return Result.Failure<IReadOnlyList<EventSession>, BaseError>(person.Error);
-        Guid participantId;
-        if (person.Value.HasValue)
-            participantId = person.Value.Value;
-        else
+        var known = person.Value.HasValue;
+        if (!known && (!anonymous || string.IsNullOrWhiteSpace(fullName)))
+            return Result.Failure<IReadOnlyList<EventSession>, BaseError>(SessionErrors.PersonNotFound());
+        if (!known)
         {
-            if (!anonymous || string.IsNullOrWhiteSpace(fullName))
+            var modules = await _repository.ModulesOfAsync(roster.Value, cancellationToken);
+            if (modules.IsFailure)
+                return Result.Failure<IReadOnlyList<EventSession>, BaseError>(modules.Error);
+            if (modules.Value?.Contains(Events.EventModule.WalkIns) != true)
                 return Result.Failure<IReadOnlyList<EventSession>, BaseError>(SessionErrors.PersonNotFound());
-            var key = idOrEmail.Trim();
-            var added = await _repository.AddPersonAsync(
-                roster.Value, fullName.Trim(), key.Contains('@') ? key : null, key.Contains('@') ? null : key, now, cancellationToken);
-            if (added.IsFailure)
-                return Result.Failure<IReadOnlyList<EventSession>, BaseError>(added.Error);
-            participantId = added.Value;
         }
 
-        var current = await _repository.RegisteredSessionsAsync(roster.Value, participantId, cancellationToken);
-        if (current.IsFailure)
-            return Result.Failure<IReadOnlyList<EventSession>, BaseError>(current.Error);
+        IReadOnlyList<EventSession> current = [];
+        if (known)
+        {
+            var mine = await _repository.RegisteredSessionsAsync(roster.Value, person.Value.Value, cancellationToken);
+            if (mine.IsFailure)
+                return Result.Failure<IReadOnlyList<EventSession>, BaseError>(mine.Error);
+            current = mine.Value;
+        }
 
-        var taken = current.Value.ToList();
+        var taken = current.ToList();
         foreach (var w in wanted)
         {
             if (taken.Any(t => t.Id == w.Session.Id))
@@ -253,10 +258,25 @@ public sealed class SessionService
             taken.Add(w.Session);
         }
 
+        // Quien no estaba en la lista entra recién cuando todo pasó: un rechazo no puede dejarlo en el
+        // padrón, que es la tómbola y la lista de la puerta.
+        Guid participantId;
+        if (known)
+            participantId = person.Value.Value;
+        else
+        {
+            var key = idOrEmail.Trim();
+            var added = await _repository.AddPersonAsync(
+                roster.Value, fullName!.Trim(), key.Contains('@') ? key : null, key.Contains('@') ? null : key, now, cancellationToken);
+            if (added.IsFailure)
+                return Result.Failure<IReadOnlyList<EventSession>, BaseError>(added.Error);
+            participantId = added.Value;
+        }
+
         var registered = new List<EventSession>();
         foreach (var w in wanted)
         {
-            if (current.Value.Any(t => t.Id == w.Session.Id))
+            if (current.Any(t => t.Id == w.Session.Id))
             {
                 registered.Add(w.Session);
                 continue;

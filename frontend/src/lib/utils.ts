@@ -39,3 +39,10 @@ export function cn(...inputs: ClassValue[]): string {
 // Simula latencia de red para operaciones asíncronas de demostración y mocks.
 export const esperar = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Minúsculas y sin tildes, para que "nunez" encuentre a "Núñez". */
+export const sinAcentos = (s: string): string =>
+  s
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()

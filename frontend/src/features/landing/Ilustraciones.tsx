@@ -1,114 +1,26 @@
-import { useEffect, useState } from 'react'
-
 /**
  * Ilustraciones del landing. Son dibujos hechos para la página, no capturas de la app: muestran la
  * idea (una tómbola, un móvil que sortea, una puerta que lee un QR) sin datos de ningún cliente.
  * Los colores salen de la marca (`currentColor`, `--brand-*`), así que siguen a Sorteo360.
  */
 
-const BOLAS = [
-  { x: 92, y: 118, n: '07', c: 'var(--brand-accent)' },
-  { x: 128, y: 92, n: '23', c: 'var(--brand-primary)' },
-  { x: 160, y: 126, n: '41', c: '#f2b33d' },
-  { x: 118, y: 146, n: '15', c: '#e86a5c' },
-  { x: 176, y: 96, n: '58', c: 'var(--brand-accent)' },
-  { x: 146, y: 162, n: '32', c: 'var(--brand-primary)' },
-] as const
-
-/**
- * Héroe: una tómbola que gira y suelta una bola con el número ganador. Corre sola más de 5 s, así
- * que lleva pausa (WCAG 2.2.2) y arranca quieta si el sistema pide menos movimiento.
- */
-export function TombolaIlustrada() {
-  const [pausada, setPausada] = useState(
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  )
-  const [ganadora, setGanadora] = useState(0)
-  useEffect(() => {
-    if (pausada) return
-    const id = window.setInterval(() => setGanadora((n) => (n + 1) % BOLAS.length), 3200)
-    return () => window.clearInterval(id)
-  }, [pausada])
-  const bola = BOLAS[ganadora]
-
+/** La pantalla del salón con un ganador de ejemplo, enmarcada como una pantalla. */
+export function PantallaIlustrada() {
   return (
-    <figure className="relative mx-auto w-full max-w-md">
-      <svg viewBox="0 0 320 300" role="img" aria-labelledby="tombola-titulo" className="w-full">
-        <title id="tombola-titulo">Una tómbola girando que suelta la bola ganadora</title>
-        {/* Base y soporte */}
-        <rect
-          x="70"
-          y="256"
-          width="180"
-          height="16"
-          rx="8"
-          className="fill-slate-300 dark:fill-slate-700"
-        />
-        <path
-          d="M110 256 L136 206 M210 256 L184 206"
-          strokeWidth="10"
-          strokeLinecap="round"
-          className="stroke-slate-400 dark:stroke-slate-600"
-        />
-        {/* El bombo: un hexágono con las bolas adentro, que gira */}
-        <g
-          className={pausada ? '' : 'motion-safe:animate-[spin_6s_linear_infinite]'}
-          style={{ transformOrigin: '136px 128px', transformBox: 'view-box' }}
-        >
-          <polygon
-            points="136,40 212,84 212,172 136,216 60,172 60,84"
-            fill="none"
-            strokeWidth="6"
-            strokeLinejoin="round"
-            style={{ stroke: 'var(--brand-primary)' }}
-          />
-          <polygon
-            points="136,40 212,84 212,172 136,216 60,172 60,84"
-            style={{ fill: 'var(--brand-primary)', opacity: 0.08 }}
-          />
-          {BOLAS.map((b, i) => (
-            <g key={b.n} opacity={i === ganadora ? 0.25 : 1}>
-              <circle cx={b.x - 22} cy={b.y} r="13" style={{ fill: b.c }} />
-              <text
-                x={b.x - 22}
-                y={b.y + 4}
-                textAnchor="middle"
-                className="fill-white text-[10px] font-bold"
-              >
-                {b.n}
-              </text>
-            </g>
-          ))}
-        </g>
-        {/* Manivela */}
-        <circle cx="136" cy="128" r="7" className="fill-slate-500" />
-        {/* El tubo de salida y la bola ganadora */}
-        <path
-          d="M212 172 Q248 196 262 236"
-          fill="none"
-          strokeWidth="14"
-          strokeLinecap="round"
-          className="stroke-slate-200 dark:stroke-slate-700"
-        />
-        <g
-          key={ganadora}
-          className={pausada ? undefined : 'motion-safe:animate-[bola-sale_0.9s_ease-out]'}
-        >
-          <circle cx="264" cy="236" r="22" style={{ fill: bola.c }} />
-          <text x="264" y="243" textAnchor="middle" className="fill-white text-[18px] font-black">
-            {bola.n}
-          </text>
-        </g>
-      </svg>
-      <button
-        type="button"
-        aria-pressed={pausada}
-        aria-label={pausada ? 'Animar tómbola' : 'Pausar animación de la tómbola'}
-        onClick={() => setPausada((v) => !v)}
-        className="absolute right-2 top-2 inline-flex items-center rounded-md bg-background/85 px-2.5 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      >
-        {pausada ? 'Animar' : 'Pausar'}
-      </button>
+    <figure
+      role="img"
+      aria-label="Ejemplo de la pantalla del salón al anunciar un ganador de la tómbola"
+      className="rounded-2xl border-8 border-slate-900 shadow-2xl"
+    >
+      <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-lg bg-brand-night bg-[radial-gradient(90%_100%_at_50%_40%,var(--color-brand-deep),var(--color-brand-night))] p-5 text-center text-white">
+        <p className="text-xs font-bold text-brand-accent sm:text-sm">
+          Ronda 2: Grandes Premios de Navidad
+        </p>
+        <p className="w-full max-w-sm rounded-xl bg-white px-4 py-4 text-3xl font-black text-brand-deep sm:text-4xl">
+          María Torres
+        </p>
+        <p className="text-xs text-white/75 sm:text-sm">Fiesta de Navidad Corporativa 2026</p>
+      </div>
     </figure>
   )
 }

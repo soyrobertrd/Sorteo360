@@ -17,6 +17,10 @@ test('inscripción pública sin choques y puerta de sesión', async ({ page }) =
   await abrir(page, '/eventos')
   await crearEvento(page, 'Congreso 2027', 'Conferencia o congreso')
   const eventoUrl = page.url().split('?')[0]
+  // El formulario público solo agrega a desconocidos si el evento admite registros nuevos.
+  const registro = page.getByRole('checkbox', { name: 'Registro en la puerta' })
+  await registro.click()
+  await expect(registro).toBeChecked()
 
   await page.getByRole('tab', { name: 'Sesiones' }).click()
   await sesion(page, 'Conferencia IA', '10:00', '11:00')
@@ -56,7 +60,7 @@ test('inscripción pública sin choques y puerta de sesión', async ({ page }) =
   const lector = page.getByLabel('Código, ID o cédula')
   await lector.fill('marta@congreso.example')
   await lector.press('Enter')
-  await expect(page.getByRole('status')).toContainText(/entró/i)
+  await expect(page.getByRole('status')).toContainText('Puede pasar')
 
   await lector.fill('pablo@congreso.example')
   await lector.press('Enter')

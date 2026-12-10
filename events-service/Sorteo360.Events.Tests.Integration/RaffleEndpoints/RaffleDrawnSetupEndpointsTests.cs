@@ -166,7 +166,7 @@ public sealed class RaffleDrawnSetupEndpointsTests : IClassFixture<RaffleAttenda
     #region Lo que no existe
 
     [Fact]
-    public void Routes_HaveNoRedrawOrReset_WhenTheAppIsBuilt()
+    public void Routes_HaveNoRedraw_WhenTheAppIsBuilt()
     {
         // Solo las rutas de la rifa: el reinicio de evaluaciones de un proveedor es otra cosa.
         var patterns = _factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
@@ -177,7 +177,6 @@ public sealed class RaffleDrawnSetupEndpointsTests : IClassFixture<RaffleAttenda
 
         patterns.ShouldContain(p => p.EndsWith("/raffle/reopen", StringComparison.Ordinal));
         patterns.ShouldNotContain(p => p.Contains("redraw", StringComparison.OrdinalIgnoreCase));
-        patterns.ShouldNotContain(p => p.Contains("reset", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Un reintento con la misma clave no recupera nada: el servidor no la lee (spec 02 §7.1).</summary>

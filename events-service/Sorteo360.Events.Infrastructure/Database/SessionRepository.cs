@@ -39,6 +39,13 @@ public sealed class SessionRepository : ISessionRepository
             return found is null ? Maybe<Guid>.None : Maybe.From(found.ParentEventId ?? eventId);
         });
 
+    public Task<Result<IReadOnlyList<string>?, BaseError>> ModulesOfAsync(Guid rosterId, CancellationToken cancellationToken) =>
+        DbResult.TryAsync<IReadOnlyList<string>?>(_logger, "leer los módulos del evento", async () =>
+        {
+            var events = _anonymous ? _context.Events.IgnoreQueryFilters() : _context.Events;
+            return await events.AsNoTracking().Where(e => e.Id == rosterId).Select(e => e.Modules).FirstOrDefaultAsync(cancellationToken);
+        });
+
     private static EventSession Map(SessionData s) => new(
         s.Id, s.EventId, s.Name, s.StartsAt, s.EndsAt, s.Location, s.Capacity,
         s.RequiresRegistration, s.AllowsOverlap, s.PublicRegistration, s.CancelledAt);

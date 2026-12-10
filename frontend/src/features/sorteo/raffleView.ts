@@ -110,6 +110,43 @@ export async function downloadNotarialRecord(record: NotarialRecordResponse): Pr
 export const sinPuerta = (raffle: Pick<RaffleResponse, 'requiresCheckIn'>): boolean =>
   raffle.requiresCheckIn === false
 
+export interface PasoPreparacion {
+  texto: string
+  listo: boolean
+  pestana: 'premios' | 'participantes' | 'reglas'
+}
+
+/** Lo que conviene tener listo antes de la noche; cada paso lleva a la pestaña donde se resuelve. */
+export function pasosDePreparacion(
+  sorteo: RaffleResponse,
+  participantes: { checkedIn: boolean }[],
+): PasoPreparacion[] {
+  return [
+    { texto: 'Rondas creadas', listo: sorteo.rounds.length > 0, pestana: 'premios' },
+    { texto: 'Participantes cargados', listo: participantes.length > 0, pestana: 'participantes' },
+    { texto: 'Premios cargados', listo: prizesOf(sorteo).length > 0, pestana: 'premios' },
+    ...(sinPuerta(sorteo)
+      ? []
+      : [
+          {
+            texto: 'Participantes con entrada',
+            listo: participantes.some((p) => p.checkedIn),
+            pestana: 'participantes' as const,
+          },
+        ]),
+    {
+      texto: 'Firmantes del certificado',
+      listo: sorteo.certificateSigners.length > 0,
+      pestana: 'reglas',
+    },
+    {
+      texto: 'Instrucciones de retiro',
+      listo: Boolean(sorteo.pickupInstructions),
+      pestana: 'reglas',
+    },
+  ]
+}
+
 /** Premios iguales (mismo nombre y valor) de una ronda: una línea con su cantidad. */
 export interface GrupoRonda {
   clave: string

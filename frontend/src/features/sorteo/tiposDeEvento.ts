@@ -185,7 +185,7 @@ export const MODULOS: readonly { clave: EventoModulo; nombre: string; descripcio
     clave: 'walk_ins',
     nombre: 'Registro en la puerta',
     descripcion:
-      'La puerta puede agregar a quien no está en la lista; sin esto, la lista es cerrada.',
+      'La puerta y el formulario público de sesiones pueden agregar a quien no está en la lista; sin esto, la lista es cerrada.',
   },
 ]
 

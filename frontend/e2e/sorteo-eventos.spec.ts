@@ -161,9 +161,9 @@ test('en la puerta: lista cerrada rechaza; con registro en la puerta agrega y de
   await expect(page.getByLabel('ID o cédula', { exact: true })).toHaveValue('001-9999999-1')
   await page.getByLabel('Nombre completo').fill('Carla Núñez')
   await page.getByRole('button', { name: 'Registrar y dejar entrar' }).click()
-  await expect(page.getByRole('status')).toContainText('Autorizado: entró')
+  await expect(page.getByRole('status')).toContainText('Puede pasar')
   await expect(page.getByRole('status')).toContainText('Carla Núñez')
-  await expect(page.getByText('Entraron 1 de 1')).toBeVisible()
+  await expect(page.getByText('de 1 dentro')).toBeVisible()
 
   // Queda en la lista de Participantes del evento.
   await page.goto(`/eventos/${eventId}`, { waitUntil: 'domcontentloaded' })

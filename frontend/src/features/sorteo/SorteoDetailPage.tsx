@@ -4,8 +4,6 @@ import { errorMessage } from '@/lib/errorMessage'
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  CalendarDays,
-  Circle,
   CheckCircle2,
   ShieldCheck,
   MoreVertical,
@@ -25,7 +23,6 @@ import {
   IconoExportar,
   IconoGirar,
   IconoPremio,
-  IconoRuleta,
 } from '@/components/icons/sorteo360'
 import { Tabs } from '@/components/ui/Tabs'
 import { Pagination } from '@/components/ui/Pagination'
@@ -72,6 +69,7 @@ import {
   hasAnyDraw,
   liveDraw,
   liveHandover,
+  pasosDePreparacion,
   prizesOf,
   sinPuerta,
 } from './raffleView'
@@ -103,7 +101,6 @@ import { descargarBlob } from '@/lib/download'
 import { exportSheetsToExcel } from '@/lib/exportUtils'
 import { segundosDePresencia } from './presencia'
 import { TiempoPresencia } from './components/TiempoPresencia'
-import { useBranding } from '@/lib/branding'
 import { PersonalizacionMarcaCard } from './components/PersonalizacionMarcaCard'
 
 const CertificadoPremioModal = lazy(() =>
@@ -248,7 +245,6 @@ export function SorteoDetailPage() {
 
   const nombreEvento = evento?.name ?? 'Sorteo'
   const { data: participantesData } = useRaffleParticipants(eventId)
-  const branding = useBranding(eventId)
 
   if (isLoading) return <Spinner />
 
@@ -276,34 +272,9 @@ export function SorteoDetailPage() {
   const premios = prizesOf(sorteo)
   const totalPremios = premios.length
   const premiosSorteados = premios.filter((p) => p.state !== 'undrawn').length
-  const premiosEntregados = premios.filter((p) => p.state === 'redeemed').length
   const totalParticipantes = participantesData?.length ?? 0
   const conCheckIn = participantesData?.filter((p) => p.checkedIn).length ?? 0
-  // Lo que conviene tener listo antes de la noche; cada paso lleva a la pestaña donde se resuelve.
-  const preparacion: { texto: string; listo: boolean; pestana: Pestana }[] = [
-    { texto: 'Rondas creadas', listo: sorteo.rounds.length > 0, pestana: 'premios' },
-    { texto: 'Premios cargados', listo: totalPremios > 0, pestana: 'premios' },
-    { texto: 'Participantes cargados', listo: totalParticipantes > 0, pestana: 'participantes' },
-    ...(sinPuerta(sorteo)
-      ? []
-      : [
-          {
-            texto: 'Participantes con check-in',
-            listo: conCheckIn > 0,
-            pestana: 'participantes' as const,
-          },
-        ]),
-    {
-      texto: 'Firmantes del certificado',
-      listo: sorteo.certificateSigners.length > 0,
-      pestana: 'reglas',
-    },
-    {
-      texto: 'Instrucciones de retiro',
-      listo: Boolean(sorteo.pickupInstructions),
-      pestana: 'reglas',
-    },
-  ]
+  const pendientes = pasosDePreparacion(sorteo, participantesData ?? []).filter((p) => !p.listo)
   const ganadores = premios.flatMap((premio) => {
     const draw = liveDraw(premio)
     return draw ? [{ premio, draw }] : []
@@ -590,243 +561,182 @@ export function SorteoDetailPage() {
         ]}
       />
 
-      {/* Encabezado: el evento, su estado y la acción principal, sobre la franja de la marca */}
-      <section className="relative z-20 rounded-3xl border border-slate-200 bg-card shadow-sm dark:border-slate-800">
-        <div className="relative rounded-t-3xl bg-brand-deep px-5 py-6 text-white sm:px-8">
-          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 items-center gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-sm">
-                {branding.logoUrl ? (
-                  <img
-                    src={branding.logoUrl}
-                    alt={branding.companyName}
-                    className="h-full w-full object-contain"
-                  />
-                ) : (
-                  <IconoRuleta className="h-7 w-7 text-brand" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/70">
-                  {branding.companyName}
-                </p>
-                <h1 className="line-clamp-2 text-xl font-black leading-tight tracking-tight [overflow-wrap:anywhere] sm:truncate sm:text-3xl">
-                  {nombreEvento}
-                </h1>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-white/80">
-                  <EstadoSorteoBadge estado={sorteo.state} />
-                  {evento && (
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarDays className="h-3.5 w-3.5" />
-                      {formatDate(evento.startDate)}
-                    </span>
-                  )}
-                </div>
-              </div>
+      {/* Encabezado: el evento, su estado y la acción principal */}
+      <section className="relative z-20">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-balance text-2xl font-extrabold tracking-tight text-foreground [overflow-wrap:anywhere] sm:text-3xl">
+              {nombreEvento}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <EstadoSorteoBadge estado={sorteo.state} />
+              <span>
+                {evento && `${formatDate(evento.startDate)} · `}
+                {totalParticipantes} {totalParticipantes === 1 ? 'participante' : 'participantes'}
+                {!sinPuerta(sorteo) &&
+                  totalParticipantes > 0 &&
+                  (conCheckIn === totalParticipantes
+                    ? ', todos con entrada'
+                    : `, ${conCheckIn} con entrada`)}
+              </span>
             </div>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Acciones del sorteo: el mismo menú flotante que el de los tres puntos. Solo lo
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Acciones del sorteo: el mismo menú flotante que el de los tres puntos. Solo lo
                   deshabilitado lleva globo, para decir por qué. */}
-              <Button
-                ref={accionesRef}
-                variant="outline"
-                size="sm"
-                onClick={() => setShowSecondaryMenu((v) => !v)}
-                aria-haspopup="menu"
-                aria-expanded={showSecondaryMenu}
-                className="cursor-pointer rounded-xl border-white bg-white px-4 py-2 text-sm font-semibold text-brand shadow-lg hover:bg-white/90 flex items-center gap-1.5"
-              >
-                <span>Acciones</span>
-                <ChevronDown
-                  className={cn(
-                    'ml-0.5 h-3.5 w-3.5 opacity-70 transition-transform',
-                    showSecondaryMenu && 'rotate-180',
-                  )}
-                />
-              </Button>
-              <ActionMenu
-                open={showSecondaryMenu}
-                onClose={() => setShowSecondaryMenu(false)}
-                anchorRef={accionesRef}
-                className="w-60"
-              >
-                {completarPrincipal ? (
-                  <MenuItem
-                    disabled={!canDraw.allowed}
-                    title={canDraw.allowed ? undefined : completarTitle}
-                    onClick={abrirCompletar}
-                  >
-                    <CheckCircle2 className="h-4 w-4" /> Completar sorteo
-                  </MenuItem>
-                ) : (
-                  <MenuItem
-                    disabled={iniciarDeshabilitado}
-                    title={iniciarDeshabilitado ? iniciarTitle : undefined}
-                    onClick={() => {
-                      setShowSecondaryMenu(false)
-                      setShowIniciarModal(true)
-                    }}
-                  >
-                    <IconoGirar className="h-4 w-4" /> {textoBotonAccion}
-                  </MenuItem>
+            <Button
+              ref={accionesRef}
+              variant="outline"
+              size="sm"
+              onClick={() => setShowSecondaryMenu((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={showSecondaryMenu}
+              className="flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold"
+            >
+              <span>Acciones</span>
+              <ChevronDown
+                className={cn(
+                  'ml-0.5 h-3.5 w-3.5 opacity-70 transition-transform',
+                  showSecondaryMenu && 'rotate-180',
                 )}
+              />
+            </Button>
+            <ActionMenu
+              open={showSecondaryMenu}
+              onClose={() => setShowSecondaryMenu(false)}
+              anchorRef={accionesRef}
+              className="w-60"
+            >
+              {completarPrincipal && (
+                <MenuItem
+                  disabled={!canDraw.allowed}
+                  title={canDraw.allowed ? undefined : completarTitle}
+                  onClick={abrirCompletar}
+                >
+                  <CheckCircle2 className="h-4 w-4" /> Completar sorteo
+                </MenuItem>
+              )}
+              <MenuItem
+                onClick={() => {
+                  setShowSecondaryMenu(false)
+                  setShowEscaner(true)
+                }}
+              >
+                <IconoCheckInQr className="h-4 w-4" /> Canjear QR
+              </MenuItem>
+              {!sinPuerta(sorteo) && (
                 <MenuItem
                   onClick={() => {
                     setShowSecondaryMenu(false)
-                    setShowEscaner(true)
+                    window.open('/scanner', '_blank')
                   }}
                 >
-                  <IconoCheckInQr className="h-4 w-4" /> Canjear QR
+                  <Smartphone className="h-4 w-4" /> Terminal escáner QR
                 </MenuItem>
-                {!sinPuerta(sorteo) && (
-                  <MenuItem
-                    onClick={() => {
-                      setShowSecondaryMenu(false)
-                      window.open('/scanner', '_blank')
-                    }}
-                  >
-                    <Smartphone className="h-4 w-4" /> Terminal escáner QR
-                  </MenuItem>
-                )}
-                <MenuSeparator />
-                <MenuItem
-                  disabled={!actaVigente}
-                  title={actaVigente ? undefined : 'Se genera al completar el sorteo.'}
-                  onClick={descargarActa}
-                >
-                  <IconoActa className="h-4 w-4" /> Descargar acta notarial
-                </MenuItem>
-                <MenuItem
-                  onClick={() => {
-                    setShowSecondaryMenu(false)
-                    handleExportarCSV()
-                  }}
-                >
-                  <IconoExportar className="h-4 w-4" /> Exportar resultados (CSV)
-                </MenuItem>
-                <MenuItem
-                  onClick={() => {
-                    setShowSecondaryMenu(false)
-                    handleExportarExcel()
-                  }}
-                >
-                  <IconoExportar className="h-4 w-4" /> Exportar resultados (Excel)
-                </MenuItem>
-                <MenuItem
-                  onClick={() => {
-                    setShowSecondaryMenu(false)
-                    handleExportarParaExcluir()
-                  }}
-                >
-                  <IconoExportar className="h-4 w-4" /> Exportar ganadores para excluir
-                </MenuItem>
-                {sorteo.state === 'in_progress' && (
-                  <>
-                    <MenuSeparator />
-                    {!completarPrincipal && (
-                      <MenuItem
-                        disabled={!canDraw.allowed}
-                        title={canDraw.allowed ? undefined : completarTitle}
-                        onClick={abrirCompletar}
-                      >
-                        <CheckCircle2 className="h-4 w-4" /> Completar sorteo
-                      </MenuItem>
-                    )}
+              )}
+              <MenuSeparator />
+              <MenuItem
+                disabled={!actaVigente}
+                title={actaVigente ? undefined : 'Se genera al completar el sorteo.'}
+                onClick={descargarActa}
+              >
+                <IconoActa className="h-4 w-4" /> Descargar acta notarial
+              </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  setShowSecondaryMenu(false)
+                  handleExportarCSV()
+                }}
+              >
+                <IconoExportar className="h-4 w-4" /> Exportar resultados (CSV)
+              </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  setShowSecondaryMenu(false)
+                  handleExportarExcel()
+                }}
+              >
+                <IconoExportar className="h-4 w-4" /> Exportar resultados (Excel)
+              </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  setShowSecondaryMenu(false)
+                  handleExportarParaExcluir()
+                }}
+              >
+                <IconoExportar className="h-4 w-4" /> Exportar ganadores para excluir
+              </MenuItem>
+              {sorteo.state === 'in_progress' && (
+                <>
+                  <MenuSeparator />
+                  {!completarPrincipal && (
                     <MenuItem
-                      tone="danger"
-                      disabled={reopenDisabled}
-                      title={reopenDisabled ? reopenTitle : undefined}
-                      onClick={() => {
-                        setShowSecondaryMenu(false)
-                        reopenRaffle.reset()
-                        setShowReopen(true)
-                      }}
-                    >
-                      <Undo2 className="h-4 w-4" /> Reabrir sorteo
-                    </MenuItem>
-                    <MenuItem
-                      tone="danger"
                       disabled={!canDraw.allowed}
-                      title={canDraw.allowed ? undefined : canDraw.title}
-                      onClick={() => {
-                        setShowSecondaryMenu(false)
-                        setShowReset(true)
-                      }}
+                      title={canDraw.allowed ? undefined : completarTitle}
+                      onClick={abrirCompletar}
                     >
-                      <RotateCcw className="h-4 w-4" /> Reiniciar sorteo
+                      <CheckCircle2 className="h-4 w-4" /> Completar sorteo
                     </MenuItem>
-                  </>
-                )}
-              </ActionMenu>
-            </div>
+                  )}
+                  <MenuItem
+                    tone="danger"
+                    disabled={reopenDisabled}
+                    title={reopenDisabled ? reopenTitle : undefined}
+                    onClick={() => {
+                      setShowSecondaryMenu(false)
+                      reopenRaffle.reset()
+                      setShowReopen(true)
+                    }}
+                  >
+                    <Undo2 className="h-4 w-4" /> Reabrir sorteo
+                  </MenuItem>
+                  <MenuItem
+                    tone="danger"
+                    disabled={!canDraw.allowed}
+                    title={canDraw.allowed ? undefined : canDraw.title}
+                    onClick={() => {
+                      setShowSecondaryMenu(false)
+                      setShowReset(true)
+                    }}
+                  >
+                    <RotateCcw className="h-4 w-4" /> Reiniciar sorteo
+                  </MenuItem>
+                </>
+              )}
+            </ActionMenu>
+            {sorteo.state !== 'completed' && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    window.open(
+                      rutaProyector(eventId),
+                      'sorteo360-proyector',
+                      'width=1366,height=768',
+                    )
+                  }
+                  className="cursor-pointer rounded-xl px-4 py-2 text-sm font-semibold"
+                >
+                  Abrir pantalla
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={completarPrincipal ? abrirCompletar : () => setShowIniciarModal(true)}
+                  disabled={completarPrincipal ? !canDraw.allowed : iniciarDeshabilitado}
+                  title={completarPrincipal ? completarTitle : iniciarTitle}
+                  className="cursor-pointer rounded-xl bg-brand px-4 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {completarPrincipal ? 'Completar sorteo' : textoBotonAccion}
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Indicadores: el avance de la noche de un vistazo */}
-        <dl className="grid grid-cols-3 divide-slate-100 lg:grid-cols-4 lg:divide-x dark:divide-slate-800">
-          <div className="col-span-3 p-4 sm:p-5 lg:col-span-1">
-            <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground sm:text-[11px] sm:tracking-wider">
-              Premios sorteados
-            </dt>
-            <dd className="mt-1 text-xl font-black sm:text-2xl text-foreground">
-              {premiosSorteados}
-              <span className="text-base font-bold text-muted-foreground"> / {totalPremios}</span>
-            </dd>
-            <div
-              className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
-              role="progressbar"
-              aria-label="Premios sorteados"
-              aria-valuemin={0}
-              aria-valuemax={totalPremios}
-              aria-valuenow={premiosSorteados}
-            >
-              <div
-                className="h-full rounded-full bg-brand-accent transition-all"
-                style={{ width: `${totalPremios ? (premiosSorteados / totalPremios) * 100 : 0}%` }}
-              />
-            </div>
-          </div>
-          <div className="min-w-0 p-4 sm:p-5">
-            <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground sm:text-[11px] sm:tracking-wider">
-              Participantes
-            </dt>
-            <dd className="mt-1 text-xl font-black sm:text-2xl text-foreground">
-              {totalParticipantes}
-            </dd>
-            <p className="text-xs text-muted-foreground">
-              {sinPuerta(sorteo) ? 'Todos participan' : `${conCheckIn} con check-in`}
-            </p>
-          </div>
-          <div
-            className="min-w-0 p-4 sm:p-5"
-            title={
-              nextPrize
-                ? `Para el próximo premio por sortear: ${nextPrize.name}`
-                : 'Solo con el sorteo en curso y un premio por sortear.'
-            }
-          >
-            <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground sm:text-[11px] sm:tracking-wider">
-              En la tómbola
-            </dt>
-            <dd className="mt-1 text-xl font-black sm:text-2xl text-brand dark:text-brand-accent">
-              {nextPrize && nextPrizePool ? nextPrizePool.count : '—'}
-            </dd>
-            <p className="text-xs text-muted-foreground">para el próximo premio</p>
-          </div>
-          <div className="min-w-0 p-4 sm:p-5">
-            <dt className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground sm:text-[11px] sm:tracking-wider">
-              Entregados
-            </dt>
-            <dd className="mt-1 text-xl font-black sm:text-2xl text-emerald-600 dark:text-emerald-400">
-              {premiosEntregados}
-            </dd>
-            <p className="text-xs text-muted-foreground">de {ganadores.length} ganadores</p>
-          </div>
-        </dl>
-
         {/* Navegación de la ficha */}
-        <div className="border-t border-slate-100 px-6 dark:border-slate-800">
+        <div className="mt-5 border-b border-border">
           <Tabs
             value={activeTab}
             onChange={setActiveTab}
@@ -1010,8 +920,6 @@ export function SorteoDetailPage() {
           {/* Tab 2: Participantes */}
           {activeTab === 'participantes' && (
             <div className="space-y-3">
-              <PuertasCard eventId={eventId} canEdit={canWrite.allowed} />
-              {canWrite.allowed && <ConexionesCard eventId={eventId} />}
               {canWrite.allowed && (
                 <div className="flex justify-end">
                   <Button
@@ -1031,6 +939,8 @@ export function SorteoDetailPage() {
                 </div>
               )}
               <ParticipantesTable raffle={sorteo} />
+              <PuertasCard eventId={eventId} canEdit={canWrite.allowed} />
+              {canWrite.allowed && <ConexionesCard eventId={eventId} />}
               {excluirEnLote && (
                 <Suspense fallback={null}>
                   <ExcluirEnLoteModal
@@ -1490,7 +1400,7 @@ export function SorteoDetailPage() {
           )}
         </div>
 
-        {/* Panel de control: lo próximo que hay que hacer y qué falta preparar */}
+        {/* Panel lateral: lo próximo que hay que hacer y lo que todavía falta */}
         {activeTab === 'premios' && (
           <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
             <section className="rounded-2xl border border-slate-200 bg-card p-5 shadow-sm dark:border-slate-800">
@@ -1538,8 +1448,11 @@ export function SorteoDetailPage() {
                 </p>
               ) : sorteo.state === 'draft' ? (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Completa la lista y pulsa <strong>{textoBotonAccion}</strong> para congelar la
-                  tómbola.
+                  {pendientes.length === 0
+                    ? 'Todo listo. Al iniciar se congela la tómbola.'
+                    : pendientes.length === 1
+                      ? 'Falta un dato para que el acta salga completa.'
+                      : `Faltan ${pendientes.length} datos para que el acta salga completa.`}
                 </p>
               ) : (
                 <Button
@@ -1551,70 +1464,23 @@ export function SorteoDetailPage() {
                   <CheckCircle2 className="mr-1.5 h-4 w-4" /> Completar sorteo
                 </Button>
               )}
-            </section>
-
-            <section className="rounded-2xl border border-slate-200 bg-card p-5 shadow-sm dark:border-slate-800">
-              <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Preparación
-              </h2>
-              <ul className="mt-3 space-y-1">
-                {preparacion.map((paso) => (
-                  <li key={paso.texto}>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab(paso.pestana)}
-                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted"
-                    >
-                      {paso.listo ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      ) : (
-                        <Circle className="h-4 w-4 shrink-0 text-slate-300 dark:text-slate-600" />
-                      )}
-                      <span className={paso.listo ? 'text-foreground' : 'text-muted-foreground'}>
-                        {paso.texto}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-
-            <section className="rounded-2xl border border-slate-200 bg-card p-2 shadow-sm dark:border-slate-800">
-              {!sinPuerta(sorteo) && (
-                <button
-                  type="button"
-                  onClick={() => window.open('/scanner', '_blank')}
-                  className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
-                >
-                  <Smartphone className="h-4 w-4 text-brand dark:text-brand-accent" /> Escáner de la
-                  puerta
-                </button>
+              {sorteo.state !== 'completed' && pendientes.length > 0 && (
+                <ul className="mt-3 divide-y divide-border border-t border-border">
+                  {pendientes.map((paso) => (
+                    <li key={paso.texto} className="flex items-center justify-between gap-3 py-2">
+                      <span className="text-sm text-foreground">{paso.texto}</span>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab(paso.pestana)}
+                        aria-label={`Completar: ${paso.texto}`}
+                        className="cursor-pointer rounded-lg border border-border px-2.5 py-1 text-xs font-bold hover:bg-muted"
+                      >
+                        Completar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
-              <button
-                type="button"
-                onClick={handleExportarCSV}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
-              >
-                <IconoExportar className="h-4 w-4 text-brand dark:text-brand-accent" /> Exportar
-                resultados (CSV)
-              </button>
-              <button
-                type="button"
-                onClick={handleExportarExcel}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
-              >
-                <IconoExportar className="h-4 w-4 text-brand dark:text-brand-accent" /> Exportar
-                resultados (Excel)
-              </button>
-              <button
-                type="button"
-                disabled={!actaVigente}
-                title={actaVigente ? undefined : 'Se genera al completar el sorteo.'}
-                onClick={descargarActa}
-                className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <IconoActa className="h-4 w-4 text-brand dark:text-brand-accent" /> Descargar acta
-              </button>
             </section>
           </aside>
         )}

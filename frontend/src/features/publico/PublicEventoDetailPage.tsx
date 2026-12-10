@@ -16,6 +16,7 @@ import { Card } from '@/components/ui/Card'
 import { Spinner, ErrorNote } from '@/components/ui/Feedback'
 import { Modal } from '@/components/ui/Modal'
 import { formatDateRange } from '@/lib/format'
+import { downloadIcs } from '@/lib/ics'
 import { eventoTypeLabel, idiomaLabel } from '@/lib/labels'
 import { coverImageFor, GALLERY_PHOTOS } from './coverImages'
 import { RegistroEventoPublicoModal } from './RegistroEventoPublicoModal'
@@ -52,6 +53,7 @@ const UI_LANG: Record<
     regEnabled: string
     regClosed: string
     btnRegister: string
+    btnCalendar: string
     btnNotActive: string
   }
 > = {
@@ -83,6 +85,7 @@ const UI_LANG: Record<
     regEnabled: 'Registro de invitados habilitado',
     regClosed: 'Este evento ya no admite registros.',
     btnRegister: 'Registrarme al evento',
+    btnCalendar: 'Agregar a mi calendario',
     btnNotActive: 'Inscripción no disponible',
   },
   en: {
@@ -111,6 +114,7 @@ const UI_LANG: Record<
     regEnabled: 'Guest registration enabled',
     regClosed: 'Registration for this event is closed.',
     btnRegister: 'Register for event',
+    btnCalendar: 'Add to my calendar',
     btnNotActive: 'Registration Unavailable',
   },
   fr: {
@@ -140,6 +144,7 @@ const UI_LANG: Record<
     regEnabled: 'Inscription des invités activée',
     regClosed: "Cet événement n'accepte plus d'inscriptions.",
     btnRegister: "S'inscrire à l'événement",
+    btnCalendar: 'Ajouter à mon calendrier',
     btnNotActive: 'Inscription indisponible',
   },
   pt: {
@@ -169,6 +174,7 @@ const UI_LANG: Record<
     regEnabled: 'Inscrição de convidados habilitada',
     regClosed: 'Este evento não aceita mais inscrições.',
     btnRegister: 'Registrar-se no evento',
+    btnCalendar: 'Adicionar à minha agenda',
     btnNotActive: 'Inscrição indisponível',
   },
   de: {
@@ -199,6 +205,7 @@ const UI_LANG: Record<
     regEnabled: 'Gästeanmeldung aktiviert',
     regClosed: 'Anmeldung für diese Veranstaltung geschlossen.',
     btnRegister: 'Anmelden zur Veranstaltung',
+    btnCalendar: 'Zum Kalender hinzufügen',
     btnNotActive: 'Anmeldung nicht verfügbar',
   },
   it: {
@@ -228,6 +235,7 @@ const UI_LANG: Record<
     regEnabled: 'Registrazione ospiti abilitata',
     regClosed: 'Questo evento non accetta più registrazioni.',
     btnRegister: "Registrati all'evento",
+    btnCalendar: 'Aggiungi al mio calendario',
     btnNotActive: 'Registrazione non disponible',
   },
 }
@@ -485,6 +493,24 @@ export function PublicEventoDetailPage() {
             </Card>
 
             <Card className="p-6 bg-white dark:bg-slate-900 space-y-3 text-center">
+              {!isClosed && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full gap-2 rounded-xl py-3 text-xs"
+                  onClick={() =>
+                    downloadIcs('evento', {
+                      title: evento.name,
+                      description: evento.description ?? undefined,
+                      location: sede ? `${sede.name}, ${sede.country}` : undefined,
+                      startDate: evento.startDate.slice(0, 10),
+                      endDate: evento.endDate.slice(0, 10),
+                    })
+                  }
+                >
+                  <Calendar size={14} /> {t.btnCalendar}
+                </Button>
+              )}
               {registroAbierto ? (
                 <>
                   <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">

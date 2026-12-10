@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
-import { SearchableSelect } from '@/components/ui/SearchableSelect'
+import { Tabs } from '@/components/ui/Tabs'
 import { Link, useNavigate } from 'react-router-dom'
-import { Building2, CalendarDays, Plus, Trash2, Eye, Filter } from 'lucide-react'
+import { Building2, CalendarDays, Plus, Trash2, Eye } from 'lucide-react'
 import { IconoEnVivo, IconoRuleta } from '@/components/icons/sorteo360'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
@@ -20,6 +20,9 @@ import { formatDate } from '@/lib/format'
 import { raffleStateLabel } from '@/lib/labels'
 import { getBranding } from '@/lib/branding'
 import { useRaffleList } from './hooks'
+import { useAbiertoPorParametro } from '@/lib/useAbiertoPorParametro'
+import { useGuardado } from '@/lib/useGuardado'
+import { sinAcentos } from '@/lib/utils'
 import { AccionSorteoModal } from './components/AccionSorteoModal'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { NuevoSorteoModal } from './components/NuevoSorteoModal'
@@ -30,10 +33,10 @@ export function SorteosListPage() {
   const { data, isLoading, error } = useRaffleList()
   const canWrite = useCan(ROLES.rafflesWrite)
   const canDeleteAny = useCan(ROLES.eventsDelete)
-  const [viewMode, setViewMode] = useState<ViewMode>('list')
+  const [viewMode, setViewMode] = useGuardado<ViewMode>('sorteo360.sorteos-vista', 'list')
   const [search, setSearch] = useState('')
   const [estadoFilter, setEstadoFilter] = useState<string>('todos')
-  const [showNuevoModal, setShowNuevoModal] = useState(false)
+  const [showNuevoModal, abrirNuevo, cerrarNuevo] = useAbiertoPorParametro('nuevo')
   const [sorteoABorrar, setSorteoABorrar] = useState<RaffleListItem | null>(null)
 
   const sorteos = useMemo(() => data?.items ?? [], [data])
@@ -44,7 +47,7 @@ export function SorteosListPage() {
   )
   const filteredSorteos = useMemo(() => {
     return sorteos.filter((s) => {
-      const matchSearch = s.eventName.toLowerCase().includes(search.toLowerCase())
+      const matchSearch = sinAcentos(s.eventName).includes(sinAcentos(search))
       const matchEstado = estadoFilter === 'todos' || s.state === estadoFilter
       return matchSearch && matchEstado
     })
@@ -173,19 +176,19 @@ export function SorteosListPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
-              Sorteos & Rifas
+              Sorteos
             </h1>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              Gestión de rifas institucionales, una por evento.
+              Uno por fiesta o ronda grande de premios.
             </p>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
             <ViewModeToggle value={viewMode} onChange={setViewMode} size="sm" />
             <Button
-              onClick={() => setShowNuevoModal(true)}
+              onClick={abrirNuevo}
               disabled={!canWrite.allowed}
               title={canWrite.title}
-              className="bg-brand-deep hover:bg-brand-deep/90 text-white font-bold cursor-pointer"
+              className="bg-brand-deep hover:bg-brand-deep/90 text-white font-bold cursor-pointer max-lg:hidden"
             >
               <Plus className="w-4 h-4 mr-2" />
               Nuevo Sorteo
@@ -206,20 +209,26 @@ export function SorteosListPage() {
             />
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Filter className="w-4 h-4 text-slate-400" />
-            <SearchableSelect
+          <div className="max-w-full overflow-x-auto">
+            <Tabs
+              variant="segmented"
+              size="sm"
+              className="whitespace-nowrap"
               value={estadoFilter}
-              onChange={(e) => setEstadoFilter(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
-            >
-              <option value="todos">Todos los Estados</option>
-              {(['draft', 'in_progress', 'completed'] as const).map((state) => (
-                <option key={state} value={state}>
-                  {raffleStateLabel[state]}
-                </option>
-              ))}
-            </SearchableSelect>
+              onChange={setEstadoFilter}
+              items={['todos', 'draft', 'in_progress', 'completed'].map((estado) => ({
+                key: estado,
+                label:
+                  estado === 'todos'
+                    ? 'Todos'
+                    : raffleStateLabel[estado as RaffleListItem['state']],
+                badge: (
+                  <span className="tabular-nums">
+                    {sorteos.filter((s) => estado === 'todos' || s.state === estado).length}
+                  </span>
+                ),
+              }))}
+            />
           </div>
         </div>
       </Card>
@@ -396,7 +405,7 @@ export function SorteosListPage() {
       {/* Modal Nuevo Sorteo */}
       {showNuevoModal && (
         <NuevoSorteoModal
-          onClose={() => setShowNuevoModal(false)}
+          onClose={cerrarNuevo}
           onCreated={(eventId) => navigate(`/sorteo/sorteos/${eventId}`)}
         />
       )}

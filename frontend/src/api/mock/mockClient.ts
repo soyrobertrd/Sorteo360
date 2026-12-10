@@ -1410,8 +1410,12 @@ export class MockApiClient implements ApiClient {
         (id !== null && MockApiClient.idNormalizado(p.employeeCode) === id),
     )
     let persona = coinciden.length === 1 ? coinciden[0] : undefined
+    const nueva = !persona
     if (!persona) {
-      if (!publico || !body.fullName?.trim()) throw rechazo('SESSION_PERSON_NOT_FOUND', 404)
+      // Lista cerrada, como en la puerta: un desconocido solo entra si el evento tiene `walk_ins`.
+      const abierto = this.findEvento(roster).modules?.includes('walk_ins')
+      if (!publico || !abierto || !body.fullName?.trim())
+        throw rechazo('SESSION_PERSON_NOT_FOUND', 404)
       persona = {
         id: `part-${crypto.randomUUID()}`,
         fullName: body.fullName.trim(),
@@ -1427,7 +1431,6 @@ export class MockApiClient implements ApiClient {
         qualified: true,
         override: null,
       }
-      padron.push(persona)
     }
     const pid = persona.id
     const tomadas = sesiones.filter(
@@ -1453,6 +1456,8 @@ export class MockApiClient implements ApiClient {
         throw new ApiError(`La sesión «${s.name}» no tiene cupo.`, 409)
       tomadas.push(s)
     }
+    // Entra al padrón recién cuando todo pasó, como en el servicio.
+    if (nueva) padron.push(persona)
     for (const s of pedidas)
       if (!this.inscripciones.some((i) => i.sessionId === s.id && i.participantId === pid))
         this.inscripciones.push({ sessionId: s.id, participantId: pid })

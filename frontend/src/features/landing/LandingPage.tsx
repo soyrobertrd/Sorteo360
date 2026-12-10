@@ -17,10 +17,12 @@ import { PREGUNTAS } from './preguntas'
 import { PASOS } from '@/features/sorteos/sorteosData'
 import { useSeo } from '@/lib/seo'
 import { config } from '@/lib/config'
+import { useAbiertoPorParametro } from '@/lib/useAbiertoPorParametro'
 import { cn } from '@/lib/utils'
 import { VIDEO } from '@/lib/mediaSeo'
 import { PAGINAS_SORTEO, rutaSorteo } from '@/features/sorteos/sorteosData'
-import { MovilPuerta, MovilSortea, TombolaIlustrada } from './Ilustraciones'
+import { SorteoRapido } from '@/features/sorteos/SorteoRapido'
+import { MovilPuerta, MovilSortea, PantallaIlustrada } from './Ilustraciones'
 
 /**
  * La página pública de Sorteo360, en `/`: para que nos encuentren. No hay registro propio: el
@@ -227,7 +229,7 @@ export function LandingPage() {
     },
   })
   // Las páginas de captación enlazan a `/?demo=1` para caer directo en el formulario.
-  const [demo, setDemo] = useState(() => new URLSearchParams(window.location.search).has('demo'))
+  const [demo, abrirDemo, cerrarDemo] = useAbiertoPorParametro('demo')
   const [grupoActivo, setGrupoActivo] = useState<GrupoFuncionId>('preparacion')
   const funcionesVisibles = FUNCIONES.filter((f) => f.grupo === grupoActivo)
 
@@ -281,9 +283,9 @@ export function LandingPage() {
             <a href="#preguntas" className={focusLink}>
               Preguntas
             </a>
-            <Link to="/sorteo-gratis" className={focusLink}>
+            <a href="#prueba" className={focusLink}>
               Sorteo gratis
-            </Link>
+            </a>
           </nav>
           <div className="flex items-center gap-2">
             <Link
@@ -292,52 +294,75 @@ export function LandingPage() {
             >
               Entrar
             </Link>
-            <DemoButton variant="header" onClick={() => setDemo(true)} />
+            <DemoButton variant="header" onClick={abrirDemo} />
           </div>
         </div>
       </header>
 
       <main id="contenido-principal">
-        <section className="relative overflow-hidden">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-80 w-full max-w-4xl -translate-x-1/2 rounded-full bg-gradient-to-r from-brand/14 via-brand-accent/18 to-brand/10 blur-3xl dark:from-brand/18 dark:via-brand-accent/10 dark:to-brand/10"
-          />
+        <section>
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.08fr_0.92fr]">
             <div>
-              <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/8 px-3.5 py-1 text-xs font-semibold text-brand-deep dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand dark:bg-brand-accent" />
-                Plataforma de sorteos y control de acceso
-              </span>
-              <h1 className="text-4xl font-black leading-[1.06] tracking-tight text-balance lg:text-5xl">
+              <h1 className="text-balance text-4xl font-black leading-[1.06] lg:text-5xl">
                 Sorteos en vivo, de la puerta al acta notarial
               </h1>
-              <p className="mt-5 max-w-xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
+              <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
                 Carga la lista de invitados, valida entradas con QR, proyecta el sorteo en pantalla
-                grande y genera el acta notarial en PDF.
+                grande y genera el acta en PDF.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
-                <DemoButton variant="primary" onClick={() => setDemo(true)} />
+                <DemoButton variant="primary" onClick={abrirDemo} />
                 <a
-                  href="#pantallas"
-                  className="inline-flex items-center rounded-xl border border-border bg-card px-6 py-3 font-bold shadow-xs transition-all hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  href="#prueba"
+                  className="inline-flex items-center rounded-xl border border-border bg-card px-6 py-3 font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
-                  Ver las pantallas
+                  Hacer un sorteo gratis
                 </a>
               </div>
-              <div className="mt-6 flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
-                <span className="rounded-full border border-border bg-card px-3 py-1">
-                  10 formatos en pantalla
-                </span>
-                <span className="rounded-full border border-border bg-card px-3 py-1">
-                  Funciona sin internet
-                </span>
-                <span className="rounded-full border border-border bg-card px-3 py-1">
-                  Demo con tu tipo de evento
-                </span>
-              </div>
             </div>
-            <TombolaIlustrada />
+            <PantallaIlustrada />
+          </div>
+          <dl className="mx-auto grid max-w-6xl gap-6 border-t border-border px-4 py-8 sm:grid-cols-3 sm:px-6">
+            {[
+              ['En la puerta', 'Entrada con QR desde cualquier teléfono.'],
+              ['En la pantalla', '10 formatos con la marca de tu empresa.'],
+              ['Al terminar', 'Acta, certificados y control de entregas.'],
+            ].map(([momento, texto]) => (
+              <div key={momento}>
+                <dt className="font-bold">{momento}</dt>
+                <dd className="mt-1 text-sm text-muted-foreground">{texto}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section id="prueba" className="scroll-mt-20 border-t border-border bg-card">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+            <LandingSectionHeader
+              title="Haz un sorteo ahora, gratis y sin registro"
+              description="Escribe hasta 30 participantes y 20 premios y el servidor sortea al azar. Cada persona gana como máximo un premio."
+            />
+            <SorteoRapido titulo="h3" />
+            <figure className="mt-12 max-w-2xl">
+              <video
+                controls
+                muted
+                playsInline
+                preload="none"
+                poster={VIDEO.poster}
+                width={1280}
+                height={720}
+                aria-describedby="video-descripcion"
+                className="aspect-video w-full rounded-lg border border-border bg-muted"
+              >
+                <source src={VIDEO.src} type="video/webm" />
+                Tu navegador no reproduce este video: {VIDEO.descripcion}
+              </video>
+              <figcaption id="video-descripcion" className="mt-3 text-sm text-muted-foreground">
+                <strong className="font-semibold text-foreground">{VIDEO.nombre}.</strong>{' '}
+                {VIDEO.descripcion}
+              </figcaption>
+            </figure>
           </div>
         </section>
 
@@ -452,45 +477,8 @@ export function LandingPage() {
                   salón y sincronizan cuando vuelve la conexión.
                 </p>
               </div>
-              <DemoButton variant="inverted" onClick={() => setDemo(true)} />
+              <DemoButton variant="inverted" onClick={abrirDemo} />
             </div>
-          </div>
-        </section>
-
-        <section id="prueba" className="scroll-mt-20 border-t border-border bg-card">
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-2">
-            <div className="space-y-4">
-              <LandingSectionHeader
-                title="Haz un sorteo ahora, gratis y sin registro"
-                description="Escribe hasta 30 participantes y 20 premios y el servidor sortea al azar. Un sorteo cada 24 horas por conexión; para sortear sin límite, con QR en la puerta y acta notarial, pide una demo."
-              />
-              <Link
-                to="/sorteo-gratis"
-                className="inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3 font-bold text-(--brand-primary-contrast) shadow-sm transition-all hover:bg-brand-deep hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                Probar el sorteo gratis
-              </Link>
-            </div>
-            <figure>
-              <video
-                controls
-                muted
-                playsInline
-                preload="none"
-                poster={VIDEO.poster}
-                width={1280}
-                height={720}
-                aria-describedby="video-descripcion"
-                className="aspect-video w-full rounded-lg border border-border bg-muted"
-              >
-                <source src={VIDEO.src} type="video/webm" />
-                Tu navegador no reproduce este video: {VIDEO.descripcion}
-              </video>
-              <figcaption id="video-descripcion" className="mt-3 text-sm text-muted-foreground">
-                <strong className="font-semibold text-foreground">{VIDEO.nombre}.</strong>{' '}
-                {VIDEO.descripcion}
-              </figcaption>
-            </figure>
           </div>
         </section>
 
@@ -525,7 +513,7 @@ export function LandingPage() {
               <p className="text-sm leading-relaxed text-muted-foreground">
                 ¿Tienes un evento en puerta y quieres verlo con tus propias reglas y premios?
               </p>
-              <DemoButton variant="primary" onClick={() => setDemo(true)} />
+              <DemoButton variant="primary" onClick={abrirDemo} />
             </div>
             <div className="divide-y divide-border border-y border-border">
               {PREGUNTAS.map(([pregunta, respuesta]) => (
@@ -568,7 +556,7 @@ export function LandingPage() {
         </div>
       </footer>
 
-      {demo && <SolicitarDemoModal onClose={() => setDemo(false)} />}
+      {demo && <SolicitarDemoModal onClose={cerrarDemo} />}
     </div>
   )
 }

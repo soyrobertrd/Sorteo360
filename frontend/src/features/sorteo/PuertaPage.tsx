@@ -70,11 +70,27 @@ export function PuertaPage() {
   const [deshacible, setDeshacible] = useState(0)
   const [sentido, setSentido] = useState<VendorDirection | null>(null)
   const [proveedor, setProveedor] = useState<{ code: string; r: VendorAccessResponse } | null>(null)
+  // Lo que entró por este equipo desde que se abrió la puerta; el servidor solo da los totales.
+  const [recientes, setRecientes] = useState<{ id: string; nombre: string; hora: string }[]>([])
   const mostrarPadron = (r: DoorCheckInResponse) => {
     setProveedor(null)
     setResultado(r)
     setDeshacible(r.status === 'entered' ? DESHACER_S : 0)
-    if (r.status === 'entered') void refetchResumen()
+    if (r.status === 'entered') {
+      void refetchResumen()
+      const { checkInId, person } = r
+      if (checkInId && person)
+        setRecientes((previas) =>
+          [
+            {
+              id: checkInId,
+              nombre: person.name,
+              hora: new Date().toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' }),
+            },
+            ...previas,
+          ].slice(0, 4),
+        )
+    }
   }
   const accesoProveedor = useMutation({
     mutationFn: (body: {
@@ -146,7 +162,8 @@ export function PuertaPage() {
   })
   const deshacer = useMutation({
     mutationFn: (id: string) => api.undoDoorCheckIn(eventId, id),
-    onSuccess: () => {
+    onSuccess: (_, id) => {
+      setRecientes((previas) => previas.filter((e) => e.id !== id))
       setResultado(null)
       setDeshacible(0)
       void refetchResumen()
@@ -163,17 +180,27 @@ export function PuertaPage() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 bg-background p-4">
-      <header className="flex items-baseline justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            Entrada
-          </p>
-          <h1 className="text-xl font-black">{evento?.name ?? 'Evento'}</h1>
+      <header className="space-y-2">
+        <div className="flex items-end justify-between gap-3">
+          <h1 className="text-lg font-black leading-tight">{evento?.name ?? 'Evento'}</h1>
+          {resumen && (
+            <p className="shrink-0 text-right tabular-nums">
+              <span className="block text-4xl font-black leading-none">{resumen.checkedIn}</span>
+              <span className="text-sm font-semibold text-muted-foreground">
+                de {resumen.registered} dentro
+              </span>
+            </p>
+          )}
         </div>
         {resumen && (
-          <p className="text-sm font-semibold text-muted-foreground tabular-nums">
-            Entraron {resumen.checkedIn} de {resumen.registered}
-          </p>
+          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full bg-brand"
+              style={{
+                width: `${resumen.registered ? (resumen.checkedIn / resumen.registered) * 100 : 0}%`,
+              }}
+            />
+          </div>
         )}
       </header>
 
@@ -205,34 +232,6 @@ export function PuertaPage() {
 
       {!sinPuertaElegida && (
         <>
-          <div
-            role="tablist"
-            aria-label="Cómo identificar"
-            className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1"
-          >
-            {(
-              [
-                ['lector', 'Lector o ID', Keyboard],
-                ['camara', 'Cámara', Camera],
-                ['nombre', 'Nombre', Search],
-              ] as const
-            ).map(([valor, etiqueta, Icono]) => (
-              <button
-                key={valor}
-                type="button"
-                role="tab"
-                aria-selected={modo === valor}
-                onClick={() => setModo(valor)}
-                className={cn(
-                  'flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold',
-                  modo === valor ? 'bg-card shadow-sm' : 'text-muted-foreground',
-                )}
-              >
-                <Icono className="h-4 w-4" aria-hidden /> {etiqueta}
-              </button>
-            ))}
-          </div>
-
           {/* Solo cuenta para credenciales de proveedor (V-…); los invitados solo entran. */}
           <details className="text-sm">
             <summary className="cursor-pointer font-semibold">
@@ -301,12 +300,17 @@ export function PuertaPage() {
             />
           )}
           {modo === 'camara' && (
-            <div className="overflow-hidden rounded-xl">
-              <ScannerCamera
-                formats={FORMATOS_PUERTA}
-                paused={registrar.isPending}
-                onRead={(code) => registrar.mutate({ code, method: 'qr' })}
-              />
+            <div className="rounded-3xl bg-slate-950 p-4">
+              <div className="mx-auto max-w-72 rounded-3xl ring-2 ring-brand-accent">
+                <ScannerCamera
+                  formats={FORMATOS_PUERTA}
+                  paused={registrar.isPending}
+                  onRead={(code) => registrar.mutate({ code, method: 'qr' })}
+                />
+              </div>
+              <p className="mt-3 text-center text-sm font-semibold text-white">
+                Apunta al código QR
+              </p>
             </div>
           )}
           {modo === 'nombre' && (
@@ -316,6 +320,51 @@ export function PuertaPage() {
               onRegistrar={(p) => registrar.mutate({ participantId: p.id, method: 'name' })}
             />
           )}
+
+          {recientes.length > 0 && (
+            <section aria-label="Últimas entradas">
+              <h2 className="text-sm font-bold">Últimas entradas</h2>
+              <ul className="mt-1 divide-y divide-border text-sm">
+                {recientes.map((e) => (
+                  <li key={e.id} className="flex justify-between gap-3 py-2">
+                    <span className="truncate">{e.nombre}</span>
+                    <span className="shrink-0 text-muted-foreground tabular-nums">{e.hora}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* Abajo, al alcance del pulgar. */}
+          <div
+            role="tablist"
+            aria-label="Cómo identificar"
+            className="sticky bottom-0 mt-auto grid grid-cols-3 gap-2 bg-background pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+          >
+            {(
+              [
+                ['lector', 'Escribir ID', Keyboard],
+                ['camara', 'Cámara', Camera],
+                ['nombre', 'Buscar nombre', Search],
+              ] as const
+            ).map(([valor, etiqueta, Icono]) => (
+              <button
+                key={valor}
+                type="button"
+                role="tab"
+                aria-selected={modo === valor}
+                onClick={() => setModo(valor)}
+                className={cn(
+                  'flex flex-col items-center justify-center gap-1 rounded-xl border py-2.5 text-sm font-bold',
+                  modo === valor
+                    ? 'border-brand bg-brand text-(--brand-primary-contrast)'
+                    : 'border-border bg-card',
+                )}
+              >
+                <Icono className="h-4 w-4" aria-hidden /> {etiqueta}
+              </button>
+            ))}
+          </div>
         </>
       )}
     </div>
@@ -443,7 +492,7 @@ function ResultadoPuerta({
       'border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-100',
   }[resultado.status]
   const titulo = {
-    entered: 'Autorizado: entró',
+    entered: 'Puede pasar',
     already: 'Ya había entrado',
     not_found: 'No autorizado',
     ambiguous: 'Varias personas con ese código: elige una',

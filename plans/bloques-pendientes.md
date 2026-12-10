@@ -811,3 +811,18 @@ servicios, `shared/`, `infra/` y `docs/`, y el frontend solo `frontend/`.
   - **No hecho:** B6/B7 (uso del plan y "Mi plan"), que solo hacen falta si se abre el registro.
 
 - 2026-12-01: se anotó lo pendiente para después del sorteo de Banreservas (bloques E1–E3, arriba de todo). Hechos desde el 2026-11-28 y ya en `development`: verde menta por omisión y login de Keycloak con el logo nuevo (`62ee04c3`); reiniciar sorteo, marco dorado, adornos y nombres en dos líneas (`cbb352a8`).
+- 2026-12-09: endurecimiento del backend, sin commit ni despliegue. Límite anónimo por superficie
+  (`PublicRateLimits`): antes cinco superficies compartían 10/min por IP y el portal del proveedor
+  gastaba una por foto. Ahora, lecturas/escrituras por minuto: cuentas y demo 10/10, portal 600/60,
+  inscripción a sesiones 300/30, sorteo rápido 30/10; IPv6 por /64; el 429 trae `RATE_LIMITED` y
+  `Retry-After`. El portal rechaza un ID sin letras ni números. Corregidas 3 pruebas viejas (ruta
+  `reset` de la rifa y dos de límite en convocatorias). Con Docker: events 869 unitarias y 795/795
+  de integración; T4.1 de `tareas-2026-12-08.md` (suite completa contra Postgres) queda hecho.
+- 2026-12-09 (después): inscripción pública a sesiones: quien no está en la lista ya no se agrega al
+  padrón si la sesión está llena o choca de horario (870 unitarias). **Por decidir (Robert):** una
+  inscripción pública exitosa sigue agregando a un desconocido al padrón, o sea a la tómbola (sin
+  check-in obligatorio) y a la lista de la puerta, aunque el evento no tenga `walk_ins`.
+- 2026-12-09 (decidido por Robert, opción 1): el formulario público de sesiones respeta la lista
+  cerrada: un desconocido solo se agrega si el evento tiene `walk_ins` ("Registro en la puerta").
+  Aplicado en el servicio y en el mock. events 873 unitarias y 797/797 de integración. **Al
+  desplegar:** activar `walk_ins` en los eventos con inscripción abierta al público.

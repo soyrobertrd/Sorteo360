@@ -1,3 +1,4 @@
+import { sinAcentos } from '@/lib/utils'
 import {
   Children,
   isValidElement,
@@ -37,8 +38,6 @@ function opcionesDe(children: ReactNode): Opcion[] {
   })
   return out
 }
-
-const sinAcentos = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /**
  * Un `<select>` con campo de búsqueda. Recibe las mismas props que el nativo (`value`,

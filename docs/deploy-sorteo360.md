@@ -247,3 +247,69 @@ El contenedor sale con error cuando, al terminar, el certificado vence en menos 
 4. Si la CA se perdió (volumen borrado), el contenedor crea una nueva: hay que reiniciar también
    `events-service`, `convocatorias-service`, `notification-service` y `keycloak` para que
    confíen en ella.
+
+## 8. Contabo: cambios en `.env.prod` (2026-12-09)
+
+El archivo está en el servidor, en la carpeta del proyecto (`/var/www/sorteo360/Sorteo360`), y no
+se versiona: un `git pull` no lo actualiza. Los cambios se hacen a mano y **antes** de levantar.
+
+### 8.1 Copia y revisión
+
+```bash
+cd /var/www/sorteo360/Sorteo360
+cp -p .env.prod ".env.prod.$(date +%F).bak"   # contiene secretos: no sacarlo del servidor
+git pull
+
+# Variables de la plantilla que faltan en el servidor (solo nombres, no muestra valores)
+comm -23 <(grep -oE '^[A-Z_0-9]+=' .env.prod.example | sort) <(grep -oE '^[A-Z_0-9]+=' .env.prod | sort)
+
+# Variables vacías o con el texto de ejemplo
+grep -E '^[A-Z_0-9]+=(REEMPLAZAR.*)?$' .env.prod | cut -d= -f1
+```
+
+Una variable vacía no siempre es un error: las claves del webhook, de SendGrid y `CONTACT_EMAIL`
+pueden quedar así.
+
+### 8.2 Para este despliegue (puerta corregida y sorteo gratis)
+
+| Variable | Qué hacer | Valor |
+| --- | --- | --- |
+| `QUICK_RAFFLE_IP_HASH_KEY` | Agregar (es nueva) | `openssl rand -base64 32` |
+| `CONNECTORS_SECRET_KEY` | Agregar solo si falta o está vacía. **Si ya tiene valor, no tocarla:** las credenciales guardadas dejarían de leerse | `openssl rand -base64 32` |
+
+Sin `QUICK_RAFFLE_IP_HASH_KEY` el sorteo gratis funciona con una sal fija, que protege menos la IP
+guardada.
+
+### 8.3 Para encender invitaciones y correo
+
+Decidido el 2026-12-08: `convocatorias-service` y `notification-service` deben correr en Contabo.
+Si en el servidor ya están así, no hay nada que cambiar.
+
+| Variable | Valor |
+| --- | --- |
+| `COMPOSE_PROFILES` | `events,convocatorias,notifications,frontend` |
+| `CONVOCATORIAS_DB_PASSWORD`, `NOTIFICATIONS_DB_PASSWORD` | `openssl rand -hex 32` si faltan |
+| `CONVOCATORIAS_SERVICE_CLIENT_SECRET` | Si el realm ya existe, el mismo que muestra Keycloak en Clients → convocatorias-service → Credentials |
+| `NOTIFICATIONS_TRANSPORT` | `http` |
+| `NOTIFICATIONS_FROM_ADDRESS` | Remitente real, con SPF, DKIM y DMARC en su dominio |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | Los del proveedor |
+| `SMTP_REQUIRE_TLS`, `SMTP_ALLOW_EXTERNAL_RELAY` | `true` |
+| `SENDGRID_EVENT_WEBHOOK_ENABLED` | `false`, salvo SendGrid con su Event Webhook configurado. Hay que escribirla: si falta, vale `true` |
+
+Mientras no haya proveedor SMTP elegido, dejar `notifications` fuera de `COMPOSE_PROFILES`: los
+enlaces se siguen copiando a mano.
+
+### 8.4 Aplicar y comprobar
+
+```bash
+DC="docker compose -f docker-compose.prod.yml -f docker-compose.contabo.yml --env-file .env.prod"
+$DC config -q                 # no imprime nada si no falta ninguna variable obligatoria
+$DC up -d --build
+$DC ps
+$DC logs --tail=50 events-service
+```
+
+Las migraciones se aplican solas al arrancar (respaldar antes la base: §4). Después, probar en la
+puerta una entrada por código y una búsqueda por nombre, y un sorteo gratis desde la portada.
+
+Para volver atrás un cambio de variables: restaurar la copia `.bak` y repetir `$DC up -d`.

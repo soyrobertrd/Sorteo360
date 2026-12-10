@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { UserCheck } from 'lucide-react'
-import { IconoGanador, IconoPremio } from '@/components/icons/sorteo360'
+import { IconoPremio } from '@/components/icons/sorteo360'
 import { useCurrentAccount } from '@/features/cuenta/hooks'
 import { useBranding, useServerBranding } from '@/lib/branding'
 import { cssUrl } from '@/lib/safeUrl'
 import { RuletaAnimacion } from './components/RuletaAnimacion'
 import { TableroGanadores } from './components/TableroGanadores'
 import { fireBurst, fireConfetti } from './confetti'
+import { useEvento } from '@/features/eventos/hooks'
+import { usePrizeEligible, useRaffle, useRaffleParticipants } from './hooks'
+import { prizesOf, sinPuerta } from './raffleView'
 import { abrirCanalProyector, type MensajeProyector, type SenalProyector } from './proyeccion'
 import { FotoPremio } from './components/FotoPremio'
 
@@ -28,6 +31,16 @@ export function ProyectorPage() {
     mostrarPremio: true,
   })
   const [presente, setPresente] = useState(false)
+  const { data: evento } = useEvento(eventId)
+  const { data: sorteo } = useRaffle(eventId)
+  const premios = sorteo ? prizesOf(sorteo) : []
+  const siguiente = premios.find((p) => p.state === 'undrawn')
+  // La tómbola existe solo en curso; antes se cuentan quienes ya pueden participar.
+  const { data: tombola } = usePrizeEligible(eventId, siguiente?.id, false, 1)
+  const { data: participantes } = useRaffleParticipants(eventId)
+  const presentes = (participantes ?? []).filter(
+    (p) => p.checkedIn || (sorteo && sinPuerta(sorteo)),
+  ).length
   const fondo = (() => {
     try {
       return localStorage.getItem('sorteo360_bg') ?? ''
@@ -108,24 +121,92 @@ export function ProyectorPage() {
   const premio = estado.tipo === 'presencia' ? null : estado.premio
   const mostrarPremio =
     estado.tipo === 'ganador' || (estado.tipo !== 'presencia' && estado.mostrarPremio)
+  const enEspera = estado.tipo === 'espera' && !(premio && mostrarPremio)
+  const ronda =
+    estado.tipo === 'ganador'
+      ? sorteo?.rounds.find((r) => r.id === estado.premio.roundId)?.name
+      : undefined
+  const empezado = premios.some((p) => p.state !== 'undrawn')
+  const cifras = [
+    { valor: premios.length, etiqueta: premios.length === 1 ? 'premio' : 'premios' },
+    tombola
+      ? { valor: tombola.count, etiqueta: 'en la tómbola' }
+      : { valor: presentes, etiqueta: 'participantes' },
+    {
+      valor: sorteo?.rounds.length ?? 0,
+      etiqueta: sorteo?.rounds.length === 1 ? 'ronda' : 'rondas',
+    },
+  ].filter((c) => c.valor > 0)
 
   return (
-    <div className="fixed inset-0 flex select-none flex-col items-center justify-center overflow-hidden bg-brand-deep p-6 text-white">
+    <div className="fixed inset-0 flex select-none flex-col items-center justify-center overflow-hidden bg-brand-night bg-[radial-gradient(90%_100%_at_50%_40%,var(--color-brand-deep),var(--color-brand-night))] p-6 text-white">
       {fondo && (
-        <div
-          className="pointer-events-none fixed inset-0 bg-cover bg-center"
-          style={{ backgroundImage: cssUrl(fondo) }}
-        />
+        <>
+          <div
+            className="pointer-events-none fixed inset-0 bg-cover bg-center"
+            style={{ backgroundImage: cssUrl(fondo) }}
+          />
+          <div className="pointer-events-none fixed inset-0 bg-brand-deep/60" />
+        </>
       )}
-      <div className="pointer-events-none fixed inset-0 bg-brand-deep/60" />
+
+      {(enEspera || estado.tipo === 'ganador') && (
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          {(enEspera
+            ? ([
+                ['estrella-colgando', 'left-[4%] top-[14%] w-[8vw]'],
+                ['esfera-champana-1', 'bottom-[8%] left-[7%] w-[10vw]'],
+                ['esfera-roja', 'right-[6%] bottom-[12%] w-[9vw]'],
+              ] as const)
+            : ([
+                ['estrella-dorada', 'left-[5%] top-[16%] w-[8vw]'],
+                ['esfera-champana-2', 'right-[6%] top-[14%] w-[9vw]'],
+                ['esfera-verde', 'bottom-[7%] left-[8%] w-[9vw]'],
+              ] as const)
+          ).map(([imagen, lugar]) => (
+            <img
+              key={imagen}
+              src={`/tablero-libreta/${imagen}.png`}
+              alt=""
+              className={`absolute ${lugar}`}
+            />
+          ))}
+        </div>
+      )}
 
       <img
         src={branding.logoDarkUrl}
         alt={branding.companyName}
         className="absolute left-8 top-6 z-10 h-10 w-auto max-w-56 object-contain"
       />
+      <p className="absolute right-8 top-8 z-10 flex items-center gap-2 text-sm font-bold text-brand-accent">
+        <span aria-hidden className="size-2.5 rounded-full bg-brand-accent" /> En vivo
+      </p>
 
       <main className="relative z-10 flex w-full max-w-6xl flex-col items-center gap-8">
+        {enEspera && (
+          <div className="flex flex-col items-center gap-8 text-center">
+            <p className="text-2xl font-bold text-brand-accent">
+              {evento?.name ?? branding.appName}
+            </p>
+            <h1 className="max-w-4xl text-balance text-[clamp(2.5rem,7vw,6.5rem)] font-black leading-none">
+              {empezado
+                ? 'El próximo premio, en unos minutos'
+                : 'El sorteo empieza en unos minutos'}
+            </h1>
+            {cifras.length > 0 && (
+              <dl className="flex gap-16 border-t border-white/25 pt-8">
+                {cifras.map((c) => (
+                  <div key={c.etiqueta} className="flex flex-col-reverse">
+                    <dt className="text-lg text-white/75">{c.etiqueta}</dt>
+                    <dd className="text-6xl font-black tabular-nums">{c.valor}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+        )}
+
         {premio?.imageUrl && mostrarPremio && estado.tipo !== 'ganador' && (
           <FotoPremio
             src={premio.imageUrl}
@@ -139,10 +220,8 @@ export function ProyectorPage() {
           </h1>
         )}
 
-        {estado.tipo === 'espera' && (
-          <p className="text-2xl font-bold text-white/90">
-            {premio ? 'Preparando el próximo sorteo…' : branding.appName}
-          </p>
+        {estado.tipo === 'espera' && !enEspera && (
+          <p className="text-2xl font-bold text-white/90">Preparando el próximo sorteo…</p>
         )}
 
         {estado.tipo === 'girando' && (
@@ -157,30 +236,30 @@ export function ProyectorPage() {
         )}
 
         {estado.tipo === 'ganador' && (
-          <div className="w-full max-w-3xl overflow-hidden rounded-3xl border-4 border-brand bg-card text-card-foreground shadow-2xl">
-            <div className="bg-brand px-8 py-8 text-center text-white">
-              <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-brand-deep ring-4 ring-white">
-                <IconoGanador className="h-12 w-12 text-amber-300" />
-              </div>
-              <p className="mt-4 text-sm font-bold uppercase tracking-[0.3em]">¡Tenemos ganador!</p>
-              <h2 className="mt-2 text-balance text-5xl font-black lg:text-7xl">
+          <div className="flex w-full flex-col items-center gap-6 text-center">
+            {ronda && <p className="text-2xl font-bold text-brand-accent">{ronda}</p>}
+            <p className="text-3xl font-bold">Gana</p>
+            <div className="w-full max-w-5xl rounded-3xl bg-white px-8 py-10 shadow-2xl">
+              <h2 className="text-balance text-[clamp(2.5rem,7vw,6.5rem)] font-black leading-none text-brand-deep [overflow-wrap:anywhere]">
                 {estado.visible?.nombre ?? estado.ganador.winnerName}
               </h2>
               {(estado.visible ? estado.visible.detalle : estado.ganador.winnerCompany) && (
-                <p className="mt-3 text-2xl font-semibold">
+                <p className="mt-4 text-2xl font-semibold text-slate-700">
                   {estado.visible ? estado.visible.detalle : estado.ganador.winnerCompany}
                 </p>
               )}
               {estado.visible?.identificador && (
-                <p className="mt-2 font-mono text-xl font-bold tabular-nums opacity-90">
+                <p className="mt-2 font-mono text-xl font-bold tabular-nums text-slate-600">
                   {estado.visible.identificador}
                 </p>
               )}
               {estado.ganador.winnerGroup && (
-                <p className="mt-4 text-3xl font-black">Gana {estado.ganador.winnerGroup}</p>
+                <p className="mt-4 text-3xl font-black text-brand-deep">
+                  {estado.ganador.winnerGroup}
+                </p>
               )}
             </div>
-            <div className="flex items-center justify-center gap-4 p-6">
+            <div className="flex items-center justify-center gap-4">
               {estado.premio.imageUrl ? (
                 <FotoPremio
                   src={estado.premio.imageUrl}
@@ -188,15 +267,16 @@ export function ProyectorPage() {
                   className="h-20 w-20 object-contain"
                 />
               ) : (
-                <IconoPremio className="h-10 w-10 text-brand dark:text-brand-accent" />
+                <IconoPremio className="h-10 w-10 text-brand-accent" />
               )}
-              <p className="text-3xl font-black text-foreground">{estado.premio.name}</p>
+              <p className="text-4xl font-black">{estado.premio.name}</p>
             </div>
             {presente && (
-              <p className="flex items-center justify-center gap-2 bg-emerald-600 py-3 text-xl font-bold text-white">
-                <UserCheck className="h-6 w-6" /> Presente en la sala
+              <p className="flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-xl font-bold">
+                <UserCheck className="h-6 w-6" aria-hidden /> Presente en la sala
               </p>
             )}
+            {evento && <p className="text-lg text-white/70">{evento.name}</p>}
           </div>
         )}
       </main>

@@ -238,6 +238,17 @@ public sealed class VendorTests
     }
 
     [Fact]
+    public async Task Portal_RejectsAnId_WithoutLettersOrDigits()
+    {
+        var sut = Service(Vendor(VendorStatus.Invited) with { PortalTokenExpiresAt = Now.AddDays(1) });
+
+        var r = await sut.PortalSaveAsync("tok", [new("Ana", "---", null, null, null)], false, CancellationToken.None);
+
+        r.Error.Code.ShouldBe("VENDOR_INVALID");
+        await _repo.DidNotReceiveWithAnyArgs().ReplaceStaffAsync(default, default, default!, default);
+    }
+
+    [Fact]
     public async Task Portal_StopsAtStorageQuota_BeforeStoringBytes()
     {
         var vendor = Vendor(VendorStatus.Invited) with { PortalTokenExpiresAt = Now.AddDays(1) };

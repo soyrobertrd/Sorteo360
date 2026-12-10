@@ -3,6 +3,7 @@ using Asp.Versioning.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.Accounts;
 using Sorteo360.Events.Core.Identity;
+using Sorteo360.Events.Web.Configuration;
 using Sorteo360.Platform.Errors;
 using Sorteo360.Platform.GlobalEndpoints;
 
@@ -51,7 +52,7 @@ public sealed class AccountEndpoints : IEndpoint
             .WithApiVersionSet(versionSet)
             .WithTags("Accounts")
             .AllowAnonymous()
-            .RequireRateLimiting("accounts-public")
+            .RequireRateLimiting(PublicRateLimits.Accounts)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status500InternalServerError);

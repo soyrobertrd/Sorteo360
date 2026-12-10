@@ -250,9 +250,10 @@ export function ConfiguracionPage() {
       {/* Contenedor Principal con Pestañas */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* Menú de Pestañas Izquierdo */}
-        <Card className="h-fit rounded-2xl p-2">
+        <Card className="h-fit min-w-0 rounded-2xl p-2">
           <Tabs
             orientation="vertical"
+            className="max-lg:flex-row max-lg:overflow-x-auto max-lg:[&>button]:w-auto max-lg:[&>button]:shrink-0 max-lg:[&>button]:whitespace-nowrap"
             value={activeTab}
             onChange={setActiveTab}
             items={[

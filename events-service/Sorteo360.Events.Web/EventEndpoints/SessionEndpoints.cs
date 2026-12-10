@@ -2,6 +2,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.Sessions;
 using Sorteo360.Events.Web.Auth;
+using Sorteo360.Events.Web.Configuration;
 using Sorteo360.Platform.Errors;
 using Sorteo360.Platform.GlobalEndpoints;
 
@@ -83,7 +84,7 @@ public sealed class SessionEndpoints : IEndpoint
             .WithApiVersionSet(versionSet)
             .WithTags("Sessions")
             .AllowAnonymous()
-            .RequireRateLimiting("accounts-public")
+            .RequireRateLimiting(PublicRateLimits.EventRegistration)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);

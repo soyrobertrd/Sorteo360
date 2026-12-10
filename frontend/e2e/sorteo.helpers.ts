@@ -44,7 +44,7 @@ export async function accion(page: Page, nombre: string) {
  * tiene tres pasos (formato, pantalla y presentación) y su último botón repite el texto.
  */
 export async function lanzar(page: Page, boton = 'Iniciar Sorteo') {
-  await accion(page, boton)
+  await page.getByRole('button', { name: boton, exact: true }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByRole('button', { name: boton }).last().click()

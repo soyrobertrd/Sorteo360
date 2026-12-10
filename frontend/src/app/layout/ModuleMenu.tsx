@@ -1,5 +1,10 @@
-import { NavLink } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Plus } from 'lucide-react'
+import { useCan } from '@/auth/AuthProvider'
+import { ROLES } from '@/auth/roles'
+import { useFeatureSwitches } from '@/features/admin/hooks'
+import { useClickOutside } from '@/lib/useClickOutside'
 import type { SidebarMenu } from '@/features/admin/sidebarMenus'
 import { SidebarBackLink, SidebarLink, SidebarSectionLabel } from './SidebarNav'
 import { useSoloUnModulo } from '@/features/portal/modulosVisibles'
@@ -88,12 +93,15 @@ export function MobileMenuNav({ menu, onNavigate }: { menu: SidebarMenu; onNavig
 /** La barra inferior del teléfono: los destinos del módulo al alcance del pulgar. */
 export function MobileTabBar({ menu }: { menu: SidebarMenu }) {
   const items = useMobileEntries(menu)
+  const puedeCrear = useCan(ROLES.rafflesWrite).allowed && menu.dashboard.to === '/sorteo'
+  const mitad = Math.ceil(items.length / 2)
   return (
     <nav
       aria-label={menu.heading}
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(15,23,42,0.05)] backdrop-blur-md lg:hidden dark:border-slate-800 dark:bg-slate-900/95 dark:shadow-none"
     >
-      {items.map((entry) => (
+      {items.map((entry, i) => [
+        puedeCrear && i === mitad && <BotonCrear key="crear" />,
         <NavLink
           key={entry.to}
           to={entry.to}
@@ -118,8 +126,60 @@ export function MobileTabBar({ menu }: { menu: SidebarMenu }) {
               <span className="max-w-full truncate">{entry.label}</span>
             </>
           )}
-        </NavLink>
-      ))}
+        </NavLink>,
+      ])}
     </nav>
+  )
+}
+
+/** El "+" del centro de la barra: crear un evento o un sorteo desde cualquier pantalla del módulo. */
+function BotonCrear() {
+  const [abierto, setAbierto] = useState(false)
+  const caja = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const { isEnabled } = useFeatureSwitches()
+  useClickOutside(caja, () => setAbierto(false), abierto)
+  useEffect(() => setAbierto(false), [pathname])
+
+  const opciones = [
+    isEnabled('sorteo.events') && { texto: 'Nuevo evento', ruta: '/eventos?nuevo=1' },
+    isEnabled('sorteo.raffles') && { texto: 'Nuevo sorteo', ruta: '/sorteo/sorteos?nuevo=1' },
+  ].filter((o) => !!o)
+  if (opciones.length === 0) return null
+
+  return (
+    <div
+      ref={caja}
+      className="relative flex min-w-0 flex-1 justify-center"
+      onKeyDown={(e) => e.key === 'Escape' && setAbierto(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        aria-label="Crear evento o sorteo"
+        aria-expanded={abierto}
+        className="-mt-5 flex size-14 items-center justify-center rounded-full bg-brand text-(--brand-primary-contrast) shadow-lg ring-4 ring-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        <Plus size={26} aria-hidden />
+      </button>
+      {abierto && (
+        <div className="absolute bottom-full mb-3 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+          {opciones.map((o) => (
+            <button
+              key={o.ruta}
+              type="button"
+              onClick={() => {
+                setAbierto(false)
+                navigate(o.ruta)
+              }}
+              className={`${MOBILE_LINK} w-full text-slate-700 active:bg-slate-100 dark:text-slate-200 dark:active:bg-slate-800`}
+            >
+              {o.texto}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }

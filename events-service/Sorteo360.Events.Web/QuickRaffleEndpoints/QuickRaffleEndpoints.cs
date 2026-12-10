@@ -3,6 +3,7 @@ using System.Text;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.QuickRaffles;
+using Sorteo360.Events.Web.Configuration;
 using Sorteo360.Platform.GlobalEndpoints;
 
 namespace Sorteo360.Events.Web.QuickRaffleEndpoints;
@@ -24,7 +25,7 @@ public sealed class QuickRaffleEndpoints : IEndpoint
             .WithApiVersionSet(versionSet)
             .WithTags("Quick Raffle")
             .AllowAnonymous()
-            .RequireRateLimiting("accounts-public")
+            .RequireRateLimiting(PublicRateLimits.QuickRaffle)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 

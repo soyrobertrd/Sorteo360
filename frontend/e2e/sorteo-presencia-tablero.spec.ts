@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { abrir, accion } from './sorteo.helpers'
+import { abrir } from './sorteo.helpers'
 
 // El tablero pide la presencia de los ganadores del lote si el sorteo la exige (raffle-0001 sí).
 test('tablero: confirma a uno y deja sin confirmar al resto, que se confirman o se descartan', async ({
@@ -11,7 +11,7 @@ test('tablero: confirma a uno y deja sin confirmar al resto, que se confirman o 
   })
   await abrir(page, '/sorteo/sorteos/ev-0001')
   // El tiempo se guarda en el sorteo: se elige 0:30 en el paso de presentación.
-  await accion(page, 'Iniciar Sorteo')
+  await page.getByRole('button', { name: 'Iniciar Sorteo', exact: true }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page.getByRole('button', { name: 'Siguiente' }).click()
   await page

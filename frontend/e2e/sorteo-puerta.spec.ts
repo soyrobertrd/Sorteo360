@@ -28,7 +28,7 @@ test('se crea una puerta y se registra la entrada por ID, con aviso si ya entró
   await lector.fill('rosa.peralta@cliente.example')
   await lector.press('Enter')
   const resultado = page.getByRole('status')
-  await expect(resultado).toContainText(/entró/i)
+  await expect(resultado).toContainText('Puede pasar')
   await expect(resultado).toContainText('Rosa Peralta')
 
   await lector.fill('rosa.peralta@cliente.example')
@@ -40,7 +40,7 @@ test('se crea una puerta y se registra la entrada por ID, con aviso si ya entró
   await lector.press('Enter')
   await expect(resultado).toContainText(/no está en la lista/i)
 
-  await page.getByRole('tab', { name: /Nombre/ }).click()
+  await page.getByRole('tab', { name: /nombre/i }).click()
   await page.getByLabel('Buscar por nombre o ID').fill('rosa peralta')
   await expect(page.getByText('Ya entró')).toBeVisible()
 })

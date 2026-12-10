@@ -77,75 +77,92 @@ export function InscripcionPublicaPage() {
   }
 
   return (
-    <main className="mx-auto max-w-xl space-y-5 p-6">
-      <h1 className="text-2xl font-black">Inscripción a las sesiones</h1>
-      {error != null || lista.length === 0 ? (
-        <p className="text-muted-foreground">No hay sesiones abiertas a inscripción.</p>
-      ) : (
-        <form onSubmit={submit} className="space-y-5">
-          <fieldset className="space-y-2">
-            <legend className="mb-1 font-semibold">Elige tus sesiones</legend>
-            {lista.map((x) => {
-              const off = bloqueada(x)
-              return (
-                <label
-                  key={x.id}
-                  className={cn(
-                    'flex items-start gap-3 rounded-xl border border-border p-3',
-                    off ? 'opacity-50' : 'cursor-pointer hover:bg-muted',
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={elegidas.includes(x.id)}
-                    disabled={off}
-                    onChange={() => alternar(x.id)}
-                  />
-                  <span>
-                    <span className="block font-semibold">{x.name}</span>
-                    <span className="block text-sm text-muted-foreground">
-                      {dia(x.startsAt)}, {hora(x.startsAt)}–{hora(x.endsAt)}
-                      {x.location && ` · ${x.location}`}
-                      {x.seatsLeft != null && ` · quedan ${x.seatsLeft} lugares`}
-                    </span>
-                  </span>
-                </label>
-              )
-            })}
-          </fieldset>
-          <label className="block text-sm font-semibold">
-            Tu correo o tu ID (cédula, carné)
-            <input
-              required
-              value={clave}
-              onChange={(e) => setClave(e.target.value)}
-              autoComplete="email"
-              className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2.5 text-base"
-            />
-          </label>
-          <label className="block text-sm font-semibold">
-            Tu nombre completo
-            <input
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              autoComplete="name"
-              className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2.5 text-base"
-            />
-            <span className="mt-1 block text-xs font-normal text-muted-foreground">
-              Si no estás en la lista del evento, te agregamos con este nombre.
-            </span>
-          </label>
-          {enviar.error != null && <ErrorNote error={enviar.error} />}
-          <button
-            type="submit"
-            disabled={elegidas.length === 0 || !clave.trim() || enviar.isPending}
-            className="w-full rounded-lg bg-brand py-3 font-bold text-(--brand-primary-contrast) disabled:opacity-50"
-          >
-            {enviar.isPending ? 'Inscribiendo…' : 'Inscribirme'}
-          </button>
-        </form>
+    <div
+      className={cn(
+        lista.length > 0 && 'lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]',
       )}
-    </main>
+    >
+      {lista.length > 0 && (
+        <header className="bg-brand-deep p-6 text-white lg:flex lg:flex-col lg:justify-center lg:p-14">
+          <p className="text-sm font-bold text-brand-accent">{dia(lista[0].startsAt)}</p>
+          <p className="mt-1 text-2xl font-black text-balance lg:text-4xl">Elige tus sesiones</p>
+          <p className="mt-3 text-sm text-white/80">En la puerta, muestra tu ID o tu correo.</p>
+        </header>
+      )}
+      <main className="mx-auto w-full max-w-xl space-y-5 self-center p-6">
+        <h1 className="text-2xl font-black">Inscripción a las sesiones</h1>
+        {error != null || lista.length === 0 ? (
+          <p className="text-muted-foreground">No hay sesiones abiertas a inscripción.</p>
+        ) : (
+          <form onSubmit={submit} className="space-y-5">
+            <fieldset className="space-y-2">
+              <legend className="sr-only">Sesiones</legend>
+              {lista.map((x) => {
+                const off = bloqueada(x)
+                return (
+                  <label
+                    key={x.id}
+                    className={cn(
+                      'flex items-start gap-3 rounded-xl border border-border p-3',
+                      off ? 'opacity-50' : 'cursor-pointer hover:bg-muted',
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={elegidas.includes(x.id)}
+                      disabled={off}
+                      onChange={() => alternar(x.id)}
+                    />
+                    <span>
+                      <span className="block font-semibold">{x.name}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        {dia(x.startsAt)}, {hora(x.startsAt)}–{hora(x.endsAt)}
+                        {x.location && ` · ${x.location}`}
+                        {x.seatsLeft === 0
+                          ? ' · sin lugares'
+                          : off
+                            ? ' · choca con tu selección'
+                            : x.seatsLeft != null && ` · quedan ${x.seatsLeft} lugares`}
+                      </span>
+                    </span>
+                  </label>
+                )
+              })}
+            </fieldset>
+            <label className="block text-sm font-semibold">
+              Tu correo o tu ID (cédula, carné)
+              <input
+                required
+                value={clave}
+                onChange={(e) => setClave(e.target.value)}
+                autoComplete="email"
+                className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2.5 text-base"
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              Tu nombre completo
+              <input
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                autoComplete="name"
+                className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2.5 text-base"
+              />
+              <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                Si no estás en la lista del evento, te agregamos con este nombre.
+              </span>
+            </label>
+            {enviar.error != null && <ErrorNote error={enviar.error} />}
+            <button
+              type="submit"
+              disabled={elegidas.length === 0 || !clave.trim() || enviar.isPending}
+              className="w-full rounded-lg bg-brand py-3 font-bold text-(--brand-primary-contrast) disabled:opacity-50"
+            >
+              {enviar.isPending ? 'Inscribiendo…' : 'Inscribirme'}
+            </button>
+          </form>
+        )}
+      </main>
+    </div>
   )
 }

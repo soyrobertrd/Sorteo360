@@ -2,6 +2,7 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.DemoRequests;
 using Sorteo360.Events.Web.Auth;
+using Sorteo360.Events.Web.Configuration;
 using Sorteo360.Platform.Errors;
 using Sorteo360.Platform.GlobalEndpoints;
 
@@ -31,7 +32,7 @@ public sealed class DemoRequestEndpoints : IEndpoint
             .WithName("CreateDemoRequest")
             .WithSummary("Guarda una solicitud de demo del landing.")
             .AllowAnonymous()
-            .RequireRateLimiting("accounts-public")
+            .RequireRateLimiting(PublicRateLimits.Accounts)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)

@@ -49,3 +49,13 @@ test('/?demo=1 abre el formulario de demo', async ({ page }) => {
   await page.goto('/?demo=1')
   await expect(page.getByRole('dialog')).toBeVisible()
 })
+
+test('el landing sortea sin registro y desde ahí se pide la demo', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel(/^Participantes/).fill('Ana\nLuis')
+  await page.getByLabel(/^Premios/).fill('Uno')
+  await page.getByRole('button', { name: 'Sortear ahora' }).click()
+  await expect(page.getByRole('heading', { name: 'Resultado del sorteo' })).toBeVisible()
+  await page.getByRole('link', { name: 'Solicitar una demo' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+})

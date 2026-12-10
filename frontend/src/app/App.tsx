@@ -4,11 +4,14 @@ import {
   createBrowserRouter,
   Navigate,
   RouterProvider,
+  Outlet,
+  ScrollRestoration,
   useLocation,
   useParams,
   type RouteObject,
 } from 'react-router-dom'
 import { config } from '@/lib/config'
+import { ApiError } from '@/api/client'
 import { AuthProvider, requireLoginOutsidePublicPaths } from '@/auth/AuthProvider'
 import { RequireModule, RequireRole } from '@/auth/RequireModule'
 import { ADMIN_ROLES, ROLES } from '@/auth/roles'
@@ -22,7 +25,13 @@ import { AppToaster } from '@/components/ui/AppToaster'
 
 const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: 1, staleTime: 30_000, refetchOnWindowFocus: false },
+    queries: {
+      // Un 4xx no cambia por insistir: solo se reintenta la red o el servidor.
+      retry: (fallos, error) =>
+        fallos < 1 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+    },
   },
 })
 
@@ -164,6 +173,13 @@ const router = createBrowserRouter([
   {
     // Una sola red de errores para todas las rutas.
     errorElement: <ErrorDeRuta />,
+    // Cada pantalla nueva empieza arriba, y "atrás" vuelve donde estaba.
+    element: (
+      <>
+        <ScrollRestoration />
+        <Outlet />
+      </>
+    ),
     children: [
       // La página pública: para que nos encuentren. "Entrar" lleva a /app.
       { path: '/', element: LandingPage() },

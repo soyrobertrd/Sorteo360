@@ -20,7 +20,7 @@ export function CopyButton({
   label?: string
   copiedLabel?: string
 } & Omit<ButtonProps, 'onClick' | 'children'>) {
-  const [copied, setCopied] = useState(false)
+  const [estado, setEstado] = useState<'listo' | 'copiado' | 'fallo'>('listo')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -28,12 +28,13 @@ export function CopyButton({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value)
+      setEstado('copiado')
     } catch {
-      /* el portapapeles puede estar bloqueado; no rompemos la UI */
+      // Portapapeles bloqueado: se dice, en vez de fingir que se copió.
+      setEstado('fallo')
     }
-    setCopied(true)
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => setCopied(false), 2000)
+    timer.current = setTimeout(() => setEstado('listo'), 2000)
   }
 
   return (
@@ -45,12 +46,14 @@ export function CopyButton({
       className={className}
       {...rest}
     >
-      {copied ? (
+      {estado === 'copiado' ? (
         <Check size={14} className="mr-1.5 text-emerald-600" />
       ) : (
         <Copy size={14} className="mr-1.5" />
       )}
-      {copied ? copiedLabel : label}
+      <span aria-live="polite">
+        {estado === 'copiado' ? copiedLabel : estado === 'fallo' ? 'No se pudo copiar' : label}
+      </span>
     </Button>
   )
 }

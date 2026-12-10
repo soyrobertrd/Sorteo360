@@ -82,15 +82,32 @@ export function RondaPremios({
                 </span>
               )}
             </span>
-            {ronda.description && (
-              <span className="mt-1 block text-xs text-muted-foreground">{ronda.description}</span>
+            {(ronda.description || grupos.length > 0) && (
+              <span className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                {ronda.description ??
+                  grupos
+                    .map((g) =>
+                      g.premios.length > 1
+                        ? `${g.premios.length} × ${g.premios[0].name}`
+                        : g.premios[0].name,
+                    )
+                    .join(', ')}
+              </span>
             )}
           </span>
         </button>
 
         <div className="flex items-center gap-2">
-          <span className="mr-2 text-xs font-semibold text-muted-foreground">
+          <span className="mr-2 text-xs font-semibold text-muted-foreground tabular-nums">
             {completados} de {ronda.prizes.length} sorteados
+            <span aria-hidden className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
+              <span
+                className="block h-full bg-brand"
+                style={{
+                  width: `${ronda.prizes.length ? (completados / ronda.prizes.length) * 100 : 0}%`,
+                }}
+              />
+            </span>
           </span>
           {canSetup && !conSorteos && (
             <button
