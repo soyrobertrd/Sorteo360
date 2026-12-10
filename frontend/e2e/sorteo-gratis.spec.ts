@@ -55,7 +55,7 @@ test('el landing lleva a la página del sorteo, y desde el resultado se pide la 
 }) => {
   await page.goto('/')
   await expect(page.getByLabel(/^Participantes/)).toHaveCount(0)
-  await page.getByRole('link', { name: 'Abrir el sorteo gratis' }).click()
+  await page.getByRole('link', { name: 'Sorteo gratis', exact: true }).click()
   await page.getByLabel(/Cargar desde un archivo/).setInputFiles({
     name: 'lista.csv',
     mimeType: 'text/csv',
@@ -65,7 +65,7 @@ test('el landing lleva a la página del sorteo, y desde el resultado se pide la 
   await page.getByLabel(/^Premios/).fill('Uno')
   await page.getByRole('button', { name: 'Sortear ahora' }).click()
   await expect(page.getByRole('heading', { name: 'Resultado del sorteo' })).toBeVisible()
-  await page.getByRole('link', { name: 'Solicitar una demo' }).click()
+  await page.getByRole('link', { name: 'Solicitar una demo' }).first().click()
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 

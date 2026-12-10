@@ -32,7 +32,7 @@ export function EntradaPage() {
     content = (
       <>
         <PortalEvent event={event} />
-        <Card className="space-y-4 p-6 text-center">
+        <Card className="space-y-4 rounded-2xl border-t-2 border-dashed p-6 text-center">
           <div>
             <p className="font-sans text-xl font-bold text-slate-900 dark:text-white">{name}</p>
             {company && <p className="text-sm text-slate-600 dark:text-slate-300">{company}</p>}

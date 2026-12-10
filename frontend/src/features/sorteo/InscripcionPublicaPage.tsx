@@ -6,6 +6,7 @@ import { api } from '@/api'
 import type { EventSession } from '@/api/types'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
 import { cn } from '@/lib/utils'
+import { PantallaPartida } from '@/components/ui/PantallaPartida'
 
 const hora = (iso: string) =>
   new Date(iso).toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' })
@@ -77,19 +78,22 @@ export function InscripcionPublicaPage() {
   }
 
   return (
-    <div
-      className={cn(
-        lista.length > 0 && 'lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]',
-      )}
+    <PantallaPartida
+      contexto={
+        <>
+          {lista.length > 0 && (
+            <p className="inline-block rounded-full border border-brand-accent px-3 py-1 text-xs font-bold text-brand-accent">
+              {dia(lista[0].startsAt)}
+            </p>
+          )}
+          <p className="mt-4 text-3xl font-black tracking-tight text-balance lg:text-5xl">
+            Elige tus sesiones
+          </p>
+          <p className="mt-4 text-white/80">En la puerta, muestra tu ID o tu correo.</p>
+        </>
+      }
     >
-      {lista.length > 0 && (
-        <header className="bg-brand-deep p-6 text-white lg:flex lg:flex-col lg:justify-center lg:p-14">
-          <p className="text-sm font-bold text-brand-accent">{dia(lista[0].startsAt)}</p>
-          <p className="mt-1 text-2xl font-black text-balance lg:text-4xl">Elige tus sesiones</p>
-          <p className="mt-3 text-sm text-white/80">En la puerta, muestra tu ID o tu correo.</p>
-        </header>
-      )}
-      <main className="mx-auto w-full max-w-xl space-y-5 self-center p-6">
+      <div className="w-full max-w-xl space-y-5">
         <h1 className="text-2xl font-black">Inscripción a las sesiones</h1>
         {error != null || lista.length === 0 ? (
           <p className="text-muted-foreground">No hay sesiones abiertas a inscripción.</p>
@@ -103,8 +107,9 @@ export function InscripcionPublicaPage() {
                   <label
                     key={x.id}
                     className={cn(
-                      'flex items-start gap-3 rounded-xl border border-border p-3',
-                      off ? 'opacity-50' : 'cursor-pointer hover:bg-muted',
+                      'flex items-start gap-3 rounded-2xl border bg-card p-4',
+                      elegidas.includes(x.id) ? 'border-brand' : 'border-border',
+                      off ? 'opacity-50' : 'cursor-pointer hover:border-brand/40',
                     )}
                   >
                     <input
@@ -156,13 +161,13 @@ export function InscripcionPublicaPage() {
             <button
               type="submit"
               disabled={elegidas.length === 0 || !clave.trim() || enviar.isPending}
-              className="w-full rounded-lg bg-brand py-3 font-bold text-(--brand-primary-contrast) disabled:opacity-50"
+              className="w-full rounded-full bg-brand py-3 font-bold text-(--brand-primary-contrast) disabled:opacity-50"
             >
               {enviar.isPending ? 'Inscribiendo…' : 'Inscribirme'}
             </button>
           </form>
         )}
-      </main>
-    </div>
+      </div>
+    </PantallaPartida>
   )
 }

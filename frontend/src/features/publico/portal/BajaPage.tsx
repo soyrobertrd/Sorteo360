@@ -33,10 +33,8 @@ export function BajaPage() {
     )
   } else {
     content = (
-      <Card className="space-y-4 p-6">
-        <h1 className="font-sans text-lg font-bold text-slate-900 dark:text-white">
-          Dejar de recibir invitaciones
-        </h1>
+      <Card className="space-y-4 rounded-2xl p-6 sm:p-8">
+        <h1 className="text-2xl font-black tracking-tight">Dejar de recibir invitaciones</h1>
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Al confirmar, la dirección a la que llegó este correo dejará de recibir invitaciones a
           eventos de la organización. Podrás seguir inscribiéndote desde la cartelera pública.

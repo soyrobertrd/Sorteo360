@@ -5,18 +5,22 @@ import {
   QUICK_RAFFLE_MAX_PRIZES as MAX_PREMIOS,
   type QuickSplitMode,
 } from '@/api/types'
-import { Tabs } from '@/components/ui/Tabs'
 import { useSeo } from '@/lib/seo'
+import { cn } from '@/lib/utils'
 import { Reparto, RepartoCompartido } from './HerramientasReparto'
-import { SitioLayout } from './SitioLayout'
+import { ctaClaro, LlamadaDemo, Preguntas, SitioLayout } from './SitioLayout'
 import { SorteoRapido } from './SorteoRapido'
 
-const HERRAMIENTAS: { key: 'premios' | QuickSplitMode; label: string }[] = [
-  { key: 'premios', label: 'Premios' },
-  { key: 'secret_friend', label: 'Amigo secreto' },
-  { key: 'teams', label: 'Equipos' },
-  { key: 'turns', label: 'Orden de turnos' },
-  { key: 'topics', label: 'Repartir temas' },
+const HERRAMIENTAS: { key: 'premios' | QuickSplitMode; label: string; texto: string }[] = [
+  {
+    key: 'premios',
+    label: 'Premios',
+    texto: `Hasta ${MAX_PERSONAS} personas y ${MAX_PREMIOS} premios.`,
+  },
+  { key: 'secret_friend', label: 'Amigo secreto', texto: 'Un enlace privado para cada persona.' },
+  { key: 'teams', label: 'Equipos', texto: 'Equipos parejos al azar.' },
+  { key: 'turns', label: 'Orden de turnos', texto: 'Quién expone o juega primero.' },
+  { key: 'topics', label: 'Repartir temas', texto: 'Capítulos o tareas para cada quien.' },
 ]
 
 const PREGUNTAS: [string, string][] = [
@@ -80,64 +84,102 @@ export function SorteoGratisPage() {
   })
 
   return (
-    <SitioLayout>
-      <h1 className="max-w-3xl text-3xl font-black tracking-tight text-balance sm:text-4xl">
-        {!compartido
-          ? 'Sorteo gratis online, sin registro'
-          : compartido[1] === 'angelito'
-            ? 'Tu amigo secreto'
-            : 'Resultado del sorteo'}
-      </h1>
-      {compartido ? (
-        <RepartoCompartido
-          key={compartido[2]}
-          id={compartido[2]}
-          secreto={compartido[1] === 'angelito'}
-        />
-      ) : (
-        <>
-          <p className="mt-4 max-w-3xl text-lg leading-relaxed text-muted-foreground">
-            Sortea premios, haz un amigo secreto, arma equipos, decide el orden de una exposición o
-            reparte capítulos entre estudiantes.
-          </p>
-          <Tabs
-            items={HERRAMIENTAS}
-            value={herramienta}
-            onChange={setHerramienta}
-            className="mt-6"
-          />
-          {herramienta === 'premios' ? (
-            <>
-              <p className="mt-6 max-w-3xl text-muted-foreground">
-                Hasta {MAX_PERSONAS} participantes y {MAX_PREMIOS} premios, uno por línea. El
-                servidor sortea al azar y cada persona gana como máximo un premio.
-              </p>
-              <SorteoRapido />
-            </>
-          ) : (
-            <Reparto key={herramienta} modo={herramienta} />
+    <SitioLayout
+      portada={
+        <div className="mx-auto max-w-6xl px-4 pt-8 pb-24 text-center sm:px-6">
+          <h1 className="text-3xl font-black tracking-tight text-balance sm:text-5xl">
+            {!compartido
+              ? 'Sorteo gratis online, sin registro'
+              : compartido[1] === 'angelito'
+                ? 'Tu amigo secreto'
+                : 'Resultado del sorteo'}
+          </h1>
+          {!compartido && (
+            <p className="mt-4 text-lg text-white/80">
+              Elige qué quieres sortear. Sin correo, sin cuenta.
+            </p>
           )}
-        </>
-      )}
-
-      <section className="mt-16 border-t border-border pt-10">
-        <h2 className="text-2xl font-black tracking-tight">Preguntas frecuentes</h2>
-        <dl className="mt-5 space-y-6">
-          {PREGUNTAS.map(([q, a]) => (
-            <div key={q}>
-              <dt className="font-bold">{q}</dt>
-              <dd className="mt-1.5 max-w-3xl leading-relaxed text-muted-foreground">{a}</dd>
+        </div>
+      }
+    >
+      <div className="mx-auto -mt-14 max-w-6xl px-4 sm:px-6">
+        {compartido ? (
+          <div className="rounded-2xl border border-border bg-card p-4 pb-8 sm:p-8">
+            <RepartoCompartido
+              key={compartido[2]}
+              id={compartido[2]}
+              secreto={compartido[1] === 'angelito'}
+            />
+          </div>
+        ) : (
+          <>
+            <div
+              role="tablist"
+              aria-label="Modos de sorteo gratis"
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+            >
+              {HERRAMIENTAS.map((h, i) => (
+                <button
+                  key={h.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={herramienta === h.key}
+                  onClick={() => setHerramienta(h.key)}
+                  className={cn(
+                    'flex cursor-pointer flex-col items-start rounded-2xl border-3 bg-card p-4 text-left shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+                    herramienta === h.key
+                      ? 'border-brand-accent shadow-lg'
+                      : 'border-transparent hover:border-brand/30',
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className="flex size-8 items-center justify-center rounded-full bg-brand-accent text-sm font-black text-brand-night"
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="mt-3 block font-black tracking-tight">{h.label}</span>
+                  <span className="mt-1 hidden text-sm text-muted-foreground sm:block">
+                    {h.texto}
+                  </span>
+                </button>
+              ))}
             </div>
-          ))}
-        </dl>
-        <p className="mt-8 text-sm text-muted-foreground">
-          ¿Buscas una guía para tu tipo de evento? Mira los{' '}
-          <Link to="/sorteos" className="font-semibold underline">
-            sorteos por tipo de evento y formato
+            <div className="mt-5 rounded-2xl border border-border bg-card p-4 sm:p-8">
+              <h2 className="text-2xl font-black tracking-tight">
+                {HERRAMIENTAS.find((h) => h.key === herramienta)?.label}
+              </h2>
+              {herramienta === 'premios' ? (
+                <>
+                  <p className="mt-2 max-w-3xl text-muted-foreground">
+                    Hasta {MAX_PERSONAS} participantes y {MAX_PREMIOS} premios, uno por línea. El
+                    servidor sortea al azar y cada persona gana como máximo un premio.
+                  </p>
+                  <SorteoRapido />
+                </>
+              ) : (
+                <Reparto key={herramienta} modo={herramienta} />
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      <Preguntas items={PREGUNTAS} />
+      <p className="mx-auto max-w-6xl px-4 pb-12 text-sm text-muted-foreground sm:px-6">
+        ¿Buscas una guía para tu tipo de evento? Mira los{' '}
+        <Link to="/sorteos" className="font-semibold underline">
+          sorteos por tipo de evento y formato
+        </Link>
+        .
+      </p>
+      <LlamadaDemo
+        accion={
+          <Link to="/?demo=1" className={ctaClaro}>
+            Solicitar una demo
           </Link>
-          .
-        </p>
-      </section>
+        }
+      />
     </SitioLayout>
   )
 }

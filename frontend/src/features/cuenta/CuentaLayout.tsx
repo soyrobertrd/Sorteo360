@@ -1,26 +1,26 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { PantallaPartida } from '@/components/ui/PantallaPartida'
 
-/** El marco de las páginas anónimas de la cuenta: logo, tarjeta centrada y vuelta al landing. */
+/** El marco de las páginas anónimas de la cuenta: crear y activar. */
 export function CuentaLayout({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-background px-4 py-10 text-foreground">
-      <Link to="/" className="mx-auto" aria-label="Sorteo360, página principal">
-        <img
-          src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg"
-          alt="Sorteo360"
-          className="h-10 w-auto dark:hidden"
-        />
-        <img
-          src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg"
-          alt="Sorteo360"
-          className="hidden h-10 w-auto dark:block"
-        />
-      </Link>
-      <main className="mx-auto mt-8 w-full max-w-md rounded-lg border border-border bg-card p-6 sm:p-8">
+    <PantallaPartida
+      contexto={
+        <>
+          <p className="text-3xl font-black tracking-tight text-balance lg:text-5xl">
+            Tu primer sorteo en vivo empieza aquí
+          </p>
+          <ul className="mt-6 space-y-3 text-white/80">
+            <li>La cuenta empieza en el plan Gratis.</li>
+            <li>El enlace de activación vence en 24 horas.</li>
+          </ul>
+        </>
+      }
+    >
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 sm:p-8">
         <h1 className="text-2xl font-black text-balance">{titulo}</h1>
         <div className="mt-6">{children}</div>
-      </main>
-    </div>
+      </div>
+    </PantallaPartida>
   )
 }

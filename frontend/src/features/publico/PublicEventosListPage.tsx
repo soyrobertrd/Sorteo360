@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, Calendar as CalendarIcon, ArrowRight } from 'lucide-react'
-import { Card } from '@/components/ui/Card'
+import { Search } from 'lucide-react'
 import { Spinner, ErrorNote, EmptyState } from '@/components/ui/Feedback'
 import { formatDateRange } from '@/lib/format'
 import { EVENTO_TYPES, eventoTypeLabel } from '@/lib/labels'
@@ -53,137 +52,101 @@ export function PublicEventosListPage() {
       <PublicNav />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-        {/* Hero Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-brand-deep p-8 sm:p-14 text-white shadow-xl">
-          <img
-            src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1800&q=70"
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover opacity-25"
-          />
-          <div className="absolute inset-0 bg-linear-to-r from-brand-deep via-brand-deep/95 to-brand-deep/60" />
-
-          <div className="relative z-10 max-w-3xl space-y-5">
-            <span className="inline-block rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-bold text-white">
-              Cartelera
-            </span>
-            <h1 className="font-sans text-3xl font-extrabold tracking-tight sm:text-5xl text-white">
-              Próximos eventos
-            </h1>
-            <p className="font-body text-sm sm:text-base leading-relaxed text-white/90 max-w-2xl">
-              Consulta los eventos abiertos y regístrate en los que te interesen.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Próximos eventos</h1>
+          <p className="mt-3 text-lg text-muted-foreground">
+            Consulta los eventos abiertos y regístrate en los que te interesen.
+          </p>
         </div>
 
         {/* Barra de Búsqueda y Filtros */}
-        <Card className="p-4 sm:p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-2 relative">
-              <Search
-                size={18}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="text"
-                placeholder="Buscar por nombre de evento o ciudad..."
-                aria-label="Buscar por nombre de evento o ciudad"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-4 text-xs sm:text-sm text-slate-900 focus:border-brand focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              />
-            </div>
-
-            <div>
-              <select
-                aria-label="Tipo de evento"
-                value={selectedType}
-                onChange={(e) => setSelectedType(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:border-brand focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-              >
-                <option value="">Todos los tipos de eventos</option>
-                {EVENTO_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {eventoTypeLabel[t]}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="sm:col-span-2 relative">
+            <Search
+              size={18}
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+              type="text"
+              placeholder="Buscar por nombre de evento o ciudad..."
+              aria-label="Buscar por nombre de evento o ciudad"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full rounded-full border border-border bg-card py-3 pr-4 pl-11 text-sm focus:border-brand focus:outline-none"
+            />
           </div>
-        </Card>
+
+          <div>
+            <select
+              aria-label="Tipo de evento"
+              value={selectedType}
+              onChange={(e) => setSelectedType(e.target.value)}
+              className="w-full rounded-full border border-border bg-card px-4 py-3 text-sm focus:border-brand focus:outline-none"
+            >
+              <option value="">Todos los tipos de eventos</option>
+              {EVENTO_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {eventoTypeLabel[t]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
         {/* Lista / Grid de Eventos */}
         {filteredEventos.length === 0 ? (
           <EmptyState>No hay eventos vigentes que coincidan con la búsqueda.</EmptyState>
         ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="space-y-4">
             {filteredEventos.map((evento) => {
               const pasado = yaPaso(evento.endDate)
               const registroAbierto = evento.registrationOpen && !pasado
+              const inicio = new Date(`${evento.startDate.slice(0, 10)}T00:00`)
 
               return (
-                <Card
-                  key={evento.id}
-                  className="group flex flex-col justify-between overflow-hidden bg-white transition duration-200 hover:shadow-xl dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-0"
-                >
-                  <Link to={`/publico/eventos/${evento.id}`} className="block">
-                    <div className="relative h-40 w-full overflow-hidden bg-brand-deep">
-                      <img
-                        src={coverImageFor(evento.type)}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover "
-                      />
-                      <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/0 to-black/0" />
-                      <span className="absolute left-3 top-3 rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-bold text-brand-deep shadow-sm dark:bg-slate-900/90 dark:text-brand-accent">
+                <li key={evento.id}>
+                  <Link
+                    to={`/publico/eventos/${evento.id}`}
+                    className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition hover:border-brand/40 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-row"
+                  >
+                    <img
+                      src={coverImageFor(evento.type)}
+                      alt=""
+                      loading="lazy"
+                      className="h-32 w-full object-cover sm:h-auto sm:w-48"
+                    />
+                    <div className="flex-1 p-5">
+                      <span className="inline-block rounded-full border border-brand px-3 py-0.5 text-xs font-bold text-brand dark:border-brand-accent dark:text-brand-accent">
                         {eventoTypeLabel[evento.type]}
                       </span>
-                      {registroAbierto && (
-                        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/95 px-2.5 py-1 text-[10px] font-extrabold text-white shadow-sm">
-                          <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                          Registro abierto
-                        </span>
-                      )}
+                      <h2 className="mt-2 text-xl font-black tracking-tight">{evento.name}</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {formatDateRange(evento.startDate, evento.endDate)}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold">
+                        {registroAbierto
+                          ? 'Registro de invitados habilitado.'
+                          : pasado
+                            ? 'Este evento ya se realizó.'
+                            : 'Publicación oficial. Las inscripciones están cerradas.'}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 border-t-2 border-dashed border-border p-5 sm:w-44 sm:flex-col sm:justify-center sm:border-t-0 sm:border-l-2">
+                      <span aria-hidden className="text-4xl font-black">
+                        {inicio.getDate()}
+                      </span>
+                      <span aria-hidden className="text-sm text-muted-foreground">
+                        {inicio.toLocaleDateString('es-DO', { month: 'short', year: 'numeric' })}
+                      </span>
+                      <span className="rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-(--brand-primary-contrast)">
+                        Ver detalle
+                      </span>
                     </div>
                   </Link>
-
-                  <div className="flex flex-1 flex-col justify-between p-6">
-                    <div className="space-y-4">
-                      <h2 className="font-sans text-lg font-bold text-slate-900 group-hover:text-brand transition-colors dark:text-white dark:group-hover:text-brand-accent">
-                        <Link to={`/publico/eventos/${evento.id}`}>{evento.name}</Link>
-                      </h2>
-
-                      <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300 font-medium">
-                        <div className="flex items-center gap-2">
-                          <CalendarIcon size={15} className="text-slate-400 shrink-0" />
-                          <span>{formatDateRange(evento.startDate, evento.endDate)}</span>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-[11px] text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
-                        <p className="font-semibold text-slate-700 dark:text-slate-200">
-                          {registroAbierto
-                            ? 'Registro de invitados habilitado.'
-                            : pasado
-                              ? 'Este evento ya se realizó.'
-                              : 'Publicación oficial. Las inscripciones están cerradas.'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-6 border-t border-slate-100 pt-4 dark:border-slate-800">
-                      <Link
-                        to={`/publico/eventos/${evento.id}`}
-                        className="inline-flex w-full items-center justify-between font-sans text-xs font-bold text-brand-deep transition-colors group-hover:text-brand dark:text-white dark:group-hover:text-brand-accent"
-                      >
-                        <span>Ver detalle del evento</span>
-                        <ArrowRight size={15} className="" />
-                      </Link>
-                    </div>
-                  </div>
-                </Card>
+                </li>
               )
             })}
-          </div>
+          </ul>
         )}
       </div>
     </div>

@@ -1,6 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { Building2, Plus, Scale, Smartphone, Timer, Truck, WifiOff } from 'lucide-react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Building2, Scale, Smartphone, Timer, Truck, WifiOff } from 'lucide-react'
 import {
   IconoActa,
   IconoCheckInQr,
@@ -14,15 +14,17 @@ import { useMutation } from '@tanstack/react-query'
 import { api } from '@/api'
 import { ErrorNote } from '@/components/ui/Feedback'
 import { PREGUNTAS } from './preguntas'
-import { ctaPrimario } from '@/features/sorteos/SitioLayout'
+import {
+  ctaClaro,
+  BoletoGanador,
+  ctaContorno,
+  LlamadaDemo,
+  Preguntas,
+  SitioLayout,
+} from '@/features/sorteos/SitioLayout'
 import { PASOS } from '@/features/sorteos/sorteosData'
 import { useSeo } from '@/lib/seo'
-import { config } from '@/lib/config'
 import { useAbiertoPorParametro } from '@/lib/useAbiertoPorParametro'
-import { cn } from '@/lib/utils'
-import { VIDEO } from '@/lib/mediaSeo'
-import { PAGINAS_SORTEO, rutaSorteo } from '@/features/sorteos/sorteosData'
-import { MovilPuerta, MovilSortea, PantallaIlustrada } from './Ilustraciones'
 
 /**
  * La página pública de Sorteo360, en `/`: para que nos encuentren. No hay registro propio: el
@@ -30,87 +32,68 @@ import { MovilPuerta, MovilSortea, PantallaIlustrada } from './Ilustraciones'
  * son ilustraciones, nunca capturas de la app ni datos de un cliente.
  */
 
-type GrupoFuncionId = 'preparacion' | 'envivo' | 'cierre'
-
 interface FuncionItem {
   icono: ReactNode
   titulo: string
   texto: string
-  grupo: GrupoFuncionId
 }
-
-const GRUPOS_FUNCIONES: { id: GrupoFuncionId; etiqueta: string }[] = [
-  { id: 'preparacion', etiqueta: 'Preparación y acceso' },
-  { id: 'envivo', etiqueta: 'Sorteo en vivo' },
-  { id: 'cierre', etiqueta: 'Reglas y cierre' },
-]
 
 const FUNCIONES: FuncionItem[] = [
   {
-    grupo: 'preparacion',
     icono: <IconoImportar size={20} aria-hidden />,
     titulo: 'La lista de participantes como la tengas',
     texto:
       'Excel, CSV o TXT, a mano, por API, por webhook o con un enlace a tu sistema de personal. Cada fila con problema se informa sin frenar la carga.',
   },
   {
-    grupo: 'preparacion',
     icono: <IconoCheckInQr size={20} aria-hidden />,
     titulo: 'Puertas y entrada',
     texto:
       'Puertas con nombre, lectura de QR o código de barras con el móvil o un lector, búsqueda por ID, cédula o nombre, y quién registró cada entrada.',
   },
   {
-    grupo: 'preparacion',
     icono: <Building2 size={20} aria-hidden />,
     titulo: 'Eventos con varios sorteos',
     texto:
       'Una fiesta con tres sorteos o un congreso con diez conferencias: la lista se carga una vez y cada sorteo decide quién participa.',
   },
   {
-    grupo: 'preparacion',
     icono: <Truck size={20} aria-hidden />,
     titulo: 'Proveedores',
     texto:
       'Cada proveedor registra a su personal, tú lo apruebas y cada persona recibe su credencial con QR y su horario de acceso.',
   },
   {
-    grupo: 'envivo',
     icono: <IconoProyector size={20} aria-hidden />,
     titulo: 'Diez formas de mostrar el sorteo',
     texto:
       'Ruleta, nombres pasando, tablero de ganadores, libreta, bombo, rodillos, cartas, letrero de estación, sobre dorado o cuadrícula. Cada sorteo elige la suya.',
   },
   {
-    grupo: 'envivo',
     icono: <IconoMarca size={20} aria-hidden />,
     titulo: 'Con tu diseño',
     texto:
       'Tus colores, tu tipografía, tu logo y el marco de tu evento en la pantalla, los gafetes y los certificados.',
   },
   {
-    grupo: 'envivo',
     icono: <Smartphone size={20} aria-hidden />,
     titulo: 'Control remoto',
     texto:
       'El presentador sortea desde su teléfono y una segunda pantalla muestra el premio en juego.',
   },
   {
-    grupo: 'cierre',
     icono: <Timer size={20} aria-hidden />,
     titulo: 'Presencia del ganador',
     texto:
       'Una cuenta de hasta 5 minutos en pantalla para que el ganador se presente. Quien no llega queda aparte, con su nota, para confirmarlo o descartarlo.',
   },
   {
-    grupo: 'cierre',
     icono: <Scale size={20} aria-hidden />,
     titulo: 'Reglas que se cumplen solas',
     texto:
       'Un premio por persona en todo el evento, uno por departamento, rondas por segmento, suplentes y exclusiones con motivo.',
   },
   {
-    grupo: 'cierre',
     icono: <IconoActa size={20} aria-hidden />,
     titulo: 'Acta, certificados y entrega',
     texto:
@@ -147,52 +130,6 @@ const TIPOS_DE_EVENTO = [
   'Otro',
 ] as const
 
-interface DemoButtonProps {
-  onClick: () => void
-  variant?: 'primary' | 'header' | 'inverted'
-  children?: string
-  className?: string
-}
-
-function DemoButton({
-  onClick,
-  variant = 'primary',
-  children = 'Solicitar una demo',
-  className = '',
-}: DemoButtonProps) {
-  const base =
-    'inline-flex items-center justify-center rounded-xl font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2'
-  const variants: Record<NonNullable<DemoButtonProps['variant']>, string> = {
-    primary:
-      'bg-brand px-6 py-3 text-(--brand-primary-contrast) shadow-sm hover:bg-brand-deep hover:shadow focus-visible:outline-brand',
-    header:
-      'hidden bg-brand px-4 py-2 text-sm text-(--brand-primary-contrast) shadow-xs hover:bg-brand-deep focus-visible:outline-brand sm:inline-flex',
-    inverted:
-      'self-start bg-white px-6 py-3 text-brand-deep shadow-sm hover:bg-white/95 hover:shadow focus-visible:outline-white md:self-center',
-  }
-  return (
-    <button type="button" onClick={onClick} className={cn(base, variants[variant], className)}>
-      {children}
-    </button>
-  )
-}
-
-interface LandingSectionHeaderProps {
-  title: string
-  description?: string
-}
-
-function LandingSectionHeader({ title, description }: LandingSectionHeaderProps) {
-  return (
-    <div>
-      <h2 className="max-w-2xl text-3xl font-black tracking-tight text-balance">{title}</h2>
-      {description && (
-        <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">{description}</p>
-      )}
-    </div>
-  )
-}
-
 export function LandingPage() {
   useSeo({
     title: 'Sorteo360 · Sorteos en vivo para fiestas, congresos y eventos',
@@ -210,358 +147,139 @@ export function LandingPage() {
             acceptedAnswer: { '@type': 'Answer', text: a },
           })),
         },
-        // Google pide URL absolutas en el video: sin dominio configurado no se declara.
-        ...(config.siteUrl
-          ? [
-              {
-                '@type': 'VideoObject',
-                name: VIDEO.nombre,
-                description: VIDEO.descripcion,
-                thumbnailUrl: config.siteUrl + VIDEO.poster,
-                contentUrl: config.siteUrl + VIDEO.src,
-                uploadDate: VIDEO.subido,
-                duration: VIDEO.duracion,
-                inLanguage: 'es',
-              },
-            ]
-          : []),
       ],
     },
   })
   // Las páginas de captación enlazan a `/?demo=1` para caer directo en el formulario.
   const [demo, abrirDemo, cerrarDemo] = useAbiertoPorParametro('demo')
-  const [grupoActivo, setGrupoActivo] = useState<GrupoFuncionId>('preparacion')
-  const funcionesVisibles = FUNCIONES.filter((f) => f.grupo === grupoActivo)
-
-  const focusLink =
-    'rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand'
+  const { hash } = useLocation()
+  // Al llegar con `/#seccion` desde otra página, ScrollRestoration corre antes de que esta exista.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [hash])
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
-      <a
-        href="#contenido-principal"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-(--brand-primary-contrast) focus:outline-2 focus:outline-offset-2 focus:outline-brand"
-      >
-        Saltar al contenido
-      </a>
-
-      <header className="sticky top-0 z-20 border-b border-border/80 bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Link
-            to="/"
-            className="flex items-center rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            aria-label="Sorteo360, inicio"
-          >
-            <img
-              src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg"
-              alt=""
-              width={160}
-              height={36}
-              className="h-9 w-auto dark:hidden"
-            />
-            <img
-              src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg"
-              alt=""
-              width={160}
-              height={36}
-              className="hidden h-9 w-auto dark:block"
-            />
-          </Link>
-          <nav
-            aria-label="Secciones"
-            className="hidden gap-6 text-sm font-medium text-muted-foreground md:flex"
-          >
-            <a href="#pantallas" className={focusLink}>
-              Pantallas
-            </a>
-            <a href="#funciones" className={focusLink}>
-              Funciones
-            </a>
-            <a href="#como-funciona" className={focusLink}>
-              Cómo funciona
-            </a>
-            <a href="#preguntas" className={focusLink}>
-              Preguntas
-            </a>
-            <Link to="/sorteo-gratis" className={focusLink}>
-              Sorteo gratis
-            </Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/app"
-              className="rounded-md px-4 py-2 text-sm font-bold transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-            >
-              Entrar
-            </Link>
-            <DemoButton variant="header" onClick={abrirDemo} />
-          </div>
-        </div>
-      </header>
-
-      <main id="contenido-principal">
-        <section>
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[1.08fr_0.92fr]">
-            <div>
-              <h1 className="text-balance text-4xl font-black leading-[1.06] lg:text-5xl">
-                Sorteos en vivo, de la puerta al acta notarial
-              </h1>
-              <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Carga la lista de invitados, valida entradas con QR, proyecta el sorteo en pantalla
-                grande y genera el acta en PDF.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <DemoButton variant="primary" onClick={abrirDemo} />
-                <Link
-                  to="/sorteo-gratis"
-                  className="inline-flex items-center rounded-xl border border-border bg-card px-6 py-3 font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                >
-                  Hacer un sorteo gratis
-                </Link>
-              </div>
+    <SitioLayout
+      portada={
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-20 sm:px-6 md:pt-16 md:pb-24 lg:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            <p className="inline-block rounded-full border border-brand-accent px-3 py-1 text-xs font-bold text-brand-accent">
+              Fiestas y eventos corporativos
+            </p>
+            <h1 className="mt-5 text-4xl font-black leading-[1.05] text-balance sm:text-5xl lg:text-6xl">
+              Sorteos en vivo, de la puerta al{' '}
+              <span className="text-brand-accent">acta notarial</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-pretty text-white/80">
+              Carga la lista de invitados, valida entradas con QR, proyecta el sorteo en pantalla
+              grande y genera el acta en PDF.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button type="button" onClick={abrirDemo} className={ctaClaro}>
+                Solicitar una demo
+              </button>
+              <Link to="/#como-funciona" className={ctaContorno}>
+                Ver cómo funciona
+              </Link>
             </div>
-            <PantallaIlustrada />
           </div>
-          <dl className="mx-auto grid max-w-6xl gap-6 border-t border-border px-4 py-8 sm:grid-cols-3 sm:px-6">
-            {[
-              ['En la puerta', 'Entrada con QR desde cualquier teléfono.'],
-              ['En la pantalla', '10 formatos con la marca de tu empresa.'],
-              ['Al terminar', 'Acta, certificados y control de entregas.'],
-            ].map(([momento, texto]) => (
-              <div key={momento}>
-                <dt className="font-bold">{momento}</dt>
-                <dd className="mt-1 text-sm text-muted-foreground">{texto}</dd>
-              </div>
+          <BoletoGanador />
+        </div>
+      }
+    >
+      <section id="como-funciona" className="scroll-mt-6">
+        <div className={seccion}>
+          <h2 className={tituloSeccion}>Una noche de sorteo, de principio a fin</h2>
+          <ol className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {PASOS.map(([titulo, texto], i) => (
+              <li key={titulo} className="rounded-2xl border border-border bg-card p-6">
+                <span
+                  aria-hidden
+                  className="flex size-9 items-center justify-center rounded-full bg-brand-accent font-black text-brand-night"
+                >
+                  {i + 1}
+                </span>
+                <h3 className="mt-4 text-lg font-black tracking-tight">{titulo}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{texto}</p>
+              </li>
             ))}
-          </dl>
-        </section>
-
-        <section className="border-t border-border bg-card">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <LandingSectionHeader
-              title="Haz un sorteo gratis y sin registro"
-              description="Escribe hasta 30 participantes y 20 premios y el servidor sortea al azar. Cada persona gana como máximo un premio."
-            />
-            <Link to="/sorteo-gratis" className={`${ctaPrimario} mt-6`}>
-              Abrir el sorteo gratis
-            </Link>
-            <figure className="mt-12 max-w-2xl">
-              <video
-                controls
-                muted
-                playsInline
-                preload="none"
-                poster={VIDEO.poster}
-                width={1280}
-                height={720}
-                aria-describedby="video-descripcion"
-                className="aspect-video w-full rounded-lg border border-border bg-muted"
-              >
-                <source src={VIDEO.src} type="video/webm" />
-                Tu navegador no reproduce este video: {VIDEO.descripcion}
-              </video>
-              <figcaption id="video-descripcion" className="mt-3 text-sm text-muted-foreground">
-                <strong className="font-semibold text-foreground">{VIDEO.nombre}.</strong>{' '}
-                {VIDEO.descripcion}
-              </figcaption>
-            </figure>
-          </div>
-        </section>
-
-        <section id="pantallas" className="scroll-mt-20 border-y border-border bg-card">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <LandingSectionHeader
-              title="Diez formas de mostrar al ganador"
-              description="Todas muestran el nombre, el ID (completo o los últimos cuatro), la empresa, el departamento o la ubicación, y el premio. Se eligen al crear cada sorteo, con tus colores y tu tipografía."
-            />
-            <ul className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {FORMATOS.map(([clave, nombre, descripcion]) => (
-                <li
-                  key={clave}
-                  className="rounded-lg border border-border bg-background p-4 transition-colors hover:border-brand/40"
-                >
-                  <p className="text-sm font-bold text-foreground">{nombre}</p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                    {descripcion}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 md:py-20">
-          <div className="flex justify-center gap-3 rounded-lg border border-border bg-card p-4 sm:gap-6 sm:p-8">
-            <MovilSortea />
-            <MovilPuerta />
-          </div>
-          <LandingSectionHeader
-            title="El teléfono sortea y el teléfono recibe"
-            description="El presentador lleva el control en la mano: elige el premio, sortea y pasa al siguiente mientras el salón lo ve en la pantalla grande. En la puerta, cualquier teléfono lee el QR o el código de barras y dice al instante si la persona entró, por qué puerta y a qué hora."
-          />
-        </section>
-
-        <section id="funciones" className="scroll-mt-20 border-t border-border bg-card">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <LandingSectionHeader title="Todo lo que pasa entre la lista de invitados y el último premio" />
-            <div
-              role="tablist"
-              aria-label="Categorías de capacidades"
-              className="mt-8 flex flex-wrap gap-2 border-b border-border pb-3"
-            >
-              {GRUPOS_FUNCIONES.map((g) => {
-                const activo = g.id === grupoActivo
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    role="tab"
-                    id={`tab-func-${g.id}`}
-                    aria-selected={activo}
-                    aria-controls={`panel-func-${g.id}`}
-                    onClick={() => setGrupoActivo(g.id)}
-                    className={`rounded-md px-4 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-                      activo
-                        ? 'bg-brand text-(--brand-primary-contrast)'
-                        : 'bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
-                    }`}
-                  >
-                    {g.etiqueta}
-                  </button>
-                )
-              })}
-            </div>
-            <ul
-              role="tabpanel"
-              id={`panel-func-${grupoActivo}`}
-              aria-labelledby={`tab-func-${grupoActivo}`}
-              className={`mt-6 grid gap-4 sm:grid-cols-2 ${
-                funcionesVisibles.length === 4 ? 'lg:grid-cols-2' : 'lg:grid-cols-3'
-              }`}
-            >
-              {funcionesVisibles.map((f) => (
-                <li
-                  key={f.titulo}
-                  className="rounded-lg border border-border bg-background p-6 transition-colors hover:border-brand/40"
-                >
-                  <span className="inline-flex text-brand dark:text-brand-accent">{f.icono}</span>
-                  <h3 className="mt-3 text-base font-bold tracking-tight">{f.titulo}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.texto}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section id="como-funciona" className="scroll-mt-20">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <LandingSectionHeader title="Cómo funciona" />
-            <ol className="mt-10 grid gap-6 md:grid-cols-4">
-              {PASOS.map(([titulo, texto], i) => (
-                <li key={titulo} className="border-t border-border pt-5">
-                  <span className="text-sm font-semibold text-brand dark:text-brand-accent">
-                    Paso {i + 1}
-                  </span>
-                  <h3 className="mt-1 text-lg font-bold tracking-tight">{titulo}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{texto}</p>
-                </li>
-              ))}
-            </ol>
-
-            <div className="mt-14 flex flex-col gap-6 rounded-lg bg-brand-deep p-8 text-white md:flex-row md:items-center md:p-10">
-              <WifiOff size={24} aria-hidden className="shrink-0 text-white/90" />
-              <div className="flex-1">
-                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
-                  Listo aunque falle el internet
-                </h2>
-                <p className="mt-2 max-w-2xl text-white/90">
-                  La puerta, la consola y el proyector siguen funcionando dentro de la red local del
-                  salón y sincronizan cuando vuelve la conexión.
-                </p>
-              </div>
-              <DemoButton variant="inverted" onClick={abrirDemo} />
-            </div>
-          </div>
-        </section>
-
-        <section id="guias" className="scroll-mt-20 border-t border-border">
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
-            <LandingSectionHeader
-              title="Sorteos para cada tipo de evento"
-              description="Guías para sortear en fiestas de empresa, congresos, ferias y lanzamientos, y para elegir cómo se ve el sorteo en la pantalla grande."
-            />
-            <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {PAGINAS_SORTEO.map((p) => (
-                <li key={p.slug}>
-                  <Link
-                    to={rutaSorteo(p.slug)}
-                    className="block h-full rounded-lg border border-border bg-card p-4 transition-colors hover:border-brand/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                  >
-                    <span className="font-bold">{p.titulo}</span>
-                    <span className="mt-1 block text-sm text-muted-foreground">
-                      {p.descripcion}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section id="preguntas" className="scroll-mt-20 border-t border-border">
-          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-[1fr_1.6fr]">
-            <div className="space-y-4">
-              <LandingSectionHeader title="Preguntas frecuentes" />
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                ¿Tienes un evento en puerta y quieres verlo con tus propias reglas y premios?
-              </p>
-              <DemoButton variant="primary" onClick={abrirDemo} />
-            </div>
-            <div className="divide-y divide-border border-y border-border">
-              {PREGUNTAS.map(([pregunta, respuesta]) => (
-                <details key={pregunta} className="group py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
-                    {pregunta}
-                    <Plus
-                      size={18}
-                      aria-hidden
-                      className="shrink-0 text-muted-foreground transition-transform group-open:rotate-45 motion-reduce:transition-none"
-                    />
-                  </summary>
-                  <p className="mt-3 max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
-                    {respuesta}
-                  </p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted-foreground sm:px-6">
-          <span>© {new Date().getFullYear()} Sorteo360</span>
-          <nav aria-label="Legal" className="flex flex-wrap gap-4">
-            <Link to="/sorteo-gratis" className={focusLink}>
-              Sorteo gratis
-            </Link>
-            <Link to="/sorteos" className={focusLink}>
-              Sorteos por tipo de evento
-            </Link>
-            <Link to="/terminos" className={focusLink}>
-              Términos de uso
-            </Link>
-            <Link to="/privacidad" className={focusLink}>
-              Privacidad
-            </Link>
-          </nav>
+          </ol>
         </div>
-      </footer>
+      </section>
+
+      <section id="pantallas" className="scroll-mt-6 border-y border-border bg-card">
+        <div className={seccion}>
+          <h2 className={tituloSeccion}>Diez formas de mostrar al ganador</h2>
+          <p className="mt-3 max-w-2xl leading-relaxed text-muted-foreground">
+            Todas muestran el nombre, el ID (completo o los últimos cuatro), la empresa, el
+            departamento o la ubicación, y el premio. Se eligen al crear cada sorteo, con tus
+            colores y tu tipografía.
+          </p>
+          <ul className="mt-9 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+            {FORMATOS.map(([clave, nombre, descripcion], i) => (
+              <li
+                key={clave}
+                className="overflow-hidden rounded-2xl border border-border bg-background"
+              >
+                <div
+                  aria-hidden
+                  className="flex h-24 items-center justify-center bg-linear-to-br from-brand-night to-brand text-4xl font-black text-white/80"
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </div>
+                <p className="px-4 pt-3 text-sm font-black">{nombre}</p>
+                <p className="px-4 pt-1 pb-4 text-xs leading-relaxed text-muted-foreground">
+                  {descripcion}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="funciones" className="scroll-mt-6">
+        <div className={seccion}>
+          <h2 className={tituloSeccion}>
+            Todo lo que pasa entre la lista de invitados y el último premio
+          </h2>
+          <ul className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <li className="rounded-2xl bg-brand-accent p-7 text-brand-night sm:col-span-2">
+              <WifiOff size={24} aria-hidden />
+              <h3 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
+                Listo aunque falle el internet
+              </h3>
+              <p className="mt-2 max-w-xl">
+                La puerta, la consola y el proyector siguen funcionando dentro de la red local del
+                salón y sincronizan cuando vuelve la conexión.
+              </p>
+            </li>
+            {FUNCIONES.map((f) => (
+              <li key={f.titulo} className="rounded-2xl border border-border bg-card p-6">
+                <span className="inline-flex text-brand dark:text-brand-accent">{f.icono}</span>
+                <h3 className="mt-3 font-black tracking-tight">{f.titulo}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.texto}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <Preguntas items={PREGUNTAS} />
+      <LlamadaDemo
+        accion={
+          <button type="button" onClick={abrirDemo} className={ctaClaro}>
+            Solicitar una demo
+          </button>
+        }
+      />
 
       {demo && <SolicitarDemoModal onClose={cerrarDemo} />}
-    </div>
+    </SitioLayout>
   )
 }
+
+const seccion = 'mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20'
+const tituloSeccion = 'max-w-2xl text-3xl font-black tracking-tight text-balance'
 
 function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
   const [form, setForm] = useState({

@@ -146,9 +146,11 @@ export function PortalProveedorPage() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-      <header className="space-y-1">
-        <p className="text-sm text-muted-foreground">{portal.eventName}</p>
-        <h1 className="text-2xl font-black">{portal.vendorName}</h1>
+      <header className="space-y-1 rounded-2xl bg-brand-deep p-6 text-white sm:p-8 print:bg-transparent print:p-0 print:text-black">
+        <p className="text-sm font-semibold text-brand-accent print:text-black">
+          {portal.eventName}
+        </p>
+        <h1 className="text-3xl font-black tracking-tight">{portal.vendorName}</h1>
         <p className="text-sm">
           Estado: <strong>{vendorStatusLabel[portal.status]}</strong> · hasta {portal.maxStaff}{' '}
           personas
@@ -156,7 +158,7 @@ export function PortalProveedorPage() {
             ` · registro abierto hasta ${formatDateTime(portal.registrationDeadline)}`}
         </p>
         {portal.vendorWindowIds.length > 0 && (
-          <ul className="text-sm text-muted-foreground">
+          <ul className="text-sm opacity-80">
             {portal.windows
               .filter((w) => portal.vendorWindowIds.includes(w.id))
               .map((w) => (

@@ -1,7 +1,7 @@
 import type { Plugin } from 'vite'
 import { PREGUNTAS } from './src/features/landing/preguntas'
 import { PAGINAS_SORTEO, rutaSorteo } from './src/features/sorteos/sorteosData'
-import { OG_IMAGE, VIDEO } from './src/lib/mediaSeo'
+import { OG_IMAGE } from './src/lib/mediaSeo'
 
 const NOMBRE = 'Sorteo360'
 const RESUMEN =
@@ -88,11 +88,10 @@ export function buildSeoFiles(
   const lista = paginas(signupEnabled)
   const medios = (path: string) =>
     path === '/'
-      ? `<image:image><image:loc>${url(OG_IMAGE.src)}</image:loc><image:title>${escapar(OG_IMAGE.alt)}</image:title></image:image>` +
-        `<video:video><video:thumbnail_loc>${url(VIDEO.poster)}</video:thumbnail_loc><video:title>${escapar(VIDEO.nombre)}</video:title><video:description>${escapar(VIDEO.descripcion)}</video:description><video:content_loc>${url(VIDEO.src)}</video:content_loc></video:video>`
+      ? `<image:image><image:loc>${url(OG_IMAGE.src)}</image:loc><image:title>${escapar(OG_IMAGE.alt)}</image:title></image:image>`
       : ''
   files['sitemap.xml'] =
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n` +
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n` +
     lista
       .map(
         (p) => `  <url><loc>${url(p.path)}</loc><lastmod>${hoy}</lastmod>${medios(p.path)}</url>`,
@@ -121,7 +120,6 @@ export function buildSeoFiles(
     ...seccion('Guías por tipo de evento', por('tipo')),
     ...seccion('Formatos de sorteo en pantalla', por('formato')),
     '## Medios',
-    `- [${VIDEO.nombre}](${url(VIDEO.src)}): ${VIDEO.descripcion}`,
     `- [Imagen de presentación](${url(OG_IMAGE.src)}): ${OG_IMAGE.alt}`,
     '',
     '## Preguntas frecuentes',

@@ -3,12 +3,14 @@ import { useState, useId, FormEvent } from 'react'
 import { CargoSelect } from '@/components/ui/CargoSelect'
 import { useParams, Link } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { Calendar, MapPin, CheckCircle2, ShieldCheck, Download, QrCode, Lock } from 'lucide-react'
+import { Calendar, MapPin, CheckCircle2, ShieldCheck, Download, QrCode } from 'lucide-react'
 import jsPDF from 'jspdf'
 import { usePublicEvento } from './hooks'
+import { formatDateRange } from '@/lib/format'
 import { fieldError, portalErrorMessage } from './portal/portal'
 import { api, ApiError } from '@/api'
 import { Button } from '@/components/ui/Button'
+import { PantallaPartida } from '@/components/ui/PantallaPartida'
 import { Spinner } from '@/components/ui/Feedback'
 
 export function PublicFormStandalonePage() {
@@ -75,10 +77,6 @@ export function PublicFormStandalonePage() {
     doc.rect(8, 8, 132, 194)
 
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7)
-    doc.setTextColor(100, 116, 139)
-    doc.text('REPÚBLICA DOMINICANA', 74, 18, { align: 'center' })
-
     doc.setFontSize(12)
     doc.setTextColor(primary[0], primary[1], primary[2])
     doc.text('SORTEO360', 74, 24, { align: 'center' })
@@ -86,7 +84,7 @@ export function PublicFormStandalonePage() {
     doc.setFontSize(8)
     doc.setFont('helvetica', 'normal')
     doc.setTextColor(gold[0], gold[1], gold[2])
-    doc.text('PASE OFICIAL DE ACCESO INSTITUCIONAL', 74, 29, { align: 'center' })
+    doc.text('PASE DE ACCESO', 74, 29, { align: 'center' })
 
     doc.setDrawColor(gold[0], gold[1], gold[2])
     doc.setLineWidth(0.5)
@@ -117,7 +115,7 @@ export function PublicFormStandalonePage() {
         : 'República Dominicana'
     doc.text(`Sede: ${sedeTexto}`, 22, 70)
     doc.text(
-      `Fecha: ${evento?.startDate ? new Date(evento.startDate).toLocaleDateString() : 'Próximamente'}`,
+      `Fecha: ${evento ? formatDateRange(evento.startDate, evento.endDate) : 'Próximamente'}`,
       22,
       75,
     )
@@ -132,94 +130,66 @@ export function PublicFormStandalonePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
+      <div className="flex min-h-screen items-center justify-center bg-background">
         <Spinner />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between selection:bg-blue-600 selection:text-white font-sans">
-      {/* Navbar Minimalista Público */}
-      <header className="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-md sticky top-0 z-40">
-        <div className="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
-          <Link
-            to="/"
-            className="flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity"
-          >
-            <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center font-black text-sm">
-              M
+    <PantallaPartida
+      contexto={
+        <>
+          <p className="inline-block rounded-full border border-brand-accent px-3 py-1 text-xs font-bold text-brand-accent">
+            Formulario de registro
+          </p>
+          <h1 className="mt-4 text-3xl font-black tracking-tight text-balance lg:text-4xl">
+            {evento?.name || 'Actualización de Datos & Registro'}
+          </h1>
+          <p className="mt-4 leading-relaxed text-white/80">
+            {evento?.description || 'Complete o verifique sus datos para confirmar su registro.'}
+          </p>
+          {evento && (
+            <div className="mt-5 space-y-2 text-sm text-white/80">
+              <p className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-brand-accent" />
+                {formatDateRange(evento.startDate, evento.endDate)}
+              </p>
+              <p className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-brand-accent" />
+                {evento.cities && evento.cities.length > 0
+                  ? `${evento.cities[0].name}, ${evento.cities[0].country}`
+                  : 'República Dominicana'}
+              </p>
             </div>
-            <div>
-              <span className="font-black text-sm tracking-tight block">Sorteo360</span>
-              <span className="text-[10px] text-slate-400 block -mt-0.5">
-                Portal Oficial de Registro y Actualización
-              </span>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-bold bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-            <Lock className="w-3.5 h-3.5" />
-            <span>Canal Seguro Encriptado</span>
-          </div>
-        </div>
-      </header>
-
-      {/* Main Container */}
-      <main className="max-w-3xl w-full mx-auto px-4 py-8 sm:py-12 flex-1">
+          )}
+        </>
+      }
+    >
+      <div className="w-full max-w-3xl">
         {yaInscrito ? (
           <YaInscritoAviso />
         ) : !submitted ? (
           <div className="space-y-6 animate-in fade-in duration-300">
-            {/* Banner de Contexto */}
-            <div className="p-6 rounded-2xl bg-slate-900 border border-blue-800/40 shadow-xl relative overflow-hidden">
-              <div className="space-y-2 relative z-10">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                  Formulario de registro
-                </span>
-                <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                  {evento?.name || 'Actualización de Datos & Registro'}
-                </h1>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
-                  {evento?.description ||
-                    'Complete o verifique sus datos para confirmar su registro.'}
-                </p>
-
-                {evento && (
-                  <div className="flex flex-wrap items-center gap-4 pt-3 text-xs text-slate-300">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-4 h-4 text-blue-400" />
-                      <span>{new Date(evento.startDate).toLocaleDateString()}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-emerald-400" />
-                      <span>
-                        {evento.cities && evento.cities.length > 0
-                          ? `${evento.cities[0].name}, ${evento.cities[0].country}`
-                          : 'República Dominicana'}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
             {/* Formulario */}
             <form
               onSubmit={handleSubmit}
-              className="bg-slate-900/90 border border-slate-800 p-6 sm:p-8 rounded-2xl shadow-xl space-y-5"
+              className="bg-card border border-border p-6 sm:p-8 rounded-2xl shadow-xl space-y-5"
             >
-              <h2 className="text-base font-bold text-white border-b border-slate-800 pb-3 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-blue-400" />
-                Datos de Contacto y Representación
+              <h2 className="text-base font-bold border-b border-border pb-3 flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-brand" />
+                Datos de contacto
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Nombre y apellido comparten la celda: la fila de dos columnas no se mueve. */}
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1.5">
-                    <label htmlFor={nameInputId} className="text-xs font-bold text-slate-300">
-                      Nombre <span className="text-rose-400">*</span>
+                    <label
+                      htmlFor={nameInputId}
+                      className="text-xs font-bold text-muted-foreground"
+                    >
+                      Nombre <span className="text-rose-600">*</span>
                     </label>
                     <input
                       id={nameInputId}
@@ -228,13 +198,16 @@ export function PublicFormStandalonePage() {
                       value={nombre}
                       onChange={(e) => setNombre(e.target.value)}
                       placeholder="Ej: Carlos"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                      className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                     />
                     <ErrorDeCampo error={err} field="FirstName" />
                   </div>
                   <div className="space-y-1.5">
-                    <label htmlFor={lastNameInputId} className="text-xs font-bold text-slate-300">
-                      Apellido <span className="text-rose-400">*</span>
+                    <label
+                      htmlFor={lastNameInputId}
+                      className="text-xs font-bold text-muted-foreground"
+                    >
+                      Apellido <span className="text-rose-600">*</span>
                     </label>
                     <input
                       id={lastNameInputId}
@@ -243,15 +216,15 @@ export function PublicFormStandalonePage() {
                       value={apellido}
                       onChange={(e) => setApellido(e.target.value)}
                       placeholder="Ej: Mendoza"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                      className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                     />
                     <ErrorDeCampo error={err} field="LastName" />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor={emailInputId} className="text-xs font-bold text-slate-300">
-                    Correo Electrónico Corporativo <span className="text-rose-400">*</span>
+                  <label htmlFor={emailInputId} className="text-xs font-bold text-muted-foreground">
+                    Correo Electrónico Corporativo <span className="text-rose-600">*</span>
                   </label>
                   <input
                     id={emailInputId}
@@ -260,14 +233,17 @@ export function PublicFormStandalonePage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="carlos@agencia.com"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                   />
                   <ErrorDeCampo error={err} field="Email" />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor={companyInputId} className="text-xs font-bold text-slate-300">
-                    Empresa u organización <span className="text-rose-400">*</span>
+                  <label
+                    htmlFor={companyInputId}
+                    className="text-xs font-bold text-muted-foreground"
+                  >
+                    Empresa u organización <span className="text-rose-600">*</span>
                   </label>
                   <input
                     id={companyInputId}
@@ -276,13 +252,13 @@ export function PublicFormStandalonePage() {
                     value={empresa}
                     onChange={(e) => setEmpresa(e.target.value)}
                     placeholder="Ej: Grupo Quisqueya, SRL"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                   />
                   <ErrorDeCampo error={err} field="Company" />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor={jobInputId} className="text-xs font-bold text-slate-300">
+                  <label htmlFor={jobInputId} className="text-xs font-bold text-muted-foreground">
                     Cargo / Posición
                   </label>
                   <CargoSelect
@@ -291,13 +267,13 @@ export function PublicFormStandalonePage() {
                     onChange={setCargo}
                     placeholder="Ej: Director Comercial"
                     aria-label="Cargo / Posición"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                   />
                   <ErrorDeCampo error={err} field="JobTitle" />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor={phoneInputId} className="text-xs font-bold text-slate-300">
+                  <label htmlFor={phoneInputId} className="text-xs font-bold text-muted-foreground">
                     Teléfono / WhatsApp Directo
                   </label>
                   <input
@@ -306,20 +282,20 @@ export function PublicFormStandalonePage() {
                     value={telefono}
                     onChange={(e) => setTelefono(e.target.value)}
                     placeholder="+1 (809) 555-0199"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                   />
                   <ErrorDeCampo error={err} field="Phone" />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor={typeInputId} className="text-xs font-bold text-slate-300">
+                  <label htmlFor={typeInputId} className="text-xs font-bold text-muted-foreground">
                     Sector
                   </label>
                   <select
                     id={typeInputId}
                     value={tipoEmpresa}
                     onChange={(e) => setTipoEmpresa(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-xs text-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                   >
                     <option value="Comercio">Comercio</option>
                     <option value="Banca y finanzas">Banca y finanzas</option>
@@ -338,7 +314,10 @@ export function PublicFormStandalonePage() {
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <label htmlFor={countryInputId} className="text-xs font-bold text-slate-300">
+                  <label
+                    htmlFor={countryInputId}
+                    className="text-xs font-bold text-muted-foreground"
+                  >
                     País / Región Principal de Operación
                   </label>
                   <input
@@ -347,44 +326,43 @@ export function PublicFormStandalonePage() {
                     value={pais}
                     onChange={(e) => setPais(e.target.value)}
                     placeholder="República Dominicana"
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand focus:ring-1 focus:ring-brand"
                   />
                   <ErrorDeCampo error={err} field="Country" />
                 </div>
               </div>
 
               {err && (
-                <p role="alert" className="text-xs font-bold text-rose-400">
+                <p role="alert" className="text-xs font-bold text-rose-600">
                   {esDeCampo ? 'Revisa los datos marcados.' : portalErrorMessage(err)}
                 </p>
               )}
 
-              <div className="pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <p className="text-[11px] text-slate-400">
+              <div className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
+                <p className="text-[11px] text-muted-foreground">
                   🔒 Sus datos se usan solo para gestionar su registro al evento.
                 </p>
                 <button
                   type="submit"
                   disabled={mutation.isPending}
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg active:scale-95 transition cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand hover:bg-brand-deep text-(--brand-primary-contrast) font-bold text-xs shadow-lg active:scale-95 transition cursor-pointer"
                 >
-                  Confirmar Registro & Sincronizar CRM
+                  Confirmar registro
                 </button>
               </div>
             </form>
           </div>
         ) : (
           /* Confirmación y Pase Generado */
-          <div className="bg-slate-900/90 border border-slate-800 p-8 rounded-2xl shadow-2xl space-y-6 text-center animate-in zoom-in-95 duration-200">
+          <div className="bg-card border border-border p-8 rounded-2xl shadow-2xl space-y-6 text-center animate-in zoom-in-95 duration-200">
             <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-2xl flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-2xl font-black text-white">Registro confirmado</h2>
-              <p className="text-xs text-slate-300 max-w-md mx-auto">
-                Sus datos han sido guardados y sincronizados con el CRM oficial. Su acreditación
-                institucional ha sido generada.
+              <h2 className="text-2xl font-black">Registro confirmado</h2>
+              <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                Su registro quedó guardado. Ya puede descargar su pase de acceso.
               </p>
             </div>
 
@@ -392,13 +370,10 @@ export function PublicFormStandalonePage() {
             <div className="max-w-md mx-auto bg-white text-slate-900 p-6 rounded-2xl shadow-xl border-4 border-brand-deep text-left space-y-4">
               <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
-                  <span className="text-[9px] font-black text-slate-400 block">
-                    República Dominicana
-                  </span>
                   <span className="text-xs font-black text-brand-deep">SORTEO360</span>
                 </div>
                 <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
-                  PASE VIP OFICIAL
+                  PASE DE ACCESO
                 </span>
               </div>
 
@@ -437,20 +412,15 @@ export function PublicFormStandalonePage() {
             </div>
           </div>
         )}
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-slate-900/60 py-4 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} Sorteo360 • Plataforma Sorteo360
-      </footer>
-    </div>
+      </div>
+    </PantallaPartida>
   )
 }
 
 /** El error que el validator del servicio devolvió para un campo, bajo su input. */
 function ErrorDeCampo({ error, field }: { error: unknown; field: string }) {
   const mensaje = fieldError(error, field)
-  return mensaje ? <p className="text-[11px] text-rose-400">{mensaje}</p> : null
+  return mensaje ? <p className="text-[11px] text-rose-600">{mensaje}</p> : null
 }
 
 export default PublicFormStandalonePage

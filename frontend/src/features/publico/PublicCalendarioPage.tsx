@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { Button } from '@/components/ui/Button'
 import { Spinner, ErrorNote } from '@/components/ui/Feedback'
@@ -86,19 +86,17 @@ export function PublicCalendarioPage() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-              Calendario público de eventos
+            <h1 className="text-3xl font-black tracking-tight sm:text-5xl">
+              {MONTH_NAMES[currentMonth]} {currentYear}
             </h1>
-            <p className="mt-1 font-body text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-              Los eventos abiertos, por mes.
-            </p>
+            <p className="mt-2 text-sm text-muted-foreground">Los eventos abiertos, por mes.</p>
           </div>
 
           <select
             aria-label="Tipo de evento"
             value={filterType}
             onChange={(e) => setFilterType(e.target.value as EventoType | '')}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 transition-colors focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+            className="cursor-pointer rounded-full border border-border bg-card px-4 py-2 text-xs font-bold focus:border-brand focus:outline-none"
           >
             <option value="">Todos los tipos</option>
             {EVENTO_TYPES.map((t) => (
@@ -112,19 +110,9 @@ export function PublicCalendarioPage() {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
           <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs lg:col-span-3 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/50 dark:text-blue-300">
-                  <CalendarIcon size={20} />
-                </div>
-                <div>
-                  <h2 className="font-sans text-xl font-extrabold text-slate-900 dark:text-white">
-                    {MONTH_NAMES[currentMonth]} {currentYear}
-                  </h2>
-                  <p className="text-xs font-semibold text-slate-400">
-                    {monthEvents.length} eventos vigentes este mes
-                  </p>
-                </div>
-              </div>
+              <p className="text-sm font-semibold text-muted-foreground">
+                {monthEvents.length} eventos vigentes este mes
+              </p>
 
               <div className="flex items-center gap-2">
                 <Button
@@ -191,8 +179,10 @@ export function PublicCalendarioPage() {
                     key={`day-${dayNum}`}
                     className={`min-h-25 flex flex-col justify-between rounded-xl border p-2 transition ${
                       isToday
-                        ? 'border-blue-500 bg-blue-50/30 dark:border-blue-500 dark:bg-blue-950/20'
-                        : 'border-slate-100 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
+                        ? 'border-brand bg-brand/5'
+                        : dayEvents.length > 0
+                          ? 'border-brand-deep/40 bg-brand-accent/15'
+                          : 'border-border bg-card'
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -206,7 +196,7 @@ export function PublicCalendarioPage() {
                         {dayNum}
                       </span>
                       {dayEvents.length > 0 && (
-                        <span className="text-[10px] font-extrabold text-blue-600 dark:text-blue-400">
+                        <span className="text-[10px] font-extrabold text-brand dark:text-brand-accent">
                           {dayEvents.length} {dayEvents.length === 1 ? 'evento' : 'eventos'}
                         </span>
                       )}
@@ -214,14 +204,15 @@ export function PublicCalendarioPage() {
 
                     <div className="mt-1.5 space-y-1 overflow-y-auto max-h-18.75">
                       {dayEvents.map((evt) => (
-                        <div
+                        <button
+                          type="button"
                           key={evt.id}
                           onClick={() => navigate(`/publico/eventos/${evt.id}`)}
                           title={`${evt.name} (${eventoTypeLabel[evt.type]})`}
-                          className="cursor-pointer rounded-lg border border-blue-200 bg-blue-100 px-1.5 py-1 text-[11px] font-bold truncate text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300"
+                          className="block w-full cursor-pointer truncate rounded-lg bg-brand-deep px-1.5 py-1 text-left text-[11px] font-bold text-white"
                         >
                           {evt.name}
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -246,10 +237,10 @@ export function PublicCalendarioPage() {
                     <div
                       key={evt.id}
                       onClick={() => navigate(`/publico/eventos/${evt.id}`)}
-                      className="group cursor-pointer rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 hover:border-blue-600 hover:bg-blue-50/50 transition dark:border-slate-800 dark:bg-slate-800/40"
+                      className="group cursor-pointer rounded-xl border border-border bg-background p-3 transition hover:border-brand"
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-extrabold text-blue-700 dark:text-blue-400">
+                        <span className="text-[10px] font-extrabold text-brand dark:text-brand-accent">
                           {eventoTypeLabel[evt.type]}
                         </span>
                         <span className="text-[11px] font-bold text-slate-500">
@@ -257,7 +248,7 @@ export function PublicCalendarioPage() {
                         </span>
                       </div>
 
-                      <h4 className="font-sans text-xs font-extrabold text-slate-900 group-hover:text-blue-600 dark:text-white dark:group-hover:text-blue-400">
+                      <h4 className="font-sans text-xs font-extrabold text-slate-900 group-hover:text-brand dark:text-white">
                         {evt.name}
                       </h4>
                     </div>

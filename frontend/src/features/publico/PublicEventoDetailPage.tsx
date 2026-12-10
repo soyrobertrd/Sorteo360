@@ -302,7 +302,7 @@ export function PublicEventoDetailPage() {
 
   return (
     <div className="w-full">
-      <div className="relative w-full h-[calc(100vh-40px)] min-h-125 overflow-hidden shadow-2xl flex flex-col justify-end p-6 sm:p-12 lg:p-16 border-b border-slate-800">
+      <div className="relative mx-auto mt-6 flex min-h-80 w-[calc(100%-2rem)] max-w-7xl flex-col justify-end overflow-hidden rounded-3xl p-6 sm:p-10">
         <img
           src={coverImageFor(evento.type)}
           alt={evento.name}
@@ -310,7 +310,7 @@ export function PublicEventoDetailPage() {
         />
         <div className="absolute inset-0 bg-linear-to-t from-brand-deep via-brand-deep/75 to-brand-deep/25" />
 
-        <div className="relative z-10 mx-auto w-full max-w-7xl space-y-4 pb-4">
+        <div className="relative z-10 w-full space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-white/95 px-3 py-1 text-xs font-bold text-brand-deep">
               {eventoTypeLabel[evento.type]}
@@ -327,18 +327,18 @@ export function PublicEventoDetailPage() {
             )}
           </div>
 
-          <h1 className="font-sans text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-4xl">
+          <h1 className="max-w-4xl text-3xl font-black tracking-tight text-balance text-white sm:text-5xl">
             {evento.name}
           </h1>
 
-          <div className="flex flex-wrap gap-4 text-xs sm:text-base font-semibold text-blue-100 pt-1">
+          <div className="flex flex-wrap gap-4 text-xs sm:text-base font-semibold text-white/90 pt-1">
             <span className="inline-flex items-center gap-2">
-              <Calendar size={18} className="text-amber-300" />{' '}
+              <Calendar size={18} className="text-brand-accent" />{' '}
               {formatDateRange(evento.startDate, evento.endDate)}
             </span>
             {sede && (
               <span className="inline-flex items-center gap-2">
-                <MapPin size={18} className="text-amber-300" /> {sede.name}, {sede.country}
+                <MapPin size={18} className="text-brand-accent" /> {sede.name}, {sede.country}
               </span>
             )}
           </div>
@@ -348,7 +348,7 @@ export function PublicEventoDetailPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <Card className="p-6 bg-white dark:bg-slate-900 space-y-5">
+            <Card className="space-y-5 rounded-2xl bg-card p-6">
               <div>
                 <h2 className="font-sans text-lg font-bold text-slate-900 dark:text-white">
                   {t.aboutTitle}
@@ -380,10 +380,10 @@ export function PublicEventoDetailPage() {
                 <div className="flex items-start gap-3">
                   <Info size={20} className="text-amber-700 shrink-0 mt-0.5 dark:text-amber-400" />
                   <div className="space-y-1">
-                    <h3 className="font-sans text-sm font-bold text-amber-900 dark:text-amber-300">
+                    <h3 className="font-sans text-sm font-bold text-amber-900 dark:text-brand-accent">
                       {t.regStatusHeader}
                     </h3>
-                    <p className="font-body text-xs text-amber-800 leading-relaxed dark:text-amber-300">
+                    <p className="font-body text-xs text-amber-800 leading-relaxed dark:text-brand-accent">
                       {registroAbierto ? t.regStatusOpen : t.regClosed}
                     </p>
                   </div>
@@ -391,7 +391,7 @@ export function PublicEventoDetailPage() {
               </div>
             </Card>
 
-            <Card className="p-6 bg-white dark:bg-slate-900 space-y-4">
+            <Card className="space-y-4 rounded-2xl bg-card p-6">
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 font-sans text-lg font-bold text-slate-900 dark:text-white">
                   <ImageIcon size={18} className="text-blue-600" /> {t.galleryTitle}
@@ -422,7 +422,7 @@ export function PublicEventoDetailPage() {
               </div>
             </Card>
 
-            <Card className="p-6 bg-white dark:bg-slate-900 space-y-4">
+            <Card className="space-y-4 rounded-2xl bg-card p-6">
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 font-sans text-lg font-bold text-slate-900 dark:text-white">
                   <MapPin size={18} className="text-rose-600" /> {t.locationTitle}
@@ -444,7 +444,7 @@ export function PublicEventoDetailPage() {
           </div>
 
           <div className="space-y-6">
-            <Card className="overflow-hidden bg-white dark:bg-slate-900 p-0">
+            <Card className="overflow-hidden rounded-2xl bg-card p-0 shadow-lg">
               <div className="bg-brand-deep px-6 py-4">
                 <h3 className="font-sans text-base font-bold text-white">{t.sidebarTitle}</h3>
               </div>
@@ -486,7 +486,7 @@ export function PublicEventoDetailPage() {
               </div>
             </Card>
 
-            <Card className="p-6 bg-white dark:bg-slate-900 space-y-3 text-center">
+            <Card className="space-y-3 rounded-2xl bg-card p-6 text-center shadow-lg">
               {!isClosed && (
                 <Button
                   type="button"
@@ -513,7 +513,7 @@ export function PublicEventoDetailPage() {
                   <Button
                     type="button"
                     onClick={() => setOpenRegistroModal(true)}
-                    className="w-full gap-2 rounded-xl bg-emerald-600 py-3 text-xs hover:bg-emerald-700"
+                    className="w-full gap-2 rounded-full py-3 text-xs"
                   >
                     {t.btnRegister} <ExternalLink size={14} />
                   </Button>

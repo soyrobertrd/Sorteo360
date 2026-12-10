@@ -30,6 +30,7 @@ export function RegistroInvitacionPage() {
   const [cerrado, setCerrado] = useState(false)
 
   let content
+  let conFormulario = false
   if (!token) {
     content = (
       <PortalNotice tone="danger" title="Enlace incompleto">
@@ -55,8 +56,9 @@ export function RegistroInvitacionPage() {
   } else if (registro) {
     content = <Confirmacion registro={registro} />
   } else {
+    conFormulario = true
     content = (
-      <>
+      <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
         <PortalEvent event={resolved.data.event} />
         <RegistroForm
           event={resolved.data.event}
@@ -65,11 +67,11 @@ export function RegistroInvitacionPage() {
           onRegistered={setRegistro}
           onClosed={() => setCerrado(true)}
         />
-      </>
+      </div>
     )
   }
 
-  return <PortalPage>{content}</PortalPage>
+  return <PortalPage ancho={conFormulario}>{content}</PortalPage>
 }
 
 function RegistroForm({
@@ -125,7 +127,7 @@ function RegistroForm({
   const esDeCampo = err instanceof ApiError && Object.keys(err.fieldErrors ?? {}).length > 0
 
   return (
-    <Card className="p-6">
+    <Card className="rounded-2xl p-6 sm:p-8">
       <form onSubmit={submit} className="space-y-4">
         <h2 className="font-sans text-base font-bold text-slate-900 dark:text-white">
           Completa tus datos para inscribirte
@@ -189,7 +191,7 @@ function Confirmacion({ registro }: { registro: PublicRegistrationResponse }) {
         </p>
         <Link
           to={`/publico/entrada/${encodeURIComponent(registro.qrCode ?? '')}`}
-          className="inline-block text-sm font-bold text-blue-700 hover:underline dark:text-blue-400"
+          className="inline-block text-sm font-bold text-brand hover:underline dark:text-brand-accent"
         >
           Ver mi entrada
         </Link>

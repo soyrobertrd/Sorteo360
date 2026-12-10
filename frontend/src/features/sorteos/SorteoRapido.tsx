@@ -385,7 +385,7 @@ export function SorteoRapido() {
             </Button>
           )}
           {sortear.error && <ErrorNote error={sortear.error} />}
-          <div className="max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:bg-background max-sm:px-4 max-sm:py-3">
+          <div className="max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-4 max-sm:bg-card max-sm:px-4 max-sm:py-3">
             <Button
               type="submit"
               size="lg"
