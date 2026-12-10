@@ -93,10 +93,7 @@ function ModuleCard({
             className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 font-sans text-xs font-semibold text-(--brand-primary-contrast) shadow-sm transition hover:bg-brand-deep hover:shadow sm:text-sm"
           >
             <span>Acceder</span>
-            <ArrowRight
-              size={15}
-              className="stroke-[2.5] duration-200 "
-            />
+            <ArrowRight size={15} className="stroke-[2.5] duration-200 " />
           </Link>
         )}
       </div>

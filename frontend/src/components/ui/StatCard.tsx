@@ -186,8 +186,7 @@ export function StatCard({
   const baseClasses = cn(
     'min-w-0 rounded-2xl border bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition duration-200 sm:p-5 dark:bg-slate-900 dark:shadow-none',
     colorPreset.cardBorder,
-    interactive &&
-      'group cursor-pointer hover:shadow-md dark:hover:bg-slate-800/50',
+    interactive && 'group cursor-pointer hover:shadow-md dark:hover:bg-slate-800/50',
     className,
   )
 

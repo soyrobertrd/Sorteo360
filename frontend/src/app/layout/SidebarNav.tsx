@@ -140,10 +140,7 @@ export function SidebarBackLink({ collapsed }: { collapsed: boolean }) {
         collapsed ? 'mx-auto w-10 justify-center px-0' : 'gap-3 px-2.5'
       }`}
     >
-      <ArrowLeft
-        size={18}
-        className="shrink-0 stroke-[1.8] text-slate-400 duration-200 "
-      />
+      <ArrowLeft size={18} className="shrink-0 stroke-[1.8] text-slate-400 duration-200 " />
       <span className={etiquetaClass(collapsed)}>Volver al Portal</span>
       {collapsed && <SidebarTooltip>Volver al Portal</SidebarTooltip>}
     </NavLink>

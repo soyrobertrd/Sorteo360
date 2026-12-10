@@ -141,8 +141,7 @@ export function PuertaPage() {
       idNumber: string
       email?: string | null
       authorizeOverLimit?: boolean
-    }) =>
-      api.doorWalkIn(eventId, { ...body, doorId: puerta?.id ?? null }),
+    }) => api.doorWalkIn(eventId, { ...body, doorId: puerta?.id ?? null }),
     onSuccess: (r) => mostrarPadron(r),
   })
   const registrar = {

@@ -102,9 +102,7 @@ export function MiPlanTab() {
       <Card className="p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
-              Plan actual
-            </p>
+            <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Plan actual</p>
             <h2 className="mt-1 flex items-center gap-2 font-sans text-2xl font-extrabold text-slate-900 dark:text-white">
               <Crown className="h-6 w-6 text-brand-deep dark:text-blue-400" />
               {account.planName}

@@ -157,9 +157,7 @@ export function FeatureSwitchesPage() {
               </p>
               {preview.length > 0 ? (
                 <div className="rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-card">
-                  <p className="px-2 pb-1.5 text-[10px] font-bold text-slate-400">
-                    {module.label}
-                  </p>
+                  <p className="px-2 pb-1.5 text-[10px] font-bold text-slate-400">{module.label}</p>
                   {preview.map((item, i) => (
                     <div
                       key={item.label}

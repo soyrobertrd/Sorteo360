@@ -324,9 +324,7 @@ export function CargarParticipantesModal({
             <div className="grid grid-cols-[minmax(0,8rem)_1fr_1fr] items-center gap-x-2 gap-y-1.5">
               <span className="text-[10px] font-bold text-slate-500">Dato</span>
               <span className="text-[10px] font-bold text-slate-500">Columna</span>
-              <span className="text-[10px] font-bold text-slate-500">
-                Nombre en pantalla
-              </span>
+              <span className="text-[10px] font-bold text-slate-500">Nombre en pantalla</span>
               {CAMPOS_PADRON.map(({ campo, etiqueta }) => (
                 <div key={campo} className="contents">
                   <span className="font-semibold text-slate-700 dark:text-slate-200">

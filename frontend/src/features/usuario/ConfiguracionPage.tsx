@@ -317,8 +317,8 @@ export function ConfiguracionPage() {
         <div className="lg:col-span-3">
           {savedSuccess && (
             <div className="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 dark:bg-emerald-950 dark:border-emerald-900 dark:text-emerald-300 animate-in fade-in">
-              <CheckCircle2 size={16} /> Configuración guardada. Los cambios se
-              aplicaron a tu cuenta.
+              <CheckCircle2 size={16} /> Configuración guardada. Los cambios se aplicaron a tu
+              cuenta.
             </div>
           )}
 
@@ -737,9 +737,7 @@ export function ConfiguracionPage() {
                     {testEmailSuccess ? (
                       <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-center space-y-2 dark:bg-emerald-950 dark:border-emerald-900 dark:text-emerald-300">
                         <CheckCircle2 size={32} className="mx-auto text-emerald-600" />
-                        <p className="text-sm font-extrabold">
-                          Correo de prueba enviado
-                        </p>
+                        <p className="text-sm font-extrabold">Correo de prueba enviado</p>
                         <p className="text-xs font-normal text-slate-600 dark:text-slate-400">
                           El mensaje fue despachado desde <code>{outlook.email}</code> mediante la
                           API de Microsoft Graph.

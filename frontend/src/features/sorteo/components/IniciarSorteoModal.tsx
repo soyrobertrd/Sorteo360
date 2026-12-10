@@ -343,9 +343,7 @@ function IniciarSorteoForm({
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h3 className="text-xs font-black text-slate-600 dark:text-slate-300">
-        {titulo}
-      </h3>
+      <h3 className="text-xs font-black text-slate-600 dark:text-slate-300">{titulo}</h3>
       {children}
     </section>
   )

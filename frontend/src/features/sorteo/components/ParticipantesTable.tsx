@@ -1401,9 +1401,7 @@ function EscanerCheckinModal({
 
         {recentScans.length > 0 && (
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold text-slate-500">
-              Lecturas recientes
-            </div>
+            <div className="text-[11px] font-bold text-slate-500">Lecturas recientes</div>
             <div className="space-y-1.5 max-h-44 overflow-y-auto">
               {recentScans.map((scan, idx) => (
                 <div
