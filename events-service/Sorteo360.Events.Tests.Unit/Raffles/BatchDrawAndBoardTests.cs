@@ -49,7 +49,6 @@ public sealed class BatchDrawAndBoardTests
             .Select(i => new RaffleAttendee(
                 Id: Guid.NewGuid(),
                 IdentityKey: $"user{i}@example.com",
-                ContactId: null,
                 FirstName: "User",
                 LastName: i.ToString(),
                 Company: "Dept",

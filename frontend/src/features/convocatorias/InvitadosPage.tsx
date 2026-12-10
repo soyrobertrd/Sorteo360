@@ -152,7 +152,7 @@ export function InvitadosPage() {
       </div>
 
       {/* Card de Lista / Tabla de Eventos */}
-      <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <Card className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         {/* Barra de Filtros, Búsqueda y Selector de Vista */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-70">

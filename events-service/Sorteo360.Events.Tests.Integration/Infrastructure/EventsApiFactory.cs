@@ -29,9 +29,6 @@ public sealed class EventsApiFactory : WebApplicationFactory<IApiMarker>
         Environment.SetEnvironmentVariable(PostgresEnvVar, "Host=localhost;Database=test;Username=test;Password=test");
     }
 
-    /// <summary>El CRM simulado: acá solo hace falta para que la aplicación arranque.</summary>
-    public CrmDirectoryStub Crm { get; } = new();
-
     /// <summary>notification-service simulado, por lo mismo: nada de acá manda un aviso.</summary>
     public NotificationStub Notifications { get; } = new();
 
@@ -39,7 +36,7 @@ public sealed class EventsApiFactory : WebApplicationFactory<IApiMarker>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("IntegrationTesting");
-        builder.UseStubbedServiceIdentity(Crm.Url, Notifications.Url);
+        builder.UseStubbedServiceIdentity(Notifications.Url);
         builder.UseFilesystemFileStore(Path.Combine(Path.GetTempPath(), $"pgti360-events-files-{Guid.NewGuid():N}"));
 
         builder.ConfigureTestServices(services =>
@@ -70,7 +67,6 @@ public sealed class EventsApiFactory : WebApplicationFactory<IApiMarker>
         if (disposing)
         {
             Environment.SetEnvironmentVariable(PostgresEnvVar, null);
-            Crm.Dispose();
             Notifications.Dispose();
         }
 

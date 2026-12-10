@@ -26,13 +26,7 @@ export function liveHandover(draw: PrizeDrawSummary): PrizeHandoverSummary | und
 }
 
 /** Los motivos que ninguna decisión manual vence: la fila no ofrece moverla (spec raffles/01 §10). */
-export const UNOVERRIDABLE_EXCLUSIONS: readonly RaffleExclusionReason[] = [
-  'won_in_linked_raffle',
-  'walk_in',
-  'contact_unresolved',
-  'suspended',
-  'do_not_invite',
-]
+export const UNOVERRIDABLE_EXCLUSIONS: readonly RaffleExclusionReason[] = ['won_in_linked_raffle']
 
 /** Falta alguna de las seis autoridades que `complete` exige (spec raffles/00 §6). */
 export function authoritiesMissing(raffle: RaffleResponse): boolean {

@@ -235,7 +235,7 @@ export function InvitadosEventoDetailPage({ embebido = false }: { embebido?: boo
 
       {/* Header del Evento */}
       {!embebido && (
-        <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        <Card className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -300,7 +300,7 @@ export function InvitadosEventoDetailPage({ embebido = false }: { embebido?: boo
                 type="button"
                 onClick={() => setShowBadgesModal(true)}
                 disabled={filtrados.length === 0}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-4 rounded-xl flex items-center gap-2 cursor-pointer shadow-md shadow-blue-600/20"
+                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-4 rounded-xl flex items-center gap-2 cursor-pointer shadow-md "
               >
                 <QrCode className="w-4 h-4" />
                 <span>Generar Gafetes QR ({filtrados.length})</span>

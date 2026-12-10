@@ -18,7 +18,6 @@ namespace Sorteo360.Events.Core.Raffles;
 public sealed record RaffleAttendee(
     Guid Id,
     string IdentityKey,
-    Guid? ContactId,
     string FirstName,
     string LastName,
     string? Company,
@@ -130,7 +129,6 @@ public sealed record RaffleAttendee(
         return new RaffleAttendee(
             Guid.NewGuid(),
             attendee.IdentityKey,
-            attendee.ContactId,
             attendee.FirstName,
             attendee.LastName,
             attendee.Company,

@@ -22,7 +22,7 @@ public sealed class NotarialRecordFactsTests
     {
         // El acta nombra a quien tomó una decisión manual (spec 03 §4.4 paso 4), y nadie más: cada
         // id es una llamada al realm con la fila del sorteo bloqueada.
-        var raffle = Raffle.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Now).Start(null, Guid.NewGuid(), Now).Value
+        var raffle = Raffle.CreateDraft(Guid.NewGuid(), Guid.NewGuid(), Now).Start(Guid.NewGuid(), Now).Value
             with { CompletedById = Guid.NewGuid(), CompletedAt = Now };
         var facts = Facts(Decided(null)) with { Raffle = new RaffleWithRounds(raffle, []) };
 
@@ -35,6 +35,6 @@ public sealed class NotarialRecordFactsTests
         new NotarialRecordEvent("Roadshow", new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 2), []));
 
     private static RaffleAttendee Decided(Guid? decidedById) => new(
-        Guid.NewGuid(), $"{Guid.NewGuid():N}@agencia.com", null, "Ana", "Pérez", null, Now, true, null,
+        Guid.NewGuid(), $"{Guid.NewGuid():N}@agencia.com", "Ana", "Pérez", null, Now, true, null,
         decidedById is null ? null : "included", decidedById, decidedById is null ? null : Now, null, null);
 }

@@ -13,7 +13,7 @@ namespace Sorteo360.Events.Tests.Integration.RaffleEndpoints;
 /// <c>POST …/raffle/reset</c>: como la reapertura, pero aunque ya se haya sorteado. Borra sorteos,
 /// entregas, exclusiones manuales y el congelado; conserva las inclusiones manuales.
 /// </summary>
-public sealed class RaffleResetEndpointsTests : IClassFixture<RaffleAttendanceApiDbFactory>, IDisposable
+public sealed class RaffleResetEndpointsTests : IClassFixture<RaffleAttendanceApiDbFactory>
 {
     private readonly RaffleAttendanceApiDbFactory _factory;
     private readonly RaffleTestApi _api;
@@ -23,8 +23,6 @@ public sealed class RaffleResetEndpointsTests : IClassFixture<RaffleAttendanceAp
         _factory = factory;
         _api = new RaffleTestApi(factory, factory.CreateClient());
     }
-
-    public void Dispose() => _factory.Awards.ClearInForce();
 
     [Fact]
     public async Task Reset_Returns200InDraftWithDrawsHandoversExclusionsAndFreezeGone_WhenPrizesWereDrawn()

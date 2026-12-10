@@ -32,11 +32,6 @@ public sealed class UpdatePrizeRequestValidator : AbstractValidator<UpdatePrizeR
             .MaximumLength(ValueMaxLength)
             .WithMessage($"El valor del premio no puede superar {ValueMaxLength} caracteres.");
 
-        RuleFor(x => x.SponsorContactId)
-            .Null()
-            .When(x => x.SponsorCompanyId is null)
-            .WithMessage("El contacto del patrocinador solo puede indicarse junto con su empresa.");
-
         RuleFor(x => x.SponsorName)
             .MaximumLength(NameMaxLength)
             .WithMessage($"El nombre del patrocinador no puede superar {NameMaxLength} caracteres.");

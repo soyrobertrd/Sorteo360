@@ -282,24 +282,6 @@ public sealed class MigraDocNotarialRecordRendererTests
     }
 
     [Fact]
-    public void Render_ReturnsTheInclusionAsWithoutEffect_WhenARuleNobodyOverridesBeatIt()
-    {
-        var content = Content with
-        {
-            ManualDecisions =
-            [
-                new NotarialRecordDecision("Ana Álvarez", null, AttendeeOverrideDecision.Included, ExclusionReason.WalkIn,
-                    TookEffect: false, Guid.NewGuid(), "Luis Gómez", NotarialRecordSamples.StartedAt),
-            ],
-        };
-
-        var text = TextOf(new MigraDocNotarialRecordRenderer().Render(content));
-
-        text.ShouldContain("Sin efecto: la regla «registro sin invitación» no admite excepciones.");
-        text.ShouldNotContain("Regla exceptuada");
-    }
-
-    [Fact]
     public void Render_ReturnsTheDrawDateWithItsTime_WhenTheEveningCrossesMidnight()
     {
         // 03:59 UTC del 7 son las 23:59 del 6, y 04:01 UTC es la 00:01 del 7 en Santo Domingo.

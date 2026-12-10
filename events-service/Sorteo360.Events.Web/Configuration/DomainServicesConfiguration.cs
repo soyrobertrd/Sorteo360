@@ -3,16 +3,12 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.Options;
 using Sorteo360.Events.Core.Accounts;
-using Sorteo360.Events.Core.CompanyDirectory;
-using Sorteo360.Events.Core.CrmDirectory;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.Events;
 using Sorteo360.Events.Core.Files;
 using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Events.Infrastructure.Accounts;
 using Sorteo360.Events.Infrastructure.Notifications;
-using Sorteo360.Events.Infrastructure.Convocatorias;
-using Sorteo360.Events.Infrastructure.Crm;
 using Sorteo360.Events.Infrastructure.Database;
 using Sorteo360.Events.Infrastructure.Directories;
 using Sorteo360.Events.Infrastructure.Keycloak;
@@ -45,40 +41,7 @@ public static class DomainServicesConfiguration
         services.AddScoped<IEventRepository, EventRepository>();
         services.AddScoped<IEventService, EventService>();
 
-        var hasCrmUrl = !string.IsNullOrWhiteSpace(configuration["Services:Crm:BaseUrl"]);
-
-        // El directorio de empresas vive en el CRM heredado. Cuando Services:Crm:BaseUrl no
-        // está configurada (p. ej. Sorteo360 sin CRM), se usan implementaciones locales sin red.
-        if (hasCrmUrl)
-        {
-            services.AddServiceClient<ICrmCompanyClient, CrmCompanyClient>(configuration, "Crm");
-            services.AddServiceClient<ICrmContactClient, CrmContactClient>(configuration, "Crm");
-        }
-        else
-        {
-            services.AddSingleton<DisabledCrmClient>();
-            services.AddSingleton<ICrmCompanyClient>(sp => sp.GetRequiredService<DisabledCrmClient>());
-            services.AddSingleton<ICrmContactClient>(sp => sp.GetRequiredService<DisabledCrmClient>());
-        }
-
-        services.AddScoped<CrmDirectoryStatusContext>();
-
-        services.AddOptions<CompanyDirectorySettings>()
-            .Bind(configuration.GetSection(CompanyDirectorySettings.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
-
-        services.AddSingleton<CompanyDirectoryRefreshLock>();
-        services.AddScoped<ICompanyDirectory, CachedCompanyDirectory>();
-
-        // Sin caché y sin ajustes: los contactos se consultan en vivo cada vez que se dibuja una
-        // ficha, porque un teléfono de hace una semana es peor que decir que no se sabe (ADR-0015).
-        services.AddScoped<ICompanyContactDirectory, CrmCompanyContactDirectory>();
-
-        // Quién está en la puerta: la lista de check-ins de convocatorias, la única llamada de este
-        // servicio a ese (spec 09 §7.3). Todo o nada: si no se puede leer entera, el sorteo no
-        // arranca, en vez de arrancar con un bombo vacío sin que nadie sepa por qué.
-        services.AddServiceClient<IConvocatoriasCheckInClient, ConvocatoriasCheckInClient>(configuration, "Convocatorias");
+        // Quién está en la puerta: el padrón propio, con sus entradas.
         services.AddScoped<IAttendanceSource, RosterAttendanceSource>();
 
         // Las pantallas del borrador leen la puerta de una copia reciente por evento; arrancar el
@@ -90,12 +53,6 @@ public static class DomainServicesConfiguration
 
         services.AddSingleton<RaffleAttendanceRefreshLock>();
         services.AddScoped<IRecentAttendance, CachedAttendance>();
-
-        // Sin lista externa de membresía configurada: contesta vacío y el paso se omite.
-        services.AddScoped<IAwardsMembership, NoAwardsList>();
-
-        services.AddScoped<IContactMailability, CrmContactMailability>();
-        services.AddScoped<IContactNameDirectory, CrmContactNameDirectory>();
 
         // Los nombres de quienes operaron un sorteo, para su acta: una lectura en vivo por id, sin
         // caché, sobre el cliente del realm.
@@ -141,8 +98,11 @@ public static class DomainServicesConfiguration
         services.AddHostedService<VendorRetentionWorker>();
         services.AddScoped<Sorteo360.Events.Core.DemoRequests.IDemoRequestRepository, DemoRequestRepository>();
         services.AddScoped<Sorteo360.Events.Core.DemoRequests.DemoRequestService>();
+        services.AddScoped<Sorteo360.Events.Core.DemoRequests.IDemoRequestNotifier, DemoRequestNotifier>();
         services.AddScoped<Sorteo360.Events.Core.QuickRaffles.IQuickRaffleUsageRepository, QuickRaffleUsageRepository>();
         services.AddScoped<Sorteo360.Events.Core.QuickRaffles.QuickRaffleService>();
+        services.AddScoped<Sorteo360.Events.Core.QuickRaffles.IQuickSplitRepository, QuickSplitRepository>();
+        services.AddScoped<Sorteo360.Events.Core.QuickRaffles.QuickSplitService>();
         services.AddScoped<IAccountOnboardingNotifier, AccountOnboardingNotifier>();
         services.AddServiceClient<IKeycloakAccountProvisioner, KeycloakAccountProvisioner>(configuration, "Keycloak");
         services.AddScoped<IPlanLimitGuard, PlanLimitGuard>();

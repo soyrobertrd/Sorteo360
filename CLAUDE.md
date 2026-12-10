@@ -62,6 +62,8 @@ docker compose down -v                      # down + WIPE data (re-runs init.sh)
 | Need | Read |
 | --- | --- |
 | **What is pending and where to resume (read first)** | `plans/bloques-pendientes.md` → "Estado al …" |
+| Business rules, contracts and working rules taken from the plans | `plans/reglas.md` |
+| Done work (archive, no need to read) | `plans/tareas-completadas.md` |
 | Security audit run-1: findings and how to resume | `docs/security-audit-2026-11.md` |
 | Production deployment, TLS & backups | `docs/deploy-sorteo360.md` |
 | PaaS trial deploy (Railway / Fly.io) — plan, not yet done | `docs/deploy-paas-railway-fly.md` |

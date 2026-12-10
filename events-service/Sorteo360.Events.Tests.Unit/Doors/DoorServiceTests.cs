@@ -77,6 +77,34 @@ public sealed class DoorServiceTests
             false, false, "door", Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WalkIn_StopsAtThePlanCap_UnlessAuthorized(bool authorize)
+    {
+        _repository.ModulesOfAsync(Roster, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<string>?, BaseError>(["access", "walk_ins"]));
+        _repository.FindByCodeAsync(Roster, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyList<DoorPerson>, BaseError>([]));
+        _repository.SummaryAsync(Roster, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<DoorSummary, BaseError>(new DoorSummary(25, 25, [], [])));
+        var limits = Substitute.For<Sorteo360.Events.Core.Accounts.IPlanLimitGuard>();
+        limits.CheckParticipantLimitAsync(Roster, 26, 25, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<Sorteo360.Events.Core.Accounts.PlanParticipantLimitCheck, BaseError>(
+                new Sorteo360.Events.Core.Accounts.PlanParticipantLimitCheck(false, 25, 0)));
+        var participants = Substitute.For<Sorteo360.Events.Core.Database.IRaffleParticipantRepository>();
+        participants.ImportAsync(default, default!, default, default, default!, default, default)
+            .ReturnsForAnyArgs(Result.Failure<Sorteo360.Events.Core.DTOs.RaffleParticipantImportResult, BaseError>(DoorErrors.NotFound()));
+        var sut = new DoorService(_repository, new TestTimeProvider(), null, participants, limits);
+
+        var result = await sut.WalkInAsync(
+            Event, "Ana", "001-1234567-8", null, null, Guid.NewGuid(), null, CancellationToken.None, authorize);
+
+        result.Error.Code.ShouldBe(authorize ? "DOOR_NOT_FOUND" : "DOOR_CAPACITY_REACHED");
+        await participants.ReceivedWithAnyArgs(authorize ? 1 : 0)
+            .ImportAsync(default, default!, default, default, default!, default, default);
+    }
+
     [Fact]
     public async Task CheckIn_RefusesParticipants_AtAVendorsOnlyDoor()
     {

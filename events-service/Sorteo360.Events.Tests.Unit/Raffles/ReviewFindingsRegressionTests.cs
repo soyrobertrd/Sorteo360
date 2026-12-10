@@ -6,8 +6,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using NSubstitute;
 using Shouldly;
-using Sorteo360.Events.Core.CompanyDirectory;
-using Sorteo360.Events.Core.CrmDirectory;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.Events;
 using Sorteo360.Events.Core.Files;
@@ -65,7 +63,6 @@ public sealed class ReviewFindingsRegressionTests
             .Select((a, idx) => new RaffleAttendee(
                 Id: participants[idx].Id,
                 IdentityKey: a.IdentityKey,
-                ContactId: null,
                 FirstName: a.FirstName,
                 LastName: a.LastName,
                 Company: a.Company,
@@ -208,16 +205,11 @@ public sealed class ReviewFindingsRegressionTests
             eventRepo,
             Substitute.For<IRecentAttendance>(),
             Substitute.For<IAttendanceSource>(),
-            Substitute.For<IAwardsMembership>(),
-            Substitute.For<IContactMailability>(),
-            new CrmDirectoryStatusContext(),
             Substitute.For<IUploadPolicy>(),
             Substitute.For<IFileStore>(),
             Substitute.For<INotarialRecordRenderer>(),
             Substitute.For<IRaffleOperatorDirectory>(),
             Substitute.For<IRaffleWinnerNotifier>(),
-            Substitute.For<ICompanyDirectory>(),
-            Substitute.For<ICompanyContactDirectory>(),
             new TestTimeProvider());
 
         var result = await service.ReinstateAttendeeAsync(eventId, Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
@@ -235,7 +227,6 @@ public sealed class ReviewFindingsRegressionTests
             .Select(i => new RaffleAttendee(
                 Id: Guid.NewGuid(),
                 IdentityKey: $"u{i}@empresa.com",
-                ContactId: null,
                 FirstName: "Nombre",
                 LastName: $"Apellido {i}",
                 Company: $"Depto {i % 500}",

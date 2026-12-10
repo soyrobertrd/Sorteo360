@@ -29,7 +29,6 @@ public sealed record NotarialRecordContent(
     bool OnePrizePerPerson,
     bool OnePrizePerCompany,
     bool RulesChanged,
-    bool AwardsListApplied,
     NotarialRecordArithmetic Arithmetic,
     IReadOnlyList<NotarialRecordDecision> ManualDecisions,
     IReadOnlyList<NotarialRecordRound> Rounds,
@@ -72,12 +71,10 @@ public sealed record NotarialRecordContent(
         NotarialRecordFacts facts,
         IReadOnlyDictionary<Guid, string?> operatorNames,
         int version,
-        NotarialRecordReplaces? replaces,
-        IReadOnlyDictionary<Guid, string>? sponsorNames = null)
+        NotarialRecordReplaces? replaces)
     {
         ArgumentNullException.ThrowIfNull(facts);
         ArgumentNullException.ThrowIfNull(operatorNames);
-        sponsorNames ??= new Dictionary<Guid, string>();
         if ((version == NotarialRecord.FirstVersion) != (replaces is null))
             throw new ArgumentException(
                 "La versión 1 no reemplaza a ninguna, y una posterior dice a cuál reemplaza.", nameof(replaces));
@@ -103,10 +100,9 @@ public sealed record NotarialRecordContent(
             onePrizePerPerson,
             onePrizePerCompany,
             RulesChanged: drawnUnder.Count > 1,
-            AwardsListApplied: raffle.AwardsBatchId is not null,
             ArithmeticOf(facts.Attendees),
             DecisionsOf(facts.Attendees, operatorNames),
-            RoundsOf(withRounds, startedAt, sponsorNames, raffle.SegmentedRounds),
+            RoundsOf(withRounds, startedAt, raffle.SegmentedRounds),
             drawLog,
             raffle.Authorities,
             AnnexOf(facts.Attendees))
@@ -182,7 +178,6 @@ public sealed record NotarialRecordContent(
     private static IReadOnlyList<NotarialRecordRound> RoundsOf(
         RaffleWithRounds withRounds,
         DateTimeOffset startedAt,
-        IReadOnlyDictionary<Guid, string> sponsorNames,
         bool segmentedRounds)
     {
         // Una pasada por los sorteos y no una por premio: con 10.000 de cada lado eran 10⁸ (A31).
@@ -206,9 +201,7 @@ public sealed record NotarialRecordContent(
                             live?.WinnerName,
                             live?.WinnerCompany,
                             AddedDuringRaffle: prize.CreatedAt > startedAt,
-                            SponsorCompany: prize.SponsorCompanyId is { } sponsorId
-                                ? sponsorNames.GetValueOrDefault(sponsorId)
-                                : prize.SponsorName)
+                            SponsorCompany: prize.SponsorName)
                         {
                             WinnerGroup = live?.WinnerGroup,
                         };

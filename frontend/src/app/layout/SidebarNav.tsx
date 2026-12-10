@@ -4,7 +4,7 @@ import { ArrowLeft, type LucideIcon } from 'lucide-react'
 
 /** El texto que se pliega con la barra: se encoge en vez de desmontarse, para animar. */
 const etiquetaClass = (collapsed: boolean) =>
-  `truncate overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out ${
+  `truncate overflow-hidden whitespace-nowrap transition-[max-width,opacity] duration-300 ease-in-out ${
     collapsed ? 'max-w-0 opacity-0' : 'max-w-xs opacity-100'
   }`
 
@@ -16,7 +16,7 @@ const FOCO =
  * todos los módulos. Activa lleva un fondo gris neutro; plegada, un cuadro de 40 px.
  */
 function sidebarLinkClass(isActive: boolean, collapsed: boolean, sub = false): string {
-  const base = `group relative flex items-center rounded-xl transition-all duration-200 ${FOCO}`
+  const base = `group relative flex items-center rounded-xl transition duration-200 ${FOCO}`
   if (sub) {
     return `${base} py-1.5 text-xs font-medium ${collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'} ${
       isActive
@@ -114,7 +114,7 @@ export function SidebarSectionLabel({
   return (
     <div className="mb-1.5">
       <p
-        className={`overflow-hidden whitespace-nowrap px-2.5 text-[13px] font-medium text-slate-500 transition-all duration-300 ease-in-out dark:text-slate-400 ${
+        className={`overflow-hidden whitespace-nowrap px-2.5 text-[13px] font-medium text-slate-500 transition-[max-height,opacity] duration-300 ease-in-out dark:text-slate-400 ${
           collapsed ? 'max-h-0 opacity-0' : 'max-h-6 opacity-100'
         }`}
       >
@@ -142,7 +142,7 @@ export function SidebarBackLink({ collapsed }: { collapsed: boolean }) {
     >
       <ArrowLeft
         size={18}
-        className="shrink-0 stroke-[1.8] text-slate-400 transition-transform duration-200 group-hover:-translate-x-0.5"
+        className="shrink-0 stroke-[1.8] text-slate-400 duration-200 "
       />
       <span className={etiquetaClass(collapsed)}>Volver al Portal</span>
       {collapsed && <SidebarTooltip>Volver al Portal</SidebarTooltip>}

@@ -67,7 +67,7 @@ public sealed class SetupGuardsTests
     [Fact]
     public void EnsureCanSetSponsorLogo_ReturnsPrizeHasDraws_WhenTheSponsoredPrizeHasADraw()
     {
-        var sponsored = ThePrize with { SponsorCompanyId = Guid.NewGuid() };
+        var sponsored = ThePrize with { SponsorName = "Brugal" };
 
         var result = SetupGuards.EnsureCanSetSponsorLogo(sponsored, [LiveDraw(sponsored.Id, Attendee("María"))]);
 
@@ -84,7 +84,7 @@ public sealed class SetupGuardsTests
     }
 
     [Fact]
-    public void EnsureCanSetSponsorLogo_ReturnsPrizeNotSponsored_WhenThePrizeHasNoSponsorCompany()
+    public void EnsureCanSetSponsorLogo_ReturnsPrizeNotSponsored_WhenThePrizeHasNoSponsor()
     {
         var result = SetupGuards.EnsureCanSetSponsorLogo(ThePrize, []);
 
@@ -94,7 +94,7 @@ public sealed class SetupGuardsTests
     [Fact]
     public void EnsureCanSetSponsorLogo_ReturnsSuccess_WhenThePrizeIsSponsoredAndUndrawn()
     {
-        var sponsored = ThePrize with { SponsorCompanyId = Guid.NewGuid() };
+        var sponsored = ThePrize with { SponsorName = "Brugal" };
 
         var result = SetupGuards.EnsureCanSetSponsorLogo(sponsored, [LiveDraw(Guid.NewGuid(), Attendee("María"))]);
 
@@ -104,7 +104,7 @@ public sealed class SetupGuardsTests
     [Fact]
     public void EnsureCanSetSponsorLogo_ReturnsSuccess_WhenThePrizeHasFreeTextSponsorNameAndNoCompanyId()
     {
-        var sponsored = ThePrize with { SponsorCompanyId = null, SponsorName = "Banco Popular" };
+        var sponsored = ThePrize with { SponsorName = "Banco Popular" };
 
         var result = SetupGuards.EnsureCanSetSponsorLogo(sponsored, []);
 

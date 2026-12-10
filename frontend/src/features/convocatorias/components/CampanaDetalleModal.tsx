@@ -158,25 +158,25 @@ export function CampanaDetalleModal({
             <p className="font-sans text-base font-extrabold text-slate-900 dark:text-white">
               {enviados}
             </p>
-            <p className="text-[10px] font-bold uppercase text-slate-400">Enviados</p>
+            <p className="text-[10px] font-bold text-slate-400">Enviados</p>
           </div>
           <div className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
             <p className="font-sans text-base font-extrabold text-emerald-600">
               {numero(campana.entregados)}
             </p>
-            <p className="text-[10px] font-bold uppercase text-slate-400">Entregados</p>
+            <p className="text-[10px] font-bold text-slate-400">Entregados</p>
           </div>
           <div className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
             <p className="font-sans text-base font-extrabold text-amber-600">
               {numero(campana.rebotados)}
             </p>
-            <p className="text-[10px] font-bold uppercase text-slate-400">Rebotados</p>
+            <p className="text-[10px] font-bold text-slate-400">Rebotados</p>
           </div>
           <div className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
             <p className="font-sans text-base font-extrabold text-blue-600">
               {numero(campana.reenviados)}
             </p>
-            <p className="text-[10px] font-bold uppercase text-slate-400">Reenviados</p>
+            <p className="text-[10px] font-bold text-slate-400">Reenviados</p>
           </div>
         </div>
 
@@ -188,7 +188,7 @@ export function CampanaDetalleModal({
           {campaign && recipients.isPending && <Spinner label="Cargando destinatarios…" />}
           <div className="max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
             <table className="w-full text-left">
-              <thead className="sticky top-0 bg-slate-50 text-slate-500 uppercase tracking-wider font-bold dark:bg-slate-800">
+              <thead className="sticky top-0 bg-slate-50 text-slate-500 font-bold dark:bg-slate-800">
                 <tr>
                   <th className="px-3 py-2">Destinatario</th>
                   <th className="px-3 py-2 text-right">Estado del envío</th>

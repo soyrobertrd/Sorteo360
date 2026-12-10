@@ -4,7 +4,7 @@ import {
   Monitor,
   Maximize2,
   CheckCircle2,
-  Sparkles,
+  Shuffle,
   ChevronLeft,
   ChevronRight,
   ListOrdered,
@@ -228,7 +228,7 @@ function IniciarSorteoForm({
                     activa={formato === 'sequential_names'}
                     disabled={!editable}
                     onClick={() => setFormato('sequential_names')}
-                    icono={<Sparkles className="h-5 w-5" />}
+                    icono={<Shuffle className="h-5 w-5" />}
                     titulo="Nombres pasando"
                     texto="Los nombres pasan a alta velocidad hasta detenerse en el ganador."
                   />
@@ -343,7 +343,7 @@ function IniciarSorteoForm({
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="space-y-3">
-      <h3 className="text-xs font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
+      <h3 className="text-xs font-black text-slate-600 dark:text-slate-300">
         {titulo}
       </h3>
       {children}
@@ -372,7 +372,7 @@ function Opcion({
       disabled={disabled}
       aria-pressed={activa}
       onClick={onClick}
-      className={`flex cursor-pointer items-start gap-3.5 rounded-2xl border p-4 text-left transition-all disabled:cursor-not-allowed ${
+      className={`flex cursor-pointer items-start gap-3.5 rounded-2xl border p-4 text-left transition disabled:cursor-not-allowed ${
         activa
           ? 'border-brand bg-brand/5 shadow-md ring-2 ring-brand/30'
           : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700'

@@ -147,7 +147,7 @@ export function PersonalizacionMarcaCard({ eventId, canEdit }: PersonalizacionMa
           <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
             {companyName.trim() || branding.companyName}
           </div>
-          <div className="text-[10px] text-slate-400 uppercase tracking-wider">Vista previa</div>
+          <div className="text-[10px] text-slate-400 ">Vista previa</div>
         </div>
       </div>
 

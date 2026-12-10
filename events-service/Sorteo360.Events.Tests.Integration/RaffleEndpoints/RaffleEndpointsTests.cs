@@ -131,11 +131,10 @@ public sealed class RaffleEndpointsTests : IClassFixture<RaffleAttendanceApiDbFa
         root.GetProperty("checkedIn").ValueKind.ShouldBe(JsonValueKind.Null);
         root.GetProperty("qualified").ValueKind.ShouldBe(JsonValueKind.Null);
         root.GetProperty("attendees").ValueKind.ShouldBe(JsonValueKind.Null);
-        root.GetProperty("awardsBatchId").ValueKind.ShouldBe(JsonValueKind.Null);
     }
 
     [Fact]
-    public async Task GetRaffle_ReturnsOnlyAttendanceUnavailableAndTheAwardsWarning_WhenTheSourceRefusesAndNoAwardsListIsInForce()
+    public async Task GetRaffle_ReturnsOnlyAttendanceUnavailable_WhenTheSourceRefuses()
     {
         var eventId = await _api.CreateEventWithRaffleAsync();
         _attendance.Fail(eventId);
@@ -144,7 +143,7 @@ public sealed class RaffleEndpointsTests : IClassFixture<RaffleAttendanceApiDbFa
 
         raffle.IsReadyToStart.ShouldBe(false);
         raffle.BlockingReasons.ShouldBe(["attendance_unavailable"]);
-        raffle.Warnings.ShouldContain("awards_list_not_in_force");
+        raffle.Warnings.ShouldBe(["no_prizes"]);
     }
 
     [Fact]

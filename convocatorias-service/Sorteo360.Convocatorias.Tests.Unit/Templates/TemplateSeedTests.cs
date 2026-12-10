@@ -129,7 +129,7 @@ public sealed class TemplateSeedTests
     /// Huella de la copia sembrada. Está clavada a mano: no se recalcula sola, porque su trabajo
     /// es justamente romperse cuando alguien cambia la copia.
     /// </summary>
-    private const string SeededCopyFingerprint = "448cfa041e99be9067c9afd4f27e423b06e60d128739ef9ec02daff7946a0f1f";
+    private const string SeededCopyFingerprint = "b45d73829b9a5da216a38b86d362934ca1bee104cda7199b3a836f4ba4cf33b8";
 
     [Fact]
     public void Rows_ReturnsTheFrozenFingerprint_WhenHashed()
@@ -161,13 +161,12 @@ public sealed class TemplateSeedTests
 
     [Theory]
     [MemberData(nameof(SeededRows))]
-    public void Rows_ReturnsTheArtworkAsAnHttpsImage_WhenEachBodyIsRead(string templateKey, string language)
+    public void Rows_ReturnsNoRemoteImageBesidesTheQr_WhenEachBodyIsRead(string templateKey, string language)
     {
-        // No hay columna arte_url, ni endpoint de subida, ni stored_file: convocatorias no es
-        // consumidor de ADR-0014. El arte se cambia como se cambia la copia.
+        // La cabecera es texto sobre color: un arte alojado fuera es de otro y puede desaparecer.
         var template = Row(templateKey, language);
 
-        template.BodyHtml.ShouldContain("<img src=\"https://");
+        template.BodyHtml.ShouldNotContain("<img src=\"http");
     }
 
     #endregion

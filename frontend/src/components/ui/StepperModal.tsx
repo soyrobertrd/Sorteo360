@@ -127,7 +127,7 @@ export function StepperModal({
                           disabled={isSubmitting}
                           onClick={() => onStepClick(step.number)}
                           className={cn(
-                            'w-full flex items-center justify-between text-right group relative z-10 transition-all focus:outline-none',
+                            'w-full flex items-center justify-between text-right group relative z-10 transition focus:outline-none',
                             isSubmitting ? 'cursor-default' : 'cursor-pointer',
                           )}
                         >
@@ -158,7 +158,7 @@ export function StepperModal({
 
                           <div
                             className={cn(
-                              'w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 bg-white dark:bg-slate-900 relative z-10',
+                              'w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition duration-200 bg-white dark:bg-slate-900 relative z-10',
                               isActive
                                 ? 'bg-brand-deep dark:bg-blue-600 text-white shadow-sm ring-4 ring-slate-100 dark:ring-blue-950/60'
                                 : isCompleted

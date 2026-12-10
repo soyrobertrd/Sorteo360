@@ -2,12 +2,10 @@ using Asp.Versioning;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.Accounts;
-using Sorteo360.Events.Core.CompanyDirectory;
 using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Events.Core.Identity;
 using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Events.Web.Auth;
-using Sorteo360.Events.Web.Filters;
 using Sorteo360.Platform.Errors;
 using Sorteo360.Platform.Filters;
 using Sorteo360.Platform.GlobalEndpoints;
@@ -73,7 +71,6 @@ public sealed class RaffleEndpoints : IEndpoint
             .WithName("GetRaffle")
             .WithSummary(RaffleEndpointsDescriptions.GetRaffleSummary)
             .WithDescription(RaffleEndpointsDescriptions.GetRaffleDescription)
-            .AddEndpointFilter<CrmDirectoryStatusFilter>()
             .Produces<RaffleResponse>();
 
         // Sin policy, igual que la lectura del sorteo.
@@ -82,7 +79,6 @@ public sealed class RaffleEndpoints : IEndpoint
             .WithName("GetRaffleAttendees")
             .WithSummary(RaffleEndpointsDescriptions.GetAttendeesSummary)
             .WithDescription(RaffleEndpointsDescriptions.GetAttendeesDescription)
-            .AddEndpointFilter<CrmDirectoryStatusFilter>()
             .Produces<RaffleAttendeesResponse>()
             .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -92,7 +88,6 @@ public sealed class RaffleEndpoints : IEndpoint
             .WithName("StartRaffle")
             .WithSummary(RaffleEndpointsDescriptions.StartRaffleSummary)
             .WithDescription(RaffleEndpointsDescriptions.StartRaffleDescription)
-            .AddEndpointFilter<CrmDirectoryStatusFilter>()
             .RequireAuthorization(AuthorizationPolicies.RafflesDraw)
             .Produces<RaffleResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -105,7 +100,6 @@ public sealed class RaffleEndpoints : IEndpoint
             .WithName("ReopenRaffle")
             .WithSummary(RaffleEndpointsDescriptions.ReopenRaffleSummary)
             .WithDescription(RaffleEndpointsDescriptions.ReopenRaffleDescription)
-            .AddEndpointFilter<CrmDirectoryStatusFilter>()
             .RequireAuthorization(AuthorizationPolicies.RafflesDraw)
             .Produces<RaffleResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -117,7 +111,6 @@ public sealed class RaffleEndpoints : IEndpoint
             .WithName("ResetRaffle")
             .WithSummary(RaffleEndpointsDescriptions.ResetRaffleSummary)
             .WithDescription(RaffleEndpointsDescriptions.ResetRaffleDescription)
-            .AddEndpointFilter<CrmDirectoryStatusFilter>()
             .RequireAuthorization(AuthorizationPolicies.RafflesDraw)
             .Produces<RaffleResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -130,7 +123,6 @@ public sealed class RaffleEndpoints : IEndpoint
             .WithName("CompleteRaffle")
             .WithSummary(RaffleEndpointsDescriptions.CompleteRaffleSummary)
             .WithDescription(RaffleEndpointsDescriptions.CompleteRaffleDescription)
-            .AddEndpointFilter<CrmDirectoryStatusFilter>()
             .RequireAuthorization(AuthorizationPolicies.RafflesDraw)
             .Produces<RaffleResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -144,7 +136,6 @@ public sealed class RaffleEndpoints : IEndpoint
             .WithName("ReissueRaffleRecord")
             .WithSummary(RaffleEndpointsDescriptions.ReissueRaffleSummary)
             .WithDescription(RaffleEndpointsDescriptions.ReissueRaffleDescription)
-            .AddEndpointFilter<CrmDirectoryStatusFilter>()
             .WithValidation<ReissueRaffleRequest>()
             .RequireAuthorization(AuthorizationPolicies.RafflesDraw)
             .Produces<RaffleResponse>(StatusCodes.Status200OK)
@@ -194,7 +185,6 @@ public sealed class RaffleEndpoints : IEndpoint
             .WithName("ReinstateRaffleAttendee")
             .WithSummary(RaffleEndpointsDescriptions.ReinstateAttendeeSummary)
             .WithDescription(RaffleEndpointsDescriptions.ReinstateAttendeeDescription)
-            .AddEndpointFilter<CrmDirectoryStatusFilter>()
             .RequireAuthorization(AuthorizationPolicies.RafflesWrite)
             .Produces<RaffleResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -218,7 +208,6 @@ public sealed class RaffleEndpoints : IEndpoint
             .WithName("SetRaffleDisplayFields")
             .WithSummary("Configura los campos visibles del participante en pantalla y proyector.")
             .WithDescription("Editable únicamente mientras el sorteo está en borrador. Una vez iniciado, queda fija.")
-            .AddEndpointFilter<CrmDirectoryStatusFilter>()
             .RequireAuthorization(AuthorizationPolicies.RafflesWrite)
             .Produces<RaffleResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
@@ -270,8 +259,6 @@ public sealed class RaffleEndpoints : IEndpoint
         HttpContext httpContext,
         [FromRoute] Guid eventId,
         [FromServices] IRaffleService service,
-        [FromServices] ICompanyDirectory companyDirectory,
-        [FromServices] IContactNameDirectory contactNames,
         [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
@@ -312,7 +299,7 @@ public sealed class RaffleEndpoints : IEndpoint
         if (!string.IsNullOrEmpty(ifNoneMatch) && string.Equals(ifNoneMatch.Trim(), etag, StringComparison.Ordinal))
             return Results.StatusCode(StatusCodes.Status304NotModified);
 
-        return Results.Ok(await RaffleResponse.FromAsync(result.Value, companyDirectory, contactNames, operators, cancellationToken));
+        return Results.Ok(await RaffleResponse.FromAsync(result.Value, operators, cancellationToken));
     }
 
     private static async Task<IResult> GetAttendees(
@@ -332,8 +319,6 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromRoute] Guid eventId,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] ICompanyDirectory companyDirectory,
-        [FromServices] IContactNameDirectory contactNames,
         [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
@@ -342,15 +327,13 @@ public sealed class RaffleEndpoints : IEndpoint
         if (result.IsFailure)
             return result.Error.ToProblem();
 
-        return Results.Ok(await RaffleResponse.FromAsync(result.Value, companyDirectory, contactNames, operators, cancellationToken));
+        return Results.Ok(await RaffleResponse.FromAsync(result.Value, operators, cancellationToken));
     }
 
     private static async Task<IResult> CompleteRaffle(
         [FromRoute] Guid eventId,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] ICompanyDirectory companyDirectory,
-        [FromServices] IContactNameDirectory contactNames,
         [FromServices] IRaffleOperatorNames operators,
         [FromServices] ICurrentAccount currentAccount,
         [FromServices] RaffleWinnerNotificationWorker winnerNotifications,
@@ -362,7 +345,7 @@ public sealed class RaffleEndpoints : IEndpoint
             return result.Error.ToProblem();
 
         winnerNotifications.Enqueue(eventId, currentAccount.AccountId);
-        return Results.Ok(await RaffleResponse.FromAsync(result.Value, companyDirectory, contactNames, operators, cancellationToken));
+        return Results.Ok(await RaffleResponse.FromAsync(result.Value, operators, cancellationToken));
     }
 
     private static async Task<IResult> ReissueRaffle(
@@ -370,8 +353,6 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromBody] ReissueRaffleRequest request,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] ICompanyDirectory companyDirectory,
-        [FromServices] IContactNameDirectory contactNames,
         [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
@@ -380,14 +361,12 @@ public sealed class RaffleEndpoints : IEndpoint
         if (result.IsFailure)
             return result.Error.ToProblem();
 
-        return Results.Ok(await RaffleResponse.FromAsync(result.Value, companyDirectory, contactNames, operators, cancellationToken));
+        return Results.Ok(await RaffleResponse.FromAsync(result.Value, operators, cancellationToken));
     }
 
     private static async Task<IResult> ReopenRaffle(
         [FromRoute] Guid eventId,
         [FromServices] IRaffleService service,
-        [FromServices] ICompanyDirectory companyDirectory,
-        [FromServices] IContactNameDirectory contactNames,
         [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
@@ -396,7 +375,7 @@ public sealed class RaffleEndpoints : IEndpoint
         if (result.IsFailure)
             return result.Error.ToProblem();
 
-        return Results.Ok(await RaffleResponse.FromAsync(result.Value, companyDirectory, contactNames, operators, cancellationToken));
+        return Results.Ok(await RaffleResponse.FromAsync(result.Value, operators, cancellationToken));
     }
 
     private static async Task<IResult> ResetRaffle(
@@ -404,8 +383,6 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromQuery] bool? keepExclusions,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] ICompanyDirectory companyDirectory,
-        [FromServices] IContactNameDirectory contactNames,
         [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
@@ -414,7 +391,7 @@ public sealed class RaffleEndpoints : IEndpoint
         if (result.IsFailure)
             return result.Error.ToProblem();
 
-        return Results.Ok(await RaffleResponse.FromAsync(result.Value, companyDirectory, contactNames, operators, cancellationToken));
+        return Results.Ok(await RaffleResponse.FromAsync(result.Value, operators, cancellationToken));
     }
 
     private static async Task<IResult> UpdateRaffle(
@@ -507,8 +484,6 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromRoute] Guid attendeeId,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] ICompanyDirectory companyDirectory,
-        [FromServices] IContactNameDirectory contactNames,
         [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
@@ -517,7 +492,7 @@ public sealed class RaffleEndpoints : IEndpoint
         if (result.IsFailure)
             return result.Error.ToProblem();
 
-        return Results.Ok(await RaffleResponse.FromAsync(result.Value, companyDirectory, contactNames, operators, cancellationToken));
+        return Results.Ok(await RaffleResponse.FromAsync(result.Value, operators, cancellationToken));
     }
 
     private static async Task<IResult> SetDisplayFields(
@@ -525,8 +500,6 @@ public sealed class RaffleEndpoints : IEndpoint
         [FromBody] SetRaffleDisplayFieldsRequest request,
         [FromServices] IRaffleService service,
         [FromServices] ICurrentUser currentUser,
-        [FromServices] ICompanyDirectory companyDirectory,
-        [FromServices] IContactNameDirectory contactNames,
         [FromServices] IRaffleOperatorNames operators,
         CancellationToken cancellationToken)
     {
@@ -545,7 +518,7 @@ public sealed class RaffleEndpoints : IEndpoint
         if (result.IsFailure)
             return result.Error.ToProblem();
 
-        return Results.Ok(await RaffleResponse.FromAsync(result.Value, companyDirectory, contactNames, operators, cancellationToken));
+        return Results.Ok(await RaffleResponse.FromAsync(result.Value, operators, cancellationToken));
     }
 
     // ----- Mapping -----

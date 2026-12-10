@@ -501,8 +501,6 @@ public sealed class RaffleRepository : IRaffleRepository
                 Name = p.Name,
                 Description = p.Description,
                 Value = p.Value,
-                SponsorCompanyId = p.SponsorCompanyId,
-                SponsorContactId = p.SponsorContactId,
                 SponsorName = p.SponsorName,
                 GroupField = p.GroupField,
                 CreatedAt = p.CreatedAt,
@@ -571,8 +569,6 @@ public sealed class RaffleRepository : IRaffleRepository
                         Name = p.Name,
                         Description = p.Description,
                         Value = p.Value,
-                        SponsorCompanyId = p.SponsorCompanyId,
-                        SponsorContactId = p.SponsorContactId,
                         SponsorName = p.SponsorName,
                         CreatedAt = p.CreatedAt,
                         UpdatedAt = p.UpdatedAt,
@@ -612,8 +608,6 @@ public sealed class RaffleRepository : IRaffleRepository
                     .SetProperty(p => p.Name, prize.Name)
                     .SetProperty(p => p.Description, prize.Description)
                     .SetProperty(p => p.Value, prize.Value)
-                    .SetProperty(p => p.SponsorCompanyId, prize.SponsorCompanyId)
-                    .SetProperty(p => p.SponsorContactId, prize.SponsorContactId)
                     .SetProperty(p => p.SponsorName, prize.SponsorName)
                     .SetProperty(p => p.GroupField, prize.GroupField)
                     // Comparado contra el patrocinador que la fila tenía antes de esta sentencia, no el que
@@ -621,7 +615,7 @@ public sealed class RaffleRepository : IRaffleRepository
                     // patrocinador no sobrevive al cambio.
                     .SetProperty(
                         p => p.SponsorLogoFileId,
-                        p => (p.SponsorCompanyId == prize.SponsorCompanyId && p.SponsorName == prize.SponsorName)
+                        p => p.SponsorName == prize.SponsorName
                             ? p.SponsorLogoFileId
                             : null)
                     .SetProperty(p => p.UpdatedAt, prize.UpdatedAt)
@@ -1842,7 +1836,6 @@ public sealed class RaffleRepository : IRaffleRepository
             select new RaffleAttendee(
                 a.Id,
                 a.IdentityKey,
-                a.ContactId,
                 a.FirstName,
                 a.LastName,
                 a.Company,
@@ -2053,7 +2046,6 @@ public sealed class RaffleRepository : IRaffleRepository
         data.UpdatedById = raffle.UpdatedById;
         data.StartedAt = raffle.StartedAt;
         data.StartedById = raffle.StartedById;
-        data.AwardsBatchId = raffle.AwardsBatchId;
         data.PickupInstructions = raffle.PickupInstructions;
         data.CertificateSignerOneName = raffle.CertificateSigners.One?.Name;
         data.CertificateSignerOneTitle = raffle.CertificateSigners.One?.Title;
@@ -2161,7 +2153,6 @@ public sealed class RaffleRepository : IRaffleRepository
         Id = attendee.Id,
         RaffleId = raffleId,
         IdentityKey = attendee.IdentityKey,
-        ContactId = attendee.ContactId,
         FirstName = attendee.FirstName,
         LastName = attendee.LastName,
         Company = attendee.Company,
@@ -2201,7 +2192,6 @@ public sealed class RaffleRepository : IRaffleRepository
     {
         StartedAt = data.StartedAt,
         StartedById = data.StartedById,
-        AwardsBatchId = data.AwardsBatchId,
         PickupInstructions = data.PickupInstructions,
         CertificateSigners = new CertificateSigners(
             MapToCertificateSigner(data.CertificateSignerOneName, data.CertificateSignerOneTitle),
@@ -2261,9 +2251,8 @@ public sealed class RaffleRepository : IRaffleRepository
         updatedAt: data.UpdatedAt,
         createdById: data.CreatedById,
         updatedById: data.UpdatedById,
-        sponsorCompanyId: data.SponsorCompanyId,
-        sponsorContactId: data.SponsorContactId,
-        sponsorLogoFileId: data.SponsorLogoFileId,
+        // Una fila vieja puede tener logo sin nombre (patrocinaba una empresa del CRM): se lee sin logo.
+        sponsorLogoFileId: data.SponsorName is null ? null : data.SponsorLogoFileId,
         sponsorName: data.SponsorName,
         imageStoredFileId: data.ImageStoredFileId)
     {

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { Camera, Keyboard, Search, Undo2 } from 'lucide-react'
-import { api } from '@/api'
+import { api, ApiError } from '@/api'
+import { useCan } from '@/auth/AuthProvider'
+import { ROLES } from '@/auth/roles'
 import type {
   DoorCheckInMethod,
   DoorCheckInResponse,
@@ -36,6 +38,7 @@ const DESHACER_S = 8
 export function PuertaPage() {
   const { eventId = '' } = useParams<{ eventId: string }>()
   const { data: evento } = useEvento(eventId)
+  const puedeAutorizar = useCan(ROLES.rafflesWrite)
   const { data: puertas } = useQuery({
     queryKey: ['puertas', eventId],
     queryFn: () => api.listDoors(eventId),
@@ -133,7 +136,12 @@ export function PuertaPage() {
     },
   })
   const registrarWalkIn = useMutation({
-    mutationFn: (body: { fullName: string; idNumber: string; email?: string | null }) =>
+    mutationFn: (body: {
+      fullName: string
+      idNumber: string
+      email?: string | null
+      authorizeOverLimit?: boolean
+    }) =>
       api.doorWalkIn(eventId, { ...body, doorId: puerta?.id ?? null }),
     onSuccess: (r) => mostrarPadron(r),
   })
@@ -289,6 +297,23 @@ export function PuertaPage() {
             }
           />
           {registrarWalkIn.error != null && <ErrorNote error={registrarWalkIn.error} />}
+          {puedeAutorizar &&
+            registrarWalkIn.error instanceof ApiError &&
+            registrarWalkIn.error.code === 'DOOR_CAPACITY_REACHED' && (
+              <button
+                type="button"
+                disabled={registrarWalkIn.isPending}
+                onClick={() =>
+                  registrarWalkIn.mutate({
+                    ...registrarWalkIn.variables!,
+                    authorizeOverLimit: true,
+                  })
+                }
+                className="rounded-lg bg-brand px-3 py-2 text-sm font-bold text-(--brand-primary-contrast) disabled:opacity-50"
+              >
+                Autorizar sobre el tope y dejar entrar
+              </button>
+            )}
           {inscribir.error != null && <ErrorNote error={inscribir.error} />}
           {registrar.error != null && <ErrorNote error={registrar.error} />}
           {deshacer.error != null && <ErrorNote error={deshacer.error} />}
@@ -300,8 +325,8 @@ export function PuertaPage() {
             />
           )}
           {modo === 'camara' && (
-            <div className="rounded-3xl bg-slate-950 p-4">
-              <div className="mx-auto max-w-72 rounded-3xl ring-2 ring-brand-accent">
+            <div className="rounded-2xl bg-slate-950 p-4">
+              <div className="mx-auto max-w-72 rounded-2xl ring-2 ring-brand-accent">
                 <ScannerCamera
                   formats={FORMATOS_PUERTA}
                   paused={registrar.isPending}
@@ -405,7 +430,7 @@ function ResultadoProveedor({
           : 'border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-100',
       )}
     >
-      <p className="text-sm font-bold uppercase tracking-wide">{titulo}</p>
+      <p className="text-sm font-bold ">{titulo}</p>
       {r.staff && (
         <div className="mt-1 flex items-center gap-3">
           {r.staff.photoUrl && <FotoPersona persona={r.staff} tamano="h-24 w-24" />}
@@ -500,7 +525,7 @@ function ResultadoPuerta({
   }[resultado.status]
   return (
     <section role="status" aria-live="polite" className={cn('rounded-2xl border-2 p-4', tono)}>
-      <p className="text-sm font-bold uppercase tracking-wide">{titulo}</p>
+      <p className="text-sm font-bold ">{titulo}</p>
       {resultado.status === 'not_found' &&
         (permiteWalkIn ? (
           <FormularioWalkIn

@@ -210,57 +210,11 @@ public static class RaffleErrors
         "RAFFLE_NO_PARTICIPANTS",
         ErrorKind.Conflict);
 
-    /// <summary>
-    /// Una inclusión manual que nombra a quien llegó sin invitación. Dejarla pasar reabriría, de a
-    /// una persona, el hueco que la regla cierra (spec 01 §2).
-    /// </summary>
-    public static BaseError ParticipantWalkIn() => new(
-        "Esta persona se registró sin invitación y no puede entrar al sorteo.",
-        "PARTICIPANT_WALK_IN",
-        ErrorKind.Conflict);
-
-    /// <summary>
-    /// Una inclusión manual sobre alguien que el CRM no conoce: sin contacto, o con uno que el CRM
-    /// ya no devuelve. Sería la única persona del bombo que nadie comprobó (spec 01 §3.1, §3.2).
-    /// </summary>
-    public static BaseError ParticipantContactUnresolved() => new(
-        "Esta persona no tiene contacto en el CRM, así que no se puede comprobar si se le puede invitar.",
-        "PARTICIPANT_CONTACT_UNRESOLVED",
-        ErrorKind.Conflict);
-
-    /// <summary>
-    /// Una inclusión manual sobre alguien que el CRM tiene suspendido. No se escribe nada: como la
-    /// lista negra, la suspensión está por encima de la persona (spec 01 §3, §6).
-    /// </summary>
-    public static BaseError ParticipantSuspended() => new(
-        "Esta persona está suspendida en el CRM y no puede entrar al sorteo.",
-        "PARTICIPANT_SUSPENDED",
-        ErrorKind.Conflict);
-
-    /// <summary>
-    /// Una inclusión manual sobre alguien que el CRM tiene vetado. No se escribe nada: la lista
-    /// negra está por encima de la persona (spec 01 §3).
-    /// </summary>
-    public static BaseError ParticipantDoNotInvite() => new(
-        "El CRM tiene marcada a esta persona para no invitarla.",
-        "PARTICIPANT_DO_NOT_INVITE",
-        ErrorKind.Conflict);
-
     /// <summary>Una decisión manual sobre alguien que no está en la puerta del evento.</summary>
     public static BaseError ParticipantNotCheckedIn() => new(
         "Esta persona no está registrada en la puerta del evento.",
         "PARTICIPANT_NOT_CHECKED_IN",
         ErrorKind.Conflict);
-
-    /// <summary>
-    /// No se pudo preguntar al CRM a quién se puede invitar. Mismo código que el de los directorios
-    /// —es el mismo CRM caído, y quien reintenta no necesita saber qué se consultaba—, con una
-    /// prosa que no habla de un directorio que el sorteo no consulta.
-    /// </summary>
-    public static BaseError CrmUnavailable() => new(
-        "No se pudo consultar el CRM. Intente de nuevo en unos minutos.",
-        "CRM_UNAVAILABLE",
-        ErrorKind.Unavailable);
 
     /// <summary>
     /// Reactivar a un participante que no tiene ninguna anulación activa que levantar.

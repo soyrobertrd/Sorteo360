@@ -223,7 +223,7 @@ export function SorteoDashboardPage() {
         ) : (
           <Card className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-muted text-xs font-semibold uppercase text-muted-foreground">
+              <thead className="bg-muted text-xs font-semibold text-muted-foreground">
                 <tr>
                   <th className="px-5 py-3">Sorteo</th>
                   <th className="px-5 py-3 max-sm:hidden">Premios sorteados</th>
@@ -280,11 +280,15 @@ export function SorteoDashboardPage() {
           onLaunch={(modoPantalla) => {
             const targetUrl = `/sorteo/sorteos/${sorteoParaEjecutar.eventId}/ejecutar`
             setSorteoParaEjecutar(null)
+            // La otra ventana es la pantalla del público; sin consola abierta se queda en espera.
             if (modoPantalla === 'proyector') {
-              window.open(targetUrl, '_blank', 'noopener,noreferrer,width=1366,height=768')
-            } else {
-              navigate(targetUrl)
+              window.open(
+                rutaProyector(sorteoParaEjecutar.eventId),
+                'sorteo360-proyector',
+                'width=1366,height=768',
+              )
             }
+            navigate(targetUrl)
           }}
         />
       )}

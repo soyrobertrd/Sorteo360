@@ -22,7 +22,6 @@ import {
   Zap,
   Check,
   AlertCircle,
-  Sparkles,
   RotateCcw,
   Crown,
 } from 'lucide-react'
@@ -214,7 +213,7 @@ export function ConfiguracionPage() {
       />
 
       {/* Tarjeta de Encabezado de Usuario */}
-      <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xs">
+      <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
         <div className="flex flex-col sm:flex-row items-center gap-6">
           <div className="relative group">
             <div className="h-24 w-24 rounded-full bg-brand-deep text-white font-black text-2xl flex items-center justify-center border-4 border-white dark:border-slate-800 shadow-md">
@@ -261,7 +260,7 @@ export function ConfiguracionPage() {
                 key: 'marca',
                 label: (
                   <>
-                    <Sparkles size={16} /> Marca Blanca & Logos
+                    <Building2 size={16} /> Marca Blanca & Logos
                   </>
                 ),
               },
@@ -318,7 +317,7 @@ export function ConfiguracionPage() {
         <div className="lg:col-span-3">
           {savedSuccess && (
             <div className="mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 dark:bg-emerald-950 dark:border-emerald-900 dark:text-emerald-300 animate-in fade-in">
-              <CheckCircle2 size={16} /> ¡Configuración guardada exitosamente! Los cambios se
+              <CheckCircle2 size={16} /> Configuración guardada. Los cambios se
               aplicaron a tu cuenta.
             </div>
           )}
@@ -328,7 +327,7 @@ export function ConfiguracionPage() {
 
           {/* PESTAÑA 0: MARCA BLANCA & LOGOS */}
           {activeTab === 'marca' && (
-            <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl space-y-6 shadow-2xs">
+            <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-6 shadow-2xs">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white">
@@ -503,7 +502,7 @@ export function ConfiguracionPage() {
 
           {/* PESTAÑA 1: DATOS PERSONALES */}
           {activeTab === 'perfil' && (
-            <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl space-y-6 shadow-2xs">
+            <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-6 shadow-2xs">
               <div>
                 <h2 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white">
                   Datos Personales & Información del Cargo
@@ -571,7 +570,7 @@ export function ConfiguracionPage() {
           {/* PESTAÑA NUEVA: VINCULACIÓN DE MICROSOFT OUTLOOK (MICROSOFT GRAPH API) */}
           {activeTab === 'outlook' && (
             <div className="space-y-6">
-              <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl space-y-6 shadow-2xs">
+              <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-6 shadow-2xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 dark:border-slate-800">
                   <div>
                     <h2 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
@@ -599,7 +598,7 @@ export function ConfiguracionPage() {
                 </div>
 
                 {/* Tarjeta Informativa de la Conexión OAuth2 MSAL */}
-                <div className="rounded-2xl border border-blue-200 bg-linear-to-r from-blue-50/90 to-indigo-50/70 p-5 dark:border-blue-900/60 dark:from-blue-950/40 dark:to-indigo-950/30 space-y-4">
+                <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900/60 dark:bg-blue-950/40 space-y-4">
                   <div className="flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white font-extrabold shadow-sm">
                       <Zap size={20} />
@@ -622,7 +621,7 @@ export function ConfiguracionPage() {
                     <div className="rounded-xl border border-emerald-200/90 bg-white/90 p-4 dark:border-emerald-900/50 dark:bg-slate-900/90 space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
-                          <span className="text-slate-400 font-bold uppercase text-[10px] block">
+                          <span className="text-slate-400 font-bold text-[10px] block">
                             Cuenta Microsoft 365
                           </span>
                           <span className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -630,7 +629,7 @@ export function ConfiguracionPage() {
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 font-bold uppercase text-[10px] block">
+                          <span className="text-slate-400 font-bold text-[10px] block">
                             Nombre Mostrado
                           </span>
                           <span className="font-bold text-slate-800 dark:text-slate-200">
@@ -638,7 +637,7 @@ export function ConfiguracionPage() {
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 font-bold uppercase text-[10px] block">
+                          <span className="text-slate-400 font-bold text-[10px] block">
                             Organización / Tenant ID
                           </span>
                           <span className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
@@ -646,7 +645,7 @@ export function ConfiguracionPage() {
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 font-bold uppercase text-[10px] block">
+                          <span className="text-slate-400 font-bold text-[10px] block">
                             Última Autenticación
                           </span>
                           <span className="text-slate-700 dark:text-slate-300 font-medium">
@@ -657,7 +656,7 @@ export function ConfiguracionPage() {
 
                       {/* Lista de Permisos / Scopes Autorizados */}
                       <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block mb-1.5">
+                        <span className="text-[10px] font-extrabold text-slate-400 block mb-1.5">
                           Permisos Otorgados a la Plataforma (Microsoft Graph Scopes)
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -739,7 +738,7 @@ export function ConfiguracionPage() {
                       <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-center space-y-2 dark:bg-emerald-950 dark:border-emerald-900 dark:text-emerald-300">
                         <CheckCircle2 size={32} className="mx-auto text-emerald-600" />
                         <p className="text-sm font-extrabold">
-                          ¡Correo de prueba enviado con éxito!
+                          Correo de prueba enviado
                         </p>
                         <p className="text-xs font-normal text-slate-600 dark:text-slate-400">
                           El mensaje fue despachado desde <code>{outlook.email}</code> mediante la
@@ -805,7 +804,7 @@ export function ConfiguracionPage() {
           {/* PESTAÑA 3: SEGURIDAD */}
           {activeTab === 'seguridad' && (
             <div className="space-y-6">
-              <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl space-y-6 shadow-2xs">
+              <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-6 shadow-2xs">
                 <div>
                   <h2 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white">
                     Cambiar Contraseña
@@ -860,7 +859,7 @@ export function ConfiguracionPage() {
               </Card>
 
               {/* 2FA y Sesiones Activas */}
-              <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl space-y-5 shadow-2xs">
+              <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-5 shadow-2xs">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
                   <div>
                     <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
@@ -881,7 +880,7 @@ export function ConfiguracionPage() {
                 </div>
 
                 <div className="space-y-3">
-                  <h4 className="font-bold text-xs uppercase tracking-wider text-slate-400">
+                  <h4 className="font-bold text-xs text-slate-400">
                     Dispositivos y Sesiones Activas
                   </h4>
 
@@ -928,7 +927,7 @@ export function ConfiguracionPage() {
           )}
 
           {activeTab === 'preferencias' && (
-            <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl space-y-6 shadow-2xs">
+            <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-6 shadow-2xs">
               <div>
                 <h2 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white">
                   Preferencias de Interfaz & Visualización
@@ -968,7 +967,7 @@ export function ConfiguracionPage() {
                     <button
                       type="button"
                       onClick={() => setTema('claro')}
-                      className={`p-3 rounded-2xl border flex flex-col items-center gap-2 cursor-pointer transition-all ${
+                      className={`p-3 rounded-2xl border flex flex-col items-center gap-2 cursor-pointer transition ${
                         tema === 'claro'
                           ? 'border-blue-600 bg-blue-50/60 text-blue-900 dark:bg-blue-950 dark:text-blue-300 font-bold'
                           : 'border-slate-200 dark:border-slate-800'
@@ -981,7 +980,7 @@ export function ConfiguracionPage() {
                     <button
                       type="button"
                       onClick={() => setTema('oscuro')}
-                      className={`p-3 rounded-2xl border flex flex-col items-center gap-2 cursor-pointer transition-all ${
+                      className={`p-3 rounded-2xl border flex flex-col items-center gap-2 cursor-pointer transition ${
                         tema === 'oscuro'
                           ? 'border-blue-600 bg-blue-50/60 text-blue-900 dark:bg-blue-950 dark:text-blue-300 font-bold'
                           : 'border-slate-200 dark:border-slate-800'
@@ -994,7 +993,7 @@ export function ConfiguracionPage() {
                     <button
                       type="button"
                       onClick={() => setTema('sistema')}
-                      className={`p-3 rounded-2xl border flex flex-col items-center gap-2 cursor-pointer transition-all ${
+                      className={`p-3 rounded-2xl border flex flex-col items-center gap-2 cursor-pointer transition ${
                         tema === 'sistema'
                           ? 'border-blue-600 bg-blue-50/60 text-blue-900 dark:bg-blue-950 dark:text-blue-300 font-bold'
                           : 'border-slate-200 dark:border-slate-800'

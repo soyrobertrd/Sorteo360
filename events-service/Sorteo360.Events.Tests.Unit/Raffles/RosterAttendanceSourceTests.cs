@@ -65,7 +65,6 @@ public sealed class RosterAttendanceSourceTests
         attendee.FirstName.ShouldBe("Ana");
         attendee.LastName.ShouldBe("María Pérez");
         attendee.Company.ShouldBe("Finanzas");
-        attendee.ContactId.ShouldBeNull();
         attendee.Origin.ShouldBe(AttendeeOrigin.Invited);
         attendee.CheckedInAt.ShouldBe(Now);
     }

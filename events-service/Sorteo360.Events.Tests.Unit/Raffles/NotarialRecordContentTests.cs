@@ -28,7 +28,6 @@ public sealed class NotarialRecordContentTests
         content.CompletedAt.ShouldBe(CompletedAt);
         content.OnePrizePerPerson.ShouldBeTrue();
         content.OnePrizePerCompany.ShouldBeTrue();
-        content.AwardsListApplied.ShouldBeFalse();
         content.Authorities.ShouldBe(raffle.Authorities);
     }
 
@@ -71,37 +70,13 @@ public sealed class NotarialRecordContentTests
     #region La aritmética
 
     [Fact]
-    public void Build_ReturnsTheExcludedBrokenDownInTheSpecOrder_WhenSeveralReasonsApply()
-    {
-        var attendees = new[]
-        {
-            Excluded("Ana", ExclusionReason.DominicanDomain),
-            Excluded("Beto", ExclusionReason.WalkIn),
-            Excluded("Carla", ExclusionReason.DominicanDomain),
-            Excluded("Dario", ExclusionReason.ManuallyExcluded),
-            Excluded("Eva", ExclusionReason.Suspended),
-            Qualified("Fede", "Pérez"),
-        };
-
-        var content = Build(Facts(Completed(), attendees));
-
-        content.Arithmetic.ExcludedByReason.Select(r => (r.Reason, r.Count)).ShouldBe(
-        [
-            (ExclusionReason.WalkIn, 1),
-            (ExclusionReason.Suspended, 1),
-            (ExclusionReason.ManuallyExcluded, 1),
-            (ExclusionReason.DominicanDomain, 2),
-        ]);
-    }
-
-    [Fact]
     public void Build_ReturnsCheckedInAsQualifiedPlusNotQualified_WhenTheDoorIsMixed()
     {
         var attendees = new[]
         {
             Qualified("Ana", "Álvarez"), Qualified("Beto", "Báez"),
-            Excluded("Carla", ExclusionReason.WalkIn), Excluded("Dario", ExclusionReason.DoNotInvite),
-            Excluded("Eva", ExclusionReason.NotAwardsMember),
+            Excluded("Carla", ExclusionReason.ManuallyExcluded), Excluded("Dario", ExclusionReason.ManuallyExcluded),
+            Excluded("Eva", ExclusionReason.ManuallyExcluded),
         };
 
         var arithmetic = Build(Facts(Completed(), attendees)).Arithmetic;
@@ -139,7 +114,7 @@ public sealed class NotarialRecordContentTests
             ManualDecidedById = Operator,
             ManualDecidedAt = decidedAt,
             ManualNote = "Lo pidió el director",
-            OverruledReason = ExclusionReason.DominicanDomain,
+            OverruledReason = ExclusionReason.ManuallyExcluded,
         };
         var names = new Dictionary<Guid, string?> { [Operator] = "Luis Gómez" };
 
@@ -149,36 +124,10 @@ public sealed class NotarialRecordContentTests
         decision.Name.ShouldBe("Ana Álvarez");
         decision.Company.ShouldBe("Viajes Caribe");
         decision.Decision.ShouldBe(AttendeeOverrideDecision.Included);
-        decision.OverruledReason.ShouldBe(ExclusionReason.DominicanDomain);
+        decision.OverruledReason.ShouldBe(ExclusionReason.ManuallyExcluded);
         decision.DecidedById.ShouldBe(Operator);
         decision.DecidedByName.ShouldBe("Luis Gómez");
         decision.DecidedAt.ShouldBe(decidedAt);
-    }
-
-    [Fact]
-    public void Build_ReturnsTheInclusionWithoutEffect_WhenARuleNobodyOverridesBeatIt()
-    {
-        // Una inclusión sobre quien llegó sin invitación queda escrita, pero la persona no entra: el
-        // acta tiene que decir que no surtió efecto, y no que entró (spec 01 §6).
-        var walkIn = Excluded("Ana", ExclusionReason.WalkIn) with
-        {
-            ManualDecision = AttendeeOverrideDecision.Included,
-            ManualDecidedById = Operator,
-            ManualDecidedAt = StartedAt.AddMinutes(-5),
-            OverruledReason = ExclusionReason.WalkIn,
-        };
-        var dominican = Qualified("Beto", "Báez") with
-        {
-            ManualDecision = AttendeeOverrideDecision.Included,
-            ManualDecidedById = Operator,
-            ManualDecidedAt = StartedAt.AddMinutes(-4),
-            OverruledReason = ExclusionReason.DominicanDomain,
-        };
-
-        var decisions = Build(Facts(Completed(), [walkIn, dominican])).ManualDecisions;
-
-        decisions[0].TookEffect.ShouldBeFalse();
-        decisions[1].TookEffect.ShouldBeTrue();
     }
 
     [Fact]
@@ -251,13 +200,10 @@ public sealed class NotarialRecordContentTests
     [Fact]
     public void Build_ReturnsTheSponsorsCompanyNameOnly_WhenAPrizeIsSponsored()
     {
-        var sponsorId = Guid.NewGuid();
-        var sponsored = Prize("Ron", StartedAt.AddMinutes(-1)) with { SponsorCompanyId = sponsorId, SponsorContactId = Guid.NewGuid() };
+        var sponsored = Prize("Ron", StartedAt.AddMinutes(-1)) with { SponsorName = "Brugal & Co." };
         var round = Round(1, "Ronda", sponsored, Prize("Bolsa", StartedAt.AddMinutes(-1)));
 
-        var prizes = NotarialRecordContent.Build(
-            Facts(Completed(), [], [round]), new Dictionary<Guid, string?>(), 1, null,
-            new Dictionary<Guid, string> { [sponsorId] = "Brugal & Co." }).Rounds[0].Prizes;
+        var prizes = Build(Facts(Completed(), [], [round])).Rounds[0].Prizes;
 
         prizes.Single(p => p.Name == "Ron").SponsorCompany.ShouldBe("Brugal & Co.");
         prizes.Single(p => p.Name == "Bolsa").SponsorCompany.ShouldBeNull();
@@ -381,7 +327,7 @@ public sealed class NotarialRecordContentTests
             Qualified("Ana", "Álvarez"),
             Qualified("Carlos", "Nava"),
             Qualified("Pedro", "Zapata"),
-            Excluded("Aaron", ExclusionReason.WalkIn) with { LastName = "Aaronson" },
+            Excluded("Aaron", ExclusionReason.ManuallyExcluded) with { LastName = "Aaronson" },
         };
 
         var annex = Build(Facts(Completed(), attendees)).Annex;
@@ -408,7 +354,7 @@ public sealed class NotarialRecordContentTests
 
     private static Raffle Completed()
     {
-        var started = Raffle.CreateDraft(Guid.NewGuid(), Operator, StartedAt.AddDays(-1)).Start(null, Operator, StartedAt).Value with
+        var started = Raffle.CreateDraft(Guid.NewGuid(), Operator, StartedAt.AddDays(-1)).Start(Operator, StartedAt).Value with
         {
             Authorities = new RaffleAuthorities("Ana Notaria", "001-1", "Luis Testigo", "002-2", "Eva Testigo", "003-3"),
             PickupInstructions = "Stand de MITUR",
@@ -428,7 +374,7 @@ public sealed class NotarialRecordContentTests
             [new NotarialRecordPlace("Punta Cana", "República Dominicana", CityTimeZone.Create("America/Santo_Domingo").Value)]));
 
     private static RaffleAttendee Qualified(string first, string last) => new(
-        Guid.NewGuid(), $"{Guid.NewGuid():N}@agencia.com", Guid.NewGuid(), first, last, null, StartedAt.AddHours(-1),
+        Guid.NewGuid(), $"{Guid.NewGuid():N}@agencia.com", first, last, null, StartedAt.AddHours(-1),
         Qualified: true, ExclusionReason: null, null, null, null, null, null);
 
     private static RaffleAttendee Excluded(string first, string reason) =>

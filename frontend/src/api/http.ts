@@ -9,6 +9,8 @@ import type {
   CiudadRequest,
   CiudadResponse,
   ContactClassificationResponse,
+  ContactImportResult,
+  ContactInput,
   ContactResponse,
   CreateCampaignRequest,
   CreateEventoRequest,
@@ -112,6 +114,8 @@ import type {
   DemoRequest,
   DemoRequestInput,
   QuickRaffleInput,
+  QuickSplitInput,
+  QuickSplitView,
   QuickRaffleResult,
   QuickRaffleStatus,
   DemoRequestStatus,
@@ -171,8 +175,11 @@ export function setTokenProvider(provider: TokenProvider): void {
   tokenProvider = provider
 }
 
+let redirectingOnUnauthorized = false
+
 export function setUnauthorizedHandler(handler: () => void): void {
   unauthorizedHandler = handler
+  redirectingOnUnauthorized = false
 }
 
 /**
@@ -227,7 +234,13 @@ async function fetchWithSession(
   }
 
   if (response.status === 401 && unauthorizedHandler) {
-    unauthorizedHandler()
+    if (!redirectingOnUnauthorized) {
+      redirectingOnUnauthorized = true
+      setTimeout(() => {
+        redirectingOnUnauthorized = false
+      }, 5000)
+      unauthorizedHandler()
+    }
     throw new ApiError('La sesión expiró; redirigiendo al inicio de sesión…', 401)
   }
   return response
@@ -308,20 +321,37 @@ function portalConUrls(p: VendorPortal): VendorPortal {
 }
 
 export class HttpApiClient implements ApiClient {
-  // ---------- Contactos (crm-service) ----------
+  // ---------- Contactos (convocatorias-service) ----------
 
   listContacts(params: ListContactsParams): Promise<CrmPagedResponse<ContactResponse>> {
-    return request(`/v1/contacts${query({ ...params })}`)
+    return request(`/v1/convocatorias/contacts${query({ ...params })}`)
   }
 
+  importContacts(contacts: ContactInput[]): Promise<ContactImportResult> {
+    return request('/v1/convocatorias/contacts/import', {
+      method: 'POST',
+      body: JSON.stringify({ contacts }),
+    })
+  }
+
+  setContactDoNotInvite(id: string, doNotInvite: boolean): Promise<void> {
+    return request(`/v1/convocatorias/contacts/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ doNotInvite }),
+    })
+  }
+
+  deleteContact(id: string): Promise<void> {
+    return request(`/v1/convocatorias/contacts/${id}`, { method: 'DELETE' })
+  }
+
+  // El directorio propio no tiene clasificaciones ni listas fijas: nada que pedir.
   listContactClassifications(): Promise<ContactClassificationResponse[]> {
-    return request(`/v1/contact-classifications`)
+    return Promise.resolve([])
   }
-
-  // ---------- Listas de contactos (crm-service) ----------
 
   listContactLists(): Promise<ContactListResponse[]> {
-    return request(`/v1/contact-lists`)
+    return Promise.resolve([])
   }
 
   getContactList(id: string): Promise<ContactListDetailResponse> {
@@ -376,6 +406,14 @@ export class HttpApiClient implements ApiClient {
     return request('/v1/quick-raffle', { method: 'POST', body: JSON.stringify(body) })
   }
 
+  drawQuickSplit(body: QuickSplitInput): Promise<QuickSplitView> {
+    return request('/v1/quick-split', { method: 'POST', body: JSON.stringify(body) })
+  }
+
+  getQuickSplit(id: string): Promise<QuickSplitView> {
+    return request(`/v1/quick-split/${encodeURIComponent(id)}`)
+  }
+
   listDemoRequests(): Promise<DemoRequest[]> {
     return request('/v1/admin/demo-requests')
   }
@@ -416,6 +454,7 @@ export class HttpApiClient implements ApiClient {
     // EventSource no manda la cabecera Authorization: se lee el stream con fetch.
     const control = new AbortController()
     const conectar = async () => {
+      let backoffMs = 2000
       while (!control.signal.aborted) {
         try {
           const res = await fetchWithSession(
@@ -423,7 +462,12 @@ export class HttpApiClient implements ApiClient {
             { signal: control.signal },
             {},
           )
+          // Errores 4xx definitivos (401/403/404) no se arreglan reintentando.
+          if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
+            return
+          }
           if (!res.ok || !res.body) throw new Error(`stream ${res.status}`)
+          backoffMs = 2000
           const lector = res.body.pipeThrough(new TextDecoderStream()).getReader()
           let pendiente = ''
           for (;;) {
@@ -445,11 +489,14 @@ export class HttpApiClient implements ApiClient {
               }
             }
           }
-        } catch {
+        } catch (err) {
           if (control.signal.aborted) return
+          if (err instanceof ApiError && err.status === 401) return
         }
-        // Se cortó (red, despliegue): se vuelve a intentar en 2 s.
-        await new Promise((r) => setTimeout(r, 2000))
+        // Backoff exponencial con jitter (2s → 4s → 8s → máx 30s).
+        const espera = backoffMs + Math.floor(Math.random() * 500)
+        backoffMs = Math.min(backoffMs * 2, 30_000)
+        await new Promise((r) => setTimeout(r, espera))
       }
     }
     void conectar()

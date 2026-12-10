@@ -963,7 +963,7 @@ export function SorteoDetailPage() {
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-card pb-24">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
+                    <tr className="border-b border-slate-200 bg-slate-50 font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                       <th className="px-4 py-3">Ganador</th>
                       <th className="px-4 py-3">Empresa</th>
                       <th className="px-4 py-3">Premio Obtenido</th>
@@ -1404,7 +1404,7 @@ export function SorteoDetailPage() {
         {activeTab === 'premios' && (
           <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
             <section className="rounded-2xl border border-slate-200 bg-card p-5 shadow-sm dark:border-slate-800">
-              <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              <h2 className="text-[11px] font-bold text-muted-foreground">
                 {sorteo.state === 'completed'
                   ? 'Sorteo completado'
                   : nextPrize

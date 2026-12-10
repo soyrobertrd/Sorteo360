@@ -66,6 +66,13 @@ dotnet test  convocatorias-service/Sorteo360.Convocatorias.slnx
 - `direct_message` is a seeded `campaign` template, `es` only, and never selectable by hand. details: `convocatorias-service/docs/campaigns.md`
 - `contactIds` (1 to 1,000) never travels beside a filter, and `contactListId` travels alone. The OPT check on a contact list is ours, in `Core/Crm/ContactListReader`, because this service's token sees every OPT. details: `convocatorias-service/docs/campaigns.md`
 
+## Contactos (own directory)
+
+- Without `Services:Crm:BaseUrl`, `Infrastructure/Crm/ContactBook` is both the `/v1/convocatorias/contacts` module and the `ICrmContactsClient` campaigns read; the CRM rules above then apply to it.
+- Every read and write is scoped to the `account_id` claim and fails closed without one; only the opt-out (by contact id, from the anonymous portal) is not. Public registrations therefore do not add contacts.
+- An import upserts by email and never clears `opted_out_at` or `do_not_invite`; an opted-out contact cannot be deleted.
+- Campaigns themselves are not account-scoped yet.
+
 ## Recipient uploads
 
 - The column mapping is provisional and lives only in `Core/Uploads/UploadColumnMap.cs`. details: `convocatorias-service/docs/campaigns.md`
@@ -167,3 +174,11 @@ dotnet test  convocatorias-service/Sorteo360.Convocatorias.slnx
 - The default test transport is `StalledSendGateway`, which never answers. details: `convocatorias-service/docs/sending.md`
 - A campaign that has to launch in a test convokes `EventsStub.EventId`, not a fresh `Guid`. details: `convocatorias-service/docs/registration-portal.md`
 - `RecipientUploadCircuitTests` stays in its own class, because an open circuit would leak into its neighbours. details: `convocatorias-service/docs/campaigns.md`
+
+## Inscripción en el sorteo
+
+Quien confirma una invitación entra al padrón de events-service. `RaffleEnrollmentWorker` pasa cada 30 s
+las inscripciones con `campaign_recipient_id` y sin `raffle_enrolled_at` a
+`POST v1/events/{id}/raffle/participants/from-invitation` (solo `platform:service`, idempotente, no
+reescribe a quien ya está). Con el tope del plan lleno o events caído quedan pendientes y se reintentan.
+Las altas del portal público sin invitación no entran.

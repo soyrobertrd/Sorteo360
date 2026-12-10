@@ -54,7 +54,7 @@ export function PublicEventosListPage() {
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Hero Banner */}
-        <div className="relative overflow-hidden rounded-3xl bg-brand-deep p-8 sm:p-14 text-white shadow-xl">
+        <div className="relative overflow-hidden rounded-2xl bg-brand-deep p-8 sm:p-14 text-white shadow-xl">
           <img
             src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1800&q=70"
             alt=""
@@ -63,7 +63,7 @@ export function PublicEventosListPage() {
           <div className="absolute inset-0 bg-linear-to-r from-brand-deep via-brand-deep/95 to-brand-deep/60" />
 
           <div className="relative z-10 max-w-3xl space-y-5">
-            <span className="inline-block rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+            <span className="inline-block rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[11px] font-bold text-white">
               Cartelera
             </span>
             <h1 className="font-sans text-3xl font-extrabold tracking-tight sm:text-5xl text-white">
@@ -123,7 +123,7 @@ export function PublicEventosListPage() {
               return (
                 <Card
                   key={evento.id}
-                  className="group flex flex-col justify-between overflow-hidden bg-white transition-all duration-200 hover:-translate-y-1 hover:shadow-xl dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-0"
+                  className="group flex flex-col justify-between overflow-hidden bg-white transition duration-200 hover:shadow-xl dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-0"
                 >
                   <Link to={`/publico/eventos/${evento.id}`} className="block">
                     <div className="relative h-40 w-full overflow-hidden bg-brand-deep">
@@ -131,15 +131,15 @@ export function PublicEventosListPage() {
                         src={coverImageFor(evento.type)}
                         alt=""
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="h-full w-full object-cover "
                       />
                       <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/0 to-black/0" />
                       <span className="absolute left-3 top-3 rounded-md bg-white/95 px-2.5 py-1 text-[11px] font-bold text-brand-deep shadow-sm dark:bg-slate-900/90 dark:text-brand-accent">
                         {eventoTypeLabel[evento.type]}
                       </span>
                       {registroAbierto && (
-                        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/95 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">
-                          <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/95 px-2.5 py-1 text-[10px] font-extrabold text-white shadow-sm">
+                          <span className="h-1.5 w-1.5 rounded-full bg-white" />
                           Registro abierto
                         </span>
                       )}
@@ -176,10 +176,7 @@ export function PublicEventosListPage() {
                         className="inline-flex w-full items-center justify-between font-sans text-xs font-bold text-brand-deep transition-colors group-hover:text-brand dark:text-white dark:group-hover:text-brand-accent"
                       >
                         <span>Ver detalle del evento</span>
-                        <ArrowRight
-                          size={15}
-                          className="transition-transform group-hover:translate-x-1"
-                        />
+                        <ArrowRight size={15} className="" />
                       </Link>
                     </div>
                   </div>

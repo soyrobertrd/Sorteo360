@@ -68,7 +68,7 @@ function AccionesMenu({
     <RowActionMenu label="Acciones del evento">
       <MenuItem onClick={onCopiar}>
         {esCopiado ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-        {esCopiado ? '¡Enlace copiado!' : 'Copiar enlace de inscripción'}
+        {esCopiado ? 'Enlace copiado' : 'Copiar enlace de inscripción'}
       </MenuItem>
       <MenuItem onClick={() => navigate(`/convocatorias/checkin?eventoId=${eventoId}`)}>
         <IconoCheckInQr size={14} />
@@ -112,7 +112,7 @@ function SemaforoOcupacion({
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
         <div
-          className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+          className="h-full rounded-full bg-emerald-500 transition-[width] duration-500"
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -281,7 +281,7 @@ export function ConvocatoriasEventosPage() {
       </div>
 
       {/* Tarjeta de Lista / Tabla */}
-      <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <Card className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         {/* Barra de Filtros, Búsqueda y Selector de Vista (Tabla / Tarjetas) */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1 min-w-70">

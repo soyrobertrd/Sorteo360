@@ -41,6 +41,9 @@ public sealed class AnonymousRoutesTests : IClassFixture<EventsApiFactory>
             // El sorteo rápido de la web pública: hasta 30 y 20, uno por IP cada 24 horas.
             "v{version:apiVersion}/quick-raffle/",
             "v{version:apiVersion}/quick-raffle/status",
+            // Los repartos públicos: el identificador al azar del enlace es la credencial; vencen a las 24 horas.
+            "v{version:apiVersion}/quick-split/",
+            "v{version:apiVersion}/quick-split/{id}",
             // El portal del proveedor: el enlace con su token es la credencial (con límite por IP).
             "v{version:apiVersion}/vendor-portal/{token}/",
             "v{version:apiVersion}/vendor-portal/{token}/documents",

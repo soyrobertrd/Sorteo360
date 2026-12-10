@@ -94,6 +94,12 @@ internal sealed class RegistrationConfiguration : IEntityTypeConfiguration<Regis
         builder.Property(r => r.CheckedInById)
             .HasColumnName("checked_in_by_id");
 
+        builder.Property(r => r.RaffleEnrolledAt)
+            .HasColumnName("raffle_enrolled_at");
+
+        builder.Property(r => r.RaffleEnrollAttemptedAt)
+            .HasColumnName("raffle_enroll_attempted_at");
+
         builder.Property(r => r.CreatedAt)
             .HasColumnName("created_at")
             .IsRequired();

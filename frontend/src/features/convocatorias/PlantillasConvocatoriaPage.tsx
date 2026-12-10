@@ -6,7 +6,7 @@ import { RowActionMenu } from '@/components/ui/RowActionMenu'
 import {
   Save,
   RotateCcw,
-  Sparkles,
+  Braces,
   Eye,
   Edit3,
   Mail,
@@ -73,7 +73,7 @@ const TIPOS_CAMPANA_BASE: TipoCatalogo[] = [
   {
     key: 'Agenda & Programa Oficial',
     label: 'Agenda & Programa',
-    desc: 'Envío del cronograma de conferencias y reuniones B2B',
+    desc: 'Envío del cronograma de actividades',
   },
   {
     key: 'Confirmación de RSVP',
@@ -84,11 +84,6 @@ const TIPOS_CAMPANA_BASE: TipoCatalogo[] = [
     key: 'Guía del Participante & Protocolo',
     label: 'Guía del Participante',
     desc: 'Instrucciones de llegada, vestimenta y protocolo',
-  },
-  {
-    key: 'Rueda de Negocios B2B',
-    label: 'Rueda de Negocios B2B',
-    desc: 'Cita agendada de negocios y match-making',
   },
   {
     key: 'Venue Confirmado',
@@ -660,7 +655,7 @@ export function PlantillasConvocatoriaPage() {
           }
 
           return (
-            <Card className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <Card className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="relative min-w-52 flex-1 sm:max-w-sm">
                   <Search
@@ -782,7 +777,7 @@ export function PlantillasConvocatoriaPage() {
               ) : (
                 <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-50 text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                    <thead className="bg-slate-50 text-[10px] font-extrabold text-slate-500 dark:bg-slate-800 dark:text-slate-300">
                       <tr>
                         <th className="p-3.5">Plantilla</th>
                         <th className="p-3.5">Asunto</th>
@@ -846,7 +841,7 @@ export function PlantillasConvocatoriaPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Paleta de Bloques Arrastrables (Left Panel - 3 Cols) */}
           <div className="lg:col-span-3 space-y-4">
-            <Card className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-3 sticky top-6">
+            <Card className="p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-3 sticky top-6">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
                 <span className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                   <Layers size={16} className="text-blue-600" /> Paleta de Elementos
@@ -863,7 +858,7 @@ export function PlantillasConvocatoriaPage() {
                       draggable
                       onDragStart={() => setDraggedBlockType(item.type)}
                       onClick={() => handleAddBlock(item.type)}
-                      className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50 hover:bg-blue-50/70 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:bg-blue-950/40 cursor-grab active:cursor-grabbing transition-all group flex items-center justify-between"
+                      className="p-3 rounded-2xl border border-slate-200/80 bg-slate-50 hover:bg-blue-50/70 hover:border-blue-300 dark:border-slate-800 dark:bg-slate-800/60 dark:hover:bg-blue-950/40 cursor-grab active:cursor-grabbing transition group flex items-center justify-between"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-slate-700 shadow-2xs group-hover:bg-brand-deep group-hover:text-white dark:bg-slate-700 dark:text-slate-200 transition-colors">
@@ -889,7 +884,7 @@ export function PlantillasConvocatoriaPage() {
 
           {/* Lienzo Dropzone (Canvas Ampliado - 9 Cols - Edición Directa Inline) */}
           <div className="lg:col-span-9 space-y-4">
-            <Card className="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-4">
+            <Card className="p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-4">
               <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
                 <span className="text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                   <Mail size={16} className="text-blue-600" /> Lienzo del Correo Saliente (
@@ -929,7 +924,7 @@ export function PlantillasConvocatoriaPage() {
 
               {/* Header Fijo del Correo Marca Blanca */}
               <div className="bg-brand-deep text-white p-4 rounded-2xl text-center space-y-1">
-                <p className="text-xs font-extrabold uppercase tracking-widest text-amber-400">
+                <p className="text-xs font-extrabold text-amber-400">
                   Organización Anfitriona · Invitación Oficial
                 </p>
                 <p className="text-[10px] text-blue-200 font-mono">
@@ -961,7 +956,7 @@ export function PlantillasConvocatoriaPage() {
                     <div
                       key={block.id}
                       onClick={() => setSelectedBlockId(block.id)}
-                      className={`relative p-4 rounded-2xl border transition-all ${
+                      className={`relative p-4 rounded-2xl border transition ${
                         isSelected
                           ? 'border-blue-600 bg-white ring-2 ring-blue-500/20 dark:bg-slate-900 shadow-md'
                           : 'border-slate-200 bg-white hover:border-blue-300 dark:border-slate-800 dark:bg-slate-900'
@@ -1007,7 +1002,7 @@ export function PlantillasConvocatoriaPage() {
                       <div className="space-y-3 pr-24">
                         {block.type === 'heading' && (
                           <div className="space-y-1">
-                            <label className="text-[10px] font-extrabold uppercase text-blue-600 tracking-wider">
+                            <label className="text-[10px] font-extrabold text-blue-600 ">
                               Título de Sección (Inline)
                             </label>
                             <input
@@ -1022,7 +1017,7 @@ export function PlantillasConvocatoriaPage() {
 
                         {block.type === 'text' && (
                           <div className="space-y-1">
-                            <label className="text-[10px] font-extrabold uppercase text-blue-600 tracking-wider">
+                            <label className="text-[10px] font-extrabold text-blue-600 ">
                               Cuerpo de Texto (Inline)
                             </label>
                             <textarea
@@ -1186,7 +1181,7 @@ export function PlantillasConvocatoriaPage() {
           MODO 2: EDICIÓN DE TEXTO PLANO & ASUNTO
          ========================================================= */}
       {viewMode === 'edicion' && (
-        <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl space-y-5">
+        <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-5">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
             <h2 className="font-sans text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
               <Edit3 size={18} className="text-blue-600" /> Edición de Textos & Asunto (
@@ -1240,7 +1235,7 @@ export function PlantillasConvocatoriaPage() {
           {/* Insertar Variables Rápida */}
           <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-              <Sparkles size={14} className="text-amber-500" /> Insertar Variables Dinámicas
+              <Braces size={14} className="text-amber-500" /> Insertar variables
             </div>
             <div className="flex flex-wrap gap-2 text-[11px]">
               <button
@@ -1313,13 +1308,13 @@ export function PlantillasConvocatoriaPage() {
           MODO 3: VISTA PREVIA HTML / CLIENTE DE CORREO INSTITUCIONAL
          ========================================================= */}
       {viewMode === 'preview' && (
-        <Card className="p-0 bg-background dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-3xl overflow-hidden shadow-md">
+        <Card className="p-0 bg-background dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-2xl overflow-hidden shadow-md">
           {/* Cabecera del Cliente de Correo Simulado (Gmail / Outlook style) */}
           <div className="bg-slate-800 text-white px-6 py-3 flex items-center justify-between border-b border-slate-700">
             <div className="flex items-center gap-3 text-xs">
               <Mail size={16} className="text-blue-400" />
               <span className="font-bold">Previsualización de Cliente de Correo</span>
-              <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold uppercase">
+              <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold ">
                 {selectedIdioma}
               </span>
             </div>
@@ -1353,7 +1348,7 @@ export function PlantillasConvocatoriaPage() {
                   alt="Logo Plataforma"
                   className="h-10 w-auto mx-auto object-contain"
                 />
-                <p className="text-[11px] font-extrabold uppercase tracking-widest text-amber-400 mt-2">
+                <p className="text-[11px] font-extrabold text-amber-400 mt-2">
                   Organización Anfitriona · Evento Corporativo
                 </p>
               </div>
@@ -1394,7 +1389,7 @@ export function PlantillasConvocatoriaPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{ backgroundColor: block.color || 'var(--brand-primary)' }}
-                          className="inline-flex items-center gap-2 text-white px-6 py-3 rounded-xl font-extrabold text-xs shadow-md transition-all"
+                          className="inline-flex items-center gap-2 text-white px-6 py-3 rounded-xl font-extrabold text-xs shadow-md transition"
                         >
                           {block.buttonText || ctaTexto} <ExternalLink size={14} />
                         </a>
@@ -1463,7 +1458,7 @@ export function PlantillasConvocatoriaPage() {
               <div className="bg-brand-deep text-slate-300 p-6 text-center text-xs border-t-4 border-amber-500 space-y-4">
                 {/* Redes Sociales Institucionales */}
                 <div className="flex items-center justify-center gap-4 pb-3 border-b border-white/10">
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+                  <span className="text-[11px] font-extrabold text-amber-400">
                     {selectedIdioma === 'EN'
                       ? 'Follow us:'
                       : selectedIdioma === 'FR'
@@ -1515,7 +1510,7 @@ export function PlantillasConvocatoriaPage() {
 
                 {/* Contacto del evento */}
                 <div className="rounded-xl bg-white/5 p-4 border border-white/10 text-center space-y-1.5">
-                  <span className="block text-[10px] font-extrabold uppercase tracking-widest text-amber-400">
+                  <span className="block text-[10px] font-extrabold text-amber-400">
                     {selectedIdioma === 'EN' ? 'Event contact' : 'Contacto del evento'}
                   </span>
                   <p className="font-extrabold text-white text-xs">
@@ -1648,7 +1643,7 @@ export function PlantillasConvocatoriaPage() {
                 <div className="flex items-center gap-2.5">
                   <Mail size={15} className="text-blue-400" />
                   <span className="font-bold text-xs">Cliente de Correo (Vista Previa)</span>
-                  <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[9.5px] font-extrabold uppercase">
+                  <span className="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[9.5px] font-extrabold ">
                     {selectedIdioma}
                   </span>
                 </div>
@@ -1688,7 +1683,7 @@ export function PlantillasConvocatoriaPage() {
                       alt="Logo Plataforma"
                       className="h-9 w-auto mx-auto object-contain"
                     />
-                    <p className="text-[10.5px] font-extrabold uppercase tracking-widest text-amber-400 mt-2">
+                    <p className="text-[10.5px] font-extrabold text-amber-400 mt-2">
                       Organización Anfitriona · Evento Corporativo
                     </p>
                   </div>
@@ -1706,7 +1701,7 @@ export function PlantillasConvocatoriaPage() {
                         href={demoData.checkin_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 text-white bg-brand-deep hover:bg-brand-deep px-6 py-3 rounded-xl font-extrabold text-xs shadow-md transition-all cursor-pointer"
+                        className="inline-flex items-center gap-2 text-white bg-brand-deep hover:bg-brand-deep px-6 py-3 rounded-xl font-extrabold text-xs shadow-md transition cursor-pointer"
                       >
                         Confirmar Asistencia / Ver Pase Digital <ExternalLink size={14} />
                       </a>
@@ -1731,7 +1726,7 @@ export function PlantillasConvocatoriaPage() {
                   <div className="bg-brand-deep text-slate-300 p-5 text-center text-xs border-t-4 border-amber-500 space-y-3.5">
                     {/* Redes Sociales */}
                     <div className="flex items-center justify-center gap-3.5 pb-2.5 border-b border-white/10">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">
+                      <span className="text-[10px] font-extrabold text-amber-400">
                         {selectedIdioma === 'EN'
                           ? 'Follow us:'
                           : selectedIdioma === 'FR'
@@ -1783,7 +1778,7 @@ export function PlantillasConvocatoriaPage() {
 
                     {/* Contacto del evento */}
                     <div className="rounded-xl bg-white/5 p-3.5 border border-white/10 text-center space-y-1">
-                      <span className="block text-[9.5px] font-extrabold uppercase tracking-widest text-amber-400">
+                      <span className="block text-[9.5px] font-extrabold text-amber-400">
                         {selectedIdioma === 'EN' ? 'Event contact' : 'Contacto del evento'}
                       </span>
                       <p className="font-extrabold text-white text-xs">

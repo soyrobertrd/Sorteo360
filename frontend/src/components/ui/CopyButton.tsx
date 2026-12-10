@@ -3,14 +3,14 @@ import { Check, Copy } from 'lucide-react'
 import { Button, type ButtonProps } from './Button'
 
 /**
- * Botón que copia un texto al portapapeles y confirma con "¡Copiado!" un par de
+ * Botón que copia un texto al portapapeles y confirma con "Copiado" un par de
  * segundos. Reemplaza el estado `copied` + `setTimeout` copiado a mano en el detalle
  * de evento y en convocatorias.
  */
 export function CopyButton({
   value,
   label = 'Copiar enlace',
-  copiedLabel = '¡Copiado!',
+  copiedLabel = 'Copiado',
   variant = 'outline',
   size = 'sm',
   className,

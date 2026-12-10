@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { api } from '@/api'
 import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
+import { config } from '@/lib/config'
 import { etiquetaDeRonda } from './tablero'
 import { useEvento } from '@/features/eventos/hooks'
 import { useCanalEnVivo, type ComandoRemoto } from './remoto'
@@ -19,6 +20,8 @@ export function ControlRemotoPage() {
   const canDraw = useCan(ROLES.rafflesDraw)
   const estado = useCanalEnVivo(eventId)
   const [enviando, setEnviando] = useState(false)
+  // Pantalla táctil como puntero principal: teléfono o tableta, no una computadora.
+  const [esMovil] = useState(() => window.matchMedia('(pointer: coarse)').matches)
 
   const enviar = async (comando: ComandoRemoto) => {
     setEnviando(true)
@@ -39,7 +42,11 @@ export function ControlRemotoPage() {
         <h1 className="truncate text-lg font-bold">{evento?.name ?? 'Sorteo'}</h1>
       </header>
 
-      {!canDraw.allowed ? (
+      {!esMovil ? (
+        <p className="mt-10 text-center text-white/70">
+          El control remoto solo se abre en el teléfono. Escanea con él el código QR de la consola.
+        </p>
+      ) : !canDraw.allowed ? (
         <p className="mt-10 text-center text-white/70">
           Tu usuario no puede sortear. Entra con uno que tenga ese permiso.
         </p>
@@ -47,10 +54,19 @@ export function ControlRemotoPage() {
         <div className="mt-16 flex flex-col items-center gap-3 text-center text-white/70">
           <WifiOff className="h-8 w-8" aria-hidden />
           <p>Esperando a la consola. Abre «En vivo» del sorteo en la computadora.</p>
+          {config.apiMode === 'mock' && (
+            <p className="text-sm text-amber-300">
+              Modo demostración: el teléfono no se puede conectar a la computadora.
+            </p>
+          )}
         </div>
       ) : (
         <main className="mt-4 flex flex-1 flex-col gap-4">
-          <p role="status" className="text-center text-sm font-bold text-brand-accent">
+          <p
+            role="status"
+            className="flex items-center justify-center gap-2 text-sm font-bold text-brand-accent"
+          >
+            <span aria-hidden className="size-2.5 rounded-full bg-brand-accent" />
             Conectado a la consola
           </p>
           <label className="block">

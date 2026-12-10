@@ -36,9 +36,9 @@ public sealed class FakeAttendanceSource : IAttendanceSource
             : Result.Failure<IReadOnlyList<Attendee>, BaseError>(RaffleErrors.AttendanceUnavailable()));
     }
 
-    /// <summary>Un invitado con contacto en el CRM: pasa todos los pasos salvo que su correo diga otra cosa.</summary>
+    /// <summary>Un invitado del padrón: entra al bombo salvo una decisión manual.</summary>
     public static Attendee Invitee(string email, string firstName = "Nombre", string lastName = "Apellido") => new(
-        email, firstName, lastName, "Agencia", Guid.NewGuid(), AttendeeOrigin.Invited,
+        email, firstName, lastName, "Agencia", AttendeeOrigin.Invited,
         new DateTimeOffset(2026, 10, 1, 19, 0, 0, TimeSpan.Zero));
 
     /// <summary>Tantos invitados distintos como se pidan.</summary>

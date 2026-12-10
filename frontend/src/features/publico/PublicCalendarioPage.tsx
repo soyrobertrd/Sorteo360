@@ -162,7 +162,7 @@ export function PublicCalendarioPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-7 text-center font-sans text-xs font-bold text-slate-400 uppercase tracking-wider border-b border-slate-100 pb-2 dark:border-slate-800">
+            <div className="grid grid-cols-7 text-center font-sans text-xs font-bold text-slate-400 border-b border-slate-100 pb-2 dark:border-slate-800">
               {DAYS_OF_WEEK.map((d) => (
                 <div key={d} className="py-1">
                   {d}
@@ -189,7 +189,7 @@ export function PublicCalendarioPage() {
                 return (
                   <div
                     key={`day-${dayNum}`}
-                    className={`min-h-25 flex flex-col justify-between rounded-xl border p-2 transition-all ${
+                    className={`min-h-25 flex flex-col justify-between rounded-xl border p-2 transition ${
                       isToday
                         ? 'border-blue-500 bg-blue-50/30 dark:border-blue-500 dark:bg-blue-950/20'
                         : 'border-slate-100 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'
@@ -218,7 +218,7 @@ export function PublicCalendarioPage() {
                           key={evt.id}
                           onClick={() => navigate(`/publico/eventos/${evt.id}`)}
                           title={`${evt.name} (${eventoTypeLabel[evt.type]})`}
-                          className="cursor-pointer rounded-lg border border-blue-200 bg-blue-100 px-1.5 py-1 text-[11px] font-bold truncate text-blue-900 transition-transform hover:scale-[1.02] dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300"
+                          className="cursor-pointer rounded-lg border border-blue-200 bg-blue-100 px-1.5 py-1 text-[11px] font-bold truncate text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300"
                         >
                           {evt.name}
                         </div>
@@ -246,10 +246,10 @@ export function PublicCalendarioPage() {
                     <div
                       key={evt.id}
                       onClick={() => navigate(`/publico/eventos/${evt.id}`)}
-                      className="group cursor-pointer rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 hover:border-blue-600 hover:bg-blue-50/50 transition-all dark:border-slate-800 dark:bg-slate-800/40"
+                      className="group cursor-pointer rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 hover:border-blue-600 hover:bg-blue-50/50 transition dark:border-slate-800 dark:bg-slate-800/40"
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+                        <span className="text-[10px] font-extrabold text-blue-700 dark:text-blue-400">
                           {eventoTypeLabel[evt.type]}
                         </span>
                         <span className="text-[11px] font-bold text-slate-500">

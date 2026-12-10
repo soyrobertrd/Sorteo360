@@ -16,7 +16,7 @@ namespace Sorteo360.Events.Tests.Integration.RaffleEndpoints;
 /// <c>POST …/raffle/reopen</c> (spec 02 §6): la única vuelta atrás del sorteo, mientras no se sorteó
 /// nada. Descarta el congelado, conserva las decisiones manuales y se ordena con el primer sorteo.
 /// </summary>
-public sealed class RaffleReopenEndpointsTests : IClassFixture<RaffleAttendanceApiDbFactory>, IDisposable
+public sealed class RaffleReopenEndpointsTests : IClassFixture<RaffleAttendanceApiDbFactory>
 {
     private readonly RaffleAttendanceApiDbFactory _factory;
     private readonly RaffleTestApi _api;
@@ -27,21 +27,15 @@ public sealed class RaffleReopenEndpointsTests : IClassFixture<RaffleAttendanceA
         _api = new RaffleTestApi(factory, factory.CreateClient());
     }
 
-    /// <summary>La lista de DO Travel Awards es una para toda la aplicación: ningún test la deja puesta.</summary>
-    public void Dispose() => _factory.Awards.ClearInForce();
-
     [Fact]
     public async Task Reopen_Returns200InDraftWithTheFreezeDiscardedAndOverridesKept_WhenNothingWasDrawn()
     {
         var eventId = await _api.CreateEventWithRaffleAsync();
         var door = FakeAttendanceSource.Invitees(3);
         _factory.Attendance.SetDoor(eventId, door);
-        _factory.Awards.SetInForce(door.Select(a => a.IdentityKey).ToArray());
         (await _api.SetOverrideAsync(eventId, door[0].IdentityKey, AttendeeOverrideDecision.Excluded, "Personal"))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await _api.StartAsync(eventId)).StatusCode.ShouldBe(HttpStatusCode.OK);
-        var startedStored = await _api.GetStoredRaffleAsync(eventId);
-        startedStored.AwardsBatchId.ShouldNotBeNull();
 
         var response = await _api.ReopenAsync(eventId);
 
@@ -50,8 +44,7 @@ public sealed class RaffleReopenEndpointsTests : IClassFixture<RaffleAttendanceA
         raffle.State.ShouldBe(RaffleState.Draft);
         raffle.StartedAt.ShouldBeNull();
         raffle.StartedById.ShouldBeNull();
-        raffle.AwardsBatchId.ShouldBeNull();
-        (await _api.GetStoredRaffleAsync(eventId)).ShouldBe(new StoredRaffle(RaffleState.Draft, null, null, null));
+        (await _api.GetStoredRaffleAsync(eventId)).ShouldBe(new StoredRaffle(RaffleState.Draft, null, null));
         (await _api.GetStoredAttendeesAsync(eventId)).ShouldBeEmpty();
         var kept = (await _api.GetStoredOverridesAsync(eventId)).ShouldHaveSingleItem();
         kept.Email.ShouldBe(door[0].IdentityKey);

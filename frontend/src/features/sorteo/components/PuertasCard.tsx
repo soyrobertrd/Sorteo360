@@ -111,7 +111,7 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-700/70">
             <div
-              className="h-full rounded-full bg-brand transition-all duration-500"
+              className="h-full rounded-full bg-brand transition-[width] duration-500"
               style={{ width: `${pctEntrada}%` }}
             />
           </div>

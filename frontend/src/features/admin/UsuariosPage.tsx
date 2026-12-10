@@ -73,9 +73,9 @@ export function UsuariosPage() {
           <Spinner label="Cargando usuarios…" />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+            <table className="tabla-tarjetas w-full min-w-[640px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
+                <tr className="border-b border-slate-200 bg-slate-50 font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                   <th className="px-4 py-3">Nombre</th>
                   <th className="px-4 py-3">Correo</th>
                   <th className="px-4 py-3">Rol</th>
@@ -90,16 +90,21 @@ export function UsuariosPage() {
                     <td className="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
                       {`${u.firstName} ${u.lastName}`.trim() || u.username}
                     </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                    <td
+                      data-label="Correo"
+                      className="px-4 py-3 text-slate-600 dark:text-slate-400"
+                    >
                       {u.email ?? u.username}
                     </td>
-                    <td className="px-4 py-3">{u.role ? accountUserRoleLabel[u.role] : '—'}</td>
-                    <td className="px-4 py-3">
+                    <td data-label="Rol" className="px-4 py-3">
+                      {u.role ? accountUserRoleLabel[u.role] : '—'}
+                    </td>
+                    <td data-label="Estado" className="px-4 py-3">
                       <Badge variant={u.enabled ? 'emerald' : 'slate'}>
                         {u.enabled ? 'Activo' : 'Desactivado'}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-slate-500">
+                    <td data-label="Creado" className="px-4 py-3 text-slate-500">
                       {u.createdAt ? formatDate(u.createdAt) : '—'}
                     </td>
                     <td className="px-4 py-3 text-right">

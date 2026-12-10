@@ -11,8 +11,6 @@ public record CreatePrizesDto(
     string Name,
     string? Description,
     string? Value,
-    Guid? SponsorCompanyId,
-    Guid? SponsorContactId,
     int Quantity,
     Guid CreatedById,
     string? SponsorName = null,

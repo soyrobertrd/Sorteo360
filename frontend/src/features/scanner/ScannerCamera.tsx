@@ -209,7 +209,7 @@ export function ScannerCamera({
   }, [deviceId])
 
   return (
-    <div className="relative mx-auto w-full aspect-square max-w-72 rounded-3xl overflow-hidden bg-slate-900 shadow-lg shadow-blue-900/10">
+    <div className="relative mx-auto w-full aspect-square max-w-72 rounded-2xl overflow-hidden bg-slate-900 shadow-lg ">
       <video
         ref={videoRef}
         muted
@@ -275,7 +275,7 @@ function Viewfinder({ flashing }: { flashing: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className={`absolute inset-0 pointer-events-none rounded-3xl transition-shadow duration-150 ${
+      className={`absolute inset-0 pointer-events-none rounded-2xl transition-shadow duration-150 ${
         flashing ? 'shadow-[inset_0_0_0_4px_var(--color-emerald-400)]' : ''
       }`}
     >

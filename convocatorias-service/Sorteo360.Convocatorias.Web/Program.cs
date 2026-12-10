@@ -63,6 +63,7 @@ var app = builder.Build();
 // Primero de la tubería: reescribe la IP y el esquema con lo que dicen los proxies, para
 // que todo lo que venga después —el limitador, el log— vea al cliente y no al contenedor.
 app.UseForwardedHeaders();
+app.UseExceptionHandler();
 
 // Las migraciones de EF Core son la única autoridad del esquema: se aplican las
 // pendientes en cada arranque, antes de aceptar tráfico. Si la base no está
@@ -87,8 +88,6 @@ app.UseSerilogRequestLogging(options =>
         var statusCode = httpContext.Response.StatusCode;
 
         if (path is not null && (path.StartsWith("/_health") || path is "/_alive" or "/_ready") && statusCode == 200)
-            return LogEventLevel.Debug;
-        if ((path is "/_alive" or "/_ready") && statusCode == 200)
             return LogEventLevel.Debug;
 
         if (ex is not null || statusCode >= 500)

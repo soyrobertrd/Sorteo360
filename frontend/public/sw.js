@@ -35,10 +35,19 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin !== self.location.origin || url.pathname.startsWith('/v1/')) return
 
-  // Navegación: la red primero (para tener la última versión); sin red, el cascarón de la SPA.
+  // Navegación: la red primero (para tener la última versión y refrescar el cascarón cacheado);
+  // sin red, el cascarón de la SPA.
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(async () => (await caches.match('/index.html')) ?? caches.match('/')),
+      fetch(request)
+        .then((response) => {
+          if (response.ok && response.type === 'basic') {
+            const copia = response.clone()
+            caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copia))
+          }
+          return response
+        })
+        .catch(async () => (await caches.match('/index.html')) ?? caches.match('/')),
     )
     return
   }

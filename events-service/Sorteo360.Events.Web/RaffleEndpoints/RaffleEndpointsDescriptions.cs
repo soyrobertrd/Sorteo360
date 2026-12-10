@@ -63,32 +63,25 @@ internal static class RaffleEndpointsDescriptions
         En `draft` trae además si puede arrancar: `isReadyToStart` es verdadero exactamente cuando
         `blockingReasons` está vacía. Los motivos que bloquean son `no_qualified_attendees`,
         `attendance_unavailable` (no se pudo leer la puerta y no hay copia; en ese caso no se dice
-        además que el bombo esté vacío, porque no se sabe), `attendance_too_many_rows` (más de
-        25.000 asistentes; la lectura del sorteo no se niega por eso) y `crm_unavailable` (el CRM no
-        contestó y el bombo se calculó sin su lista negra).
+        además que el bombo esté vacío, porque no se sabe) y `attendance_too_many_rows` (más de
+        25.000 asistentes; la lectura del sorteo no se niega por eso).
 
-        `warnings` no frena el arranque: `awards_list_not_in_force` (no hay lista de DO Travel
-        Awards y ese paso se salta), `attendance_copy_stale` (la puerta se muestra de una copia
+        `warnings` no frena el arranque: `attendance_copy_stale` (la puerta se muestra de una copia
         vieja) y `no_prizes`.
 
         Fuera de `draft`, `isReadyToStart` y `blockingReasons` van nulos y la puerta no se lee;
-        `warnings` sigue, con `no_prizes` y con `awards_list_not_in_force` si al arrancar no había
-        lista en vigor, que es lo que dirá el acta. `startedAt` y `startedById` dicen quién arrancó
-        el sorteo y cuándo, y `awardsBatchId` qué lista se aplicó; los tres son nulos en `draft`.
+        `warnings` sigue, con `no_prizes`. `startedAt` y `startedById` dicen quién arrancó el sorteo
+        y cuándo; los dos son nulos en `draft`.
 
         Cada premio trae su `state` (`undrawn` o `drawn`, calculado de sus sorteos) y sus `draws`,
         vivos y anulados, del más nuevo al más viejo; el ganador es el que tiene `void` nulo. Cada
         sorteo trae `onePrizePerPerson` y `onePrizePerCompany`: las reglas bajo las que salió, que
         pueden no ser las que el sorteo tiene ahora.
 
-        Cada premio trae `sponsor`, nulo si no tiene patrocinador: `companyId` y `contactId`, que son
-        lo que se guarda, y `companyName` y `contactName`, que se resuelven contra el CRM en cada
-        respuesta y van nulos si no se pudieron resolver; la respuesta es 200 igual. `logo` es el
-        logo de la empresa patrocinadora, nulo si no se subió: `fileId`, con el que se piden los
-        bytes a `GET /v1/files/{fileId}/content`, `fileName`, y `missing` si el almacenamiento los
-        perdió.
-
-        """ + CrmMailabilityStatus;
+        Cada premio trae `sponsor`, nulo si no tiene patrocinador: `companyName`, el nombre tal como
+        se escribió, y `logo`, nulo si no se subió: `fileId`, con el que se piden los bytes a
+        `GET /v1/files/{fileId}/content`, `fileName`, y `missing` si el almacenamiento los perdió.
+        """;
 
     public const string GetAttendeesSummary =
         "Devuelve la lista de la puerta del evento, clasificada para el sorteo.";
@@ -96,17 +89,11 @@ internal static class RaffleEndpointsDescriptions
     public const string GetAttendeesDescription =
         """
         Todos los registrados en la puerta, calificados o no, cada uno no calificado con su único
-        `exclusionReason`, el primero que aplica en este orden: `walk_in`, `contact_unresolved`
-        (sin contacto en el CRM, o con uno que el CRM ya no devuelve), `suspended` (suspendido en
-        el CRM), `do_not_invite` (el CRM no deja invitarlo), `manually_excluded`,
-        `not_awards_member` y `dominican_domain`. `checkedIn` siempre es `qualified` más los no
-        calificados. Van ordenados por apellido, nombre y correo.
+        `exclusionReason` (`manually_excluded`, `not_checked_in`, `already_won`, `same_department` o
+        `won_in_linked_raffle`). `checkedIn` siempre es `qualified` más los no calificados. Van ordenados por apellido, nombre y correo.
 
         Una decisión manual se muestra en `manualDecision` (`included` o `excluded`), con
-        `manualNote`, `manualDecidedById` y `manualDecidedAt`, haya ganado o no. Una inclusión
-        nunca vence a los cuatro primeros motivos: `overruledReason` dice qué venció una inclusión,
-        o qué la venció a ella, y es nulo en una exclusión y en una inclusión sobre alguien que
-        calificaba igual.
+        `manualNote`, `manualDecidedById` y `manualDecidedAt`.
 
         Se calcula en cada lectura y no escribe nada. La puerta se lee de una copia de hace a lo
         sumo unos segundos: `attendanceFetchedAt` dice de cuándo es y `attendanceStatus` qué tan
@@ -114,24 +101,19 @@ internal static class RaffleEndpointsDescriptions
         nunca hubo copia). Con `unavailable`, `checkedIn`, `qualified` y `attendees` van nulos: no
         se sabe quién está, que no es lo mismo que nadie.
 
-        `awardsBatchId` es la lista de DO Travel Awards que se aplicó, nulo si no hay ninguna en
-        vigor.
-
         Más de 25.000 asistentes se rechaza con `ATTENDANCE_TOO_MANY_ROWS`.
 
         Después del arranque es la lista congelada, en el mismo orden, y no se consulta nada:
         `attendanceStatus` es `ok`, `attendanceFetchedAt` la hora del arranque (la puerta se leyó en
-        vivo en ese instante) y `awardsBatchId` la lista que se aplicó. Tampoco sale cabecera del CRM.
-
-        """ + CrmMailabilityStatus;
+        vivo en ese instante).
+        """;
 
     public const string StartRaffleSummary =
         "Arranca el sorteo y congela la lista de la puerta.";
 
     public const string StartRaffleDescription =
         """
-        Lee la puerta en vivo, no de la copia de las lecturas, le pregunta al CRM por todos sus
-        contactos, aplica la lista de DO Travel Awards en vigor y las decisiones manuales, y escribe
+        Lee la puerta en vivo, no de la copia de las lecturas, aplica las decisiones manuales y escribe
         una fila por cada persona en la puerta, calificada o no. Desde ese momento la lista no
         cambia: quien llegue después no entra, y las decisiones manuales se rechazan con
         `RAFFLE_NOT_DRAFT`. Las rondas y los premios se pueden seguir agregando.
@@ -142,14 +124,9 @@ internal static class RaffleEndpointsDescriptions
         Las comprobaciones van en este orden y responde la primera que falla: el evento cerrado o
         cancelado (`EVENT_NOT_EDITABLE`), el sorteo que ya no está en `draft` (`RAFFLE_NOT_DRAFT`,
         también para el segundo de dos arranques simultáneos; `RAFFLE_COMPLETED` si ya se
-        completó), la puerta que no contesta (`ATTENDANCE_UNAVAILABLE`) o pasa de 25.000 asistentes (`ATTENDANCE_TOO_MANY_ROWS`), el CRM
-        que no contesta (`CRM_UNAVAILABLE`; a diferencia de las lecturas, el arranque no sigue sin
-        él) y el bombo vacío (`RAFFLE_NO_PARTICIPANTS`), sea porque nadie llegó, porque todos
-        quedaron fuera o porque la lista de DO Travel Awards no coincide con nadie. Un arranque
-        rechazado no escribe nada.
-
-        Nombra a los patrocinadores de los premios como la lectura del sorteo, y lleva la misma
-        cabecera `X-Crm-Directory-Status`.
+        completó), la puerta que no contesta (`ATTENDANCE_UNAVAILABLE`) o pasa de 25.000 asistentes (`ATTENDANCE_TOO_MANY_ROWS`) y el bombo
+        vacío (`RAFFLE_NO_PARTICIPANTS`), sea porque nadie llegó o porque todos quedaron fuera. Un
+        arranque rechazado no escribe nada.
         """;
 
     public const string CompleteRaffleSummary =
@@ -172,12 +149,8 @@ internal static class RaffleEndpointsDescriptions
         Las comprobaciones van en este orden y responde la primera que falla: el sorteo en `draft`
         (`RAFFLE_NOT_IN_PROGRESS`) o ya completado (`RAFFLE_COMPLETED`), alguna de las seis autoridades
         en blanco (`RAFFLE_AUTHORITIES_REQUIRED`), las instrucciones de retiro en blanco
-        (`RAFFLE_PICKUP_INSTRUCTIONS_REQUIRED`), un patrocinador cuya empresa no se puede nombrar de
-        ninguna forma, sin copia del directorio y con el CRM caído (`CRM_UNAVAILABLE`, 503), y el
-        almacenamiento de archivos caído (`FILE_STORE_UNAVAILABLE`, 503). Un evento cerrado o
-        cancelado no lo impide. El acta imprime solo el nombre de la empresa patrocinadora, nunca el
-        contacto. La respuesta nombra a los patrocinadores como la lectura del sorteo, con la misma
-        cabecera `X-Crm-Directory-Status`.
+        (`RAFFLE_PICKUP_INSTRUCTIONS_REQUIRED`) y el almacenamiento de archivos
+        caído (`FILE_STORE_UNAVAILABLE`, 503). Un evento cerrado o cancelado no lo impide.
         """;
 
     public const string ReissueRaffleSummary =
@@ -194,11 +167,8 @@ internal static class RaffleEndpointsDescriptions
         con el sorteo, igual que su lectura, con la nueva versión primera en `notarialRecords`.
 
         Las comprobaciones van en este orden y responde la primera que falla: el cuerpo (400), el
-        evento y su sorteo (404), el sorteo sin completar (`RAFFLE_NOT_COMPLETED`), un patrocinador que
-        no se puede nombrar (`CRM_UNAVAILABLE`, 503, como al completar) y el almacenamiento de archivos
-        caído (`FILE_STORE_UNAVAILABLE`, 503). Un evento cerrado o cancelado no lo impide. La respuesta
-        nombra a los patrocinadores como la lectura del sorteo, con la misma cabecera
-        `X-Crm-Directory-Status`.
+        evento y su sorteo (404), el sorteo sin completar (`RAFFLE_NOT_COMPLETED`) y el almacenamiento
+        de archivos caído (`FILE_STORE_UNAVAILABLE`, 503). Un evento cerrado o cancelado no lo impide.
         """;
 
     public const string ReopenRaffleSummary =
@@ -207,10 +177,9 @@ internal static class RaffleEndpointsDescriptions
     public const string ReopenRaffleDescription =
         """
         Para un `start` apretado demasiado temprano. Pasa el sorteo de `in_progress` a `draft`, borra
-        la lista congelada de la puerta y olvida quién lo arrancó, cuándo y con qué lista de DO Travel
-        Awards. Las decisiones manuales se conservan para el próximo arranque. No lleva cuerpo y no
-        deja rastro. Responde con el sorteo, igual que su lectura, patrocinadores y cabecera
-        `X-Crm-Directory-Status` incluidos.
+        la lista congelada de la puerta y olvida quién lo arrancó y cuándo. Las decisiones manuales se
+        conservan para el próximo arranque. No lleva cuerpo y no deja rastro. Responde con el sorteo,
+        igual que su lectura.
 
         Las comprobaciones van en este orden y responde la primera que falla: el evento cerrado o
         cancelado (`EVENT_NOT_EDITABLE`), el sorteo en `draft` (`RAFFLE_NOT_IN_PROGRESS`) o
@@ -228,8 +197,7 @@ internal static class RaffleEndpointsDescriptions
         todos sus sorteos de premio (vivos o anulados) con sus entregas, las exclusiones manuales y la
         lista congelada de la puerta. Las inclusiones manuales se conservan; con
         `?keepExclusions=true` también las exclusiones manuales, y esas personas siguen fuera. Al iniciar de nuevo se
-        vuelve a leer la puerta. No lleva cuerpo. Responde con el sorteo, igual que su lectura,
-        patrocinadores y cabecera `X-Crm-Directory-Status` incluidos.
+        vuelve a leer la puerta. No lleva cuerpo. Responde con el sorteo, igual que su lectura.
 
         Las comprobaciones van en este orden y responde la primera que falla: el evento cerrado o
         cancelado (`EVENT_NOT_EDITABLE`), el sorteo en `draft` (`RAFFLE_NOT_IN_PROGRESS`) o
@@ -365,19 +333,6 @@ internal static class RaffleEndpointsDescriptions
         vivo (`PRIZE_ALREADY_DRAWN`, con ese sorteo en `draw`).
         """;
 
-    /// <summary>
-    /// Qué dice la cabecera del CRM en las dos lecturas que calculan el bombo. No es la escalera de
-    /// los directorios: acá no hay copia ni nombres, solo la lista negra preguntada en vivo.
-    /// </summary>
-    private const string CrmMailabilityStatus =
-        """
-        La lista negra del CRM se consulta en vivo en cada lectura, sin copia. La cabecera
-        `X-Crm-Directory-Status` (y `X-Opt-Directory-Status`, con el mismo valor) dice `ok` si el
-        CRM contestó y `unavailable` si no; en ese caso el bombo se calcula igual, sin ese paso, y
-        arrancar queda bloqueado con `crm_unavailable`. Sin ningún contacto que consultar, o sin
-        lista de la puerta, no sale cabecera.
-        """;
-
     public const string SetOverrideSummary =
         "Mete a un asistente al bombo o lo saca, a mano.";
 
@@ -392,14 +347,6 @@ internal static class RaffleEndpointsDescriptions
         La puerta se lee en vivo, no de la copia de las lecturas: si no contesta,
         `ATTENDANCE_UNAVAILABLE`; si la persona no está, `PARTICIPANT_NOT_CHECKED_IN`.
 
-        Una inclusión se rechaza, sin escribir nada, para quien llegó sin invitación
-        (`PARTICIPANT_WALK_IN`), no tiene contacto en el CRM o el CRM ya no lo devuelve
-        (`PARTICIPANT_CONTACT_UNRESOLVED`), está suspendido (`PARTICIPANT_SUSPENDED`) o vetado
-        (`PARTICIPANT_DO_NOT_INVITE`). El CRM se consulta en vivo por ese contacto: si no contesta,
-        `CRM_UNAVAILABLE`.
-
-        Una exclusión no consulta al CRM: nunca mete a nadie. Excluir a quien ya está fuera por
-        un motivo de más arriba se acepta y no cambia nada.
         """;
 
     public const string BulkExcludeSummary =
@@ -510,13 +457,7 @@ internal static class RaffleEndpointsDescriptions
 
         `value` es texto libre que se imprime tal como se escribió (`RD$8,000`), no un monto.
 
-        `sponsorCompanyId` es la empresa patrocinadora, del CRM, y `sponsorContactId` uno de sus
-        contactos; los dos son opcionales, el contacto solo con la empresa (400 si no), y todos los
-        premios del alta los llevan. Se comprueban en vivo contra el CRM: una empresa que nunca existió
-        es `COMPANY_NOT_AVAILABLE` (una cerrada pasa), un contacto que no existe o no tiene hoy una
-        vinculación con esa empresa es `COMPANY_CONTACT_NOT_AVAILABLE`, ambos 409, y un CRM que no
-        contesta es `CRM_UNAVAILABLE` (503). La respuesta trae `sponsor` con los ids y los nombres
-        nulos: los nombra la lectura del sorteo.
+        `sponsorName` es el nombre del patrocinador, texto libre y opcional; todos los premios del alta lo llevan.
         """;
 
     public const string UpdatePrizeSummary =
@@ -529,10 +470,8 @@ internal static class RaffleEndpointsDescriptions
         premio se mueve a esa ronda, que tiene que ser del mismo sorteo (`ROUND_NOT_FOUND` si no).
         Un premio ya sorteado, aunque se haya anulado, no se edita (`PRIZE_HAS_DRAWS`).
 
-        `sponsorCompanyId` y `sponsorContactId` siguen la misma regla: omitirlos quita el
-        patrocinador. Se comprueban como al crear (`COMPANY_NOT_AVAILABLE`,
-        `COMPANY_CONTACT_NOT_AVAILABLE`, `CRM_UNAVAILABLE`). Quitar la empresa o cambiarla por otra
-        desenlaza el logo del patrocinador; el archivo se conserva.
+        `sponsorName` sigue la misma regla: omitirlo quita el patrocinador. Quitarlo o cambiarlo
+        desenlaza el logo; el archivo se conserva.
         """;
 
     public const string DeletePrizeSummary =

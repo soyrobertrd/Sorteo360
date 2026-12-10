@@ -1,5 +1,5 @@
 import { useState, useMemo, type FormEvent } from 'react'
-import { Calendar, Sparkles, Link2 } from 'lucide-react'
+import { Calendar, Plus, Link2 } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '@/api'
 import { toUpdateRaffleRequest } from '../raffleRequest'
@@ -200,7 +200,7 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
               }`}
             >
-              <Sparkles size={14} /> Crear nuevo evento y sorteo
+              <Plus size={14} /> Crear nuevo evento y sorteo
             </button>
             <button
               type="button"

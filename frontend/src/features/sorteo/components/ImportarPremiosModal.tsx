@@ -194,7 +194,7 @@ export function ImportarPremiosModal({
                         scope="col"
                         className="min-w-36 border-b border-slate-200 px-2 py-2 font-semibold dark:border-slate-700"
                       >
-                        <span className="mb-1 block text-[10px] uppercase text-slate-500">
+                        <span className="mb-1 block text-[10px] text-slate-500">
                           Columna {letra(i)}
                         </span>
                         <Select

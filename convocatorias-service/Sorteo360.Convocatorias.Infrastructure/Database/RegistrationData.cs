@@ -71,6 +71,11 @@ internal sealed class RegistrationData
     /// <summary>Id de Keycloak de quien hizo el check-in. Nula exactamente cuando lo es <see cref="CheckedInAt"/>.</summary>
     public Guid? CheckedInById { get; set; }
 
+    /// <summary>Cuándo entró al padrón del sorteo; nulo mientras esté pendiente.</summary>
+    public DateTimeOffset? RaffleEnrolledAt { get; set; }
+
+    public DateTimeOffset? RaffleEnrollAttemptedAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset UpdatedAt { get; set; }

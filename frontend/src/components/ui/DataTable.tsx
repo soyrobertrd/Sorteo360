@@ -79,13 +79,13 @@ export function DataTable<T>({
         className,
       )}
     >
-      <table className={cn('w-full text-left text-xs', tableClassName)}>
+      <table className={cn('tabla-tarjetas w-full text-left text-xs', tableClassName)}>
         <thead
           className={cn(
             stickyHeader && 'sticky top-0 z-10',
             isStripedBlue
-              ? 'bg-brand text-white font-bold uppercase tracking-wider'
-              : 'border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400',
+              ? 'bg-brand text-white font-bold '
+              : 'border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400',
           )}
         >
           <tr>
@@ -123,6 +123,7 @@ export function DataTable<T>({
                 {cols.map((c) => (
                   <td
                     key={c.key}
+                    data-label={(typeof c.header === 'string' && c.header) || undefined}
                     className={cn(
                       pad,
                       alignClass(c.align),

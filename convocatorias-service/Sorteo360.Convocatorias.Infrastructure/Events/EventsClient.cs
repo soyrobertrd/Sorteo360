@@ -74,6 +74,18 @@ public sealed class EventsClient : IEventsClient
     }
 
     /// <inheritdoc />
+    public async Task EnrollRaffleGuestAsync(
+        Guid eventId,
+        EventsRaffleGuest guest,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(guest);
+
+        using var response = await _httpClient.PostAsJsonAsync(
+            $"{EventsRoute}/{eventId}/raffle/participants/from-invitation", guest, cancellationToken);
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<Guid?> CreateServiceSupplierAsync(
         EventsCreateServiceSupplierRequest request,
         CancellationToken cancellationToken)

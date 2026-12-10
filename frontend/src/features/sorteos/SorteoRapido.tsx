@@ -14,9 +14,11 @@ import { ErrorNote } from '@/components/ui/Feedback'
 import { Field, TextArea } from '@/components/ui/Field'
 import { descargarBlob } from '@/lib/download'
 import { useGuardado } from '@/lib/useGuardado'
+import { nombresDeArchivo } from './nombresDeArchivo'
 import { ctaPrimario } from './SitioLayout'
 
 const MAX_TEXTO = 80
+const MAX_ARCHIVO = 100_000
 
 const lineas = (texto: string) =>
   texto
@@ -38,11 +40,25 @@ function resultadoGuardado(): QuickRaffleResult | null {
   }
 }
 
-/**
- * La herramienta de sorteo sin registro; la usan el landing y `/sorteo-gratis`.
- * `Titulo` es el nivel del encabezado del resultado en la página que la aloja.
- */
-export function SorteoRapido({ titulo: Titulo = 'h2' }: { titulo?: 'h2' | 'h3' }) {
+/** Los nombres pasando mientras sale el siguiente premio. Solo adorno: el ganador ya está elegido. */
+function Girando({ premio, nombres }: { premio: string; nombres: string[] }) {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setI((n) => n + 1), 80)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <div aria-hidden className="rounded-lg border border-dashed border-brand p-4">
+      <p className="text-xs font-semibold text-muted-foreground">{premio}</p>
+      <p className="mt-1 truncate text-xl font-black text-muted-foreground">
+        {nombres[i % nombres.length]}
+      </p>
+    </div>
+  )
+}
+
+/** La herramienta de sorteo sin registro de `/sorteo-gratis`. */
+export function SorteoRapido() {
   const qc = useQueryClient()
   const [personasTxt, setPersonasTxt] = useGuardado('sorteo360.sorteo-gratis.personas', '')
   const [premiosTxt, setPremiosTxt] = useGuardado('sorteo360.sorteo-gratis.premios', '')
@@ -50,6 +66,8 @@ export function SorteoRapido({ titulo: Titulo = 'h2' }: { titulo?: 'h2' | 'h3' }
   const [resultado, setResultado] = useState(resultadoGuardado)
   const [reveladas, setReveladas] = useState(() => resultado?.winners.length ?? 0)
   const titulo = useRef<HTMLHeadingElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const [errorArchivo, setErrorArchivo] = useState<string | null>(null)
 
   const estado = useQuery({
     queryKey: ['quick-raffle-status'],
@@ -82,7 +100,7 @@ export function SorteoRapido({ titulo: Titulo = 'h2' }: { titulo?: 'h2' | 'h3' }
   // Los premios salen de uno en uno, para que el sorteo se sienta.
   useEffect(() => {
     if (!resultado || reveladas >= resultado.winners.length) return
-    const t = setTimeout(() => setReveladas((n) => n + 1), 900)
+    const t = setTimeout(() => setReveladas((n) => n + 1), 1200)
     return () => clearTimeout(t)
   }, [resultado, reveladas])
 
@@ -136,122 +154,212 @@ export function SorteoRapido({ titulo: Titulo = 'h2' }: { titulo?: 'h2' | 'h3' }
     const vistos = new Map(personas.map((n) => [n.toLowerCase(), n]))
     setPersonasTxt([...vistos.values()].join('\n'))
   }
+  // Se agrega a lo escrito: cargar un archivo nunca borra la lista.
+  const cargarArchivo = async (archivo: File | undefined) => {
+    if (!archivo) return
+    if (archivo.size > MAX_ARCHIVO) {
+      setErrorArchivo(`El archivo es muy grande: se admiten ${MAX_PERSONAS} nombres.`)
+      return
+    }
+    setErrorArchivo(null)
+    const nuevos = nombresDeArchivo(await archivo.arrayBuffer(), archivo.name)
+    setPersonasTxt([...personas, nuevos].filter(Boolean).join('\n'))
+  }
+  const completo = resultado !== null && reveladas >= resultado.winners.length
   const ejemplo = () => {
     setPersonasTxt('Ana Pérez\nLuis Gómez\nMarta Díaz\nJosé Núñez\nCarla Reyes')
     setPremiosTxt('Una cena para dos\nUn bono de regalo')
   }
 
   return (
-    <>
-      {resultado ? (
-        <section aria-labelledby="resultado" className="mt-8">
-          <Titulo
-            id="resultado"
-            ref={titulo}
-            tabIndex={-1}
-            className="text-2xl font-black tracking-tight"
+    <form onSubmit={enviar} className="mt-8 space-y-5" noValidate>
+      {bloqueado && !resultado && (
+        <div role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
+          <p className="font-bold">Ya hiciste tu sorteo gratis de hoy.</p>
+          <p className="mt-1 text-muted-foreground">
+            Podrás hacer otro{hasta ? ` desde ${hasta}` : ' pasadas 24 horas'}. Para sortear sin
+            límite,{' '}
+            <Link
+              to="/?demo=1"
+              className="font-semibold text-brand-deep underline dark:text-brand-accent"
+            >
+              pide una demo
+            </Link>
+            .
+          </p>
+        </div>
+      )}
+      <div className="grid items-start gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {/* Con resultado, en móvil las listas se quitan para que los ganadores queden arriba. */}
+        <div className={resultado ? 'max-lg:hidden' : 'space-y-2'}>
+          <Field
+            label={
+              resultado ? 'Participaron' : `Participantes (${personas.length}/${MAX_PERSONAS})`
+            }
+            hint={resultado ? undefined : 'Uno por línea.'}
           >
-            Resultado del sorteo
-          </Titulo>
-          <ol aria-live="polite" className="mt-5 grid gap-3 sm:grid-cols-2">
-            {resultado.winners.slice(0, reveladas).map((w, i) => (
-              <li key={i} className="rounded-lg border border-brand/30 bg-card p-4">
-                <p className="text-xs font-semibold text-muted-foreground">{w.prize}</p>
-                <p className="mt-1 text-xl font-black">{w.winner}</p>
-              </li>
-            ))}
-          </ol>
-          {reveladas >= resultado.winners.length && (
-            <div className="mt-6 space-y-5">
-              <p className="text-sm text-muted-foreground">Sorteado el {sorteadoEl}.</p>
-              <div className="flex flex-wrap gap-2">
-                <CopyButton value={textoResultado} label="Copiar resultado" />
+            <TextArea
+              rows={12}
+              value={personasTxt}
+              onChange={(e) => setPersonasTxt(e.target.value)}
+              readOnly={!!resultado}
+              disabled={bloqueado && !resultado}
+              placeholder={'Ana Pérez\nLuis Gómez\nMarta Díaz'}
+              aria-invalid={personas.length > MAX_PERSONAS}
+            />
+          </Field>
+          {!resultado && !bloqueado && (
+            <label className="inline-block cursor-pointer rounded-sm text-sm font-semibold underline focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-brand">
+              Cargar desde un archivo (.txt o .csv)
+              <input
+                type="file"
+                accept=".txt,.csv,text/plain,text/csv"
+                className="sr-only"
+                onChange={(e) => {
+                  void cargarArchivo(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </label>
+          )}
+          {errorArchivo && (
+            <p role="alert" className="text-sm font-medium text-rose-600">
+              {errorArchivo}
+            </p>
+          )}
+        </div>
+        <div className={resultado ? 'max-lg:hidden' : undefined}>
+          <Field
+            label={resultado ? 'Se sorteó' : `Premios (${premios.length}/${MAX_PREMIOS})`}
+            hint={resultado ? undefined : 'Uno por línea.'}
+          >
+            <TextArea
+              rows={12}
+              value={premiosTxt}
+              onChange={(e) => setPremiosTxt(e.target.value)}
+              readOnly={!!resultado}
+              disabled={bloqueado && !resultado}
+              placeholder={'Una cena para dos\nUn bono de regalo'}
+              aria-invalid={premios.length > MAX_PREMIOS}
+            />
+          </Field>
+        </div>
+        <div
+          ref={panel}
+          className="space-y-3 md:col-span-2 lg:col-span-1 [&:fullscreen]:overflow-auto [&:fullscreen]:bg-background [&:fullscreen]:p-10 [&:fullscreen]:text-foreground"
+        >
+          {resultado ? (
+            <>
+              <h2
+                ref={titulo}
+                tabIndex={-1}
+                className="text-2xl font-black tracking-tight lg:text-lg"
+              >
+                Resultado del sorteo
+              </h2>
+              <ol aria-live="polite" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                {resultado.winners.slice(0, reveladas).map((w, i) => (
+                  <li key={i} className="rounded-lg border border-brand/30 bg-card p-4">
+                    <p className="text-xs font-semibold text-muted-foreground">{w.prize}</p>
+                    <p className="mt-1 text-xl font-black break-words">{w.winner}</p>
+                  </li>
+                ))}
+              </ol>
+              {!completo && (
+                <>
+                  <Girando
+                    key={reveladas}
+                    premio={resultado.winners[reveladas].prize}
+                    nombres={personas.length ? personas : resultado.winners.map((w) => w.winner)}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setReveladas(resultado.winners.length)}
+                  >
+                    Mostrar todos
+                  </Button>
+                </>
+              )}
+              {completo && (
+                <div className="flex flex-wrap gap-2">
+                  <CopyButton value={textoResultado} label="Copiar resultado" />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      descargarBlob(
+                        new Blob([textoResultado], { type: 'text/plain;charset=utf-8' }),
+                        'resultado-sorteo.txt',
+                      )
+                    }
+                  >
+                    Descargar
+                  </Button>
+                  {'share' in navigator && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      // Cerrar la hoja de compartir rechaza la promesa: no es un error.
+                      onClick={() => void navigator.share({ text: textoResultado }).catch(() => {})}
+                    >
+                      Compartir
+                    </Button>
+                  )}
+                </div>
+              )}
+              {document.fullscreenEnabled && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() =>
-                    descargarBlob(
-                      new Blob([textoResultado], { type: 'text/plain;charset=utf-8' }),
-                      'resultado-sorteo.txt',
-                    )
+                    void (document.fullscreenElement
+                      ? document.exitFullscreen()
+                      : panel.current?.requestFullscreen())
                   }
                 >
-                  Descargar
+                  Pantalla completa
                 </Button>
-                {'share' in navigator && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    // Cerrar la hoja de compartir rechaza la promesa: no es un error.
-                    onClick={() => void navigator.share({ text: textoResultado }).catch(() => {})}
-                  >
-                    Compartir
-                  </Button>
-                )}
-              </div>
-              <div className="rounded-lg border border-border bg-card p-5">
-                <p className="font-bold">¿Quieres sortear sin límite en tu evento?</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Sorteo360 agrega lista de participantes, entrada con QR, sorteo en pantalla grande
-                  y acta notarial en PDF.
-                </p>
-                <Link to="/?demo=1" className={`${ctaPrimario} mt-4`}>
-                  Solicitar una demo
-                </Link>
-              </div>
-              {hasta && (
-                <p className="text-sm text-muted-foreground">
-                  Podrás hacer otro sorteo gratis desde {hasta}.
-                </p>
               )}
-            </div>
-          )}
-        </section>
-      ) : (
-        <form onSubmit={enviar} className="mt-8 space-y-5" noValidate>
-          {bloqueado && (
-            <div role="status" className="rounded-lg border border-border bg-card p-4 text-sm">
-              <p className="font-bold">Ya hiciste tu sorteo gratis de hoy.</p>
-              <p className="mt-1 text-muted-foreground">
-                Podrás hacer otro{hasta ? ` desde ${hasta}` : ' pasadas 24 horas'}. Para sortear sin
-                límite,{' '}
-                <Link
-                  to="/?demo=1"
-                  className="font-semibold text-brand-deep underline dark:text-brand-accent"
-                >
-                  pide una demo
-                </Link>
-                .
+            </>
+          ) : (
+            <>
+              <h2 className="text-sm font-bold">Resultado</h2>
+              <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                Aquí aparecen los ganadores.
               </p>
-            </div>
+            </>
           )}
-          <div className="grid gap-5 md:grid-cols-2">
-            <Field
-              label={`Participantes (${personas.length}/${MAX_PERSONAS})`}
-              hint="Uno por línea."
-            >
-              <TextArea
-                rows={10}
-                value={personasTxt}
-                onChange={(e) => setPersonasTxt(e.target.value)}
-                disabled={bloqueado}
-                placeholder={'Ana Pérez\nLuis Gómez\nMarta Díaz'}
-                aria-invalid={personas.length > MAX_PERSONAS}
-              />
-            </Field>
-            <Field label={`Premios (${premios.length}/${MAX_PREMIOS})`} hint="Uno por línea.">
-              <TextArea
-                rows={10}
-                value={premiosTxt}
-                onChange={(e) => setPremiosTxt(e.target.value)}
-                disabled={bloqueado}
-                placeholder={'Una cena para dos\nUn bono de regalo'}
-                aria-invalid={premios.length > MAX_PREMIOS}
-              />
-            </Field>
-          </div>
+        </div>
+      </div>
+
+      {resultado ? (
+        completo && (
+          <>
+            <p className="text-sm text-muted-foreground">Sorteado el {sorteadoEl}.</p>
+            <div className="rounded-lg border border-border bg-card p-5">
+              <p className="font-bold">¿Quieres sortear sin límite en tu evento?</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Sorteo360 agrega lista de participantes, entrada con QR, sorteo en pantalla grande y
+                acta notarial en PDF.
+              </p>
+              <Link to="/?demo=1" className={`${ctaPrimario} mt-4`}>
+                Solicitar una demo
+              </Link>
+            </div>
+            {hasta && (
+              <p className="text-sm text-muted-foreground">
+                Podrás hacer otro sorteo gratis desde {hasta}.
+              </p>
+            )}
+          </>
+        )
+      ) : (
+        <>
           {/* Trampa para bots: fuera de la vista y del foco. */}
           <div aria-hidden className="absolute -left-[9999px]">
             <input
@@ -290,8 +398,8 @@ export function SorteoRapido({ titulo: Titulo = 'h2' }: { titulo?: 'h2' | 'h3' }
           <p className="text-sm text-muted-foreground">
             Un sorteo gratis cada 24 horas por conexión. No pedimos registro ni guardamos tu lista.
           </p>
-        </form>
+        </>
       )}
-    </>
+    </form>
   )
 }

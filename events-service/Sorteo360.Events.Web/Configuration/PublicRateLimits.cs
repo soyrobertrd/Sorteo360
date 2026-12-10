@@ -23,6 +23,9 @@ public static class PublicRateLimits
 
     public const string QuickRaffle = "quick-raffle-public";
 
+    /// <summary>Repartos: los enlaces del amigo secreto se abren juntos desde la misma wifi.</summary>
+    public const string QuickSplit = "quick-split-public";
+
     public static IServiceCollection AddPublicRateLimits(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
         {
@@ -32,6 +35,7 @@ public static class PublicRateLimits
             Add(options, VendorPortal, reads: 600, writes: 60);
             Add(options, EventRegistration, reads: 300, writes: 30);
             Add(options, QuickRaffle, reads: 30, writes: 10);
+            Add(options, QuickSplit, reads: 300, writes: 10);
         });
 
     /// <summary>Peticiones por minuto, contando aparte las lecturas (GET) y las escrituras.</summary>

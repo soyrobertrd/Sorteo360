@@ -13,7 +13,6 @@ import type {
   NotificationHistoryItem,
   ProveedorDetail,
   AttendeeOverrideDecision,
-  RaffleExclusionReason,
   RaffleResponse,
 } from '../types'
 
@@ -2150,7 +2149,6 @@ export const seedRaffles: MockRaffle[] = [
     witnessTwoIdentityDocument: null,
     startedAt: null,
     startedById: null,
-    awardsBatchId: null,
     pickupInstructions: null,
     certificateSigners: [],
     completedAt: null,
@@ -2266,7 +2264,6 @@ export const seedRaffles: MockRaffle[] = [
     witnessTwoIdentityDocument: '001-3456789-0',
     startedAt: '2026-04-09T22:00:00Z',
     startedById: 'u-admin',
-    awardsBatchId: null,
     pickupInstructions:
       'Mesa de entrega de premios en el salón principal, hasta el cierre del evento.',
     certificateSigners: [
@@ -2393,7 +2390,6 @@ export interface MockDoorEntry {
   firstName: string
   lastName: string
   company: string | null
-  exclusionBeforeOverride: RaffleExclusionReason | null
 }
 
 export interface MockAttendeeOverride {
@@ -2411,56 +2407,48 @@ export const seedRaffleDoorList: MockDoorEntry[] = [
     firstName: 'Ana',
     lastName: 'Martínez',
     company: 'Tecnología & Sistemas',
-    exclusionBeforeOverride: null,
   },
   {
     identityKey: 'carlos.perez@empresa.com.do',
     firstName: 'Carlos',
     lastName: 'Pérez',
     company: 'Operaciones',
-    exclusionBeforeOverride: null,
   },
   {
     identityKey: 'pedro.gomez@empresa.com.do',
     firstName: 'Pedro',
     lastName: 'Gómez',
     company: 'Finanzas',
-    exclusionBeforeOverride: null,
   },
   {
     identityKey: 'lucia.fernandez@empresa.com',
     firstName: 'Lucía',
     lastName: 'Fernández',
     company: 'Talento Humano',
-    exclusionBeforeOverride: null,
   },
   {
     identityKey: 'emily.chen@empresa.com',
     firstName: 'Emily',
     lastName: 'Chen',
     company: 'Comercial',
-    exclusionBeforeOverride: null,
   },
   {
     identityKey: 'jose.rodriguez@empresa.com.do',
     firstName: 'José',
     lastName: 'Rodríguez',
     company: 'Logística',
-    exclusionBeforeOverride: null,
   },
   {
     identityKey: 'laura.santos@empresa.com',
     firstName: 'Laura',
     lastName: 'Santos',
     company: 'Atención al Cliente',
-    exclusionBeforeOverride: null,
   },
   {
     identityKey: 'david.morales@empresa.com',
     firstName: 'David',
     lastName: 'Morales',
     company: 'Auditoria Interna',
-    exclusionBeforeOverride: null,
   },
   // Hasta 50 presentes, para probar el tablero de ganadores con lotes de 10.
   ...Array.from({ length: 43 }, (_, i): MockDoorEntry => {
@@ -2510,7 +2498,6 @@ export const seedRaffleDoorList: MockDoorEntry[] = [
       firstName: nombres[i % nombres.length],
       lastName: apellidos[(i * 3) % apellidos.length],
       company: areas[i % areas.length],
-      exclusionBeforeOverride: null,
     }
   }),
 ]
@@ -2525,42 +2512,36 @@ export const seedFrozenRaffleAttendees: Record<string, MockDoorEntry[]> = {
       firstName: 'David',
       lastName: 'Miller',
       company: 'Liberty Travel USA',
-      exclusionBeforeOverride: null,
     },
     {
       identityKey: 'sofia.bianchi@alpitour.it',
       firstName: 'Sofia',
       lastName: 'Bianchi',
       company: 'Alpitour Italia',
-      exclusionBeforeOverride: null,
     },
     {
       identityKey: 'james.wilson@virginholidays.co.uk',
       firstName: 'James',
       lastName: 'Wilson',
       company: 'Virgin Holidays',
-      exclusionBeforeOverride: null,
     },
     {
       identityKey: 'claire.dubois@voyageursdumonde.fr',
       firstName: 'Claire',
       lastName: 'Dubois',
       company: 'Voyageurs du Monde',
-      exclusionBeforeOverride: null,
     },
     {
       identityKey: 'rafael.diaz@hotelesdelmar.com.do',
       firstName: 'Rafael',
       lastName: 'Díaz',
       company: 'Hoteles del Mar',
-      exclusionBeforeOverride: 'dominican_domain',
     },
     {
       identityKey: 'kevin.lee@walkin-agency.com',
       firstName: 'Kevin',
       lastName: 'Lee',
       company: null,
-      exclusionBeforeOverride: 'walk_in',
     },
   ],
 }

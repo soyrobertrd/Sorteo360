@@ -26,8 +26,6 @@ public sealed record Prize
     public string Name { get; init; }
     public string? Description { get; init; }
     public string? Value { get; init; }
-    public Guid? SponsorCompanyId { get; init; }
-    public Guid? SponsorContactId { get; init; }
     public string? SponsorName { get; init; }
     public Guid? SponsorLogoFileId { get; init; }
     public Guid? ImageStoredFileId { get; init; }
@@ -53,26 +51,20 @@ public sealed record Prize
         DateTimeOffset updatedAt,
         Guid createdById,
         Guid updatedById,
-        Guid? sponsorCompanyId = null,
-        Guid? sponsorContactId = null,
         Guid? sponsorLogoFileId = null,
         string? sponsorName = null,
         Guid? imageStoredFileId = null)
     {
         ArgumentNullException.ThrowIfNull(name);
-        if (sponsorContactId is not null && sponsorCompanyId is null)
-            throw new ArgumentException("Un contacto patrocinador va siempre con su empresa.", nameof(sponsorContactId));
         var normalizedSponsorName = string.IsNullOrWhiteSpace(sponsorName) ? null : sponsorName.Trim();
-        if (sponsorLogoFileId is not null && sponsorCompanyId is null && normalizedSponsorName is null)
-            throw new ArgumentException("El logo del patrocinador va siempre con su empresa o nombre.", nameof(sponsorLogoFileId));
+        if (sponsorLogoFileId is not null && normalizedSponsorName is null)
+            throw new ArgumentException("El logo del patrocinador va siempre con su nombre.", nameof(sponsorLogoFileId));
 
         Id = id;
         RoundId = roundId;
         Name = name;
         Description = description;
         Value = value;
-        SponsorCompanyId = sponsorCompanyId;
-        SponsorContactId = sponsorContactId;
         SponsorName = normalizedSponsorName;
         SponsorLogoFileId = sponsorLogoFileId;
         ImageStoredFileId = imageStoredFileId;

@@ -18,7 +18,7 @@ import {
   MoreVertical,
   RotateCcw,
   UserMinus,
-  Sparkles,
+  Trophy,
   ExternalLink,
 } from 'lucide-react'
 import { IconoCheckInQr, IconoParticipantes, IconoPremio } from '@/components/icons/sorteo360'
@@ -632,7 +632,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
       </div>
 
       {/* Card de Lista / Tabla de Eventos */}
-      <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <Card className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         {/* Barra de Filtros, Búsqueda y Selector de Vista */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 min-w-70">
@@ -910,7 +910,7 @@ function EscanerQrModal({
     <Modal title="Escáner de check-in" onClose={onClose}>
       <div className="space-y-4 text-center text-xs">
         <div className="relative mx-auto flex h-56 w-56 items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-blue-400 bg-slate-900">
-          <div className="absolute inset-x-6 top-1/2 h-0.5 -translate-y-1/2 animate-pulse bg-blue-400" />
+          <div className="absolute inset-x-6 top-1/2 h-0.5 -translate-y-1/2 bg-blue-400 motion-safe:animate-pulse" />
           <ScanLine size={64} className="text-blue-400/70" />
         </div>
         <p className="text-slate-500">
@@ -999,9 +999,7 @@ function AsientoAlEscanear({
     return (
       <div className="grid grid-cols-2 gap-3 rounded-2xl border-2 border-brand/20 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/40">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            {etiquetas.unidad}
-          </p>
+          <p className="text-[10px] font-bold text-slate-500">{etiquetas.unidad}</p>
           <p className="text-4xl font-black text-brand dark:text-blue-300">{asiento.mesa}</p>
           {nombreMesa(asiento.mesa) !== `${etiquetas.unidad} ${asiento.mesa}` && (
             <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
@@ -1010,9 +1008,7 @@ function AsientoAlEscanear({
           )}
         </div>
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-            {etiquetas.asiento}
-          </p>
+          <p className="text-[10px] font-bold text-slate-500">{etiquetas.asiento}</p>
           <p className="text-4xl font-black text-brand dark:text-blue-300">{asiento.silla}</p>
         </div>
       </div>
@@ -1222,7 +1218,7 @@ function ParticipanteActionsMenu({
             }}
             className="text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950/40"
           >
-            <Sparkles size={14} className="text-amber-600" /> Marcar como Ganador de Rifa
+            <Trophy size={14} className="text-amber-600" /> Marcar como Ganador de Rifa
           </MenuItem>
         )}
 

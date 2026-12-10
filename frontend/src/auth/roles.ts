@@ -11,9 +11,6 @@ export const ROLES = {
   eventsStart: 'events:start',
   eventsCancel: 'events:cancel',
   eventsClose: 'events:close',
-  quotesWrite: 'quotes:write',
-  quotesSubmit: 'quotes:submit',
-  quotesApprove: 'quotes:approve',
   serviceSuppliersWrite: 'service-suppliers:write',
   serviceSuppliersDelete: 'service-suppliers:delete',
 
@@ -104,8 +101,6 @@ export const COMPOSITE_GRANTS: Record<CompositeRole, readonly FunctionRole[]> = 
   opt_coordinator: [
     ROLES.eventsWrite,
     ROLES.eventsStart,
-    ROLES.quotesWrite,
-    ROLES.quotesSubmit,
     ROLES.serviceSuppliersWrite,
     ROLES.rafflesWrite,
     ROLES.rafflesDraw,
@@ -124,9 +119,6 @@ export const COMPOSITE_GRANTS: Record<CompositeRole, readonly FunctionRole[]> = 
     ROLES.eventsStart,
     ROLES.eventsCancel,
     ROLES.eventsClose,
-    ROLES.quotesWrite,
-    ROLES.quotesSubmit,
-    ROLES.quotesApprove,
     ROLES.serviceSuppliersWrite,
     ROLES.serviceSuppliersDelete,
     ROLES.rafflesWrite,
@@ -147,9 +139,6 @@ export const COMPOSITE_GRANTS: Record<CompositeRole, readonly FunctionRole[]> = 
     ROLES.eventsStart,
     ROLES.eventsCancel,
     ROLES.eventsClose,
-    ROLES.quotesWrite,
-    ROLES.quotesSubmit,
-    ROLES.quotesApprove,
     ROLES.serviceSuppliersWrite,
     ROLES.serviceSuppliersDelete,
     ROLES.rafflesWrite,
@@ -190,9 +179,6 @@ const grantedBy: Record<FunctionRole, CompositeRole> = {
   'events:start': 'opt_coordinator',
   'events:cancel': 'opt_director',
   'events:close': 'opt_director',
-  'quotes:write': 'opt_coordinator',
-  'quotes:submit': 'opt_coordinator',
-  'quotes:approve': 'opt_director',
   'service-suppliers:write': 'opt_coordinator',
   'service-suppliers:delete': 'opt_director',
   'raffles:write': 'opt_coordinator',
@@ -231,6 +217,7 @@ export type ModuleKey =
   | 'events'
   | 'crm'
   | 'convocatorias'
+  | 'contactos'
   | 'sorteo'
   | 'acuerdos'
   | 'doTravelRewards'
@@ -271,6 +258,7 @@ const moduleGrants: Record<ModuleKey, { label: string; grants: readonly Function
     label: 'Invitaciones',
     grants: [ROLES.campaignsWrite, ROLES.campaignsLaunch, ROLES.convocatoriasRead],
   },
+  contactos: { label: 'Contactos', grants: [ROLES.campaignsWrite, ROLES.convocatoriasRead] },
   sorteo: { label: 'Rifas en vivo', grants: [ROLES.rafflesWrite, ROLES.rafflesDraw] },
   acuerdos: { label: 'Acuerdos', grants: [] },
   doTravelRewards: { label: 'DO Travel Rewards', grants: [] },

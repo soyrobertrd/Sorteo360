@@ -83,9 +83,9 @@ export function ClientesPage() {
           <Spinner label="Cargando clientes…" />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+            <table className="tabla-tarjetas w-full min-w-[680px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
+                <tr className="border-b border-slate-200 bg-slate-50 font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                   <th className="px-4 py-3">Cliente</th>
                   <th className="px-4 py-3">Administrador</th>
                   <th className="px-4 py-3">Plan</th>
@@ -106,17 +106,26 @@ export function ClientesPage() {
                         </Badge>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                    <td
+                      data-label="Administrador"
+                      className="px-4 py-3 text-slate-600 dark:text-slate-400"
+                    >
                       {c.ownerEmail ?? '—'}
                     </td>
-                    <td className="px-4 py-3">{planPorClave(c.plan).nombre}</td>
-                    <td className="px-4 py-3 tabular-nums">{c.eventsCount ?? '—'}</td>
-                    <td className="px-4 py-3">
+                    <td data-label="Plan" className="px-4 py-3">
+                      {planPorClave(c.plan).nombre}
+                    </td>
+                    <td data-label="Eventos" className="px-4 py-3 tabular-nums">
+                      {c.eventsCount ?? '—'}
+                    </td>
+                    <td data-label="Estado" className="px-4 py-3">
                       <Badge variant={c.status === 'Active' ? 'emerald' : 'slate'}>
                         {c.status === 'Active' ? 'Activa' : 'Suspendida'}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-slate-500">{formatDate(c.createdAt)}</td>
+                    <td data-label="Alta" className="px-4 py-3 text-slate-500">
+                      {formatDate(c.createdAt)}
+                    </td>
                     <td className="px-4 py-3 text-right">
                       <RowActionMenu label={`Acciones de ${c.name}`}>
                         <MenuItem disabled={c.status !== 'Active'} onClick={() => entrar(c)}>

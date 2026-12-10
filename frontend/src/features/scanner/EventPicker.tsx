@@ -26,7 +26,7 @@ export function EventPicker({
   return (
     <section className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+        <h2 className="text-xs font-black text-slate-500 flex items-center gap-1.5">
           <Calendar className="w-4 h-4 text-blue-600" />
           Elija el evento de esta puerta
         </h2>

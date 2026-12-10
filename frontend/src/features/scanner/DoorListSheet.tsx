@@ -96,7 +96,7 @@ export function DoorListSheet({
                 type="button"
                 onClick={() => setFiltro(valor)}
                 aria-pressed={filtro === valor}
-                className={`text-[10px] font-bold px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                className={`text-[10px] font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
                   filtro === valor
                     ? 'bg-brand-deep text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

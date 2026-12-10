@@ -114,13 +114,12 @@ const MOCK_CRM_CONTACTOS: CrmContactoFila[] = [
   {
     id: 'c1',
     nombre: 'María González',
-    empresa: 'TUI Group Europe',
-    companyCategory: 'TourOperator',
-    email: 'maria.gonzalez@tui.com',
-    clasificacion: 'Tour Operador',
+    empresa: 'Grupo Quisqueya',
+    email: 'mgonzalez@grupoquisqueya.example.do',
+    clasificacion: 'Cliente',
     status: 'SIN_REGISTRAR',
-    ciudad: 'Madrid',
-    pais: 'España',
+    ciudad: 'Santo Domingo',
+    pais: 'República Dominicana',
     agenteAsignado: 'Ana Coordinadora',
     canBeEmailed: true,
     suppressionReason: null,
@@ -128,13 +127,12 @@ const MOCK_CRM_CONTACTOS: CrmContactoFila[] = [
   {
     id: 'c2',
     nombre: 'Carlos Rodríguez',
-    empresa: 'Expedia Group',
-    companyCategory: 'TravelAgency',
-    email: 'crodriguez@expedia.com',
-    clasificacion: 'Agencia de viajes',
+    empresa: 'Comercial Duarte SRL',
+    email: 'crodriguez@comercialduarte.example.do',
+    clasificacion: 'Proveedor',
     status: 'REGISTRADOS',
-    ciudad: 'Miami',
-    pais: 'Estados Unidos',
+    ciudad: 'Santiago',
+    pais: 'República Dominicana',
     agenteAsignado: 'Lic. Roberto Guzmán',
     canBeEmailed: true,
     suppressionReason: null,
@@ -142,13 +140,12 @@ const MOCK_CRM_CONTACTOS: CrmContactoFila[] = [
   {
     id: 'c3',
     nombre: 'Ana Martínez',
-    empresa: 'Iberia Líneas Aéreas',
-    companyCategory: 'Airline',
-    email: 'amartinez@iberia.com',
-    clasificacion: 'Aerolínea',
+    empresa: 'Seguros del Cibao',
+    email: 'amartinez@seguroscibao.example.do',
+    clasificacion: 'Aliado',
     status: 'PENDIENTE_CHECKIN',
-    ciudad: 'Madrid',
-    pais: 'España',
+    ciudad: 'Santo Domingo',
+    pais: 'República Dominicana',
     agenteAsignado: 'Ana Coordinadora',
     canBeEmailed: false,
     suppressionReason: 'opted_out' as const,
@@ -156,13 +153,12 @@ const MOCK_CRM_CONTACTOS: CrmContactoFila[] = [
   {
     id: 'c4',
     nombre: 'Luis López',
-    empresa: 'Travel Weekly USA',
-    companyCategory: 'Press',
-    email: 'llopez@travelweekly.com',
+    empresa: 'Diario La Isabela',
+    email: 'llopez@diarioisabela.example.do',
     clasificacion: 'Prensa',
     status: 'SIN_REGISTRAR',
-    ciudad: 'Nueva York',
-    pais: 'Estados Unidos',
+    ciudad: 'La Romana',
+    pais: 'República Dominicana',
     agenteAsignado: 'Oficial Carlos Gómez',
     canBeEmailed: true,
     suppressionReason: null,
@@ -170,13 +166,12 @@ const MOCK_CRM_CONTACTOS: CrmContactoFila[] = [
   {
     id: 'c5',
     nombre: 'Sofía Fernández',
-    empresa: 'Booking.com',
-    companyCategory: 'OTAAgent',
-    email: 'sfernandez@booking.com',
-    clasificacion: 'Aliado',
+    empresa: 'Distribuidora Ozama',
+    email: 'sfernandez@dozama.example.do',
+    clasificacion: 'Cliente',
     status: 'CHECKED_IN',
-    ciudad: 'Ámsterdam',
-    pais: 'Países Bajos',
+    ciudad: 'Puerto Plata',
+    pais: 'República Dominicana',
     agenteAsignado: 'Ana Coordinadora',
     canBeEmailed: false,
     suppressionReason: 'do_not_invite' as const,
@@ -184,76 +179,72 @@ const MOCK_CRM_CONTACTOS: CrmContactoFila[] = [
   {
     id: 'c6',
     nombre: 'Miguel Sánchez',
-    empresa: 'Meliá Hotels International',
-    companyCategory: 'HotelChain',
-    email: 'msanchez@melia.com',
-    clasificacion: 'Cadena Hotelera',
+    empresa: 'Constructora Yaque',
+    email: 'msanchez@cyaque.example.do',
+    clasificacion: 'Colaborador',
     status: 'REGISTRADOS',
-    ciudad: 'Toronto',
-    pais: 'Canadá',
+    ciudad: 'La Vega',
+    pais: 'República Dominicana',
     agenteAsignado: 'Lic. Alicia Directora',
     canBeEmailed: true,
     suppressionReason: null,
   },
   {
     id: 'c7',
-    nombre: 'Jean-Pierre Dubois',
-    empresa: 'Club Med',
-    companyCategory: 'TourOperator',
-    email: 'jp.dubois@clubmed.com',
-    clasificacion: 'Tour Operador',
+    nombre: 'Juan Pablo Peguero',
+    empresa: 'Cooperativa La Altagracia',
+    email: 'jpeguero@coopaltagracia.example.do',
+    clasificacion: 'Cliente',
     status: 'SIN_REGISTRAR',
-    ciudad: 'Toronto',
-    pais: 'Canadá',
+    ciudad: 'La Vega',
+    pais: 'República Dominicana',
     agenteAsignado: 'Lic. Alicia Directora',
     canBeEmailed: true,
     suppressionReason: null,
   },
   {
     id: 'c8',
-    nombre: 'Laura Martins',
-    empresa: 'TAP Air Portugal',
-    companyCategory: 'Airline',
+    nombre: 'Laura Martínez',
+    empresa: 'Clínica Los Prados',
     email: '',
-    clasificacion: 'Aerolínea',
+    clasificacion: 'Colaborador',
     status: 'REGISTRADOS',
-    ciudad: 'Miami',
-    pais: 'Estados Unidos',
+    ciudad: 'La Romana',
+    pais: 'República Dominicana',
     agenteAsignado: 'Lic. Roberto Guzmán',
     canBeEmailed: false,
     suppressionReason: 'no_email' as const,
   },
   {
     id: 'c9',
-    nombre: 'Andrea Rossi',
-    empresa: 'Alpitour World',
-    email: 'arossi@alpitour.it',
-    clasificacion: 'Tour Operador',
+    nombre: 'Andrea Rosario',
+    empresa: 'Tecnología Naco SAS',
+    email: 'arosario@tecnaco.example.do',
+    clasificacion: 'Proveedor',
     status: 'PENDIENTE_CHECKIN',
-    ciudad: 'Nueva York',
-    pais: 'Estados Unidos',
+    ciudad: 'Puerto Plata',
+    pais: 'República Dominicana',
     agenteAsignado: 'Oficial Carlos Gómez',
   },
   {
     id: 'c10',
     nombre: 'Karen Wilson',
-    empresa: 'Virtuoso',
-    email: 'kwilson@virtuoso.com',
-    clasificacion: 'Agencia de viajes',
+    empresa: 'Fundación Jarabacoa',
+    email: 'kwilson@fjarabacoa.example.do',
+    clasificacion: 'Aliado',
     status: 'SIN_REGISTRAR',
-    ciudad: 'Madrid',
-    pais: 'España',
+    ciudad: 'Santo Domingo',
+    pais: 'República Dominicana',
     agenteAsignado: 'Ana Coordinadora',
   },
 ]
 
 const CLASIFICACION_LABEL: Record<string, string> = {
-  'Tour Operador': 'Tour Operadores',
-  'Agencia de viajes': 'Agencias de Viajes',
-  Aerolínea: 'Aerolíneas',
-  Prensa: 'Prensa',
+  Cliente: 'Clientes',
+  Proveedor: 'Proveedores',
+  Colaborador: 'Colaboradores',
   Aliado: 'Aliados',
-  'Cadena Hotelera': 'Cadenas Hoteleras',
+  Prensa: 'Prensa',
 }
 
 type CrmContactoFila = {
@@ -464,7 +455,7 @@ export function CampanasPage() {
       </div>
 
       {filtradas.length === 0 ? (
-        <Card className="p-8 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xs">
+        <Card className="p-8 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
           <EmptyState>No se encontraron campañas con los filtros seleccionados.</EmptyState>
         </Card>
       ) : viewMode === 'grid' ? (
@@ -504,7 +495,7 @@ export function CampanasPage() {
           ))}
         </CardGrid>
       ) : (
-        <Card className="p-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl shadow-2xs">
+        <Card className="p-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
           <DataTable
             rows={filtradas}
             getRowKey={(c) => c.id}
@@ -1117,8 +1108,9 @@ export function NuevaCampanaModal({
     (isMock && segmentoEstado !== 'TODOS' ? 1 : 0)
 
   const catalogoClasificaciones = useContactClassifications()
+  // shortcut: hasta 1.000 contactos en la tabla; paginar el selector si una cuenta pasa de ahí.
   const contactosApi = useContacts({
-    pageSize: 100,
+    pageSize: 1000,
     classification: (!isMock && filterClasificacion) || undefined,
   })
   const contactosFuente = useMemo(
@@ -1173,16 +1165,11 @@ export function NuevaCampanaModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fijarEvento, ciudadEvento, contactosFuente])
 
-  // En http el servicio arma la lista por clasificación y nada más: lo que se filtre o se
-  // desmarque en esta pantalla por ciudad, país, agente o a mano no llega a la campaña.
-  const filtrosQueNoViajan =
-    !isMock && origenCrm && Boolean(filterCiudad || filterPais || filterAgente)
-
   /** Los comodines de la plantilla, con los datos del evento elegido. */
   const conDatosDelEvento = (texto: string) =>
     texto
       .replaceAll('{{nombre}}', 'Lic. María González')
-      .replaceAll('{{empresa}}', 'TUI Group Europe')
+      .replaceAll('{{empresa}}', 'Grupo Quisqueya')
       .replaceAll('{{evento}}', eventoNombre || 'Nombre del evento')
       .replaceAll('{{fecha}}', fechasEvento || 'Fechas del evento')
       .replaceAll(
@@ -1287,17 +1274,16 @@ export function NuevaCampanaModal({
       ? (idsElegidos ?? listaCrm.data?.contactIds ?? selectedCrmIds).length - (wizard.omitidos ?? 0)
       : 0) + (origenArchivo ? (wizard.staged?.confirmableCount ?? 0) : 0)
 
-  // Las casillas de cada contacto no viajan: el servicio selecciona por filtro. Los contactos
-  // elegidos en el CRM sí viajan, como ids, y una de Mis listas viaja como lista; las dos van
-  // sin filtro.
+  // Contra el servicio viajan las casillas marcadas, como ids. En mock, una lista viaja como
+  // lista y, sin ella, va el filtro de clasificación.
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     if (!templateKey || !textoListo) return
     wizard
       .launchWith(draftBody, {
-        fromCrm: origenCrm,
+        fromCrm: origenCrm && (isMock || (idsElegidos ?? selectedCrmIds).length > 0),
         fromFile: origenArchivo,
-        contactIds: idsElegidos ?? undefined,
+        contactIds: idsElegidos ?? (isMock ? undefined : selectedCrmIds),
         contactListId: idsElegidos || !listaCrmId ? undefined : listaCrmId,
         classifications: filterClasificacion
           ? [isMock ? codigoDeClasificacion(filterClasificacion) : filterClasificacion]
@@ -1320,9 +1306,7 @@ export function NuevaCampanaModal({
           {/* El evento al que pertenece la campaña, siempre a la vista */}
           {eventoId && (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                Campaña para el evento
-              </p>
+              <p className="text-[10px] font-bold text-slate-400">Campaña para el evento</p>
               <p className="mt-0.5 font-sans text-sm font-extrabold leading-snug text-brand-deep dark:text-white">
                 {eventoNombre}
               </p>
@@ -1418,8 +1402,8 @@ export function NuevaCampanaModal({
                   </span>
                   <p className="text-[11px] text-slate-500">
                     {formPersonalizado
-                      ? `Formulario activo: "${formPersonalizado.titulo}" (${formPersonalizado.campos.length} campos mapeados a CRM)`
-                      : 'Personaliza las preguntas y sincroniza datos de agencias directamente al CRM.'}
+                      ? `Formulario activo: "${formPersonalizado.titulo}" (${formPersonalizado.campos.length} campos)`
+                      : 'Personaliza las preguntas y define lo que preguntas a cada invitado.'}
                   </p>
                 </div>
 
@@ -1430,7 +1414,7 @@ export function NuevaCampanaModal({
                   onClick={() => setShowFormBuilderModal(true)}
                   className="shrink-0 font-bold border-blue-300 dark:border-blue-800 text-blue-700 dark:text-blue-300 cursor-pointer"
                 >
-                  {formPersonalizado ? 'Editar Formulario' : 'Diseñar Formulario CRM'}
+                  {formPersonalizado ? 'Editar Formulario' : 'Diseñar Formulario'}
                 </Button>
               </div>
 
@@ -1547,7 +1531,7 @@ export function NuevaCampanaModal({
               {/* Modelo Visual del Correo (Sin etiquetas {{}}) */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-900/80 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-slate-700">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  <span className="text-[11px] font-bold text-slate-500 ">
                     Modelo Visual del Correo Saliente
                   </span>
                 </div>
@@ -1569,7 +1553,7 @@ export function NuevaCampanaModal({
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase">Asunto:</span>
+                    <span className="text-[10px] font-bold text-slate-400 ">Asunto:</span>
                     <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
                       {conDatosDelEvento(asunto || 'Sin asunto configurado todavía')}
                     </h4>
@@ -1652,8 +1636,8 @@ export function NuevaCampanaModal({
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <OrigenCard
                     icon={Building2}
-                    titulo="Contactos del CRM"
-                    descripcion="Elige del directorio, por clasificación y filtros."
+                    titulo="Mis contactos"
+                    descripcion="Elige personas del módulo Contactos."
                     checked={origenCrm}
                     onChange={setOrigenCrm}
                   />
@@ -1690,7 +1674,7 @@ export function NuevaCampanaModal({
               {origenCrm && idsElegidos && (
                 <Card className="p-4 space-y-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
                   <p className="font-bold text-slate-800 dark:text-slate-200">
-                    {idsElegidos.length} contactos elegidos en el CRM
+                    {idsElegidos.length} contactos elegidos en Contactos
                   </p>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Al lanzar, Convocatorias excluye a quien no puede recibir correos (sin correo,
@@ -1701,12 +1685,12 @@ export function NuevaCampanaModal({
 
               {/* Selección Directa de Segmentos Guardados del CRM */}
               <div
-                hidden={idsElegidos != null}
+                hidden={!isMock || idsElegidos != null}
                 className="space-y-1.5 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700"
               >
                 <div className="flex items-center justify-between">
                   <label className="font-bold text-slate-800 dark:text-slate-200 text-xs">
-                    Aplicar una de Mis listas del CRM (Opcional)
+                    Aplicar una de Mis listas (Opcional)
                   </label>
                   <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold">
                     {listasCrm.data?.length ?? 0} listas disponibles
@@ -1717,7 +1701,7 @@ export function NuevaCampanaModal({
                   onChange={(e) => setListaCrmId(e.target.value)}
                   className="font-semibold text-xs"
                 >
-                  <option value="">Seleccionar una lista del CRM...</option>
+                  <option value="">Seleccionar una lista...</option>
                   {(listasCrm.data ?? []).map((lista) => (
                     <option key={lista.id} value={lista.id}>
                       {lista.name} ({lista.memberCount} contactos)
@@ -1742,9 +1726,7 @@ export function NuevaCampanaModal({
               {origenCrm && !idsElegidos && (
                 <Card className="p-4 space-y-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
                   <div className="flex items-center justify-between">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Contactos del directorio CRM
-                    </p>
+                    <p className="text-[11px] font-bold text-slate-400">Directorio de contactos</p>
                     {formPersonalizado && (
                       <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300">
                         Formulario Vinculado ({formPersonalizado.campos.length} campos)
@@ -1758,25 +1740,18 @@ export function NuevaCampanaModal({
                       ciudad del evento. Cambia el filtro de ciudad para ampliarla.
                     </Callout>
                   )}
-                  {fijarEvento &&
+                  {isMock &&
+                    fijarEvento &&
                     ciudadEvento &&
                     contactosFuente.length > 0 &&
                     !hayContactosEnLaCiudad && (
                       <Callout tone="warning">
                         No se pudo preseleccionar por ciudad: ningún contacto del directorio figura
                         en {ciudadEvento}.
-                        {!isMock &&
-                          ' El CRM todavía no entrega la ciudad de cada contacto (pendiente de backend).'}
                       </Callout>
                     )}
-                  {filtrosQueNoViajan && (
-                    <Callout tone="warning">
-                      El servicio arma la lista solo por clasificación: los filtros de ciudad, país
-                      y agente se ven aquí pero no reducen a quién se le envía.
-                    </Callout>
-                  )}
 
-                  <div className="flex flex-wrap items-end gap-2.5">
+                  <div hidden={!isMock} className="flex flex-wrap items-end gap-2.5">
                     <div className="min-w-48 flex-1">
                       <Field label="Clasificación">
                         <Select
@@ -1806,7 +1781,7 @@ export function NuevaCampanaModal({
 
                   {/* Ciudad, país, agente y estado en el evento: plegados
                       hasta que se piden */}
-                  {showFiltros && (
+                  {isMock && showFiltros && (
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                       {/* El estado del invitado solo existe en los contactos de demostración. */}
                       {isMock && (
@@ -2239,7 +2214,7 @@ export function NuevaCampanaModal({
 
               {!origenCrm && !origenArchivo && (
                 <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-center text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400">
-                  Selecciona al menos un origen de contactos (CRM o lista personalizada) para
+                  Selecciona al menos un origen de contactos (Contactos o lista en archivo) para
                   continuar.
                 </p>
               )}

@@ -1,6 +1,4 @@
 using CSharpFunctionalExtensions;
-using Sorteo360.Events.Core.CompanyDirectory;
-using Sorteo360.Events.Core.CrmDirectory;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Events.Core.Errors;
@@ -23,9 +21,6 @@ public sealed class RaffleServiceTests
     private readonly IEventRepository _eventRepository;
     private readonly IRecentAttendance _attendance;
     private readonly IAttendanceSource _liveAttendance;
-    private readonly IAwardsMembership _awards;
-    private readonly IContactMailability _mailability;
-    private readonly CrmDirectoryStatusContext _crmStatus = new();
     private readonly IFileStore _fileStore = Substitute.For<IFileStore>();
     private readonly INotarialRecordRenderer _renderer = Substitute.For<INotarialRecordRenderer>();
     private readonly IRaffleOperatorDirectory _operators = Substitute.For<IRaffleOperatorDirectory>();
@@ -38,12 +33,10 @@ public sealed class RaffleServiceTests
         _eventRepository = Substitute.For<IEventRepository>();
         _attendance = Substitute.For<IRecentAttendance>();
         _liveAttendance = Substitute.For<IAttendanceSource>();
-        _awards = Substitute.For<IAwardsMembership>();
-        _mailability = Substitute.For<IContactMailability>();
         _sut = new RaffleService(
-            _repository, _eventRepository, _attendance, _liveAttendance, _awards, _mailability, _crmStatus,
+            _repository, _eventRepository, _attendance, _liveAttendance,
             Substitute.For<IUploadPolicy>(), _fileStore, _renderer, _operators, _winnerNotifier,
-            Substitute.For<ICompanyDirectory>(), Substitute.For<ICompanyContactDirectory>(), TimeProvider.System);
+            TimeProvider.System);
 
         // Por defecto el evento existe, admite escrituras y todavía no tiene sorteo; cada test
         // sobreescribe lo que le toca.
@@ -51,7 +44,6 @@ public sealed class RaffleServiceTests
         SetupRaffle(Maybe<Raffle>.None);
         SetupRaffleWithRounds(Maybe<RaffleWithRounds>.None);
         SetupAttendance(new RecentAttendance(AttendanceStatus.Unavailable, null, null));
-        SetupAwards(Maybe<AwardsList>.None);
         SetupOverrides();
         SetupLiveDoor();
         _repository.UpsertOverrideAsync(Arg.Any<Guid>(), Arg.Any<AttendeeOverride>(), Arg.Any<CancellationToken>())
@@ -59,10 +51,6 @@ public sealed class RaffleServiceTests
         _repository.DeleteOverrideAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(UnitResult.Success<BaseError>());
 
-        // El CRM contesta por todos y no veta a nadie, salvo que el test diga otra cosa.
-        _mailability.CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(callInfo => Result.Success<IReadOnlyDictionary<Guid, string?>, BaseError>(
-                callInfo.Arg<IReadOnlyCollection<Guid>>().ToDictionary(id => id, _ => (string?)null)));
         _repository.AddAsync(Arg.Any<Raffle>(), Arg.Any<CancellationToken>())
             .Returns(callInfo => Result.Success<Guid, BaseError>(callInfo.Arg<Raffle>().Id));
     }
@@ -363,7 +351,7 @@ public sealed class RaffleServiceTests
             .Returns(UnitResult.Success<BaseError>());
 
         var result = await _sut.CreatePrizesAsync(
-            new CreatePrizesDto(EventId, round.Id, "Bolsa", "De tela", "RD$500", null, null, 5, UserId),
+            new CreatePrizesDto(EventId, round.Id, "Bolsa", "De tela", "RD$500", 5, UserId),
             CancellationToken.None);
 
         var prizes = result.Value;
@@ -374,26 +362,6 @@ public sealed class RaffleServiceTests
         (prizes[0].CreatedAt.Ticks % TimeSpan.TicksPerMicrosecond).ShouldBe(0);
         await _repository.Received(1).AddPrizesAsync(
             Arg.Any<Guid>(), Arg.Is<IReadOnlyList<Prize>>(l => l.Count == 5), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task CreatePrizesAsync_PersistsFreeTextSponsorNameWithoutCallingCrm_WhenSponsorCompanyIdIsNull()
-    {
-        var round = RaffleWithRoundsTests.Round(1);
-        SetupRaffleWithRounds(Maybe.From(WithRounds(RaffleState.Draft, round)));
-        _repository.AddPrizesAsync(Arg.Any<Guid>(), Arg.Any<IReadOnlyList<Prize>>(), Arg.Any<CancellationToken>())
-            .Returns(UnitResult.Success<BaseError>());
-
-        var result = await _sut.CreatePrizesAsync(
-            new CreatePrizesDto(EventId, round.Id, "Tablet", null, "RD$15,000", null, null, 2, UserId, "Banco Popular"),
-            CancellationToken.None);
-
-        result.IsSuccess.ShouldBeTrue();
-        result.Value.ShouldAllBe(p => p.SponsorName == "Banco Popular" && p.SponsorCompanyId == null);
-        await _repository.Received(1).AddPrizesAsync(
-            Arg.Any<Guid>(),
-            Arg.Is<IReadOnlyList<Prize>>(l => l.Count == 2 && l.All(p => p.SponsorName == "Banco Popular")),
-            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -409,7 +377,7 @@ public sealed class RaffleServiceTests
             .Returns(Result.Success<bool, BaseError>(true));
 
         var result = await _sut.UpdatePrizeAsync(
-            new UpdatePrizeDto(EventId, prize.Id, target.Id, "Ron", null, null, null, null, UserId), CancellationToken.None);
+            new UpdatePrizeDto(EventId, prize.Id, target.Id, "Ron", null, null, UserId), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
         await _repository.Received(1).UpdatePrizeAsync(
@@ -427,7 +395,7 @@ public sealed class RaffleServiceTests
         SetupRaffleWithRounds(Maybe.From(WithRounds(RaffleState.Draft, round with { Prizes = [prize] })));
 
         var result = await _sut.UpdatePrizeAsync(
-            new UpdatePrizeDto(EventId, prize.Id, Guid.NewGuid(), "Ron", null, null, null, null, UserId), CancellationToken.None);
+            new UpdatePrizeDto(EventId, prize.Id, Guid.NewGuid(), "Ron", null, null, UserId), CancellationToken.None);
 
         result.Error.Code.ShouldBe("ROUND_NOT_FOUND");
         await _repository.DidNotReceive().UpdatePrizeAsync(
@@ -452,9 +420,9 @@ public sealed class RaffleServiceTests
                 new UpdateRaffleRoundDto(EventId, unknown, "Ronda", null, UserId), ct)),
             nameof(IRaffleService.DeleteRoundAsync) => ErrorOf(await _sut.DeleteRoundAsync(EventId, unknown, ct)),
             nameof(IRaffleService.CreatePrizesAsync) => ErrorOf(await _sut.CreatePrizesAsync(
-                new CreatePrizesDto(EventId, unknown, "Bolsa", null, null, null, null, 1, UserId), ct)),
+                new CreatePrizesDto(EventId, unknown, "Bolsa", null, null, 1, UserId), ct)),
             nameof(IRaffleService.UpdatePrizeAsync) => ErrorOf(await _sut.UpdatePrizeAsync(
-                new UpdatePrizeDto(EventId, unknown, unknown, "Bolsa", null, null, null, null, UserId), ct)),
+                new UpdatePrizeDto(EventId, unknown, unknown, "Bolsa", null, null, UserId), ct)),
             nameof(IRaffleService.DeletePrizeAsync) => ErrorOf(await _sut.DeletePrizeAsync(EventId, unknown, ct)),
             _ => throw new ArgumentOutOfRangeException(nameof(write), write, null),
         };
@@ -526,20 +494,7 @@ public sealed class RaffleServiceTests
         var readiness = (await _sut.GetAsync(EventId, CancellationToken.None)).Value.Readiness;
 
         readiness.Warnings.ShouldBe(
-            [RaffleWarning.AwardsListNotInForce, RaffleWarning.AttendanceCopyStale, RaffleWarning.NoPrizes]);
-        readiness.IsReadyToStart.ShouldBe(true);
-    }
-
-    [Fact]
-    public async Task GetAsync_ReturnsNoAwardsWarning_WhenAListIsInForce()
-    {
-        SetupRaffleWithRounds(Maybe.From(WithPrize()));
-        SetupDoor(Person("ana@agencia.com"));
-        SetupAwards(Maybe.From(new AwardsList(Guid.NewGuid(), new HashSet<string> { "ana@agencia.com" })));
-
-        var readiness = (await _sut.GetAsync(EventId, CancellationToken.None)).Value.Readiness;
-
-        readiness.Warnings.ShouldBeEmpty();
+            [RaffleWarning.AttendanceCopyStale, RaffleWarning.NoPrizes]);
         readiness.IsReadyToStart.ShouldBe(true);
     }
 
@@ -554,27 +509,8 @@ public sealed class RaffleServiceTests
 
         readiness.IsReadyToStart.ShouldBeNull();
         readiness.BlockingReasons.ShouldBeNull();
-        readiness.Warnings.ShouldBe([RaffleWarning.AwardsListNotInForce, RaffleWarning.NoPrizes]);
+        readiness.Warnings.ShouldBe([RaffleWarning.NoPrizes]);
         await _attendance.DidNotReceive().GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _awards.DidNotReceive().GetInForceAsync(Arg.Any<CancellationToken>());
-    }
-
-    [Theory]
-    [InlineData(RaffleState.InProgress)]
-    [InlineData(RaffleState.Completed)]
-    public async Task GetAsync_ReturnsNoAwardsWarning_WhenTheRaffleStartedWithAListInForce(string state)
-    {
-        var raffle = WithPrize();
-        SetupRaffleWithRounds(Maybe.From(raffle with
-        {
-            Raffle = raffle.Raffle with { State = state, AwardsBatchId = Guid.NewGuid() },
-        }));
-        // Una lista en vigor ahora no cambia nada: lo que cuenta es la que se aplicó al arrancar.
-        SetupAwards(Maybe<AwardsList>.None);
-
-        var readiness = (await _sut.GetAsync(EventId, CancellationToken.None)).Value.Readiness;
-
-        readiness.Warnings.ShouldBeEmpty();
     }
 
     #endregion
@@ -625,20 +561,6 @@ public sealed class RaffleServiceTests
     }
 
     [Fact]
-    public async Task GetAttendeesAsync_ReturnsTheListInForceAndAppliesIt_WhenThereIsOne()
-    {
-        var batchId = Guid.NewGuid();
-        SetupRaffle(Maybe.From(Raffle.CreateDraft(EventId, UserId, DateTimeOffset.UtcNow)));
-        SetupDoor(Person("ana@agencia.com"), Person("luis@agencia.com"));
-        SetupAwards(Maybe.From(new AwardsList(batchId, new HashSet<string> { "ana@agencia.com" })));
-
-        var result = await _sut.GetAttendeesAsync(EventId, CancellationToken.None);
-
-        result.Value.AwardsBatchId.ShouldBe(batchId);
-        result.Value.Attendees.ShouldNotBeNull().Count(a => a.Qualified).ShouldBe(1);
-    }
-
-    [Fact]
     public async Task GetAttendeesAsync_ReturnsAttendeesByLastNameThenFirstNameThenEmail_WhenTheDoorIsUnordered()
     {
         SetupRaffle(Maybe.From(Raffle.CreateDraft(EventId, UserId, DateTimeOffset.UtcNow)));
@@ -677,109 +599,6 @@ public sealed class RaffleServiceTests
 
     #region La lista negra y las decisiones manuales en la lectura
 
-    [Fact]
-    public async Task GetAsync_ReturnsCrmUnavailableAndReportsIt_WhenTheCrmDoesNotAnswer()
-    {
-        SetupRaffleWithRounds(Maybe.From(WithPrize()));
-        SetupDoor(Person("ana@agencia.com"));
-        SetupCrmDown();
-
-        var readiness = (await _sut.GetAsync(EventId, CancellationToken.None)).Value.Readiness;
-
-        readiness.IsReadyToStart.ShouldBe(false);
-        readiness.BlockingReasons.ShouldBe([RaffleBlockingReason.CrmUnavailable]);
-        _crmStatus.Status.ShouldBe(CrmDirectoryStatus.Unavailable);
-    }
-
-    [Fact]
-    public async Task GetAsync_ReportsCrmOk_WhenTheCrmAnswers()
-    {
-        SetupRaffleWithRounds(Maybe.From(WithPrize()));
-        SetupDoor(Person("ana@agencia.com"));
-
-        var readiness = (await _sut.GetAsync(EventId, CancellationToken.None)).Value.Readiness;
-
-        readiness.IsReadyToStart.ShouldBe(true);
-        _crmStatus.Status.ShouldBe(CrmDirectoryStatus.Ok);
-    }
-
-    [Fact]
-    public async Task GetAsync_AsksAndReportsNothing_WhenThereIsNoCopyOfTheDoorList()
-    {
-        SetupRaffleWithRounds(Maybe.From(WithPrize()));
-
-        await _sut.GetAsync(EventId, CancellationToken.None);
-
-        _crmStatus.Status.ShouldBeNull();
-        await _mailability.DidNotReceive().CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task GetAsync_AsksAndReportsNothing_WhenNobodyAtTheDoorHasAContact()
-    {
-        SetupRaffleWithRounds(Maybe.From(WithPrize()));
-        SetupDoor(Person("luis@agencia.com") with { ContactId = null });
-
-        var readiness = (await _sut.GetAsync(EventId, CancellationToken.None)).Value.Readiness;
-
-        readiness.IsReadyToStart.ShouldBe(true);
-        readiness.BlockingReasons.ShouldNotBeNull().ShouldBeEmpty();
-        _crmStatus.Status.ShouldBeNull();
-        await _mailability.DidNotReceive().CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-    }
-
-    [Theory]
-    [InlineData(RaffleState.InProgress)]
-    [InlineData(RaffleState.Completed)]
-    public async Task GetAsync_AsksTheCrmNothing_WhenTheRaffleIsNotADraft(string state)
-    {
-        SetupRaffleWithRounds(Maybe.From(WithRounds(state)));
-
-        await _sut.GetAsync(EventId, CancellationToken.None);
-
-        _crmStatus.Status.ShouldBeNull();
-        await _mailability.DidNotReceive().CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task GetAttendeesAsync_AppliesTheOverridesAndTheBlacklist_WhenBothAreInPlay()
-    {
-        var raffle = Raffle.CreateDraft(EventId, UserId, DateTimeOffset.UtcNow);
-        SetupRaffle(Maybe.From(raffle));
-        var vetado = Person("vetado@agencia.com", lastName: "B");
-        SetupDoor(Person("ana@sorteo360.local", lastName: "A"), vetado);
-        SetupAwards(Maybe.From(new AwardsList(Guid.NewGuid(), new HashSet<string>(["otra@agencia.com"], StringComparer.Ordinal))));
-        SetupMailability(id => id == vetado.ContactId ? "do_not_invite" : null);
-        SetupOverrides(
-            new AttendeeOverride("ana@sorteo360.local", AttendeeOverrideDecision.Included, "Invitada especial", UserId, DateTimeOffset.UtcNow),
-            new AttendeeOverride("vetado@agencia.com", AttendeeOverrideDecision.Included, null, UserId, DateTimeOffset.UtcNow));
-
-        var result = await _sut.GetAttendeesAsync(EventId, CancellationToken.None);
-
-        var attendees = result.Value.Attendees.ShouldNotBeNull();
-        attendees.Select(a => (a.ExclusionReason, a.OverruledReason)).ShouldBe(
-        [
-            ((string?)null, (string?)ExclusionReason.NotAwardsMember),
-            (ExclusionReason.DoNotInvite, ExclusionReason.DoNotInvite),
-        ]);
-        attendees[0].ManualNote.ShouldBe("Invitada especial");
-        await _repository.Received(1).ListOverridesAsync(raffle.Id, Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task GetAttendeesAsync_AsksTheCrmOncePerDistinctContact_WhenTwoRowsShareOne()
-    {
-        SetupRaffle(Maybe.From(Raffle.CreateDraft(EventId, UserId, DateTimeOffset.UtcNow)));
-        var ana = Person("ana@agencia.com");
-        SetupDoor(ana, Person("ana.otra@agencia.com") with { ContactId = ana.ContactId }, Person("luis@agencia.com") with { ContactId = null });
-
-        await _sut.GetAttendeesAsync(EventId, CancellationToken.None);
-
-        await _mailability.Received(1).CheckAsync(
-            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { ana.ContactId!.Value })),
-            Arg.Any<CancellationToken>());
-    }
-
     #endregion
 
     #region StartAsync
@@ -806,20 +625,6 @@ public sealed class RaffleServiceTests
     }
 
     [Fact]
-    public async Task StartAsync_StampsTheListInForce_WhenThereIsOne()
-    {
-        var batchId = Guid.NewGuid();
-        SetupDraftRaffle(out var raffle);
-        SetupLiveDoor(Person("ana@agencia.com"));
-        SetupAwards(Maybe.From(new AwardsList(batchId, new HashSet<string> { "ana@agencia.com" })));
-        var frozen = SetupStart(raffle);
-
-        await _sut.StartAsync(EventId, UserId, CancellationToken.None);
-
-        frozen().ShouldNotBeNull().Started.AwardsBatchId.ShouldBe(batchId);
-    }
-
-    [Fact]
     public async Task StartAsync_AppliesTheOverridesTheRepositoryReadUnderTheLock_WhenThereAreSome()
     {
         SetupDraftRaffle(out var raffle);
@@ -832,21 +637,6 @@ public sealed class RaffleServiceTests
         frozen().ShouldNotBeNull().Attendees.Single(a => a.IdentityKey == "luis@agencia.com")
             .ExclusionReason.ShouldBe(ExclusionReason.ManuallyExcluded);
         await _repository.DidNotReceive().ListOverridesAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task StartAsync_ReturnsRaffleNoParticipants_WhenTheDrumIsEmpty()
-    {
-        SetupDraftRaffle(out var raffle);
-        var ana = Person("ana@sorteo360.local");
-        SetupLiveDoor(ana);
-        SetupMailability(id => id == ana.ContactId ? "do_not_invite" : null);
-        var frozen = SetupStart(raffle);
-
-        var result = await _sut.StartAsync(EventId, UserId, CancellationToken.None);
-
-        result.Error.Code.ShouldBe("RAFFLE_NO_PARTICIPANTS");
-        frozen().ShouldBeNull();
     }
 
     [Fact]
@@ -903,48 +693,6 @@ public sealed class RaffleServiceTests
         await AssertNothingStartedAsync();
     }
 
-    [Fact]
-    public async Task StartAsync_ReturnsAttendanceTooManyRowsAndAsksTheCrmNothing_WhenTheDoorIsOverTheCeiling()
-    {
-        SetupDraftRaffle(out _);
-        SetupLiveDoor(Door(25_001));
-
-        var result = await _sut.StartAsync(EventId, UserId, CancellationToken.None);
-
-        result.Error.Code.ShouldBe("ATTENDANCE_TOO_MANY_ROWS");
-        await _mailability.DidNotReceive().CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-        await AssertNothingStartedAsync();
-    }
-
-    [Fact]
-    public async Task StartAsync_ReturnsCrmUnavailableAndWritesNothing_WhenTheCrmDoesNotAnswer()
-    {
-        // La lectura del borrador degrada; el arranque no: un bombo sin la lista negra no tiene arreglo.
-        SetupDraftRaffle(out _);
-        SetupLiveDoor(Person("ana@agencia.com"));
-        SetupCrmDown();
-
-        var result = await _sut.StartAsync(EventId, UserId, CancellationToken.None);
-
-        result.Error.Code.ShouldBe("CRM_UNAVAILABLE");
-        await AssertNothingStartedAsync();
-    }
-
-    [Fact]
-    public async Task StartAsync_AsksTheCrmOncePerDistinctContact_WhenTwoRowsShareOne()
-    {
-        SetupDraftRaffle(out var raffle);
-        var ana = Person("ana@agencia.com");
-        SetupLiveDoor(ana, Person("ana.otra@agencia.com") with { ContactId = ana.ContactId }, Person("luis@agencia.com") with { ContactId = null });
-        SetupStart(raffle);
-
-        await _sut.StartAsync(EventId, UserId, CancellationToken.None);
-
-        await _mailability.Received(1).CheckAsync(
-            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { ana.ContactId!.Value })),
-            Arg.Any<CancellationToken>());
-    }
-
     #endregion
 
     #region GetAttendeesAsync — después del arranque
@@ -953,8 +701,7 @@ public sealed class RaffleServiceTests
     public async Task GetAttendeesAsync_ReturnsTheFrozenRowsSortedAndCallsNoSeam_WhenTheRaffleStarted()
     {
         var startedAt = DateTimeOffset.UtcNow.AddMinutes(-10);
-        var batchId = Guid.NewGuid();
-        var raffle = Raffle.CreateDraft(EventId, UserId, DateTimeOffset.UtcNow).Start(batchId, UserId, startedAt).Value;
+        var raffle = Raffle.CreateDraft(EventId, UserId, DateTimeOffset.UtcNow).Start(UserId, startedAt).Value;
         SetupRaffle(Maybe.From(raffle));
         _repository.ListFrozenAttendeesAsync(raffle.Id, Arg.Any<CancellationToken>())
             .Returns(Result.Success<IReadOnlyList<RaffleAttendee>, BaseError>(
@@ -967,13 +714,9 @@ public sealed class RaffleServiceTests
 
         result.Value.AttendanceStatus.ShouldBe(AttendanceStatus.Ok);
         result.Value.AttendanceFetchedAt.ShouldBe(startedAt);
-        result.Value.AwardsBatchId.ShouldBe(batchId);
         result.Value.Attendees.ShouldNotBeNull().Select(a => a.LastName).ShouldBe(["Álvarez", "Zapata"]);
         await _attendance.DidNotReceive().GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
         await _liveAttendance.DidNotReceive().GetCheckedInAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
-        await _awards.DidNotReceive().GetInForceAsync(Arg.Any<CancellationToken>());
-        await _mailability.DidNotReceive().CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-        _crmStatus.Status.ShouldBeNull();
     }
 
     #endregion
@@ -1084,108 +827,11 @@ public sealed class RaffleServiceTests
     public async Task SetOverrideAsync_ReturnsSuccess_WhenAWalkInIsIncluded()
     {
         SetupDraftRaffle(out _);
-        SetupLiveDoor(Person("pedro@agencia.com") with { Origin = AttendeeOrigin.WalkIn, ContactId = null });
+        SetupLiveDoor(Person("pedro@agencia.com") with { Origin = AttendeeOrigin.WalkIn });
 
         var result = await _sut.SetOverrideAsync(OverrideDto("pedro@agencia.com"), CancellationToken.None);
 
         result.IsSuccess.ShouldBeTrue();
-        await _mailability.DidNotReceive().CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task SetOverrideAsync_ReturnsSuccess_WhenSomebodyWithNoContactIsIncluded()
-    {
-        SetupDraftRaffle(out _);
-        SetupLiveDoor(Person("luis@agencia.com") with { ContactId = null });
-
-        var result = await _sut.SetOverrideAsync(OverrideDto("luis@agencia.com"), CancellationToken.None);
-
-        result.IsSuccess.ShouldBeTrue();
-        await _mailability.DidNotReceive().CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task SetOverrideAsync_ReturnsSuccess_WhenTheCrmDoesNotReturnTheContact()
-    {
-        SetupDraftRaffle(out _);
-        SetupLiveDoor(Person("ana@agencia.com"));
-        _mailability.CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Success<IReadOnlyDictionary<Guid, string?>, BaseError>(new Dictionary<Guid, string?>()));
-
-        var result = await _sut.SetOverrideAsync(OverrideDto("ana@agencia.com"), CancellationToken.None);
-
-        result.IsSuccess.ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task SetOverrideAsync_ReturnsParticipantDoNotInviteAndWritesNothing_WhenABlacklistedPersonIsIncluded()
-    {
-        SetupDraftRaffle(out _);
-        var ana = Person("ana@agencia.com");
-        SetupLiveDoor(ana);
-        SetupMailability(_ => "do_not_invite");
-
-        var result = await _sut.SetOverrideAsync(OverrideDto("ana@agencia.com"), CancellationToken.None);
-
-        result.Error.Code.ShouldBe("PARTICIPANT_DO_NOT_INVITE");
-        await _mailability.Received(1).CheckAsync(
-            Arg.Is<IReadOnlyCollection<Guid>>(ids => ids.SequenceEqual(new[] { ana.ContactId!.Value })),
-            Arg.Any<CancellationToken>());
-        await _repository.DidNotReceive().UpsertOverrideAsync(Arg.Any<Guid>(), Arg.Any<AttendeeOverride>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task SetOverrideAsync_ReturnsParticipantSuspendedAndWritesNothing_WhenASuspendedPersonIsIncluded()
-    {
-        SetupDraftRaffle(out _);
-        SetupLiveDoor(Person("ana@agencia.com"));
-        SetupMailability(_ => "suspended");
-
-        var result = await _sut.SetOverrideAsync(OverrideDto("ana@agencia.com"), CancellationToken.None);
-
-        result.Error.Code.ShouldBe("PARTICIPANT_SUSPENDED");
-        await _repository.DidNotReceive().UpsertOverrideAsync(Arg.Any<Guid>(), Arg.Any<AttendeeOverride>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task SetOverrideAsync_ReturnsSuccess_WhenTheCrmSaysTheIncludedPersonMayBeInvited()
-    {
-        // Lo que el CRM diga del correo —opted_out, no_email— ya no llega: null es canBeInvited.
-        SetupDraftRaffle(out _);
-        SetupLiveDoor(Person("ana@agencia.com"));
-        SetupMailability(_ => null);
-
-        var result = await _sut.SetOverrideAsync(OverrideDto("ana@agencia.com"), CancellationToken.None);
-
-        result.IsSuccess.ShouldBeTrue();
-    }
-
-    [Fact]
-    public async Task SetOverrideAsync_ReturnsCrmUnavailableAndWritesNothing_WhenTheCrmIsDownOnAnInclude()
-    {
-        SetupDraftRaffle(out _);
-        SetupLiveDoor(Person("ana@agencia.com"));
-        SetupCrmDown();
-
-        var result = await _sut.SetOverrideAsync(OverrideDto("ana@agencia.com"), CancellationToken.None);
-
-        result.Error.Code.ShouldBe("CRM_UNAVAILABLE");
-        result.Error.Kind.ShouldBe(ErrorKind.Unavailable);
-        await _repository.DidNotReceive().UpsertOverrideAsync(Arg.Any<Guid>(), Arg.Any<AttendeeOverride>(), Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
-    public async Task SetOverrideAsync_ReturnsSuccess_WhenAWalkInWithoutContactIsExcludedWithTheCrmDown()
-    {
-        SetupDraftRaffle(out _);
-        SetupLiveDoor(Person("pedro@agencia.com") with { Origin = AttendeeOrigin.WalkIn, ContactId = null });
-        SetupCrmDown();
-
-        var result = await _sut.SetOverrideAsync(
-            OverrideDto("pedro@agencia.com", AttendeeOverrideDecision.Excluded), CancellationToken.None);
-
-        result.IsSuccess.ShouldBeTrue();
-        await _mailability.DidNotReceive().CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>());
     }
 
     #endregion
@@ -1640,7 +1286,7 @@ public sealed class RaffleServiceTests
     /// <summary>Un sorteo en curso guardado, que el servicio encuentra por el evento.</summary>
     private Raffle SetupRaffleToComplete()
     {
-        var raffle = Raffle.CreateDraft(EventId, UserId, DateTimeOffset.UtcNow).Start(null, UserId, DateTimeOffset.UtcNow).Value;
+        var raffle = Raffle.CreateDraft(EventId, UserId, DateTimeOffset.UtcNow).Start(UserId, DateTimeOffset.UtcNow).Value;
         SetupRaffle(Maybe.From(raffle));
         return raffle;
     }
@@ -1742,7 +1388,7 @@ public sealed class RaffleServiceTests
     }
 
     private static Attendee Person(string email, string firstName = "Nombre", string lastName = "Apellido") => new(
-        email, firstName, lastName, "Agencia", Guid.NewGuid(), AttendeeOrigin.Invited, DateTimeOffset.UtcNow);
+        email, firstName, lastName, "Agencia", AttendeeOrigin.Invited, DateTimeOffset.UtcNow);
 
     private static Attendee[] Door(int count) =>
         Enumerable.Range(0, count).Select(i => Person($"persona{i}@agencia.com")).ToArray();
@@ -1760,11 +1406,6 @@ public sealed class RaffleServiceTests
     private void SetupLiveDoor(params Attendee[] attendees) =>
         _liveAttendance.GetCheckedInAsync(EventId, Arg.Any<CancellationToken>())
             .Returns(Result.Success<IReadOnlyList<Attendee>, BaseError>(attendees));
-
-    private void SetupMailability(Func<Guid, string?> reasonOf) =>
-        _mailability.CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(callInfo => Result.Success<IReadOnlyDictionary<Guid, string?>, BaseError>(
-                callInfo.Arg<IReadOnlyCollection<Guid>>().ToDictionary(id => id, reasonOf)));
 
     /// <summary>
     /// El repositorio arranca como el de verdad: le pasa al congelado el sorteo y las decisiones
@@ -1798,16 +1439,9 @@ public sealed class RaffleServiceTests
             Arg.Any<CancellationToken>());
 
     private static RaffleAttendee Frozen(string email, string firstName, string lastName) => new(
-        Guid.NewGuid(), email, Guid.NewGuid(), firstName, lastName, "Agencia", DateTimeOffset.UtcNow,
+        Guid.NewGuid(), email, firstName, lastName, "Agencia", DateTimeOffset.UtcNow,
         Qualified: true, ExclusionReason: null, ManualDecision: null, ManualDecidedById: null,
         ManualDecidedAt: null, ManualNote: null, OverruledReason: null);
-
-    private void SetupCrmDown() =>
-        _mailability.CheckAsync(Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
-            .Returns(Result.Failure<IReadOnlyDictionary<Guid, string?>, BaseError>(RaffleErrors.CrmUnavailable()));
-
-    private void SetupAwards(Maybe<AwardsList> list) =>
-        _awards.GetInForceAsync(Arg.Any<CancellationToken>()).Returns(list);
 
     private void SetupEventStatus(Maybe<string> status) =>
         _eventRepository.GetStatusAsync(EventId, Arg.Any<CancellationToken>())

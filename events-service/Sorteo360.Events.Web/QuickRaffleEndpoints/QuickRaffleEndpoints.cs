@@ -55,9 +55,11 @@ public sealed class QuickRaffleEndpoints : IEndpoint
     }
 
     /// <summary>HMAC de la IP con <c>QuickRaffle:IpHashKey</c>: el límite funciona y la IP no queda guardada.</summary>
-    private static string IpHash(HttpContext http, IConfiguration cfg)
+    internal static string IpHash(HttpContext http, IConfiguration cfg, string? tool = null)
     {
         var ip = QuickRaffleLimits.ClientKey(http.Connection.RemoteIpAddress);
+        if (tool is not null)
+            ip += "|" + tool; // cada herramienta lleva su propio cupo
         var key = Encoding.UTF8.GetBytes(cfg["QuickRaffle:IpHashKey"] is { Length: > 0 } k ? k : "sorteo360-quick-raffle");
         return Convert.ToHexString(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(ip)));
     }

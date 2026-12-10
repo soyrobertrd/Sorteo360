@@ -121,7 +121,7 @@ export function CampanaDetallePage() {
       />
 
       {/* Estado de la campaña y lo que se puede hacer con ella */}
-      <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <Card className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <span
@@ -237,7 +237,7 @@ export function CampanaDetallePage() {
       </div>
 
       {/* Destinatarios, por situación */}
-      <Card className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <Card className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <Tabs items={tabs} value={vista} onChange={setVista} size="sm" className="mb-4" />
         <Destinatarios key={vista} campaign={c} filtro={FILTRO_VISTA[vista]} />
       </Card>
@@ -325,9 +325,7 @@ function Cifra({
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
       <p className={`font-sans text-xl font-extrabold ${CIFRA_TONE[tone]}`}>{value}</p>
-      <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-        {label}
-      </p>
+      <p className="mt-0.5 text-[10px] font-bold text-slate-400">{label}</p>
       {hint && <p className="mt-0.5 text-[10px] text-slate-400">{hint}</p>}
     </div>
   )
@@ -388,8 +386,8 @@ function Destinatarios({
         <EmptyState>No hay destinatarios en esta situación.</EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800">
+          <table className="tabla-tarjetas w-full text-left text-xs">
+            <thead className="bg-slate-50 font-bold text-slate-500 dark:bg-slate-800">
               <tr>
                 <th className="px-3 py-2.5">Destinatario</th>
                 <th className="px-3 py-2.5">Empresa</th>
@@ -407,10 +405,13 @@ function Destinatarios({
                     </p>
                     <p className="text-[11px] text-slate-500">{p.email}</p>
                   </td>
-                  <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300">
+                  <td
+                    data-label="Empresa"
+                    className="px-3 py-2.5 text-slate-600 dark:text-slate-300"
+                  >
                     {p.company || '—'}
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td data-label="Origen del contacto" className="px-3 py-2.5">
                     <span
                       className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${
                         PARTICIPANT_ORIGIN_BADGE[p.origin] ?? 'bg-slate-100 text-slate-700'
@@ -424,14 +425,14 @@ function Destinatarios({
                       </span>
                     )}
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td data-label="Envío" className="px-3 py-2.5">
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${SEND_STATUS_CLASS[p.sendStatus]}`}
                     >
                       {participantSendStatusLabel[p.sendStatus]}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5">
+                  <td data-label="Registro" className="px-3 py-2.5">
                     {p.registered ? (
                       <span className="font-bold text-emerald-700 dark:text-emerald-400">
                         Registrado

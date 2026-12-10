@@ -419,7 +419,7 @@ export function DatePicker({
         disabled={disabled}
         onClick={handleToggle}
         className={cn(
-          'flex w-full items-center justify-between rounded-md font-medium text-slate-900 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep/20 focus-visible:border-brand-deep dark:text-white dark:focus-visible:ring-blue-500/20 dark:focus-visible:border-blue-500',
+          'flex w-full items-center justify-between rounded-md font-medium text-slate-900 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep/20 focus-visible:border-brand-deep dark:text-white dark:focus-visible:ring-blue-500/20 dark:focus-visible:border-blue-500',
           bordered
             ? 'border border-slate-200 dark:border-slate-700 bg-slate-50/50'
             : 'border border-transparent bg-transparent',
@@ -658,7 +658,7 @@ export function DatePicker({
                     aria-label={`${dayNum} de ${MONTHS_SHORT[viewMonth]}, ${viewYear}`}
                     onClick={() => handleSelectDay(dayNum)}
                     className={cn(
-                      'flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-all cursor-pointer mx-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep/40 dark:focus-visible:ring-blue-500/40',
+                      'flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition cursor-pointer mx-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep/40 dark:focus-visible:ring-blue-500/40',
                       dayDisabled
                         ? 'text-slate-300 dark:text-slate-700 cursor-not-allowed hover:bg-transparent'
                         : selected

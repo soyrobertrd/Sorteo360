@@ -6,6 +6,8 @@ import type {
   CiudadRequest,
   CiudadResponse,
   ContactClassificationResponse,
+  ContactImportResult,
+  ContactInput,
   ContactResponse,
   CreateCampaignRequest,
   CreateEventoRequest,
@@ -81,6 +83,8 @@ import type {
   DemoRequest,
   DemoRequestInput,
   QuickRaffleInput,
+  QuickSplitInput,
+  QuickSplitView,
   QuickRaffleResult,
   QuickRaffleStatus,
   DemoRequestStatus,
@@ -139,6 +143,9 @@ export interface ApiClient {
   // Contactos (crm-service)
   /** Misma forma paginada que las empresas: `totalCount`, no el `total` de eventos. */
   listContacts(params: ListContactsParams): Promise<CrmPagedResponse<ContactResponse>>
+  importContacts(contacts: ContactInput[]): Promise<ContactImportResult>
+  setContactDoNotInvite(id: string, doNotInvite: boolean): Promise<void>
+  deleteContact(id: string): Promise<void>
   /** El catálogo de clasificaciones de contacto, ordenado por nombre. Lo administra `central_admin`. */
   listContactClassifications(): Promise<ContactClassificationResponse[]>
 
@@ -166,6 +173,8 @@ export interface ApiClient {
   quickRaffleStatus(): Promise<QuickRaffleStatus>
   /** Lo sortea el servidor y gasta el cupo de 24 horas de la IP (`QUICK_RAFFLE_LOCKED`, 409, si ya lo gastó). */
   drawQuickRaffle(body: QuickRaffleInput): Promise<QuickRaffleResult>
+  drawQuickSplit(body: QuickSplitInput): Promise<QuickSplitView>
+  getQuickSplit(id: string): Promise<QuickSplitView>
   listDemoRequests(): Promise<DemoRequest[]>
   setDemoRequestStatus(id: string, status: DemoRequestStatus): Promise<DemoRequest>
   listPlatformAccounts(): Promise<PlatformAccount[]>

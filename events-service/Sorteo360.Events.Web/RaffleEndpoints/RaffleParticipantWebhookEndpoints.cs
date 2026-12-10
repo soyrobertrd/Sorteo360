@@ -56,6 +56,18 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        group.MapPost("participants/from-invitation", EnrollInvitationGuest)
+            .MapToApiVersion(1)
+            .WithName("EnrollInvitationGuest")
+            .WithSummary("Inscribe en el padrón a quien confirmó una invitación")
+            .WithDescription(
+                "Solo para convocatorias-service. Idempotente: si el correo ya está en el padrón no cambia nada.")
+            .RequireAuthorization(policy => policy.RequireRole(AuthorizationPolicies.PlatformService))
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         group.MapPost("participants/check-in", CheckInParticipant)
             .MapToApiVersion(1)
             .WithName("SetRaffleParticipantCheckIn")
@@ -204,6 +216,51 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             res.Total,
             res.Participants.Select(p => MapToDto(p, context)).ToList(),
             res.Rejected ?? []));
+    }
+
+    private static async Task<IResult> EnrollInvitationGuest(
+        [FromRoute] Guid eventId,
+        [FromBody] RaffleParticipantInputDto guest,
+        [FromServices] IRaffleParticipantRepository participants,
+        [FromServices] IPlanLimitGuard planLimits,
+        [FromServices] TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var email = guest.Email?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(email) || string.IsNullOrWhiteSpace(guest.FullName))
+            return new BaseError("Faltan el nombre o el correo.", "INVITATION_GUEST_INCOMPLETE", ErrorKind.Invalid).ToProblem();
+
+        // La cuenta de servicio no tiene cuenta propia: se lee sin el filtro.
+        var roster = await participants.ListByEventIdAsync(eventId, cancellationToken, bypassAccountFilter: true);
+        if (roster.IsFailure)
+            return roster.Error.ToProblem();
+
+        // Quien ya está no se toca: el formulario es público y no puede reescribir el padrón.
+        if (roster.Value.Any(p => string.Equals(p.Email, email, StringComparison.Ordinal)))
+            return Results.NoContent();
+
+        List<RaffleParticipantInput> inputs =
+        [
+            new(guest.FullName, email, guest.Company, null, null, guest.Phone, guest.QrCode, null,
+                guest.FirstName, guest.LastName, null),
+        ];
+
+        var capError = await EnforceParticipantPlanLimitAsync(
+            eventId, inputs, replaceExisting: false, participants, planLimits, cancellationToken, bypassAccountFilter: true);
+        if (capError is not null)
+            return capError;
+
+        var imported = await participants.ImportAsync(
+            eventId,
+            inputs,
+            replaceExisting: false,
+            markCheckedIn: false,
+            source: "invitation",
+            now: clock.GetUtcNow(),
+            cancellationToken: cancellationToken,
+            bypassAccountFilter: true);
+
+        return imported.IsFailure ? imported.Error.ToProblem() : Results.NoContent();
     }
 
     private static async Task<IResult> CheckInParticipant(

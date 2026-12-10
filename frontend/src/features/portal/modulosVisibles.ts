@@ -7,6 +7,7 @@ import { useFeatureSwitches } from '@/features/admin/hooks'
 export const MODULOS_DEL_PORTAL = [
   'sorteo',
   'convocatorias',
+  'contactos',
 ] as const satisfies readonly ModuleKey[]
 
 /**

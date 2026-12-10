@@ -44,7 +44,7 @@ export function ViewModeToggle<T extends string = ViewMode>({
         onClick={() => onChange(listKey)}
         aria-pressed={isList}
         className={cn(
-          'flex items-center gap-1.5 rounded-lg font-medium transition-all cursor-pointer',
+          'flex items-center gap-1.5 rounded-lg font-medium transition cursor-pointer',
           pad,
           isList
             ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgb(15_23_42/0.08)] ring-1 ring-slate-200/70 dark:bg-slate-900 dark:text-white dark:ring-slate-700'
@@ -60,7 +60,7 @@ export function ViewModeToggle<T extends string = ViewMode>({
         onClick={() => onChange(gridKey)}
         aria-pressed={isGrid}
         className={cn(
-          'flex items-center gap-1.5 rounded-lg font-medium transition-all cursor-pointer',
+          'flex items-center gap-1.5 rounded-lg font-medium transition cursor-pointer',
           pad,
           isGrid
             ? 'bg-white text-slate-900 shadow-[0_1px_2px_rgb(15_23_42/0.08)] ring-1 ring-slate-200/70 dark:bg-slate-900 dark:text-white dark:ring-slate-700'

@@ -37,6 +37,14 @@ export const FEATURE_CATALOGUE = [
     ],
   },
   {
+    key: 'contactos',
+    label: 'Contactos',
+    sidebarHeading: 'Contactos',
+    icon: IconoParticipantes,
+    route: '/contactos',
+    features: [],
+  },
+  {
     key: 'convocatorias',
     label: 'Invitaciones',
     sidebarHeading: 'Invitaciones',

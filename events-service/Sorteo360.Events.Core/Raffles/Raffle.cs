@@ -119,12 +119,6 @@ public sealed record Raffle
     public Guid? StartedById { get; init; }
 
     /// <summary>
-    /// La lista de DO Travel Awards que se aplicó al arrancar. Nulo en draft y también cuando no
-    /// había ninguna en vigor, que es lo que el acta tiene que poder decir.
-    /// </summary>
-    public Guid? AwardsBatchId { get; init; }
-
-    /// <summary>
     /// Dónde y hasta cuándo se retiran los premios, en texto libre. Lo dice el correo al ganador y
     /// se exige al completar; mientras tanto puede faltar (spec 03 §5.3).
     /// </summary>
@@ -292,12 +286,11 @@ public sealed record Raffle
         : UnitResult.Success<BaseError>();
 
     /// <summary>
-    /// Pasa el sorteo a <c>in_progress</c> y deja escrito quién lo arrancó, cuándo y con qué lista de
-    /// DO Travel Awards, que puede no haber. Solo desde draft: un segundo arranque es
+    /// Pasa el sorteo a <c>in_progress</c> y deja escrito quién lo arrancó y cuándo. Solo desde draft: un segundo arranque es
     /// <c>RAFFLE_NOT_DRAFT</c>, nunca un segundo congelado, y uno sobre un completado
     /// <c>RAFFLE_COMPLETED</c>.
     /// </summary>
-    public Result<Raffle, BaseError> Start(Guid? awardsBatchId, Guid startedById, DateTimeOffset now)
+    public Result<Raffle, BaseError> Start(Guid startedById, DateTimeOffset now)
     {
         var isDraft = EnsureDraft();
         if (isDraft.IsFailure)
@@ -308,7 +301,6 @@ public sealed record Raffle
             State = RaffleState.InProgress,
             StartedAt = now,
             StartedById = startedById,
-            AwardsBatchId = awardsBatchId,
             UpdatedAt = now,
             UpdatedById = startedById,
         };
@@ -403,7 +395,7 @@ public sealed record Raffle
     }
 
     /// <summary>
-    /// Vuelve a draft y olvida el arranque: quién, cuándo y con qué lista de DO Travel Awards. Solo
+    /// Vuelve a draft y olvida el arranque: quién, cuándo y Solo
     /// desde in_progress; que no haya sorteos lo comprueba quien llama, bajo el bloqueo. No toca
     /// <see cref="UpdatedAt"/>: eso dice que cambió el armado, y no cambió (ADR-0028).
     /// </summary>
@@ -418,7 +410,6 @@ public sealed record Raffle
             State = RaffleState.Draft,
             StartedAt = null,
             StartedById = null,
-            AwardsBatchId = null,
         };
     }
 }

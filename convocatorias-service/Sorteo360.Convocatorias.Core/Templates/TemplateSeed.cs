@@ -20,15 +20,6 @@ namespace Sorteo360.Convocatorias.Core.Templates;
 /// </summary>
 public static class TemplateSeed
 {
-    /// <summary>
-    /// El arte, dentro del cuerpo y como <c>&lt;img src&gt;</c> <c>https://</c>. Es el mismo para
-    /// todo roadshow hoy, así que se cambia como se cambia la copia: no hay columna
-    /// <c>arte_url</c>, ni endpoint de subida, ni comprobación de que la URL responda. Revisar
-    /// mil URLs en un envío convierte un CDN inestable en una campaña fallida, y un cliente de
-    /// correo que no puede cargar la imagen ya muestra el texto alternativo.
-    /// </summary>
-    private const string ArtworkUrl = "https://godominicanrepublic.com/assets/convocatorias/roadshow.jpg";
-
     /// <summary>Las filas sembradas, en el orden en que las inserta la migración.</summary>
     public static IReadOnlyList<Template> Rows { get; } =
     [
@@ -82,21 +73,21 @@ public static class TemplateSeed
           <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;">
               <tr>
-                <td><img src="{{{ArtworkUrl}}}" alt="Sorteo360" width="600" style="display:block;width:100%;height:auto;"></td>
+                <td style="padding:28px 24px;background:#0b2a4a;color:#ffffff;font-size:20px;font-weight:bold;">{{evento}}</td>
               </tr>
               <tr>
                 <td style="padding:24px;">
                   <p>Estimado/a {{nombre}}:</p>
-                  <p>El equipo organizador de Sorteo360 le invita a reservar la fecha de <strong>{{evento}}</strong>.</p>
+                  <p>Aparte la fecha en su agenda: queremos contar con usted en <strong>{{evento}}</strong>.</p>
                   <p><strong>Lugar:</strong> {{lugar}}<br><strong>Fecha:</strong> {{fecha}}</p>
-                  <p>En los próximos días recibirá la invitación con los detalles del programa y el enlace para registrarse.</p>
-                  <p>Cordialmente,<br>Sorteo360</p>
+                  <p>Pronto le enviaremos la invitación con los detalles y el enlace para confirmar su asistencia.</p>
+                  <p>Cordialmente,<br>El equipo organizador</p>
                 </td>
               </tr>
               <tr>
                 <td style="padding:16px 24px;background:#f4f4f4;font-size:12px;color:#555555;">
-                  <p>Recibe este correo porque figura en el directorio de contactos de Sorteo360.
-                     <a href="{{enlace_baja}}">Darse de baja</a>.</p>
+                  <p>Recibe este correo porque está en la lista de contactos del organizador. Puede dejar de recibirlos cuando quiera,
+                     conforme a la Ley 172-13 de protección de datos personales: <a href="{{enlace_baja}}">Darse de baja</a>.</p>
                 </td>
               </tr>
             </table>
@@ -110,24 +101,24 @@ public static class TemplateSeed
           <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;">
               <tr>
-                <td><img src="{{{ArtworkUrl}}}" alt="Sorteo360" width="600" style="display:block;width:100%;height:auto;"></td>
+                <td style="padding:28px 24px;background:#0b2a4a;color:#ffffff;font-size:20px;font-weight:bold;">{{evento}}</td>
               </tr>
               <tr>
                 <td style="padding:24px;">
                   <p>Estimado/a {{nombre}}:</p>
-                  <p>El equipo organizador de Sorteo360 tiene el gusto de invitarle a <strong>{{evento}}</strong>.</p>
+                  <p>Es un placer invitarle a <strong>{{evento}}</strong>.</p>
                   <p><strong>Lugar:</strong> {{lugar}}<br><strong>Fecha:</strong> {{fecha}}</p>
                   <p style="text-align:center;padding:16px 0;">
                     <a href="{{enlace_registro}}" style="display:inline-block;padding:12px 28px;background:#00a0df;color:#ffffff;text-decoration:none;font-weight:bold;">Confirmar asistencia</a>
                   </p>
-                  <p>El registro es personal. Si no puede asistir, puede reenviar esta invitación a la persona que le represente.</p>
-                  <p>Cordialmente,<br>Sorteo360</p>
+                  <p>Su registro es personal. Al confirmar recibirá su código QR de entrada.</p>
+                  <p>Cordialmente,<br>El equipo organizador</p>
                 </td>
               </tr>
               <tr>
                 <td style="padding:16px 24px;background:#f4f4f4;font-size:12px;color:#555555;">
-                  <p>Recibe este correo porque figura en el directorio de contactos de Sorteo360.
-                     <a href="{{enlace_baja}}">Darse de baja</a>.</p>
+                  <p>Recibe este correo porque está en la lista de contactos del organizador. Puede dejar de recibirlos cuando quiera,
+                     conforme a la Ley 172-13 de protección de datos personales: <a href="{{enlace_baja}}">Darse de baja</a>.</p>
                 </td>
               </tr>
             </table>
@@ -141,7 +132,7 @@ public static class TemplateSeed
           <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;">
               <tr>
-                <td><img src="{{{ArtworkUrl}}}" alt="Sorteo360" width="600" style="display:block;width:100%;height:auto;"></td>
+                <td style="padding:28px 24px;background:#0b2a4a;color:#ffffff;font-size:20px;font-weight:bold;">{{evento}}</td>
               </tr>
               <tr>
                 <td style="padding:24px;">
@@ -152,8 +143,8 @@ public static class TemplateSeed
                     <img src="{{qr}}" alt="Código QR de su registro" width="200" style="display:block;margin:0 auto;">
                   </p>
                   <p style="text-align:center;"><strong>Referencia:</strong> {{referencia}}</p>
-                  <p>Presente este código en la entrada el día del evento. También puede ver su entrada en línea: <a href="{{enlace_entrada}}">ver mi entrada</a>.</p>
-                  <p>Cordialmente,<br>Sorteo360</p>
+                  <p>Muestre este código desde su celular en la entrada. También puede ver su entrada en línea: <a href="{{enlace_entrada}}">ver mi entrada</a>.</p>
+                  <p>Cordialmente,<br>El equipo organizador</p>
                 </td>
               </tr>
             </table>
@@ -173,19 +164,19 @@ public static class TemplateSeed
           <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;">
               <tr>
-                <td><img src="{{{ArtworkUrl}}}" alt="Sorteo360" width="600" style="display:block;width:100%;height:auto;"></td>
+                <td style="padding:28px 24px;background:#0b2a4a;color:#ffffff;font-size:20px;font-weight:bold;">Sorteo360</td>
               </tr>
               <tr>
                 <td style="padding:24px;">
                   <p>Estimado/a {{nombre}}:</p>
                   <div style="white-space:pre-line;">{{mensaje}}</div>
-                  <p>Cordialmente,<br>Sorteo360</p>
+                  <p>Cordialmente,<br>El equipo organizador</p>
                 </td>
               </tr>
               <tr>
                 <td style="padding:16px 24px;background:#f4f4f4;font-size:12px;color:#555555;">
-                  <p>Recibe este correo porque figura en el directorio de contactos de Sorteo360.
-                     <a href="{{enlace_baja}}">Darse de baja</a>.</p>
+                  <p>Recibe este correo porque está en la lista de contactos del organizador. Puede dejar de recibirlos cuando quiera,
+                     conforme a la Ley 172-13 de protección de datos personales: <a href="{{enlace_baja}}">Darse de baja</a>.</p>
                 </td>
               </tr>
             </table>
@@ -199,7 +190,7 @@ public static class TemplateSeed
           <body style="margin:0;padding:0;background:#f4f4f4;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;">
               <tr>
-                <td><img src="{{{ArtworkUrl}}}" alt="Sorteo360" width="600" style="display:block;width:100%;height:auto;"></td>
+                <td style="padding:28px 24px;background:#0b2a4a;color:#ffffff;font-size:20px;font-weight:bold;">{{evento}}</td>
               </tr>
               <tr>
                 <td style="padding:24px;">
@@ -208,7 +199,7 @@ public static class TemplateSeed
                   <p>Su registro queda sin efecto y no tiene que hacer ninguna gestión.</p>
                   <p><strong>Referencia de su registro:</strong> {{referencia}}</p>
                   <p>Agradecemos su interés y lamentamos las molestias.</p>
-                  <p>Cordialmente,<br>Sorteo360</p>
+                  <p>Cordialmente,<br>El equipo organizador</p>
                 </td>
               </tr>
             </table>

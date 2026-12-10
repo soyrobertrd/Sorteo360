@@ -102,7 +102,7 @@ export function MiPlanTab() {
       <Card className="p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
               Plan actual
             </p>
             <h2 className="mt-1 flex items-center gap-2 font-sans text-2xl font-extrabold text-slate-900 dark:text-white">
@@ -226,7 +226,7 @@ export function MiPlanTab() {
                     key={plan.key}
                     type="button"
                     onClick={() => setSelectedPlan(plan.key as Exclude<PlanKey, 'free'>)}
-                    className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
+                    className={`rounded-xl border p-4 text-left transition cursor-pointer ${
                       selected
                         ? 'border-brand-deep bg-blue-50/60 ring-1 ring-brand-deep dark:border-blue-400 dark:bg-blue-950/40'
                         : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900'

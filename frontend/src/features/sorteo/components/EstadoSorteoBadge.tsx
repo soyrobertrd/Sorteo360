@@ -13,7 +13,7 @@ const styles: Record<RaffleState, string> = {
 export function EstadoSorteoBadge({ estado }: { estado: RaffleState }) {
   return (
     <span
-      className={`inline-block rounded-md border px-2.5 py-1 font-sans text-[10px] font-extrabold uppercase tracking-wider ${styles[estado]}`}
+      className={`inline-block rounded-md border px-2.5 py-1 font-sans text-[10px] font-extrabold ${styles[estado]}`}
     >
       {raffleStateLabel[estado]}
     </span>

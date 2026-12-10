@@ -6,9 +6,7 @@ namespace Sorteo360.Events.Core.Raffles;
 /// la entrega.
 /// <para>
 /// La identidad es <paramref name="IdentityKey"/> (ver <see cref="PersonIdentity"/>): el correo
-/// normalizado si lo tiene, o su ID si no. <paramref name="ContactId"/> viaja con ella
-/// solo como el identificador con el que se le pregunta al CRM, y es nulo mientras la escritura del
-/// contacto de quien se registró sigue pendiente en el CRM.
+/// normalizado si lo tiene, o su ID si no.
 /// </para>
 /// <para>
 /// No es la fila congelada del sorteo. Lo que se escribe al arrancar es otro tipo,
@@ -20,7 +18,6 @@ public sealed record Attendee(
     string FirstName,
     string LastName,
     string? Company,
-    Guid? ContactId,
     AttendeeOrigin Origin,
     DateTimeOffset CheckedInAt)
 {

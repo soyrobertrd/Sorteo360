@@ -24,7 +24,7 @@ public static class SetupGuards
 
     /// <summary>
     /// Subir el logo del patrocinador: el premio queda fijo una vez sorteado, como el resto de
-    /// su armado (<c>PRIZE_HAS_DRAWS</c>), y el logo es de su empresa patrocinadora, así que sin ella es
+    /// su armado (<c>PRIZE_HAS_DRAWS</c>), y el logo es de su patrocinador, así que sin ella es
     /// <c>PRIZE_NOT_SPONSORED</c>. En ese orden: lo que ya no se puede tocar se dice antes que lo que
     /// falta.
     /// </summary>
@@ -36,7 +36,7 @@ public static class SetupGuards
         if (noDraws.IsFailure)
             return noDraws;
 
-        return prize.SponsorCompanyId is null && string.IsNullOrWhiteSpace(prize.SponsorName)
+        return string.IsNullOrWhiteSpace(prize.SponsorName)
             ? UnitResult.Failure(RaffleErrors.PrizeNotSponsored())
             : UnitResult.Success<BaseError>();
     }

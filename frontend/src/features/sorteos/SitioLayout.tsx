@@ -5,9 +5,9 @@ import { PAGINAS_SORTEO, rutaSorteo } from './sorteosData'
 
 /** Clases de los botones de llamada a la acción de las páginas públicas (las del landing). */
 export const ctaPrimario =
-  'inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3 font-bold text-(--brand-primary-contrast) shadow-sm transition-all hover:bg-brand-deep hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
+  'inline-flex items-center justify-center rounded-xl bg-brand px-6 py-3 font-bold text-(--brand-primary-contrast) shadow-sm transition hover:bg-brand-deep hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 export const ctaSecundario =
-  'inline-flex items-center justify-center rounded-xl border border-border bg-card px-6 py-3 font-bold shadow-xs transition-all hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
+  'inline-flex items-center justify-center rounded-xl border border-border bg-card px-6 py-3 font-bold shadow-xs transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'
 
 const enlace =
   'rounded-sm transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand'

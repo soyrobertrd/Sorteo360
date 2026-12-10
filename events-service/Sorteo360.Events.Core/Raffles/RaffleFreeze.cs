@@ -12,34 +12,28 @@ public sealed record RaffleFreeze(Raffle Started, IReadOnlyList<RaffleAttendee> 
 {
     /// <summary>
     /// El congelado, decidido sobre el sorteo y las decisiones manuales tal como se leen bajo el
-    /// bloqueo de su fila, y sobre la puerta, la lista de DO Travel Awards y la respuesta del CRM
-    /// leídas en vivo antes de tomarlo. Puro: no lee nada ni mira la hora.
+    /// bloqueo de su fila, y sobre la puerta leída en vivo antes de tomarlo. Puro: no lee nada ni mira la hora.
     /// <para>
     /// <c>RAFFLE_NOT_DRAFT</c> si otro arranque llegó antes; <c>RAFFLE_NO_PARTICIPANTS</c> si el
-    /// bombo queda vacío, sea porque nadie llegó, porque todos quedaron fuera o porque la lista de
-    /// DO Travel Awards no coincide con nadie.
+    /// bombo queda vacío, sea porque nadie llegó o porque todos quedaron fuera.
     /// </para>
     /// </summary>
     public static Result<RaffleFreeze, BaseError> Create(
         Raffle locked,
         IReadOnlyList<Attendee> door,
-        Maybe<AwardsList> awardsList,
         IReadOnlyCollection<AttendeeOverride> overrides,
-        IReadOnlyDictionary<Guid, string?> mailability,
         Guid startedById,
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(locked);
         ArgumentNullException.ThrowIfNull(door);
         ArgumentNullException.ThrowIfNull(overrides);
-        ArgumentNullException.ThrowIfNull(mailability);
 
-        var batchId = awardsList.HasValue ? awardsList.Value.BatchId : (Guid?)null;
-        var started = locked.Start(batchId, startedById, now);
+        var started = locked.Start(startedById, now);
         if (started.IsFailure)
             return Result.Failure<RaffleFreeze, BaseError>(started.Error);
 
-        var classified = Qualification.Classify(door, awardsList, overrides, Maybe.From(mailability));
+        var classified = Qualification.Classify(door, overrides);
         if (classified.Qualified == 0)
             return Result.Failure<RaffleFreeze, BaseError>(RaffleErrors.NoParticipants());
 

@@ -36,16 +36,15 @@ public record PrizeResponse
     public IReadOnlyList<PrizeDrawSummary> Draws { get; init; } = [];
 
     /// <summary>Un premio recién creado: sin sorteos y sin logo, que se sube después.</summary>
-    public static PrizeResponse From(Prize prize) => From(prize, [], RaffleSponsorNames.None, sponsorLogo: null);
+    public static PrizeResponse From(Prize prize) => From(prize, [], sponsorLogo: null);
 
     public static PrizeResponse From(PrizeWithDraws prize, IReadOnlyDictionary<Guid, string?>? operatorNames = null) =>
-        From(prize.Prize, prize.Draws, RaffleSponsorNames.None, prize.SponsorLogo, operatorNames);
+        From(prize.Prize, prize.Draws, prize.SponsorLogo, operatorNames);
 
     /// <summary>El premio con sus sorteos, que llegan ya del más nuevo al más viejo.</summary>
     public static PrizeResponse From(
         Prize prize,
         IReadOnlyList<PrizeDraw> draws,
-        RaffleSponsorNames sponsorNames,
         StoredFile? sponsorLogo,
         IReadOnlyDictionary<Guid, string?>? operatorNames = null) => new()
     {
@@ -56,7 +55,7 @@ public record PrizeResponse
         Value = prize.Value,
         ImageUrl = prize.ImageStoredFileId is { } imgId ? $"/v1/files/{imgId}/content" : null,
         CreatedAt = prize.CreatedAt,
-        Sponsor = PrizeSponsorResponse.From(prize, sponsorNames, sponsorLogo),
+        Sponsor = PrizeSponsorResponse.From(prize, sponsorLogo),
         GroupField = prize.GroupField,
         State = PrizeState.Of(draws),
         Draws = draws.Select(d => PrizeDrawSummary.From(d, operatorNames)).ToList(),

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Asp.Versioning;
 using Microsoft.AspNetCore.OpenApi;
@@ -5,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
+using Sorteo360.Platform.Http;
 
 namespace Sorteo360.Platform.Configuration;
 
@@ -61,6 +63,18 @@ public static class WebServicesConfiguration
         // por lo que solo se incluyen los endpoints de esa versión. Se sirve en
         // /openapi/v1.json y lo consume la UI de Scalar.
         services.AddOpenApi("v1", configureOpenApiDocument);
+
+        // Respuestas RFC 7807 consistentes con traceId y manejador global de excepciones.
+        services.AddProblemDetails(options =>
+        {
+            options.CustomizeProblemDetails = context =>
+            {
+                context.ProblemDetails.Extensions.TryAdd(
+                    "traceId",
+                    Activity.Current?.Id ?? context.HttpContext.TraceIdentifier);
+            };
+        });
+        services.AddExceptionHandler<GlobalExceptionHandler>();
 
         return services;
     }

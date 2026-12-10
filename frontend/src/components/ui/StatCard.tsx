@@ -141,7 +141,7 @@ export function StatCard({
         <div className="min-w-0 flex-1 space-y-2">
           <span
             className={cn(
-              'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-105',
+              'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border duration-200 ',
               colorPreset.iconWrapper,
               iconClassName,
             )}
@@ -168,7 +168,7 @@ export function StatCard({
           <ArrowRight
             size={16}
             aria-hidden
-            className="mt-1 hidden shrink-0 text-slate-300 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-slate-600 sm:block dark:text-slate-600 dark:group-hover:text-slate-300"
+            className="mt-1 hidden shrink-0 text-slate-300 transition duration-200 group-hover:text-slate-600 sm:block dark:text-slate-600 dark:group-hover:text-slate-300"
           />
         )}
       </div>
@@ -184,10 +184,10 @@ export function StatCard({
   )
 
   const baseClasses = cn(
-    'min-w-0 rounded-2xl border bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 sm:p-5 dark:bg-slate-900 dark:shadow-none',
+    'min-w-0 rounded-2xl border bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition duration-200 sm:p-5 dark:bg-slate-900 dark:shadow-none',
     colorPreset.cardBorder,
     interactive &&
-      'group cursor-pointer hover:-translate-y-0.5 hover:shadow-md dark:hover:bg-slate-800/50',
+      'group cursor-pointer hover:shadow-md dark:hover:bg-slate-800/50',
     className,
   )
 

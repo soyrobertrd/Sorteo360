@@ -25,8 +25,8 @@ describe('el catálogo de interruptores', () => {
     }
   })
 
-  it('los módulos son los dos configurables en la plataforma', () => {
-    expect(FEATURE_CATALOGUE.map((m) => m.key)).toEqual(['sorteo', 'convocatorias'])
+  it('los módulos son los tres configurables en la plataforma', () => {
+    expect(FEATURE_CATALOGUE.map((m) => m.key)).toEqual(['sorteo', 'contactos', 'convocatorias'])
   })
 })
 

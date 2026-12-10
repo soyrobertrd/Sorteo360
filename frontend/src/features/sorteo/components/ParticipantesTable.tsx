@@ -692,9 +692,9 @@ export function ParticipantesTable({
       {/* Tabla de participantes */}
       <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left border-collapse text-xs">
+          <table className="tabla-tarjetas w-full min-w-[640px] text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 font-bold uppercase tracking-wider text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
+              <tr className="border-b border-slate-200 bg-slate-50 font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                 <th className="px-4 py-3">Participante</th>
                 <th className="px-4 py-3">{etiquetas.department}</th>
                 <th className="px-4 py-3">{sinPuerta(reglas) ? 'Boleto' : 'Check-in · Boleto'}</th>
@@ -756,7 +756,10 @@ export function ParticipantesTable({
                         )}
                       </td>
 
-                      <td className="px-4 py-3 align-top text-slate-700 dark:text-slate-300">
+                      <td
+                        data-label={etiquetas.department}
+                        className="px-4 py-3 align-top text-slate-700 dark:text-slate-300"
+                      >
                         {/* Primero el área (la columna se llama como en el archivo); debajo, la
                             empresa, que en un padrón de empleados es la misma para todos. */}
                         <div className="font-medium">{row.department || '—'}</div>
@@ -768,7 +771,10 @@ export function ParticipantesTable({
                         )}
                       </td>
 
-                      <td className="px-4 py-3 align-top">
+                      <td
+                        data-label={sinPuerta(reglas) ? 'Boleto' : 'Check-in · Boleto'}
+                        className="px-4 py-3 align-top"
+                      >
                         <div className="flex flex-wrap items-center gap-2">
                           {sinPuerta(reglas) ? null : row.participantId || row.qrCode ? (
                             <button
@@ -820,7 +826,7 @@ export function ParticipantesTable({
                         </div>
                       </td>
 
-                      <td className="px-4 py-3 align-top space-y-1">
+                      <td data-label="Elegibilidad" className="px-4 py-3 align-top space-y-1">
                         {row.qualified ? (
                           <Badge variant="emerald">Califica</Badge>
                         ) : !row.checkedIn &&
@@ -1395,7 +1401,7 @@ function EscanerCheckinModal({
 
         {recentScans.length > 0 && (
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="text-[11px] font-bold text-slate-500">
               Lecturas recientes
             </div>
             <div className="space-y-1.5 max-h-44 overflow-y-auto">
@@ -1463,7 +1469,7 @@ function QrIndividualModal({
     <Modal title="Pase & Código QR del Participante" onClose={onClose}>
       <div className="space-y-4 text-center">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+          <div className="text-[11px] font-bold text-blue-600 dark:text-blue-400">
             {eventoNombre}
           </div>
           <h4 className="text-lg font-black text-slate-900 dark:text-slate-100 mt-0.5">

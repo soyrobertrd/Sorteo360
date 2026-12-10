@@ -280,10 +280,7 @@ export function ConvocatoriasDashboardPage() {
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center justify-between font-sans text-sm font-bold text-slate-900 dark:text-white">
                     {label}
-                    <ArrowRight
-                      size={14}
-                      className="text-slate-300 transition-transform group-hover:translate-x-1 group-hover:text-blue-600"
-                    />
+                    <ArrowRight size={14} className="text-slate-300 group-hover:text-blue-600" />
                   </p>
                   <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                     {description}

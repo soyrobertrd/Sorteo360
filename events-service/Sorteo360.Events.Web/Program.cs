@@ -84,6 +84,7 @@ var app = builder.Build();
 // Traefik, para que todo lo que venga después, como un límite por IP, vea al cliente y no
 // al proxy.
 app.UseForwardedHeaders();
+app.UseExceptionHandler();
 app.UseResponseCompression();
 
 // Las migraciones de EF Core son la única autoridad del esquema: se aplican las
@@ -144,11 +145,13 @@ app.UseSerilogRequestLogging(options =>
 var apiDocsEnabled = !app.Environment.IsProduction()
     || app.Configuration.GetValue<bool>("ApiDocs:Enabled");
 
+// El limitador va antes de autenticación para cortar floods anónimos sin validar JWT.
+app.UseRateLimiter();
+
 // Autenticación (JWT de Keycloak) y autorización (políticas por rol + fallback
 // que exige usuario autenticado en todo endpoint sin AllowAnonymous).
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseRateLimiter();
 app.UseMiddleware<RequireAccountClaimMiddleware>();
 
 if (apiDocsEnabled)

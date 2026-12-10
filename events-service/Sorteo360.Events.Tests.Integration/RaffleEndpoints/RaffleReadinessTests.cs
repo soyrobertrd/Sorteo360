@@ -34,7 +34,7 @@ public sealed class RaffleReadinessTests : IClassFixture<RaffleAttendanceApiDbFa
 
         raffle.IsReadyToStart.ShouldBe(true);
         raffle.BlockingReasons.ShouldNotBeNull().ShouldBeEmpty();
-        raffle.Warnings.ShouldBe(["awards_list_not_in_force"]);
+        raffle.Warnings.ShouldBeEmpty();
     }
 
     [Fact]

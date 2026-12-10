@@ -15,7 +15,7 @@ namespace Sorteo360.Events.Tests.Integration.RaffleEndpoints;
 /// <c>DELETE …/raffle</c>: la salida de un sorteo creado en el evento equivocado. Solo en draft,
 /// donde todavía no hay nada congelado ni sorteado; después el sorteo es evidencia.
 /// </summary>
-public sealed class RaffleDeleteEndpointsTests : IClassFixture<RaffleAttendanceApiDbFactory>, IDisposable
+public sealed class RaffleDeleteEndpointsTests : IClassFixture<RaffleAttendanceApiDbFactory>
 {
     private readonly RaffleAttendanceApiDbFactory _factory;
     private readonly HttpClient _client;
@@ -27,9 +27,6 @@ public sealed class RaffleDeleteEndpointsTests : IClassFixture<RaffleAttendanceA
         _client = factory.CreateClient();
         _api = new RaffleTestApi(factory, _client);
     }
-
-    /// <summary>La lista de DO Travel Awards es una para toda la aplicación: ningún test la deja puesta.</summary>
-    public void Dispose() => _factory.Awards.ClearInForce();
 
     [Fact]
     public async Task Delete_Returns204AndRemovesTheRaffleWithItsRoundsAndPrizes_WhenItIsADraft()

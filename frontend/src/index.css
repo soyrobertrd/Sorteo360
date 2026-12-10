@@ -480,3 +480,41 @@ dialog::backdrop {
     opacity: 1;
   }
 }
+
+/* Debajo de 768 px cada fila es una tarjeta: la cabecera se oculta y cada celda lleva su rótulo
+   (data-label). Sin capa, para ganar a las utilidades de la celda. */
+@media (max-width: 767px) {
+  .tabla-tarjetas,
+  .tabla-tarjetas tbody,
+  .tabla-tarjetas tr {
+    display: block;
+    min-width: 0;
+  }
+  .tabla-tarjetas thead {
+    display: none;
+  }
+  .tabla-tarjetas tr {
+    padding-block: 0.5rem;
+  }
+  .tabla-tarjetas td {
+    display: flow-root;
+    padding: 0.25rem 1rem;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tabla-tarjetas td[data-label]::before {
+    content: attr(data-label);
+    float: left;
+    margin-right: 1rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .tabla-tarjetas td:first-child {
+    font-size: 0.875rem;
+    text-align: left;
+  }
+  .tabla-tarjetas td:first-child::before {
+    content: none;
+  }
+}

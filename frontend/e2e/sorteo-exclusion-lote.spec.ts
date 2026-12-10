@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { abrir } from './sorteo.helpers'
 
-// Exclusión en lote (plans/exclusion-en-lote.md): quien ganó en un sorteo de la fiesta no gana en
+// Exclusión en lote (plans/reglas.md): quien ganó en un sorteo de la fiesta no gana en
 // otro. Corre en modo `mock`: la Fiesta de Navidad 2025 (ev-0003) está completada con dos ganadores
 // vivos, David Miller y Sofia Bianchi; el borrador es el de ev-0001.
 

@@ -40,11 +40,6 @@ public sealed class CreatePrizesRequestValidator : AbstractValidator<CreatePrize
             .InclusiveBetween(MinQuantity, MaxQuantity)
             .WithMessage($"La cantidad de premios debe estar entre {MinQuantity} y {MaxQuantity}.");
 
-        RuleFor(x => x.SponsorContactId)
-            .Null()
-            .When(x => x.SponsorCompanyId is null)
-            .WithMessage("El contacto del patrocinador solo puede indicarse junto con su empresa.");
-
         RuleFor(x => x.SponsorName)
             .MaximumLength(NameMaxLength)
             .WithMessage($"El nombre del patrocinador no puede superar {NameMaxLength} caracteres.");

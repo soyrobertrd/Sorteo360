@@ -23,7 +23,6 @@ public sealed class PrizeSponsorLogoEndpointsTests : IClassFixture<RaffleComplet
     {
         _factory = factory;
         _factory.Realm.ServeDefaults();
-        _factory.Crm.ServeAnyCompany();
         _client = factory.CreateClient();
         _api = new RaffleTestApi(factory, _client);
     }
@@ -165,34 +164,31 @@ public sealed class PrizeSponsorLogoEndpointsTests : IClassFixture<RaffleComplet
         (await _api.GetRaffleAsync(eventId)).Rounds.Single().Prizes.Single().Sponsor.ShouldBeNull();
 
         // Sin el logo viejo enganchado: volver a patrocinarlo no lo trae de vuelta.
-        await PatchSponsorAsync(eventId, prizeId, roundId, Guid.NewGuid());
+        await PatchSponsorAsync(eventId, prizeId, roundId, "Otra marca");
         (await SponsorOfAsync(eventId)).Logo.ShouldBeNull();
     }
 
     [Fact]
-    public async Task UpdatePrize_UnlinksTheLogo_WhenTheSponsorCompanyChanges()
+    public async Task UpdatePrize_UnlinksTheLogo_WhenTheSponsorChanges()
     {
         var (eventId, prizeId) = await SponsoredPrizeAsync();
         await UploadAsync(eventId, prizeId);
         var roundId = (await _api.GetRaffleAsync(eventId)).Rounds.Single().Id;
-        var otherCompany = Guid.NewGuid();
-
-        await PatchSponsorAsync(eventId, prizeId, roundId, otherCompany);
+        await PatchSponsorAsync(eventId, prizeId, roundId, "Barceló");
 
         var sponsor = await SponsorOfAsync(eventId);
-        sponsor.CompanyId.ShouldBe(otherCompany);
+        sponsor.CompanyName.ShouldBe("Barceló");
         sponsor.Logo.ShouldBeNull();
     }
 
     [Fact]
-    public async Task UpdatePrize_KeepsTheLogo_WhenTheSponsorCompanyStaysTheSame()
+    public async Task UpdatePrize_KeepsTheLogo_WhenTheSponsorStaysTheSame()
     {
         var (eventId, prizeId) = await SponsoredPrizeAsync();
         var fileId = await UploadAsync(eventId, prizeId);
         var raffle = await _api.GetRaffleAsync(eventId);
-        var companyId = raffle.Rounds.Single().Prizes.Single().Sponsor!.CompanyId!.Value;
 
-        await PatchSponsorAsync(eventId, prizeId, raffle.Rounds.Single().Id, companyId, name: "Ron añejo");
+        await PatchSponsorAsync(eventId, prizeId, raffle.Rounds.Single().Id, "Brugal", name: "Ron añejo");
 
         (await SponsorOfAsync(eventId)).Logo!.FileId.ShouldBe(fileId);
     }
@@ -207,12 +203,12 @@ public sealed class PrizeSponsorLogoEndpointsTests : IClassFixture<RaffleComplet
         return new MultipartFormDataContent { { file, "file", fileName } };
     }
 
-    /// <summary>Un sorteo en draft con un solo premio patrocinado por una empresa nueva.</summary>
+    /// <summary>Un sorteo en draft con un solo premio patrocinado.</summary>
     private async Task<(Guid EventId, Guid PrizeId)> SponsoredPrizeAsync()
     {
         var eventId = await _api.CreateEventWithRaffleAsync();
         var prizes = await _api.CreatePrizesAsync(
-            eventId, await _api.CreateRoundAsync(eventId), "Ron", sponsorCompanyId: Guid.NewGuid());
+            eventId, await _api.CreateRoundAsync(eventId), "Ron", sponsorName: "Brugal");
         return (eventId, prizes.Single().Id);
     }
 
@@ -224,11 +220,11 @@ public sealed class PrizeSponsorLogoEndpointsTests : IClassFixture<RaffleComplet
         return (await response.Content.ReadFromJsonAsync<PrizeSponsorLogoResponse>())!.FileId;
     }
 
-    private async Task PatchSponsorAsync(Guid eventId, Guid prizeId, Guid roundId, Guid companyId, string name = "Ron")
+    private async Task PatchSponsorAsync(Guid eventId, Guid prizeId, Guid roundId, string sponsorName, string name = "Ron")
     {
         var patch = await _client.PatchAsJsonAsync(PrizeUrl(eventId, prizeId), new UpdatePrizeRequest
         {
-            RoundId = roundId, Name = name, SponsorCompanyId = companyId,
+            RoundId = roundId, Name = name, SponsorName = sponsorName,
         });
         patch.StatusCode.ShouldBe(HttpStatusCode.NoContent, await patch.Content.ReadAsStringAsync());
     }

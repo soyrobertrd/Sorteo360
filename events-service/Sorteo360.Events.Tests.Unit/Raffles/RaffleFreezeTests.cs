@@ -1,4 +1,3 @@
-using CSharpFunctionalExtensions;
 using Sorteo360.Events.Core.Raffles;
 using Shouldly;
 
@@ -17,15 +16,13 @@ public sealed class RaffleFreezeTests
     [Fact]
     public void Create_ReturnsTheStartedRaffleAndOneRowPerPersonAtTheDoor_WhenSomebodyQualifies()
     {
-        var batchId = Guid.NewGuid();
         var door = new[] { Invitee("ana@agencia.com"), Invitee("luis@sorteo360.local"), Invitee("pedro@agencia.com") with { Origin = AttendeeOrigin.WalkIn } };
-        var awards = Maybe.From(new AwardsList(batchId, new HashSet<string> { "ana@agencia.com", "luis@sorteo360.local" }));
+        var exclude = new AttendeeOverride("pedro@agencia.com", AttendeeOverrideDecision.Excluded, "Sin premio", UserId, Now);
 
-        var result = RaffleFreeze.Create(Draft, door, awards, [], AllClear(door), UserId, Now);
+        var result = RaffleFreeze.Create(Draft, door, [exclude], UserId, Now);
 
         var freeze = result.Value;
         freeze.Started.State.ShouldBe(RaffleState.InProgress);
-        freeze.Started.AwardsBatchId.ShouldBe(batchId);
         freeze.Started.StartedAt.ShouldBe(Now);
         freeze.Attendees.Select(a => a.IdentityKey).ShouldBe(door.Select(a => a.IdentityKey), ignoreOrder: true);
         freeze.Attendees.Count(a => a.Qualified).ShouldBe(2);
@@ -37,7 +34,7 @@ public sealed class RaffleFreezeTests
         var door = new[] { Invitee("ana@sorteo360.local") };
         var include = new AttendeeOverride("ana@sorteo360.local", AttendeeOverrideDecision.Included, "Invitada", UserId, Now);
 
-        var result = RaffleFreeze.Create(Draft, door, Maybe<AwardsList>.None, [include], AllClear(door), UserId, Now);
+        var result = RaffleFreeze.Create(Draft, door, [include], UserId, Now);
 
         var row = result.Value.Attendees.ShouldHaveSingleItem();
         row.Qualified.ShouldBeTrue();
@@ -47,7 +44,7 @@ public sealed class RaffleFreezeTests
     [Fact]
     public void Create_ReturnsRaffleNoParticipants_WhenNobodyIsAtTheDoor()
     {
-        var result = RaffleFreeze.Create(Draft, [], Maybe<AwardsList>.None, [], AllClear([]), UserId, Now);
+        var result = RaffleFreeze.Create(Draft, [], [], UserId, Now);
 
         result.Error.Code.ShouldBe("RAFFLE_NO_PARTICIPANTS");
     }
@@ -62,18 +59,7 @@ public sealed class RaffleFreezeTests
             new("luis@turismo.com.do", AttendeeOverrideDecision.Excluded, "Sin premio", UserId, Now),
         ];
 
-        var result = RaffleFreeze.Create(Draft, door, Maybe<AwardsList>.None, exclusions, AllClear(door), UserId, Now);
-
-        result.Error.Code.ShouldBe("RAFFLE_NO_PARTICIPANTS");
-    }
-
-    [Fact]
-    public void Create_ReturnsRaffleNoParticipants_WhenTheAwardsListMatchesNobody()
-    {
-        var door = new[] { Invitee("ana@agencia.com") };
-        var awards = Maybe.From(new AwardsList(Guid.NewGuid(), new HashSet<string> { "otro@agencia.com" }));
-
-        var result = RaffleFreeze.Create(Draft, door, awards, [], AllClear(door), UserId, Now);
+        var result = RaffleFreeze.Create(Draft, door, exclusions, UserId, Now);
 
         result.Error.Code.ShouldBe("RAFFLE_NO_PARTICIPANTS");
     }
@@ -84,20 +70,16 @@ public sealed class RaffleFreezeTests
         var door = new[] { Invitee("ana@agencia.com") };
         var started = Draft with { State = RaffleState.InProgress };
 
-        var result = RaffleFreeze.Create(started, door, Maybe<AwardsList>.None, [], AllClear(door), UserId, Now);
+        var result = RaffleFreeze.Create(started, door, [], UserId, Now);
 
         result.Error.Code.ShouldBe("RAFFLE_NOT_DRAFT");
     }
-
-    private static IReadOnlyDictionary<Guid, string?> AllClear(IEnumerable<Attendee> door) =>
-        door.Where(a => a.ContactId is not null).ToDictionary(a => a.ContactId!.Value, _ => (string?)null);
 
     private static Attendee Invitee(string email) => new(
         IdentityKey: email,
         FirstName: "Nombre",
         LastName: "Apellido",
         Company: "Agencia",
-        ContactId: Guid.NewGuid(),
         Origin: AttendeeOrigin.Invited,
         CheckedInAt: Now);
 }

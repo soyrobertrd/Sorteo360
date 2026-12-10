@@ -1287,6 +1287,35 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                     b.ToTable("quick_raffle_usage", "events");
                 });
 
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.QuickSplitData", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Groups")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("groups");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("mode");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("quick_split", "events");
+                });
+
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleAttendeeData", b =>
                 {
                     b.Property<Guid>("Id")

@@ -62,7 +62,7 @@ const UI_LANG: Record<
     badgeConcluded: 'Evento concluido',
     aboutTitle: 'Sobre este evento',
     aboutText: (opt) =>
-      `Evento institucional de promoción turística${opt ? ` organizado por ${opt}` : ''} con la finalidad de fortalecer las relaciones comerciales, promover los destinos del país y conectar con socios estratégicos del sector.`,
+      `Evento${opt ? ` organizado por ${opt}` : ''}. Confirme su asistencia y reciba su código QR de entrada.`,
     highlightsHeader: 'Lo que debes saber',
     highlightType: (type, opt) =>
       `Evento tipo ${eventoTypeLabel[type as keyof typeof eventoTypeLabel] || type}${opt ? `, organizado por ${opt}` : ''}.`,
@@ -121,8 +121,7 @@ const UI_LANG: Record<
     badgeOfficial: 'Publication Officielle',
     badgeConcluded: 'Événement Terminé',
     aboutTitle: 'À propos de cet événement',
-    aboutText: (opt) =>
-      `Événement institutionnel de promotion touristique${opt ? ` organisé par ${opt}` : ''} visant à renforcer les relations commerciales et promouvoir les destinations nationales.`,
+    aboutText: (opt) => `Événement${opt ? ` organisé par ${opt}` : ''}.`,
     highlightsHeader: 'Informations Clés',
     highlightType: (type, opt) => `Événement de type ${type}${opt ? `, organisé par ${opt}` : ''}.`,
     highlightSede: (sede) => `Se déroulera à ${sede}.`,
@@ -151,8 +150,7 @@ const UI_LANG: Record<
     badgeOfficial: 'Publicação Oficial',
     badgeConcluded: 'Evento Concluído',
     aboutTitle: 'Sobre este evento',
-    aboutText: (opt) =>
-      `Evento institucional de promoção turística${opt ? ` organizado por ${opt}` : ''} com o objetivo de fortalecer as relações comerciais e promover os destinos do país.`,
+    aboutText: (opt) => `Evento${opt ? ` organizado por ${opt}` : ''}.`,
     highlightsHeader: 'Informações importantes',
     highlightType: (type, opt) => `Evento do tipo ${type}${opt ? `, organizado por ${opt}` : ''}.`,
     highlightSede: (sede) => `Será realizado em ${sede}.`,
@@ -181,8 +179,7 @@ const UI_LANG: Record<
     badgeOfficial: 'Offizielle Publikation',
     badgeConcluded: 'Veranstaltung Beendet',
     aboutTitle: 'Über diese Veranstaltung',
-    aboutText: (opt) =>
-      `Offizielle Tourismusförderungsveranstaltung${opt ? `, organisiert von ${opt}` : ''}.`,
+    aboutText: (opt) => `Veranstaltung${opt ? `, organisiert von ${opt}` : ''}.`,
     highlightsHeader: 'Wichtige Informationen',
     highlightType: (type, opt) =>
       `Veranstaltungstyp: ${type}${opt ? `, organisiert von ${opt}` : ''}.`,
@@ -212,8 +209,7 @@ const UI_LANG: Record<
     badgeOfficial: 'Pubblicazione Ufficiale',
     badgeConcluded: 'Evento Concluso',
     aboutTitle: "Informazioni sull'evento",
-    aboutText: (opt) =>
-      `Evento istituzionale di promozione turistica${opt ? ` organizzato da ${opt}` : ''}.`,
+    aboutText: (opt) => `Evento${opt ? ` organizzato da ${opt}` : ''}.`,
     highlightsHeader: 'Cosa devi sapere',
     highlightType: (type, opt) => `Evento tipo ${type}${opt ? `, organizzato da ${opt}` : ''}.`,
     highlightSede: (sede) => `Si terrà a ${sede}.`,
@@ -320,12 +316,12 @@ export function PublicEventoDetailPage() {
               {eventoTypeLabel[evento.type]}
             </span>
             {isClosed && (
-              <span className="rounded-md bg-slate-800/90 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
+              <span className="rounded-md bg-slate-800/90 px-3 py-1 text-xs font-extrabold text-white">
                 {t.badgeConcluded}
               </span>
             )}
             {!isClosed && (
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/90 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/90 px-3 py-1 text-xs font-extrabold text-white">
                 {t.badgeOfficial}
               </span>
             )}
@@ -363,9 +359,7 @@ export function PublicEventoDetailPage() {
               </div>
 
               <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  {t.highlightsHeader}
-                </h3>
+                <h3 className="text-xs font-bold text-slate-400">{t.highlightsHeader}</h3>
                 <ul className="space-y-2">
                   {highlights.map((item) => (
                     <li
@@ -418,7 +412,7 @@ export function PublicEventoDetailPage() {
                     <img
                       src={src}
                       alt={`Foto ${idx + 1}`}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
+                      className="h-full w-full object-cover "
                     />
                     <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold">
                       {t.galleryExpand}

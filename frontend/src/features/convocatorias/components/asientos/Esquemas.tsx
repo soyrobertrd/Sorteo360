@@ -46,7 +46,7 @@ type Ocupante = (mesa: number, silla: number) => Invitado | null
 export function Escenario({ texto, children }: { texto: string; children?: ReactNode }) {
   return (
     <div className="mx-auto mb-5 flex w-3/4 flex-col items-center gap-2 rounded-b-3xl bg-slate-800 px-4 py-2 text-white dark:bg-slate-700">
-      <span className="text-[10px] font-black uppercase tracking-[0.3em]">{texto}</span>
+      <span className="text-[10px] font-black ">{texto}</span>
       {children}
     </div>
   )

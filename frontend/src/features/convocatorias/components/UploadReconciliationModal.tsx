@@ -74,7 +74,7 @@ export function UploadReconciliationModal({
             {/* Grid de Buckets */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/30">
-                <p className="text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider dark:text-emerald-300">
+                <p className="text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300">
                   Coinciden con CRM
                 </p>
                 <p className="text-2xl font-black text-emerald-700 dark:text-emerald-400 mt-1">
@@ -86,7 +86,7 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 dark:border-blue-900/40 dark:bg-blue-950/30">
-                <p className="text-[10px] font-extrabold text-blue-800 uppercase tracking-wider dark:text-blue-300">
+                <p className="text-[10px] font-extrabold text-blue-800 dark:text-blue-300">
                   Nuevos sin match
                 </p>
                 <p className="text-2xl font-black text-blue-700 dark:text-blue-400 mt-1">
@@ -98,7 +98,7 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-3 dark:border-rose-900/40 dark:bg-rose-950/30">
-                <p className="text-[10px] font-extrabold text-rose-800 uppercase tracking-wider dark:text-rose-300">
+                <p className="text-[10px] font-extrabold text-rose-800 dark:text-rose-300">
                   Excluidos Supresión
                 </p>
                 <p className="text-2xl font-black text-rose-700 dark:text-rose-400 mt-1">
@@ -110,9 +110,7 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-                <p className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
-                  Ya en la campaña
-                </p>
+                <p className="text-[10px] font-extrabold text-slate-500 ">Ya en la campaña</p>
                 <p className="text-xl font-bold text-slate-700 dark:text-slate-300 mt-1">
                   {metrics.alreadyRecipient}
                 </p>
@@ -120,9 +118,7 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-                <p className="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
-                  Duplicados en archivo
-                </p>
+                <p className="text-[10px] font-extrabold text-slate-500 ">Duplicados en archivo</p>
                 <p className="text-xl font-bold text-slate-700 dark:text-slate-300 mt-1">
                   {metrics.duplicateInFile}
                 </p>
@@ -130,7 +126,7 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900/40 dark:bg-amber-950/30">
-                <p className="text-[10px] font-extrabold text-amber-800 uppercase tracking-wider dark:text-amber-300">
+                <p className="text-[10px] font-extrabold text-amber-800 dark:text-amber-300">
                   Mal formados
                 </p>
                 <p className="text-xl font-bold text-amber-700 dark:text-amber-400 mt-1">

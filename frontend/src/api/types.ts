@@ -79,6 +79,8 @@ export type ApiErrorCode =
   | 'DEMO_REQUEST_NOT_FOUND'
   | 'QUICK_RAFFLE_INVALID'
   | 'QUICK_RAFFLE_LOCKED'
+  | 'QUICK_SPLIT_INVALID'
+  | 'QUICK_SPLIT_NOT_FOUND'
   | 'CONNECTOR_NOT_FOUND'
   | 'CONNECTOR_UNAVAILABLE'
   | 'CONNECTOR_SECRET_KEY_MISSING'
@@ -90,6 +92,7 @@ export type ApiErrorCode =
   | 'DOOR_INACTIVE'
   | 'DOOR_VENDORS_ONLY'
   | 'DOOR_WALK_INS_CLOSED'
+  | 'DOOR_CAPACITY_REACHED'
   | 'CHECK_IN_NOT_FOUND'
   | 'PRESENCE_INVALID'
   | 'PRESENCE_NO_LIVE_DRAW'
@@ -273,11 +276,9 @@ export type ApiErrorCode =
   | 'REGISTRATION_NOT_FOUND'
   | 'ATTENDANCE_UNAVAILABLE'
   | 'ATTENDANCE_TOO_MANY_ROWS'
-  | 'PARTICIPANT_WALK_IN'
-  | 'PARTICIPANT_CONTACT_UNRESOLVED'
-  | 'PARTICIPANT_SUSPENDED'
-  | 'PARTICIPANT_DO_NOT_INVITE'
   | 'PARTICIPANT_NOT_CHECKED_IN'
+  | 'CONTACT_NOT_FOUND'
+  | 'CONTACT_OPTED_OUT'
 
 export const CATEGORIAS_PROVEEDOR = [
   'Venue',
@@ -534,8 +535,24 @@ export interface ContactClassificationResponse {
  * respuesta, `canBeEmailed` y `suppressionReason`; lo que la ficha muestra de más vive
  * en el store local.
  */
+export interface ContactInput {
+  firstName?: string | null
+  lastName?: string | null
+  email?: string | null
+  phone?: string | null
+  company?: string | null
+}
+
+export interface ContactImportResult {
+  created: number
+  updated: number
+  /** Sin nombre o sin un correo válido. */
+  skipped: number
+}
+
 export interface ContactResponse {
   id: string
+  doNotInvite?: boolean
   name: string
   firstName: string
   lastName: string
@@ -1670,13 +1687,10 @@ export type RaffleVisualStyle = 'roulette' | 'ball_tombola' | 'sequential_names'
 
 /** Lo que impide arrancar. Solo en `draft`. */
 export type RaffleBlockingReason =
-  | 'no_qualified_attendees'
-  | 'attendance_unavailable'
-  | 'attendance_too_many_rows'
-  | 'crm_unavailable'
+  'no_qualified_attendees' | 'attendance_unavailable' | 'attendance_too_many_rows'
 
 /** Lo que conviene saber sin que frene. */
-export type RaffleWarning = 'awards_list_not_in_force' | 'attendance_copy_stale' | 'no_prizes'
+export type RaffleWarning = 'attendance_copy_stale' | 'no_prizes'
 
 /** No se guarda: sale de los sorteos del premio y de sus entregas. */
 export type PrizeState = 'undrawn' | 'drawn' | 'redeemed'
@@ -1736,7 +1750,7 @@ export interface PrizeDrawSummary {
   winnerName: string
   winnerCompany: string | null
   /**
-   * Lo que el tablero de ganadores muestra junto al nombre (plans/agente-a §A33). Opcionales hasta
+   * Lo que el tablero de ganadores muestra junto al nombre (plans/tareas-completadas.md §A33). Opcionales hasta
    * que el servicio los sirva; sin ellos el tablero cae al nombre y la empresa.
    */
   winnerTicketNumber?: string | null
@@ -1802,12 +1816,9 @@ export interface PrizeResponse {
   draws: PrizeDrawSummary[]
 }
 
-/** El patrocinador de un premio. Sin CRM, solo `companyName` (el texto que escribió el operador). */
+/** El patrocinador de un premio: el texto que escribió el operador. */
 export interface PrizeSponsorResponse {
-  companyId: string | null
   companyName: string | null
-  contactId: string | null
-  contactName: string | null
 }
 
 export interface RaffleRoundResponse {
@@ -1863,7 +1874,6 @@ export interface RaffleResponse {
   witnessTwoIdentityDocument: string | null
   startedAt: string | null
   startedById: string | null
-  awardsBatchId: string | null
   pickupInstructions: string | null
   /** Los firmantes que el certificado de premio propone, en el orden de sus líneas; 0 a 2. */
   certificateSigners: CertificateSigner[]
@@ -2035,18 +2045,9 @@ export interface RaffleTotals {
   qualifiedParticipants: number
 }
 
-/**
- * Por qué un asistente no califica, en el orden en que se evalúa (spec raffles/01 §6). Los cuatro
- * primeros no los vence ninguna decisión manual.
- */
+/** Por qué un asistente no califica. */
 export type RaffleExclusionReason =
-  | 'walk_in'
-  | 'contact_unresolved'
-  | 'suspended'
-  | 'do_not_invite'
   | 'manually_excluded'
-  | 'not_awards_member'
-  | 'dominican_domain'
   /** Tiene un premio vivo en un sorteo vinculado (mismo evento): no entra a este bombo. */
   | 'won_in_linked_raffle'
 
@@ -2085,7 +2086,6 @@ export interface RaffleAttendeesResponse {
   qualified: number | null
   attendanceFetchedAt: string | null
   attendanceStatus: AttendanceStatus
-  awardsBatchId: string | null
   attendees: RaffleAttendeeResponse[] | null
 }
 
@@ -2232,7 +2232,7 @@ export interface ImportRaffleParticipantsRequest {
   participants: RaffleParticipantInput[]
   replaceExisting?: boolean
   markCheckedIn?: boolean
-  source?: 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook' | 'door'
+  source?: 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook' | 'door' | 'invitation'
 }
 
 export interface RaffleParticipantItem {
@@ -2257,7 +2257,8 @@ export interface RaffleParticipantItem {
   /** Por qué puerta y quién registró la entrada (nulos si entró sin puerta). */
   checkedInDoorName?: string | null
   checkedInByName?: string | null
-  source: 'convocatoria' | 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook' | 'door'
+  source:
+    'convocatoria' | 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook' | 'door' | 'invitation'
   qualified: boolean
   override: AttendeeOverrideDecision | null
   /** Por qué no entra hoy, calculado por el servicio en cada lectura. Solo se usa `won_in_linked_raffle`. */
@@ -2278,7 +2279,7 @@ export interface RaffleParticipantImportRejection {
   reason: 'missing_email_and_id'
 }
 
-// ---------- Cuentas: registro y activación (events-service, plans/sorteo360.md §9.3) ----------
+// ---------- Cuentas: registro y activación (events-service, plans/reglas.md §9.3) ----------
 
 export type AccountPlanKey = 'free' | 'basic' | 'pro' | 'advanced'
 export type AccountBillingPeriod = 'monthly' | 'annual'
@@ -2588,6 +2589,8 @@ export interface DoorPerson {
 export type DoorCheckInMethod = 'qr' | 'barcode' | 'typed_id' | 'name' | 'manual'
 
 export interface DoorCheckInRequest {
+  /** Como en `DoorWalkInRequest`. */
+  authorizeOverLimit?: boolean
   code?: string | null
   participantId?: string | null
   doorId?: string | null
@@ -2708,6 +2711,27 @@ export interface QuickRaffleResult {
   nextAvailableAt: string
 }
 
+/** Los repartos públicos (`/v1/quick-split`): se sortean en el servidor y viven 24 horas. */
+export type QuickSplitMode = 'secret_friend' | 'teams' | 'turns' | 'topics'
+export const QUICK_SPLIT_MAX_LINES = 200
+
+export interface QuickSplitInput {
+  mode: QuickSplitMode
+  participants: string[]
+  topics: string[]
+  teams: number | null
+  /** Trampa para bots: una persona no la ve. */
+  website: string
+}
+
+export interface QuickSplitView {
+  mode: QuickSplitMode
+  /** Nulo en amigo secreto: ahí cada grupo trae en `items` el identificador de su enlace. */
+  shareId: string | null
+  groups: { name: string | null; items: string[] }[]
+  expiresAt: string
+}
+
 export interface QuickRaffleStatus {
   available: boolean
   nextAvailableAt: string | null
@@ -2739,6 +2763,8 @@ export interface DoorWalkInRequest {
   idNumber: string
   email?: string | null
   doorId?: string | null
+  /** Dejar pasar sobre el tope de participantes; exige administrar el evento. */
+  authorizeOverLimit?: boolean
 }
 
 /** Clave de plan del catálogo de Sorteo360. */

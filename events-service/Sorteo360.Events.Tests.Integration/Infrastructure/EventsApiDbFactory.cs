@@ -22,14 +22,7 @@ public class EventsApiDbFactory : WebApplicationFactory<IApiMarker>, IAsyncLifet
         .Build();
 
     /// <summary>
-    /// El CRM simulado del que sale el directorio de OPT. Cada clase de test tiene el suyo, así que
-    /// puede reprogramarlo sin afectar a las demás.
-    /// </summary>
-    public CrmDirectoryStub Crm { get; } = new();
-
-    /// <summary>
-    /// notification-service simulado, por donde salen los avisos de una cotización. Uno por clase,
-    /// igual que el CRM, para que un test que lo tumba no arrastre a los demás.
+    /// notification-service simulado, por donde salen los avisos de una cotización. Uno por clase, para que un test que lo tumba no arrastre a los demás.
     /// </summary>
     public NotificationStub Notifications { get; } = new();
 
@@ -45,18 +38,6 @@ public class EventsApiDbFactory : WebApplicationFactory<IApiMarker>, IAsyncLifet
     /// </summary>
     public string FileStoreRootPath { get; } =
         Path.Combine(Path.GetTempPath(), $"pgti360-events-files-{Guid.NewGuid():N}");
-
-    /// <summary>
-    /// Vigencia de la copia del directorio. Por omisión la de producción: los tests que no van
-    /// sobre el directorio hacen una sola consulta al CRM y sirven de la caché el resto.
-    /// </summary>
-    protected virtual int OptDirectoryTtlMinutes => 15;
-
-    /// <summary>
-    /// Vigencia de la copia del directorio de empresas. Es un ajuste aparte del de OPT, igual que en
-    /// producción, para que una clase que va sobre una copia pueda vencerla sin vencer la otra.
-    /// </summary>
-    protected virtual int CompanyDirectoryTtlMinutes => 15;
 
     /// <summary>
     /// Tamaño máximo de un archivo. Por omisión el acordado; una clase que va sobre el límite lo
@@ -90,7 +71,6 @@ public class EventsApiDbFactory : WebApplicationFactory<IApiMarker>, IAsyncLifet
 
     async Task IAsyncLifetime.DisposeAsync()
     {
-        Crm.Dispose();
         Notifications.Dispose();
         await _postgres.DisposeAsync();
 
@@ -109,14 +89,12 @@ public class EventsApiDbFactory : WebApplicationFactory<IApiMarker>, IAsyncLifet
         builder.UseSetting("ConnectionStrings:Postgres", _postgres.GetConnectionString());
         // Clave de prueba (32 bytes en base64): sin ella los conectores no guardan credenciales.
         builder.UseSetting("Connectors:SecretKey", Convert.ToBase64String(new byte[32]));
-        builder.UseSetting("OptDirectory:SnapshotTtlMinutes", OptDirectoryTtlMinutes.ToString());
-        builder.UseSetting("CompanyDirectory:SnapshotTtlMinutes", CompanyDirectoryTtlMinutes.ToString());
         builder.UseSetting("FileStore:MaxSizeBytes", MaxUploadSizeBytes.ToString());
         builder.UseSetting("FileStore:MaxPhotosPerServiceSupplier", MaxPhotosPerServiceSupplier.ToString());
         builder.UseSetting("FileStore:MaxAttachmentsPerProposal", MaxAttachmentsPerProposal.ToString());
         builder.UseSetting("FileStore:MaxGalleryImagesPerEvent", MaxGalleryImagesPerEvent.ToString());
         builder.UseFilesystemFileStore(FileStoreRootPath);
-        builder.UseStubbedServiceIdentity(Crm.Url, Notifications.Url);
+        builder.UseStubbedServiceIdentity(Notifications.Url);
 
         builder.ConfigureTestServices(services =>
         {

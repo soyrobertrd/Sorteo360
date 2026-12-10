@@ -50,6 +50,8 @@ public sealed class EventsDbContext : DbContext
     internal DbSet<DemoRequestData> DemoRequests { get; set; } = null!;
     internal DbSet<QuickRaffleUsageData> QuickRaffleUsages { get; set; } = null!;
 
+    internal DbSet<QuickSplitData> QuickSplits { get; set; } = null!;
+
     internal DbSet<VendorAccessLogData> VendorAccessLog { get; set; } = null!;
 
     internal DbSet<RaffleData> Raffles { get; set; } = null!;

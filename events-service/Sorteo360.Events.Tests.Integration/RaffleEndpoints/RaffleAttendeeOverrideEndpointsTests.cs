@@ -72,44 +72,6 @@ public sealed class RaffleAttendeeOverrideEndpointsTests : IClassFixture<RaffleA
     }
 
     [Theory]
-    [InlineData("blacklisted", "PARTICIPANT_DO_NOT_INVITE")]
-    [InlineData("blacklisted_and_opted_out", "PARTICIPANT_DO_NOT_INVITE")]
-    [InlineData("suspended", "PARTICIPANT_SUSPENDED")]
-    public async Task SetOverride_Returns409AndWritesNothing_WhenTheIncludeNamesSomebodyThePipelineKeepsOut(
-        string who, string code)
-    {
-        var eventId = await _api.CreateEventWithRaffleAsync();
-        var ana = FakeAttendanceSource.Invitee("ana@agencia.com");
-        _factory.Attendance.SetDoor(eventId, ana);
-        if (who == "blacklisted")
-            _factory.Crm.ServeVerdict(ana.ContactId!.Value, "do_not_invite", "do_not_invite");
-        if (who == "blacklisted_and_opted_out")
-            _factory.Crm.ServeVerdict(ana.ContactId!.Value, "opted_out", "do_not_invite");
-        if (who == "suspended")
-            _factory.Crm.ServeVerdict(ana.ContactId!.Value, "suspended", "suspended");
-
-        var response = await _api.SetOverrideAsync(eventId, "ana@agencia.com", Included);
-
-        await RaffleTestApi.ShouldBeProblemAsync(response, HttpStatusCode.Conflict, code);
-        (await _api.GetStoredOverridesAsync(eventId)).ShouldBeEmpty();
-    }
-
-    [Fact]
-    public async Task SetOverride_LeavesAnExistingIncludeInPlace_WhenARefusedIncludeTargetsTheSamePerson()
-    {
-        var eventId = await _api.CreateEventWithRaffleAsync();
-        var ana = FakeAttendanceSource.Invitee("ana@sorteo360.local");
-        _factory.Attendance.SetDoor(eventId, ana);
-        (await _api.SetOverrideAsync(eventId, "ana@sorteo360.local", Included, "antes")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        _factory.Crm.ServeVerdict(ana.ContactId!.Value, "do_not_invite", "do_not_invite");
-
-        var response = await _api.SetOverrideAsync(eventId, "ana@sorteo360.local", Included, "después");
-
-        await RaffleTestApi.ShouldBeProblemAsync(response, HttpStatusCode.Conflict, "PARTICIPANT_DO_NOT_INVITE");
-        (await _api.GetStoredOverridesAsync(eventId)).ShouldHaveSingleItem().Note.ShouldBe("antes");
-    }
-
-    [Theory]
     [InlineData(AttendeeOverrideDecision.Included)]
     [InlineData(AttendeeOverrideDecision.Excluded)]
     public async Task SetOverride_Returns409ParticipantNotCheckedIn_WhenTheEmailIsNotAtTheDoor(string decision)
@@ -300,14 +262,6 @@ public sealed class RaffleAttendeeOverrideEndpointsTests : IClassFixture<RaffleA
         included.ManualDecidedById.ShouldBe(TestAuthHandler.DefaultUserId);
         included.ManualDecidedAt.ShouldNotBeNull();
 
-        _factory.Crm.ServeVerdict(ana.ContactId!.Value, "do_not_invite", "do_not_invite");
-
-        var overruled = (await _api.GetAttendeesAsync(eventId)).Attendees.ShouldNotBeNull().ShouldHaveSingleItem();
-        overruled.Qualified.ShouldBeFalse();
-        overruled.ExclusionReason.ShouldBe("do_not_invite");
-        overruled.ManualDecision.ShouldBe(Included);
-        overruled.OverruledReason.ShouldBe("do_not_invite");
-        (await _api.GetStoredOverridesAsync(eventId)).ShouldHaveSingleItem().Decision.ShouldBe(Included);
     }
 
     #endregion

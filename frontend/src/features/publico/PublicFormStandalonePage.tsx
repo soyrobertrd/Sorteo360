@@ -3,16 +3,7 @@ import { useState, useId, FormEvent } from 'react'
 import { CargoSelect } from '@/components/ui/CargoSelect'
 import { useParams, Link } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import {
-  Calendar,
-  MapPin,
-  CheckCircle2,
-  ShieldCheck,
-  Download,
-  QrCode,
-  Sparkles,
-  Lock,
-} from 'lucide-react'
+import { Calendar, MapPin, CheckCircle2, ShieldCheck, Download, QrCode, Lock } from 'lucide-react'
 import jsPDF from 'jspdf'
 import { usePublicEvento } from './hooks'
 import { fieldError, portalErrorMessage } from './portal/portal'
@@ -34,7 +25,7 @@ export function PublicFormStandalonePage() {
   const [telefono, setTelefono] = useState('')
   const [pais, setPais] = useState('República Dominicana')
   // La clasificación del negocio no existe en el servicio: se queda en pantalla y no viaja.
-  const [tipoEmpresa, setTipoEmpresa] = useState('Agencia de Viajes')
+  const [tipoEmpresa, setTipoEmpresa] = useState('Comercio')
 
   // Sin token: convocatorias-service solo acepta la inscripción en un evento público y abierto.
   const mutation = useMutation({
@@ -156,7 +147,7 @@ export function PublicFormStandalonePage() {
             to="/"
             className="flex items-center gap-2.5 text-white hover:opacity-90 transition-opacity"
           >
-            <div className="w-8 h-8 rounded-xl bg-linear-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-black text-sm">
+            <div className="w-8 h-8 rounded-xl bg-blue-600 flex items-center justify-center font-black text-sm">
               M
             </div>
             <div>
@@ -181,17 +172,17 @@ export function PublicFormStandalonePage() {
         ) : !submitted ? (
           <div className="space-y-6 animate-in fade-in duration-300">
             {/* Banner de Contexto */}
-            <div className="p-6 rounded-2xl bg-linear-to-br from-brand-deep via-slate-900 to-slate-900 border border-blue-800/40 shadow-xl relative overflow-hidden">
+            <div className="p-6 rounded-2xl bg-slate-900 border border-blue-800/40 shadow-xl relative overflow-hidden">
               <div className="space-y-2 relative z-10">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                  <Sparkles className="w-3 h-3" /> Formulario de registro
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                  Formulario de registro
                 </span>
                 <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                  {evento?.name || 'Actualización de Datos & Registro Institucional'}
+                  {evento?.name || 'Actualización de Datos & Registro'}
                 </h1>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
                   {evento?.description ||
-                    'Estimado agente de viajes y tour operador, por favor complete o verifique sus datos para asegurar su acreditación oficial y actualización en el directorio turístico.'}
+                    'Complete o verifique sus datos para confirmar su registro.'}
                 </p>
 
                 {evento && (
@@ -276,7 +267,7 @@ export function PublicFormStandalonePage() {
 
                 <div className="space-y-1.5">
                   <label htmlFor={companyInputId} className="text-xs font-bold text-slate-300">
-                    Nombre de la Empresa / Agencia <span className="text-rose-400">*</span>
+                    Empresa u organización <span className="text-rose-400">*</span>
                   </label>
                   <input
                     id={companyInputId}
@@ -284,7 +275,7 @@ export function PublicFormStandalonePage() {
                     required
                     value={empresa}
                     onChange={(e) => setEmpresa(e.target.value)}
-                    placeholder="Ej: Caribe Travel Tours"
+                    placeholder="Ej: Grupo Quisqueya, SRL"
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                   />
                   <ErrorDeCampo error={err} field="Company" />
@@ -322,7 +313,7 @@ export function PublicFormStandalonePage() {
 
                 <div className="space-y-1.5">
                   <label htmlFor={typeInputId} className="text-xs font-bold text-slate-300">
-                    Clasificación del Negocio
+                    Sector
                   </label>
                   <select
                     id={typeInputId}
@@ -330,13 +321,19 @@ export function PublicFormStandalonePage() {
                     onChange={(e) => setTipoEmpresa(e.target.value)}
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                   >
-                    <option value="Agencia de Viajes">Agencia de Viajes</option>
-                    <option value="Tour Operador">Tour Operador</option>
-                    <option value="Cadena Hotelera">Cadena Hotelera / Resort</option>
-                    <option value="Aerolínea">Aerolínea / Transporte</option>
-                    <option value="DMC">DMC / Receptivo</option>
-                    <option value="Prensa Especializada">Prensa / Medio Especializado</option>
-                    <option value="Otro">Otro Sector Turístico</option>
+                    <option value="Comercio">Comercio</option>
+                    <option value="Banca y finanzas">Banca y finanzas</option>
+                    <option value="Seguros">Seguros</option>
+                    <option value="Industria">Industria</option>
+                    <option value="Construcción">Construcción</option>
+                    <option value="Tecnología">Tecnología</option>
+                    <option value="Telecomunicaciones">Telecomunicaciones</option>
+                    <option value="Salud">Salud</option>
+                    <option value="Educación">Educación</option>
+                    <option value="Turismo y hotelería">Turismo y hotelería</option>
+                    <option value="Gobierno">Gobierno</option>
+                    <option value="Medios de comunicación">Medios de comunicación</option>
+                    <option value="Otro">Otro</option>
                   </select>
                 </div>
 
@@ -349,7 +346,7 @@ export function PublicFormStandalonePage() {
                     type="text"
                     value={pais}
                     onChange={(e) => setPais(e.target.value)}
-                    placeholder="República Dominicana, Estados Unidos, España, etc."
+                    placeholder="República Dominicana"
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                   />
                   <ErrorDeCampo error={err} field="Country" />
@@ -369,7 +366,7 @@ export function PublicFormStandalonePage() {
                 <button
                   type="submit"
                   disabled={mutation.isPending}
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg shadow-blue-600/30 active:scale-95 transition-all cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-lg active:scale-95 transition cursor-pointer"
                 >
                   Confirmar Registro & Sincronizar CRM
                 </button>
@@ -384,7 +381,7 @@ export function PublicFormStandalonePage() {
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-2xl font-black text-white">¡Registro Confirmado Exitosamente!</h2>
+              <h2 className="text-2xl font-black text-white">Registro confirmado</h2>
               <p className="text-xs text-slate-300 max-w-md mx-auto">
                 Sus datos han sido guardados y sincronizados con el CRM oficial. Su acreditación
                 institucional ha sido generada.
@@ -395,7 +392,7 @@ export function PublicFormStandalonePage() {
             <div className="max-w-md mx-auto bg-white text-slate-900 p-6 rounded-2xl shadow-xl border-4 border-brand-deep text-left space-y-4">
               <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
-                  <span className="text-[9px] font-black uppercase text-slate-400 tracking-wider block">
+                  <span className="text-[9px] font-black text-slate-400 block">
                     República Dominicana
                   </span>
                   <span className="text-xs font-black text-brand-deep">SORTEO360</span>
@@ -406,9 +403,7 @@ export function PublicFormStandalonePage() {
               </div>
 
               <div>
-                <span className="text-[10px] text-slate-400 uppercase font-bold block">
-                  Acreditado(a)
-                </span>
+                <span className="text-[10px] text-slate-400 font-bold block">Acreditado(a)</span>
                 <p className="text-lg font-black text-brand-deep">{nombreCompleto}</p>
                 <p className="text-xs font-semibold text-slate-600">
                   {cargo || 'Representante'} • {empresa}
@@ -417,7 +412,7 @@ export function PublicFormStandalonePage() {
 
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
                 <div>
-                  <span className="text-[9px] font-bold text-slate-400 uppercase block">
+                  <span className="text-[9px] font-bold text-slate-400 block">
                     Código de Acceso
                   </span>
                   <span className="font-mono text-xs font-bold text-blue-700">{ticketId}</span>

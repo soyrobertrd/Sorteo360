@@ -54,13 +54,22 @@ public interface IDemoRequestRepository
     Task<Result<Maybe<DemoRequest>, BaseError>> SetStatusAsync(Guid id, string status, CancellationToken ct);
 }
 
+/// <summary>Avisa al equipo de una solicitud ya guardada. No falla: la solicitud queda aunque el correo no salga.</summary>
+public interface IDemoRequestNotifier
+{
+    Task NotifyAsync(DemoRequest request, CancellationToken ct);
+}
+
 public sealed class DemoRequestService
 {
     private readonly IDemoRequestRepository _repository;
     private readonly TimeProvider _clock;
 
-    public DemoRequestService(IDemoRequestRepository repository, TimeProvider clock)
+    private readonly IDemoRequestNotifier? _notifier;
+
+    public DemoRequestService(IDemoRequestRepository repository, TimeProvider clock, IDemoRequestNotifier? notifier = null)
     {
+        _notifier = notifier;
         _repository = repository;
         _clock = clock;
     }
@@ -88,9 +97,13 @@ public sealed class DemoRequestService
             return UnitResult.Failure(DemoRequestErrors.Invalid("Escribe un correo válido."));
         if (input.Attendees is < 1 or > 1_000_000)
             return UnitResult.Failure(DemoRequestErrors.Invalid("La cantidad de personas no es válida."));
-        return await _repository.AddAsync(new DemoRequest(
+        var request = new DemoRequest(
             Guid.NewGuid(), name, company, email, Clean(input.Phone, 30), Clean(input.EventType, 60),
-            input.EventDate, input.Attendees, Clean(input.Message, 2000), DemoRequestStatus.New, _clock.GetUtcNow()), ct);
+            input.EventDate, input.Attendees, Clean(input.Message, 2000), DemoRequestStatus.New, _clock.GetUtcNow());
+        var added = await _repository.AddAsync(request, ct);
+        if (added.IsSuccess && _notifier is not null)
+            await _notifier.NotifyAsync(request, ct);
+        return added;
     }
 
     public Task<Result<IReadOnlyList<DemoRequest>, BaseError>> ListAsync(string? status, CancellationToken ct) =>

@@ -52,7 +52,7 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <div className={cn('rounded-full transition-all', h, fill)} style={{ width: `${pct}%` }} />
+        <div className={cn('rounded-full transition-[width]', h, fill)} style={{ width: `${pct}%` }} />
       </div>
     </div>
   )

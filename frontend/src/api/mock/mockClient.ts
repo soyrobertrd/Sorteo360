@@ -18,6 +18,8 @@ import {
   CompanyResponse,
   ContactClassificationResponse,
   ContactRequest,
+  ContactImportResult,
+  ContactInput,
   ContactResponse,
   type CreateCampaignRequest,
   CreateEventoRequest,
@@ -51,7 +53,6 @@ import {
   type PrizeState,
   type RaffleAttendeeResponse,
   type RaffleAttendeesResponse,
-  type RaffleExclusionReason,
   type RaffleListItem,
   type RaffleResponse,
   type RaffleRoundRequest,
@@ -137,6 +138,8 @@ import type {
   DemoRequest,
   DemoRequestInput,
   QuickRaffleInput,
+  QuickSplitInput,
+  QuickSplitView,
   QuickRaffleResult,
   QuickRaffleStatus,
   DemoRequestStatus,
@@ -150,6 +153,7 @@ import type {
 } from '../types'
 import { MOCK_IDENTITIES } from '@/auth/mockIdentity'
 import { currentMockIdentity } from '@/auth/mockIdentity'
+import { leerReparto, sortearReparto } from './quickSplit'
 import { leerCuentaActiva } from '@/auth/cuentaActiva'
 import { getPlanDefinition, isPaidPlan } from '@/features/cuenta/planes'
 import { ROLES, type FunctionRole } from '@/auth/roles'
@@ -340,7 +344,7 @@ function montajeDelSalon(value: string | null | undefined): MontajeEvento | null
 /** Como el servicio: el patrocinador en texto, recortado; en blanco es sin patrocinador. */
 function sponsorDeTexto(nombre: string | null | undefined): PrizeResponse['sponsor'] {
   const n = nombre?.trim().slice(0, 200)
-  return n ? { companyId: null, companyName: n, contactId: null, contactName: null } : null
+  return n ? { companyName: n } : null
 }
 
 function rechazoDeCampo(campo: string, mensaje: string): ApiError {
@@ -437,27 +441,12 @@ const HANDOVER_FIELDS: [keyof HandOverPrizeRequest & string, string, string, num
 
 const VOID_CODES: readonly PrizeDrawVoidCode[] = ['absent', 'declined', 'ineligible', 'other']
 
-/** Los motivos que ninguna decisión manual vence, con el código que rechaza meterlos a mano. */
-const UNOVERRIDABLE_EXCLUSION_CODES: Partial<Record<RaffleExclusionReason, ApiErrorCode>> = {
-  contact_unresolved: 'PARTICIPANT_CONTACT_UNRESOLVED',
-  suspended: 'PARTICIPANT_SUSPENDED',
-  do_not_invite: 'PARTICIPANT_DO_NOT_INVITE',
-}
-
-/** El ajuste a mano sobre el motivo de la puerta, con las mismas precedencias que el servicio. */
+/** El ajuste a mano sobre la puerta: como el servicio, solo la exclusión manual saca. */
 function classifyDoorEntry(
   entry: MockDoorEntry,
   manual: MockAttendeeOverride | undefined,
 ): RaffleAttendeeResponse {
-  const base = entry.exclusionBeforeOverride
-  const included = manual?.decision === 'included'
-  const reasons = (): [RaffleExclusionReason | null, RaffleExclusionReason | null] => {
-    if (base && UNOVERRIDABLE_EXCLUSION_CODES[base]) return [base, included ? base : null]
-    if (manual?.decision === 'excluded') return ['manually_excluded', null]
-    if (included) return [null, base]
-    return [base, null]
-  }
-  const [exclusionReason, overruledReason] = reasons()
+  const exclusionReason = manual?.decision === 'excluded' ? ('manually_excluded' as const) : null
   return {
     email: correoDeClave(entry.identityKey),
     identityKey: entry.identityKey,
@@ -467,7 +456,7 @@ function classifyDoorEntry(
     qualified: exclusionReason === null,
     exclusionReason,
     manualDecision: manual?.decision ?? null,
-    overruledReason,
+    overruledReason: null,
     manualNote: manual?.note ?? null,
     manualDecidedById: manual?.decidedById ?? null,
     manualDecidedAt: manual?.decidedAt ?? null,
@@ -798,6 +787,61 @@ export class MockApiClient implements ApiClient {
       page,
       pageSize,
     }
+  }
+
+  async importContacts(contacts: ContactInput[]): Promise<ContactImportResult> {
+    await this.delay()
+    const total = { created: 0, updated: 0, skipped: 0 }
+    for (const input of contacts) {
+      const email = input.email?.trim().toLowerCase() ?? ''
+      const firstName = input.firstName?.trim() ?? ''
+      if (!firstName || !/^[^\s@]+@[^\s@]+$/.test(email)) {
+        total.skipped++
+        continue
+      }
+      const lastName = input.lastName?.trim() ?? ''
+      const name = `${firstName} ${lastName}`.trim()
+      const company = input.company?.trim()
+      const now = this.now()
+      const found = this.contacts.find((c) => c.email?.toLowerCase() === email)
+      const contact =
+        found ??
+        ({
+          id: this.newId('cnt'),
+          email,
+          createdAt: now,
+          canBeEmailed: true,
+          suppressionReason: null,
+        } as ContactResponse)
+      Object.assign(contact, { firstName, lastName, name, updatedAt: now })
+      if (input.phone?.trim()) contact.phone = input.phone.trim()
+      if (company) contact.companies = [{ id: contact.id, name: company }]
+      if (found) total.updated++
+      else {
+        this.contacts.push(contact)
+        total.created++
+      }
+    }
+    this.persistState()
+    return total
+  }
+
+  async setContactDoNotInvite(id: string, doNotInvite: boolean): Promise<void> {
+    await this.delay()
+    const contact = this.contacts.find((c) => c.id === id)
+    if (!contact) throw rechazo('CONTACT_NOT_FOUND', 404)
+    contact.doNotInvite = doNotInvite
+    if (contact.suppressionReason !== 'opted_out') {
+      contact.suppressionReason = doNotInvite ? 'do_not_invite' : null
+      contact.canBeEmailed = !doNotInvite
+    }
+    this.persistState()
+  }
+
+  async deleteContact(id: string): Promise<void> {
+    await this.delay()
+    this.contacts = this.contacts.filter((c) => c.id !== id)
+    this.persistState()
   }
 
   async listContactClassifications(): Promise<ContactClassificationResponse[]> {
@@ -1169,6 +1213,20 @@ export class MockApiClient implements ApiClient {
       winners: premios.map((prize, i) => ({ prize, winner: personas[i] })),
       nextAvailableAt: new Date(Date.now() + 24 * 3_600_000).toISOString(),
     }
+  }
+
+  async drawQuickSplit(body: QuickSplitInput): Promise<QuickSplitView> {
+    await this.delay()
+    const r = sortearReparto(body)
+    if ('error' in r) throw rechazo(r.error, r.error === 'QUICK_RAFFLE_LOCKED' ? 409 : 400)
+    return r
+  }
+
+  async getQuickSplit(id: string): Promise<QuickSplitView> {
+    await this.delay()
+    const r = leerReparto(id)
+    if (!r) throw rechazo('QUICK_SPLIT_NOT_FOUND', 404)
+    return r
   }
 
   /** Como `DemoRequestService`: la trampa llena contesta bien y no guarda; nombre, empresa y correo. */
@@ -2395,6 +2453,14 @@ export class MockApiClient implements ApiClient {
       (p) => id !== null && MockApiClient.idNormalizado(p.employeeCode) === id,
     )
     if (!persona) {
+      if (body.authorizeOverLimit) {
+        if (!currentMockIdentity().roles.includes(ROLES.rafflesWrite))
+          throw new ApiError(FORBIDDEN_MESSAGE, 403)
+      } else {
+        const tope = getPlanDefinition(this.currentAccountRecord().plan).limits
+          .maxParticipantsPerRaffle
+        if (tope !== null && padron.length >= tope) throw rechazo('DOOR_CAPACITY_REACHED')
+      }
       await this.importarPadron(eventId, {
         participants: [{ fullName, employeeCode: idNumber, email: body.email?.trim() || null }],
         markCheckedIn: false,
@@ -4312,8 +4378,7 @@ export class MockApiClient implements ApiClient {
       ...raffle,
       isReadyToStart: draft ? blockingReasons.length === 0 : null,
       blockingReasons: draft ? blockingReasons : null,
-      // Sin lista de DO Travel Awards cargada, el paso siempre se salta.
-      warnings: ['awards_list_not_in_force', ...(hasPrizes ? [] : ['no_prizes' as const])],
+      warnings: hasPrizes ? [] : ['no_prizes' as const],
     }
   }
 
@@ -4351,7 +4416,6 @@ export class MockApiClient implements ApiClient {
       witnessTwoIdentityDocument: null,
       startedAt: null,
       startedById: null,
-      awardsBatchId: null,
       pickupInstructions: null,
       certificateSigners: [],
       completedAt: null,
@@ -4494,7 +4558,6 @@ export class MockApiClient implements ApiClient {
         lastName: rest.join(' '),
         // Como RuleGroup del servicio: la regla de un premio por grupo agrupa por departamento.
         company: p.department?.trim() || p.company?.trim() || null,
-        exclusionBeforeOverride: null,
       })
     }
     for (const r of this.portalRegistrations.values()) {
@@ -4508,7 +4571,6 @@ export class MockApiClient implements ApiClient {
         firstName: firstName || r.name,
         lastName: rest.join(' '),
         company: r.company,
-        exclusionBeforeOverride: null,
       })
     }
     return [...byEmail.values()]
@@ -4577,7 +4639,6 @@ export class MockApiClient implements ApiClient {
       state: 'draft',
       startedAt: null,
       startedById: null,
-      awardsBatchId: null,
     })
     delete this.frozenAttendees[raffle.id]
     delete this.raffleQualifiedCounts[raffle.id]
@@ -4613,7 +4674,6 @@ export class MockApiClient implements ApiClient {
       state: 'draft',
       startedAt: null,
       startedById: null,
-      awardsBatchId: null,
       reinstatedAttendeeIds: [],
       resets,
     })
@@ -4763,7 +4823,6 @@ export class MockApiClient implements ApiClient {
       qualified: attendees.filter((a) => a.qualified).length,
       attendanceFetchedAt,
       attendanceStatus: 'ok',
-      awardsBatchId: raffle.awardsBatchId,
       attendees,
     })
   }

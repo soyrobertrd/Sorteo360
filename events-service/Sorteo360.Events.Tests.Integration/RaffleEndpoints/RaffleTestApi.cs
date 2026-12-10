@@ -170,8 +170,7 @@ internal sealed class RaffleTestApi
         return await context.Database
             .SqlQuery<StoredRaffle>(
                 $"""
-                SELECT state AS "State", started_at AS "StartedAt", started_by_id AS "StartedById",
-                       awards_batch_id AS "AwardsBatchId"
+                SELECT state AS "State", started_at AS "StartedAt", started_by_id AS "StartedById"
                 FROM events.raffle
                 WHERE event_id = {eventId}
                 """)
@@ -187,7 +186,7 @@ internal sealed class RaffleTestApi
         return await context.Database
             .SqlQuery<StoredAttendee>(
                 $"""
-                SELECT a.identity_key AS "Email", a.contact_id AS "ContactId", a.qualified AS "Qualified",
+                SELECT a.identity_key AS "Email", a.qualified AS "Qualified",
                        a.exclusion_reason AS "ExclusionReason", a.manual_decision AS "ManualDecision",
                        a.manual_decided_by_id AS "ManualDecidedById", a.manual_note AS "ManualNote",
                        a.overruled_reason AS "OverruledReason"
@@ -211,16 +210,13 @@ internal sealed class RaffleTestApi
     }
 
     public async Task<IReadOnlyList<PrizeResponse>> CreatePrizesAsync(
-        Guid eventId, Guid roundId, string name = "Bolsa", int quantity = 1,
-        Guid? sponsorCompanyId = null, Guid? sponsorContactId = null, string? sponsorName = null)
+        Guid eventId, Guid roundId, string name = "Bolsa", int quantity = 1, string? sponsorName = null)
     {
         var response = await _client.PostAsJsonAsync(PrizesUrl(eventId), new CreatePrizesRequest
         {
             RoundId = roundId,
             Name = name,
             Quantity = quantity,
-            SponsorCompanyId = sponsorCompanyId,
-            SponsorContactId = sponsorContactId,
             SponsorName = sponsorName,
         });
         response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
@@ -551,12 +547,11 @@ internal sealed record StoredHandover(
 internal sealed record StoredOverride(string Email, string Decision, string? Note, Guid DecidedById, DateTimeOffset DecidedAt);
 
 /// <summary>Las columnas del arranque en <c>raffle</c>, tal como están en la base.</summary>
-internal sealed record StoredRaffle(string State, DateTimeOffset? StartedAt, Guid? StartedById, Guid? AwardsBatchId);
+internal sealed record StoredRaffle(string State, DateTimeOffset? StartedAt, Guid? StartedById);
 
 /// <summary>Una fila de <c>raffle_attendee</c>, tal como está en la base.</summary>
 internal sealed record StoredAttendee(
     string Email,
-    Guid? ContactId,
     bool Qualified,
     string? ExclusionReason,
     string? ManualDecision,

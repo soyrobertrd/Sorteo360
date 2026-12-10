@@ -43,7 +43,7 @@ function ReadCard({
         className={`w-5 h-5 shrink-0 mt-0.5 ${ICON_TONE[view.tone]} ${view.busy ? 'animate-spin' : ''}`}
       />
       <div className="flex-1 min-w-0 space-y-1 text-xs leading-relaxed font-medium">
-        <h4 className="font-black uppercase tracking-wider">{view.title}</h4>
+        <h4 className="font-black ">{view.title}</h4>
         {view.subject && <p className="font-bold text-sm">{view.subject}</p>}
         {view.lines.map((line) => (
           <p key={line}>{line}</p>

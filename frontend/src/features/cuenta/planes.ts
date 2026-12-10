@@ -1,5 +1,5 @@
 /**
- * El catálogo de planes, igual al del servidor (plans/sorteo360.md §9.2). El servidor es quien hace
+ * El catálogo de planes, igual al del servidor (plans/reglas.md §9.2). El servidor es quien hace
  * cumplir los topes; esta copia solo sirve para mostrarlos en el landing y en el registro.
  * `null` = sin límite.
  */

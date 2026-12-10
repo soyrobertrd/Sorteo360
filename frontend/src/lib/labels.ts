@@ -112,26 +112,16 @@ export const raffleBlockingReasonLabel: Record<RaffleBlockingReason, string> = {
   attendance_unavailable: 'No se pudo obtener la lista de asistentes registrados en puerta.',
   attendance_too_many_rows:
     'El evento tiene más asistentes registrados en puerta de los que admite un sorteo.',
-  crm_unavailable:
-    'No se pudo consultar el CRM: la lista puede incluir a alguien que no se debe invitar.',
 }
 
 export const raffleWarningLabel: Record<RaffleWarning, string> = {
-  awards_list_not_in_force:
-    'No hay una lista de DO Travel Awards en vigor, así que ese paso de la calificación se omite.',
   attendance_copy_stale:
     'La lista de asistentes es una copia anterior: la última lectura de la puerta falló.',
   no_prizes: 'El sorteo todavía no tiene premios.',
 }
 
 export const raffleExclusionReasonLabel: Record<RaffleExclusionReason, string> = {
-  walk_in: 'Se registró sin invitación.',
-  contact_unresolved: 'No tiene contacto en el CRM.',
-  suspended: 'Está suspendido en el CRM.',
-  do_not_invite: 'El CRM lo tiene marcado para no invitar.',
   manually_excluded: 'Se excluyó a mano.',
-  not_awards_member: 'No está en la lista de DO Travel Awards.',
-  dominican_domain: 'Su correo es de un dominio .do.',
   won_in_linked_raffle: 'Ganó en un sorteo vinculado.',
 }
 
@@ -320,6 +310,9 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   DEMO_REQUEST_NOT_FOUND: 'Esa solicitud no existe.',
   QUICK_RAFFLE_INVALID:
     'Revisa la lista: hasta 30 participantes, hasta 20 premios y no más premios que personas.',
+  QUICK_SPLIT_INVALID:
+    'Revisa la lista: nombres distintos, hasta 200 líneas de 80 caracteres, y los equipos o temas que pide cada sorteo.',
+  QUICK_SPLIT_NOT_FOUND: 'Este sorteo ya no existe: los resultados se borran a las 24 horas.',
   QUICK_RAFFLE_LOCKED:
     'Esta conexión ya hizo un sorteo en las últimas 24 horas. Vuelve mañana o pide una demo para sortear sin límite.',
   CONNECTOR_INVALID:
@@ -334,6 +327,8 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   DOOR_NOT_FOUND: 'Esa puerta no existe.',
   DOOR_NAME_TAKEN: 'Ya hay una puerta con ese nombre.',
   DOOR_INACTIVE: 'Esa puerta está desactivada. Elige otra.',
+  DOOR_CAPACITY_REACHED:
+    'Se alcanzó el tope de participantes. Quien administra el evento puede autorizar la entrada desde su cuenta.',
   DOOR_WALK_INS_CLOSED:
     'La lista de este evento es cerrada: en la puerta no se registra a quien no está en ella.',
   DOOR_VENDORS_ONLY: 'Esta puerta es solo para proveedores: los participantes entran por otra.',
@@ -616,11 +611,8 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
     'No se pudo obtener la lista de asistentes registrados en puerta. Intente de nuevo en unos minutos.',
   ATTENDANCE_TOO_MANY_ROWS:
     'El evento tiene más de 5000 asistentes registrados en puerta, el máximo que admite un sorteo.',
-  PARTICIPANT_WALK_IN: 'Esta persona se registró sin invitación y no puede entrar al sorteo.',
-  PARTICIPANT_CONTACT_UNRESOLVED:
-    'Esta persona no tiene contacto en el CRM, así que no se puede comprobar si se le puede invitar.',
-  PARTICIPANT_SUSPENDED: 'Esta persona está suspendida en el CRM y no puede entrar al sorteo.',
-  PARTICIPANT_DO_NOT_INVITE: 'El CRM tiene marcada a esta persona para no invitarla.',
+  CONTACT_NOT_FOUND: 'Ese contacto ya no existe.',
+  CONTACT_OPTED_OUT: 'Esta persona se dio de baja: se conserva para no volver a escribirle.',
   PARTICIPANT_NOT_CHECKED_IN: 'Esta persona no está registrada en la puerta del evento.',
 }
 

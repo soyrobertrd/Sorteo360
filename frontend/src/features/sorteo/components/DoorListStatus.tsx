@@ -12,9 +12,6 @@ import { formatAge } from '../raffleView'
  * segundos.
  */
 
-// El aviso de la lista de DO Travel Awards venía del sistema anterior: aquí no hay tal lista.
-// shortcut: se filtra en pantalla hasta que el backend deje de emitirlo (plans/sorteo360.md, A5).
-const AVISOS_OCULTOS: RaffleWarning[] = ['awards_list_not_in_force']
 export function DoorListStatus({
   state,
   attendees,
@@ -26,7 +23,7 @@ export function DoorListStatus({
 }) {
   const now = useNow()
   const fetchedAt = attendees?.attendanceFetchedAt ?? null
-  const visibles = warnings.filter((w) => !AVISOS_OCULTOS.includes(w))
+  const visibles = warnings
 
   return (
     <div className="space-y-2">

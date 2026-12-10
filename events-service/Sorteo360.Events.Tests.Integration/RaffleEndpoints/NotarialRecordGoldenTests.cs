@@ -69,8 +69,6 @@ public sealed class NotarialRecordGoldenTests : IClassFixture<RaffleCompletionAp
             "Cierre del sorteo:", "(hora de Santo Domingo, UTC\u221204:00)",
             // 4. Las reglas
             "Un premio por persona: sí", "Un premio por empresa: no",
-            // 5. Las advertencias
-            "no había una lista de DO Travel Awards en vigor",
             // 6. El método
             "Método de selección", "generador de números aleatorios criptográfico del sistema operativo",
             "se volvió a calcular antes de sortear cada premio",

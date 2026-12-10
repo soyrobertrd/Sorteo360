@@ -86,6 +86,8 @@ const ConvocatoriaEventoPage = () =>
   )
 const CampanaDetallePage = () =>
   lazyPage(() => import('@/features/convocatorias/CampanaDetallePage'), 'CampanaDetallePage')
+const ContactosPage = () =>
+  lazyPage(() => import('@/features/convocatorias/ContactosPage'), 'ContactosPage')
 const InvitadosPage = () =>
   lazyPage(() => import('@/features/convocatorias/InvitadosPage'), 'InvitadosPage')
 const InvitadosEventoDetailPage = () =>
@@ -227,6 +229,10 @@ const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
+          {
+            element: <RequireModule module="contactos" />,
+            children: [{ path: '/contactos', element: ContactosPage() }],
+          },
           {
             element: <RequireModule module="sorteo" />,
             children: [

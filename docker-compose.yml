@@ -212,7 +212,6 @@ services:
       ServiceAuth__ClientId: "events-service"
       ServiceAuth__ClientSecret: ${EVENTS_SERVICE_CLIENT_SECRET:-localdev-events-service}
       # La lista de check-ins de convocatorias, si se usa la puerta externa.
-      Services__Convocatorias__BaseUrl: "http://convocatorias-service:8080"
       # El realm al que este servicio consulta operadores del sorteo para el acta.
       Services__Keycloak__BaseUrl: "http://keycloak:8080"
       QuoteApprovers__Realm: "sorteo360"
@@ -224,6 +223,7 @@ services:
       App__BaseUrl: "http://localhost:${FRONTEND_PORT:-5175}"
       # Remitente de los correos salientes de eventos/sorteos.
       Notifications__FromAddress: "no-reply@sorteo360.local"
+      Notifications__DemoRequestsTo: "${DEMO_REQUESTS_TO:-}"
       # Cuántos segundos se considera vigente la copia de la lista de la puerta de un sorteo. Es
       # corta porque la gente sigue llegando; arrancar el sorteo la lee siempre en vivo.
       RaffleAttendance__CacheTtlSeconds: "${RAFFLE_ATTENDANCE_CACHE_TTL_SECONDS:-30}"

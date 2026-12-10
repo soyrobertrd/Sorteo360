@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Events.Infrastructure.Database;
 using Sorteo360.Events.Tests.Integration.Infrastructure;
-using Sorteo360.Events.Web.Filters;
 using Sorteo360.Events.Web.RaffleEndpoints;
 using Shouldly;
 
@@ -39,7 +38,7 @@ public sealed class RaffleAttendeesEndpointsTests : IClassFixture<RaffleAttendan
             eventId,
             FakeAttendanceSource.Invitee("ana@empresa.com.do", "Ana", "Pérez"),
             FakeAttendanceSource.Invitee("luis@agencia.com", "Luis", "Gómez") with { Origin = AttendeeOrigin.WalkIn },
-            FakeAttendanceSource.Invitee("marta@agencia.com", "Marta", "Álvarez") with { ContactId = null },
+            FakeAttendanceSource.Invitee("marta@agencia.com", "Marta", "Álvarez"),
             FakeAttendanceSource.Invitee("jose@agencia.com", "José", "Báez"));
         (await _api.SetOverrideAsync(eventId, "ana@empresa.com.do", AttendeeOverrideDecision.Excluded))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -50,7 +49,6 @@ public sealed class RaffleAttendeesEndpointsTests : IClassFixture<RaffleAttendan
         var body = (await response.Content.ReadFromJsonAsync<RaffleAttendeesResponse>())!;
         body.AttendanceStatus.ShouldBe("ok");
         body.AttendanceFetchedAt.ShouldNotBeNull();
-        body.AwardsBatchId.ShouldBeNull();
         body.CheckedIn.ShouldBe(4);
         body.Qualified.ShouldBe(3);
 
@@ -65,21 +63,6 @@ public sealed class RaffleAttendeesEndpointsTests : IClassFixture<RaffleAttendan
         attendees.Where(a => a.ManualDecision != null).Select(a => a.Email).ShouldBe(["ana@empresa.com.do"]);
         attendees.Single(a => a.Email == "jose@agencia.com").Qualified.ShouldBeTrue();
         attendees.Single(a => a.Email == "jose@agencia.com").Company.ShouldBe("Agencia");
-    }
-
-    [Fact]
-    public async Task GetAttendees_CarriesNoCrmDirectoryStatusHeader_WhenNobodyAtTheDoorHasAContact()
-    {
-        // La asistencia es de convocatorias; esa cabecera habla solo por el CRM, y sin ningún
-        // contacto que consultar no se le preguntó nada.
-        var eventId = await _api.CreateEventWithRaffleAsync();
-        _factory.Attendance.SetDoor(eventId, FakeAttendanceSource.Invitee("ana@agencia.com") with { ContactId = null });
-
-        var response = await _client.GetAsync(AttendeesUrl(eventId));
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
-        response.DirectoryStatus(CrmDirectoryStatusFilter.HeaderName).ShouldBeNull();
-        response.DirectoryStatus(CrmDirectoryStatusFilter.OptHeaderName).ShouldBeNull();
     }
 
     [Fact]

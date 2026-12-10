@@ -150,12 +150,12 @@ services:
       Keycloak__AdditionalValidIssuer: "https://${AUTH_DOMAIN:?}/realms/sorteo360"
       ServiceAuth__ClientId: "events-service"
       ServiceAuth__ClientSecret: ${EVENTS_SERVICE_CLIENT_SECRET:?}
-      Services__Convocatorias__BaseUrl: "http://convocatorias-service:8080"
       Services__Keycloak__BaseUrl: "http://keycloak:8080"
       QuoteApprovers__Realm: "sorteo360"
       Services__Notifications__BaseUrl: "http://notification-service:8080"
       App__BaseUrl: "https://${APP_DOMAIN:?Definí APP_DOMAIN en .env.prod}"
       Notifications__FromAddress: "${NOTIFICATIONS_FROM_ADDRESS:-no-reply@ejemplo.com}"
+      Notifications__DemoRequestsTo: "${DEMO_REQUESTS_TO:-}"
       RaffleAttendance__CacheTtlSeconds: "${RAFFLE_ATTENDANCE_CACHE_TTL_SECONDS:-30}"
       # Respaldo heredado solo para eventos de Banreservas sin clave propia (cada evento genera la suya).
       RaffleWebhooks__ApiKey: "${RAFFLE_WEBHOOK_API_KEY:-}"

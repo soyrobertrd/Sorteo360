@@ -1,6 +1,6 @@
 /**
  * Los datos del titular que aparecen en los términos y la privacidad. Robert los completa antes de
- * publicar (plans/sorteo360.md §9.8); mientras digan "[...]" la página avisa que es un borrador.
+ * publicar (plans/reglas.md §9.8); mientras digan "[...]" la página avisa que es un borrador.
  */
 export const TITULAR = {
   razonSocial: '[Razón social del titular de Sorteo360]',

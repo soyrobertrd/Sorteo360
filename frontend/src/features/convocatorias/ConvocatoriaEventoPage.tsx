@@ -103,7 +103,7 @@ export function ConvocatoriaEventoPage() {
       <Breadcrumbs items={[{ label: 'Invitaciones', to: '/convocatorias' }, { label: e.name }]} />
 
       {/* Datos del evento */}
-      <Card className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <Card className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -219,7 +219,7 @@ export function ConvocatoriaEventoPage() {
               ) : undefined
             }
           />
-          <Card className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-0 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+          <Card className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-0 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
             {campanas.error != null && (
               <div className="p-5">
                 <ErrorNote error={campanas.error} />

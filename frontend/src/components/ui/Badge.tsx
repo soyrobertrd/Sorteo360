@@ -39,7 +39,7 @@ export function Badge({ className, variant = 'default', ...props }: BadgeProps) 
   return (
     <div
       className={cn(
-        'inline-flex items-center whitespace-nowrap rounded-md border px-2.5 py-0.5 font-sans text-[11px] font-bold uppercase tracking-wider transition-colors',
+        'inline-flex items-center whitespace-nowrap rounded-md border px-2.5 py-0.5 font-sans text-[11px] font-bold transition-colors',
         variantStyles[variant],
         className,
       )}
@@ -63,7 +63,7 @@ export function EventoStatusBadge({ status }: { status: EventoStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border px-2.5 py-0.5 font-sans text-[10px] font-extrabold uppercase tracking-wider',
+        'inline-flex items-center rounded-md border px-2.5 py-0.5 font-sans text-[10px] font-extrabold ',
         colorMap[status] || 'border-slate-200 bg-slate-100 text-slate-700',
       )}
     >

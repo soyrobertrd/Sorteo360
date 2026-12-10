@@ -28,19 +28,11 @@ public static class RaffleBlockingReason
     /// <summary>La puerta pasa del techo de asistentes que admite un sorteo.</summary>
     public const string AttendanceTooManyRows = "attendance_too_many_rows";
 
-    /// <summary>
-    /// El CRM no contestó: la lista se clasificó sin el paso de la lista negra, así que puede
-    /// contar a alguien que el CRM habría rechazado.
-    /// </summary>
-    public const string CrmUnavailable = "crm_unavailable";
 }
 
 /// <summary>Lo que conviene saber antes de arrancar, sin frenarlo.</summary>
 public static class RaffleWarning
 {
-    /// <summary>No hay lista de DO Travel Awards en vigor, y el paso se está saltando.</summary>
-    public const string AwardsListNotInForce = "awards_list_not_in_force";
-
     /// <summary>
     /// La lista de la puerta que se muestra es una copia vieja: la última lectura falló. Solo en
     /// draft: después del congelado nada es una copia.
@@ -56,7 +48,7 @@ public sealed record RaffleDetail(RaffleWithRounds Raffle, RaffleReadiness Readi
 
 /// <summary>
 /// La lista de la puerta clasificada, con lo que el operador necesita para confiar en ella: de
-/// cuándo es, qué tan vigente, y qué lista de DO Travel Awards se aplicó.
+/// cuándo es, qué tan vigente.
 /// <para>
 /// En draft se calcula en cada lectura; fuera de draft son las filas que escribió el arranque, con
 /// la hora del arranque como la de la lectura. Sin ninguna copia de la puerta,
@@ -66,5 +58,4 @@ public sealed record RaffleDetail(RaffleWithRounds Raffle, RaffleReadiness Readi
 public sealed record RaffleAttendees(
     string AttendanceStatus,
     DateTimeOffset? AttendanceFetchedAt,
-    Guid? AwardsBatchId,
     IReadOnlyList<RaffleAttendee>? Attendees);

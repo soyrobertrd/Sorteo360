@@ -19,9 +19,6 @@ public record RaffleAttendeesResponse
     /// <summary><c>ok</c>, <c>stale</c> o <c>unavailable</c>.</summary>
     public string AttendanceStatus { get; init; } = string.Empty;
 
-    /// <summary>La lista de DO Travel Awards que se aplicó, o nulo si no hay ninguna en vigor.</summary>
-    public Guid? AwardsBatchId { get; init; }
-
     public IReadOnlyList<RaffleAttendeeResponse>? Attendees { get; init; }
 
     public static RaffleAttendeesResponse From(RaffleAttendees attendees) => new()
@@ -30,7 +27,6 @@ public record RaffleAttendeesResponse
         Qualified = attendees.Attendees?.Count(a => a.Qualified),
         AttendanceFetchedAt = attendees.AttendanceFetchedAt,
         AttendanceStatus = attendees.AttendanceStatus,
-        AwardsBatchId = attendees.AwardsBatchId,
         Attendees = attendees.Attendees?.Select(RaffleAttendeeResponse.From).ToList(),
     };
 }

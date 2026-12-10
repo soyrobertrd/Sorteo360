@@ -41,7 +41,7 @@ public sealed class KeycloakRealmStub : IDisposable
     /// Un realm sano: una persona de prueba del directorio de operadores.
     /// </summary>
     public void ServeDefaults() => Serve(
-        new StubRealmUser("u-ana", "ana", "ana@sorteo360.local", "Ana", "Pérez", CrmDirectoryStub.OfficeCode));
+        new StubRealmUser("u-ana", "ana", "ana@sorteo360.local", "Ana", "Pérez", "madrid"));
 
     /// <summary>
     /// Publica este realm. Cada persona tiene el rol por el compuesto; el <c>opt_code</c> decide a

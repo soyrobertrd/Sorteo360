@@ -18,4 +18,7 @@ public sealed class NotificationSettings
     [Required]
     [EmailAddress]
     public string FromAddress { get; init; } = string.Empty;
+
+    /// <summary>A dónde se avisa cada solicitud de demo. Vacío: no se avisa, solo queda guardada.</summary>
+    public string? DemoRequestsTo { get; init; }
 }

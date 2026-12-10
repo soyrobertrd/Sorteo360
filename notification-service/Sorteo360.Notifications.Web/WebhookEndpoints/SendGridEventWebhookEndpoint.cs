@@ -72,6 +72,7 @@ public sealed class SendGridEventWebhookEndpoint : IEndpoint
         // servicio que sale de la fallback policy, y AnonymousRoutesTests lo fija.
         app.MapPost(Route, Receive)
             .AllowAnonymous()
+            .RequireRateLimiting("SendGridWebhook")
             .WithName(EndpointName)
             .WithTags("Webhooks")
             .WithSummary(SendGridEventWebhookEndpointDescriptions.ReceiveSummary)

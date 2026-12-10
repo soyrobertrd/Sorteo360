@@ -133,7 +133,7 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
                     <div className="flex max-w-xs items-center gap-2 pt-0.5">
                       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
-                          className="h-full rounded-full bg-brand transition-all duration-300"
+                          className="h-full rounded-full bg-brand transition-[width] duration-300"
                           style={{ width: `${pct}%` }}
                         />
                       </div>

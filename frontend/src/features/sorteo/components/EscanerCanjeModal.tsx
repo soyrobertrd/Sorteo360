@@ -147,7 +147,7 @@ function ResultadoCodigo({
     <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
         <div>
-          <span className="text-[10px] uppercase font-bold text-blue-600 dark:text-blue-400 tracking-wider">
+          <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 ">
             Premio Encontrado
           </span>
           <h4 className="text-base font-black text-slate-900 dark:text-white">

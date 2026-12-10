@@ -12,6 +12,7 @@ import { camposDe } from '../camposVisibles'
 import { useDrawPrizes, useRaffle, useUpdateRaffle } from '../hooks'
 import { conDiseno, disenoDe } from '../diseno'
 import { useBranding } from '@/lib/branding'
+import { useEvento } from '@/features/eventos/hooks'
 import { liveDraw } from '../raffleView'
 import {
   abrirCanalProyector,
@@ -64,6 +65,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
   const canWrite = useCan(ROLES.rafflesWrite)
   const updateRaffle = useUpdateRaffle(eventId)
   const branding = useBranding(eventId)
+  const { data: evento } = useEvento(eventId)
   const diseno = disenoDe(sorteo)
   // Al leer el sorteo, mandan los ajustes guardados en él (los de cualquier laptop).
   const ajustesGuardados = JSON.stringify(diseno.tablero ?? null)
@@ -285,6 +287,10 @@ export function TableroConsola({ eventId }: { eventId: string }) {
 
   return (
     <div className="space-y-4">
+      <header>
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground">Sorteo en vivo</h1>
+        {evento && <p className="text-sm text-muted-foreground">{evento.name}</p>}
+      </header>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           to={`/sorteo/sorteos/${eventId}`}
@@ -517,51 +523,80 @@ export function TableroConsola({ eventId }: { eventId: string }) {
       {sorteo && <GanadoresSinConfirmar eventId={eventId} sorteo={sorteo} compacto />}
       {verRemoto && <ControlRemotoModal eventId={eventId} onClose={() => setVerRemoto(false)} />}
 
-      {control ? (
-        <section
-          className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center"
-          aria-live="polite"
-        >
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-              <IconoEnVivo className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="font-bold text-foreground">Control remoto</p>
-              <p className="text-sm text-muted-foreground">
-                Los resultados se ven en la ventana del proyector. Desde aquí se sortea y se anula;
-                Enter o la barra espaciadora también sortean.
-              </p>
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        {control ? (
+          <section
+            className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:flex-row sm:items-center"
+            aria-live="polite"
+          >
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                <IconoEnVivo className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-bold text-foreground">Control remoto</p>
+                <p className="text-sm text-muted-foreground">
+                  Los resultados se ven en la ventana del proyector. Desde aquí se sortea y se
+                  anula; Enter o la barra espaciadora también sortean.
+                </p>
+              </div>
             </div>
+            <details className="group sm:w-72">
+              <summary className="cursor-pointer list-none text-sm font-semibold text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <span className="inline-block transition-transform group-open:rotate-90">›</span>{' '}
+                Ver lo que ve el público
+              </summary>
+              <div className="mt-2 overflow-hidden rounded-lg border border-border bg-white">
+                <TableroGanadores estado={estado} logoUrl={branding.logoUrl ?? ''} />
+              </div>
+            </details>
+          </section>
+        ) : (
+          <div
+            ref={pantallaRef}
+            tabIndex={-1}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return
+              e.preventDefault()
+              if (puedeSortear) void sortearLote()
+            }}
+            className="overflow-hidden rounded-2xl border border-border bg-white [&:fullscreen]:rounded-none [&:fullscreen]:border-0"
+          >
+            <TableroGanadores
+              estado={estado}
+              logoUrl={branding.logoUrl ?? ''}
+              llenar={enPantallaCompleta}
+            />
           </div>
-          <details className="group sm:w-72">
-            <summary className="cursor-pointer list-none text-sm font-semibold text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-              <span className="inline-block transition-transform group-open:rotate-90">›</span> Ver
-              lo que ve el público
-            </summary>
-            <div className="mt-2 overflow-hidden rounded-lg border border-border bg-white">
-              <TableroGanadores estado={estado} logoUrl={branding.logoUrl ?? ''} />
-            </div>
-          </details>
+        )}
+        <section aria-labelledby="orden-premios">
+          <h2 id="orden-premios" className="text-base font-bold text-foreground">
+            Orden de premios
+          </h2>
+          <ol className="mt-2 max-h-112 divide-y divide-border overflow-y-auto rounded-2xl border border-border bg-card">
+            {grupos.map((g) => (
+              <li key={g.clave}>
+                <button
+                  type="button"
+                  aria-current={g.clave === grupo?.clave || undefined}
+                  onClick={() => elegirGrupo(g.clave)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left hover:bg-muted aria-[current]:bg-brand/10"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-foreground">{g.nombre}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {etiquetaDeRonda(g.ronda, g.rondaNombre)}
+                    </span>
+                  </span>
+                  <span className="text-sm font-bold tabular-nums text-muted-foreground">
+                    {pendientes(g).length}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
         </section>
-      ) : (
-        <div
-          ref={pantallaRef}
-          tabIndex={-1}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return
-            e.preventDefault()
-            if (puedeSortear) void sortearLote()
-          }}
-          className="overflow-hidden rounded-2xl border border-border bg-white [&:fullscreen]:rounded-none [&:fullscreen]:border-0"
-        >
-          <TableroGanadores
-            estado={estado}
-            logoUrl={branding.logoUrl ?? ''}
-            llenar={enPantallaCompleta}
-          />
-        </div>
-      )}
+      </div>
 
       {/* Quien no se presenta se anula aquí: sale de la pantalla y su premio vuelve al grupo. */}
       {delLote.some((p) => liveDraw(p)) && (

@@ -21,24 +21,25 @@ export function PantallaPremioPage() {
 
   return (
     <div
-      className="fixed inset-0 flex select-none flex-col items-center justify-center overflow-hidden p-[4vmin] text-center"
+      className={`fixed inset-0 flex select-none flex-col items-center justify-center overflow-hidden p-[4vmin] text-center ${t ? '' : 'bg-brand-night bg-[radial-gradient(90%_100%_at_50%_40%,var(--color-brand-deep),var(--color-brand-night))] text-white'}`}
       style={
         {
-          background: t?.colorFondo ?? FONDO_BLANCO,
-          color: t?.colorLetras ?? LETRAS_VERDE,
+          // Esperando va con los colores de la marca; con premio, los del tablero.
+          background: t && (t.colorFondo ?? FONDO_BLANCO),
+          color: t && (t.colorLetras ?? LETRAS_VERDE),
           fontFamily: familia ? `"${familia}", sans-serif` : undefined,
         } as CSSProperties
       }
     >
       {branding.logoUrl && (
         <img
-          src={branding.logoUrl}
+          src={t ? branding.logoUrl : branding.logoDarkUrl}
           alt={branding.companyName}
           className="absolute left-[3vmin] top-[3vmin] h-[7vmin] w-auto object-contain"
         />
       )}
       {!t ? (
-        <p className="text-[3vmin] opacity-60">Esperando a la consola del sorteo…</p>
+        <p className="text-[3vmin] opacity-80">Esperando a la consola del sorteo…</p>
       ) : (
         <>
           {t.ronda != null && (

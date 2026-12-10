@@ -50,12 +50,54 @@ test('/?demo=1 abre el formulario de demo', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
-test('el landing sortea sin registro y desde ahí se pide la demo', async ({ page }) => {
+test('el landing lleva a la página del sorteo, y desde el resultado se pide la demo', async ({
+  page,
+}) => {
   await page.goto('/')
-  await page.getByLabel(/^Participantes/).fill('Ana\nLuis')
+  await expect(page.getByLabel(/^Participantes/)).toHaveCount(0)
+  await page.getByRole('link', { name: 'Abrir el sorteo gratis' }).click()
+  await page.getByLabel(/Cargar desde un archivo/).setInputFiles({
+    name: 'lista.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('Ana;1\nLuis;2'),
+  })
+  await expect(page.getByLabel(/^Participantes/)).toHaveValue('Ana\nLuis')
   await page.getByLabel(/^Premios/).fill('Uno')
   await page.getByRole('button', { name: 'Sortear ahora' }).click()
   await expect(page.getByRole('heading', { name: 'Resultado del sorteo' })).toBeVisible()
   await page.getByRole('link', { name: 'Solicitar una demo' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
+})
+
+test('amigo secreto, equipos y temas: uno al día y con enlace', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/sorteo-gratis')
+  const copiado = () => page.evaluate(() => navigator.clipboard.readText())
+
+  await page.getByRole('tab', { name: 'Equipos' }).click()
+  await page.getByLabel(/^Participantes/).fill('Ana\nLuis\nMarta\nJosé')
+  const armar = page.getByRole('button', { name: 'Armar equipos' })
+  await armar.click()
+  await expect(page.getByText('Equipo 2')).toBeVisible()
+  await expect(armar).toBeDisabled()
+  await page.getByRole('button', { name: 'Copiar enlace del resultado' }).click()
+  const equipos = await copiado()
+
+  await page.getByRole('tab', { name: 'Repartir temas' }).click()
+  await page.getByLabel(/^Capítulos o temas/).fill('Capítulo 1\nCapítulo 2')
+  await page.getByRole('button', { name: 'Repartir', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Copiar resultado' })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Amigo secreto' }).click()
+  await page.getByRole('button', { name: 'Sortear amigo secreto' }).click()
+  await page.getByRole('button', { name: 'Copiar el enlace de Ana' }).click()
+  const angelito = await copiado()
+
+  await page.goto(angelito)
+  await expect(page.getByText('Hola, Ana.')).toBeVisible()
+  await page.getByRole('button', { name: 'Ver a quién le regalo' }).click()
+  await expect(page.getByText(/^(Luis|Marta|José)$/)).toBeVisible()
+
+  await page.goto(equipos)
+  await expect(page.getByText('Equipo 2')).toBeVisible()
 })

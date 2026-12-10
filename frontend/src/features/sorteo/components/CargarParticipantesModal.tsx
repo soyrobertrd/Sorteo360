@@ -322,9 +322,9 @@ export function CargarParticipantesModal({
               «Cédula» y el departamento la «Sede» o la «Sucursal».
             </p>
             <div className="grid grid-cols-[minmax(0,8rem)_1fr_1fr] items-center gap-x-2 gap-y-1.5">
-              <span className="text-[10px] font-bold uppercase text-slate-500">Dato</span>
-              <span className="text-[10px] font-bold uppercase text-slate-500">Columna</span>
-              <span className="text-[10px] font-bold uppercase text-slate-500">
+              <span className="text-[10px] font-bold text-slate-500">Dato</span>
+              <span className="text-[10px] font-bold text-slate-500">Columna</span>
+              <span className="text-[10px] font-bold text-slate-500">
                 Nombre en pantalla
               </span>
               {CAMPOS_PADRON.map(({ campo, etiqueta }) => (
@@ -424,7 +424,7 @@ export function CargarParticipantesModal({
               <div className="flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 size={16} />
                 <span>{parsed.length} participante(s) listos para importar</span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   {source === 'excel' ? <FileSpreadsheet size={11} /> : <FileText size={11} />}
                   {source}
                 </span>

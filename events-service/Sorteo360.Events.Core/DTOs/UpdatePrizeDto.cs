@@ -13,8 +13,6 @@ public record UpdatePrizeDto(
     string Name,
     string? Description,
     string? Value,
-    Guid? SponsorCompanyId,
-    Guid? SponsorContactId,
     Guid UpdatedById,
     string? SponsorName = null,
     string? GroupField = null);

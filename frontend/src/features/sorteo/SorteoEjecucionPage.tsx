@@ -614,7 +614,7 @@ function SorteoEjecucionClasica() {
                 /* Modo Presentador: Premio anunciado verbalmente */
                 <div className="space-y-1 py-1">
                   <div className="inline-flex items-center justify-center gap-2 bg-amber-500/20 border border-amber-400/40 px-4 py-2 rounded-2xl backdrop-blur-md">
-                    <Mic className="w-5 h-5 text-amber-400 animate-pulse" />
+                    <Mic className="w-5 h-5 text-amber-400" />
                     <span className="text-base sm:text-lg md:text-xl font-bold text-amber-200">
                       Premio anunciado por el presentador
                     </span>

@@ -20,9 +20,9 @@ dotnet ef migrations add <Name> \
 | Need | Read |
 | --- | --- |
 | The layer layout, chassis wiring, naming, database specifics, roles, OpenAPI | `events-service/docs/overview.md` |
-| The stale-tolerant cache, CRM degradation ladder (when CRM is enabled) | `events-service/docs/directories.md` |
+| The stale-tolerant cache | `events-service/docs/directories.md` |
 | Stored files, prize sponsor logos, event images | `events-service/docs/files.md` |
-| The raffle's seams, roster imports, webhooks, mailability, handovers, PDF records | `events-service/docs/raffles.md` |
+| The raffle's seams, roster imports, webhooks, handovers, PDF records | `events-service/docs/raffles.md` |
 | The tables, the route list and the state machines | `docs/ARCHITECTURE.md` §4 to §6 |
 | Every app role: what it does, which job and service accounts hold it | `docs/roles.md` |
 | What a term means | `events-service/GLOSSARY.md` |
@@ -53,6 +53,8 @@ dotnet ef migrations add <Name> \
   writes the **parent's** roster and check-in (`RosterOfAsync` / `RosterEventIdAsync`). A child raffle
   is born linked to its siblings (`LinkedEventId = parent`) and can only be linked to that parent or
   unlinked; an event with child raffles has no raffle of its own and cannot be deleted.
+- The columns left by the removed CRM and awards integrations (`sponsor_company_id`, `awards_batch_id`,
+  `contact_id`) stay in the `*Data` classes: no migration drops them and nothing writes them.
 - Draft reads use `IRecentAttendance` (cached copy); `start` and `SetOverrideAsync` read attendance live.
 - Qualification runs through `Qualification.Classify`, first match wins.
 - Voiding a prize draw excludes the winner from the live eligible pool unless explicitly reinstated via
@@ -71,6 +73,16 @@ dotnet ef migrations add <Name> \
   and the claim is a single `INSERT ... ON CONFLICT ... WHERE used_at <= cutoff`. The IP is the one left
   by `UseForwardedHeaders` (2 proxy hops); IPv6 is counted per /64 (`QuickRaffleLimits.ClientKey`). Repeated names are rejected (`QUICK_RAFFLE_INVALID`).
 
+- `POST /v1/quick-split` and `GET /v1/quick-split/{id}` are anonymous too: secret friend, teams,
+  turns and topics. One draw per IP **per mode** per 24 h (same `quick_raffle_usage`); results live in
+  `quick_split` for 24 h behind a random id and expired rows are deleted on the next use. For secret
+  friend the organiser only gets one link id per giver, never the pairs.
+
+## Demo requests
+
+- `POST /v1/demo-requests` saves the row, then `DemoRequestNotifier` emails `Notifications__DemoRequestsTo`
+  (empty = no email). A failed send never fails the request.
+
 ## Doors, connectors and vendors
 
 - Doors (`DoorService`) check people in atomically; a code not in the roster asks the client's system
@@ -78,6 +90,8 @@ dotnet ef migrations add <Name> \
   By default the roster is closed; if the event enables the `walk_ins` module (absent when `modules`
   is null on legacy events), `POST /v1/events/{eventId}/door/walk-in` (`check-in:write`) registers
   the person with `source: "door"` and checks them in, otherwise returns `DOOR_WALK_INS_CLOSED` (409).
+- Adding someone at the door (walk-in or `lookup`) respects the plan's participant cap
+  (`DOOR_CAPACITY_REACHED`, 409). `authorizeOverLimit: true` skips it and requires `raffles:write`.
 - Connectors (`ConnectorService`): `lookup` and `roster_url` per event, https only. `ConnectorHttp`
   blocks private/loopback/link-local IPs after DNS, follows no redirects and caps bodies at 5 MB.
   Secrets are AES-GCM encrypted with `Connectors__SecretKey` (32 bytes base64); without it no secret
@@ -95,7 +109,7 @@ dotnet ef migrations add <Name> \
 
 ## Tests
 
-- Substitute neighbours with WireMock stubs (`CrmDirectoryStub`, `NotificationStub`, `KeycloakRealmStub`).
-- `CrmDirectoryStub` / `KeycloakRealmStub` serve the test realm `sorteo360`.
+- Substitute neighbours with WireMock stubs (`NotificationStub`, `KeycloakRealmStub`).
+- `KeycloakRealmStub` serves the test realm `sorteo360`.
 - Scale benchmarks (25,000 participants / 10,000 prizes, A31) are excluded from normal CI and run explicitly with:
   `dotnet test events-service/Sorteo360.Events.Tests.Integration --filter Category=Scale`

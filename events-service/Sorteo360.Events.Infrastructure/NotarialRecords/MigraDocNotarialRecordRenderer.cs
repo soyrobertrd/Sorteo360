@@ -24,13 +24,7 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
     /// <summary>Por qué quedó fuera cada uno, en las palabras del acta (spec 01 §6).</summary>
     private static readonly IReadOnlyDictionary<string, string> ExclusionLabels = new Dictionary<string, string>
     {
-        [ExclusionReason.WalkIn] = "llegaron sin invitación",
-        [ExclusionReason.ContactUnresolved] = "sin contacto en el CRM",
-        [ExclusionReason.Suspended] = "suspendidos en el CRM",
-        [ExclusionReason.DoNotInvite] = "marcados en el CRM para no invitar",
         [ExclusionReason.ManuallyExcluded] = "excluidos por decisión manual",
-        [ExclusionReason.NotAwardsMember] = "fuera de la lista de DO Travel Awards",
-        [ExclusionReason.DominicanDomain] = "correo con dominio .do",
     };
 
     /// <summary>
@@ -39,12 +33,6 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
     /// </summary>
     private static readonly IReadOnlyDictionary<string, string> RuleLabels = new Dictionary<string, string>
     {
-        [ExclusionReason.WalkIn] = "registro sin invitación",
-        [ExclusionReason.ContactUnresolved] = "sin contacto en el CRM",
-        [ExclusionReason.Suspended] = "contacto suspendido en el CRM",
-        [ExclusionReason.DoNotInvite] = "contacto marcado en el CRM para no invitar",
-        [ExclusionReason.NotAwardsMember] = "fuera de la lista de DO Travel Awards",
-        [ExclusionReason.DominicanDomain] = "correo con dominio .do",
     };
 
     private static readonly IReadOnlyDictionary<string, string> VoidLabels = new Dictionary<string, string>
@@ -205,11 +193,6 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
             section.AddParagraph(
                 "Quien tenía un premio vigente en un sorteo vinculado quedó fuera del bombo de este sorteo.");
         }
-
-        section.AddParagraph(content.AwardsListApplied
-            ? "Al cerrar la lista de participantes se aplicó la lista de DO Travel Awards en vigor."
-            : "Advertencia: al cerrar la lista de participantes no había una lista de DO Travel Awards en vigor, " +
-              "así que ese requisito no se aplicó.");
     }
 
     // ----- Punto 6: cómo se eligió -----
@@ -254,16 +237,10 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
             var direction = decision.Decision == AttendeeOverrideDecision.Included
                 ? "inclusión manual en el sorteo"
                 : "exclusión manual del sorteo";
-            var rule = (decision.OverruledReason, decision.TookEffect) switch
-            {
-                ({ } reason, true) => $" Regla exceptuada: {RuleLabels[reason]}.",
-                ({ } reason, false) => $" Sin efecto: la regla «{RuleLabels[reason]}» no admite excepciones.",
-                _ => string.Empty,
-            };
             var decider = decision.DecidedByName ?? $"usuario no disponible ({decision.DecidedById})";
 
             section.AddParagraph(
-                $"{Person(decision.Name, decision.Company)}: {direction}.{rule} " +
+                $"{Person(decision.Name, decision.Company)}: {direction}. " +
                 $"Decidió {decider}, el {clock.Moment(decision.DecidedAt)}.");
         }
     }

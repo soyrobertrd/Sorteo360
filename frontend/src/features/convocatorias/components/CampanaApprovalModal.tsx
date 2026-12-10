@@ -42,9 +42,7 @@ export function CampanaApprovalModal({
     setIsSubmitting(true)
     setTimeout(() => {
       setIsSubmitting(false)
-      setActionSuccess(
-        'Campaña aprobada exitosamente. Los lotes se publicaron a notification-service.',
-      )
+      setActionSuccess('Campaña aprobada. Los lotes se publicaron a notification-service.')
       setTimeout(() => {
         onApprove(campana.id)
         onClose()
@@ -86,31 +84,27 @@ export function CampanaApprovalModal({
           </div>
           <p className="leading-relaxed">
             No existe estado posterior de borrador ni edición tras aprobar. En el instante en que
-            confirme, el sistema re-verificará la supresión en CRM e iniciará la entrega síncrona de
-            correos en lotes.
+            confirme, el sistema re-verificará a quién se puede escribir en Contactos e iniciará la
+            entrega síncrona de correos en lotes.
           </p>
         </div>
 
         {/* Resumen de la Campaña */}
         <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 space-y-2.5">
           <div className="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
-            <span className="text-slate-400 font-bold text-[10px] uppercase">Evento Destino</span>
+            <span className="text-slate-400 font-bold text-[10px] ">Evento Destino</span>
             <span className="font-extrabold text-slate-900 dark:text-white">
               {campana.eventoNombre}
             </span>
           </div>
           <div className="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
-            <span className="text-slate-400 font-bold text-[10px] uppercase">
-              Tipo de Convocatoria
-            </span>
+            <span className="text-slate-400 font-bold text-[10px] ">Tipo de Convocatoria</span>
             <span className="font-bold text-blue-700 dark:text-blue-400">
               {campana.tipo} ({campana.idioma})
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-slate-400 font-bold text-[10px] uppercase">
-              Destinatarios Estimados
-            </span>
+            <span className="text-slate-400 font-bold text-[10px] ">Destinatarios Estimados</span>
             <span className="font-black text-slate-900 dark:text-white text-sm">
               {draft?.recipientCount ?? campana.enviados} contactos
             </span>

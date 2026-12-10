@@ -7,20 +7,19 @@ using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Events.Infrastructure.Database;
 using Sorteo360.Events.Tests.Integration.Infrastructure;
 using Sorteo360.Events.Web.Auth;
-using Sorteo360.Events.Web.Filters;
 using Sorteo360.Events.Web.RaffleEndpoints;
 using Shouldly;
 
 namespace Sorteo360.Events.Tests.Integration.RaffleEndpoints;
 
 /// <summary>
-/// <c>POST …/raffle/start</c> con la puerta y la lista de DO Travel Awards en manos del test y el CRM
+/// <c>POST …/raffle/start</c> con la puerta en manos del test y el CRM
 /// contestando. Cada rechazo comprueba que no se escribió nada —ni filas, ni estado, ni hora de
 /// arranque—, porque un congelado a medias es el fallo que no tiene arreglo. El CRM caído va en
 /// <see cref="RaffleStartCrmOutageTests"/>, y la copia de la puerta en
 /// <see cref="RaffleStartCacheBypassTests"/>.
 /// </summary>
-public sealed class RaffleStartEndpointsTests : IClassFixture<RaffleAttendanceApiDbFactory>, IDisposable
+public sealed class RaffleStartEndpointsTests : IClassFixture<RaffleAttendanceApiDbFactory>
 {
     private readonly RaffleAttendanceApiDbFactory _factory;
     private readonly HttpClient _client;
@@ -32,9 +31,6 @@ public sealed class RaffleStartEndpointsTests : IClassFixture<RaffleAttendanceAp
         _client = factory.CreateClient();
         _api = new RaffleTestApi(factory, _client);
     }
-
-    /// <summary>La lista de DO Travel Awards es una para toda la aplicación: ningún test la deja puesta.</summary>
-    public void Dispose() => _factory.Awards.ClearInForce();
 
     #region El congelado
 
@@ -50,7 +46,7 @@ public sealed class RaffleStartEndpointsTests : IClassFixture<RaffleAttendanceAp
         {
             FakeAttendanceSource.Invitee("ana@agencia.com"),
             FakeAttendanceSource.Invitee("pedro@agencia.com") with { Origin = AttendeeOrigin.WalkIn },
-            FakeAttendanceSource.Invitee("luis@agencia.com") with { ContactId = null },
+            FakeAttendanceSource.Invitee("luis@agencia.com"),
             FakeAttendanceSource.Invitee("jose@empresa.com.do"),
             FakeAttendanceSource.Invitee("maria@agencia.com"),
         };
@@ -90,77 +86,9 @@ public sealed class RaffleStartEndpointsTests : IClassFixture<RaffleAttendanceAp
         stored.StartedAt.ShouldBe(body.StartedAt);
     }
 
-    [Fact]
-    public async Task Start_Returns200WithTheWarningAndNoBatch_WhenNoAwardsListIsInForce()
-    {
-        var eventId = await _api.CreateEventWithRaffleAsync();
-        _factory.Attendance.SetDoor(eventId, FakeAttendanceSource.Invitee("ana@agencia.com"));
-
-        var response = await _api.StartAsync(eventId);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        var body = (await response.Content.ReadFromJsonAsync<RaffleResponse>())!;
-        body.AwardsBatchId.ShouldBeNull();
-        body.Warnings.ShouldContain(RaffleWarning.AwardsListNotInForce);
-        (await _api.GetStoredRaffleAsync(eventId)).AwardsBatchId.ShouldBeNull();
-        (await _api.GetRaffleAsync(eventId)).Warnings.ShouldContain(RaffleWarning.AwardsListNotInForce);
-    }
-
-    [Fact]
-    public async Task Start_StampsTheBatchAndDropsTheWarning_WhenAListIsInForce()
-    {
-        var eventId = await _api.CreateEventWithRaffleAsync();
-        _factory.Attendance.SetDoor(
-            eventId, FakeAttendanceSource.Invitee("ana@agencia.com"), FakeAttendanceSource.Invitee("luis@agencia.com"));
-        var batchId = _factory.Awards.SetInForce("ana@agencia.com");
-
-        var response = await _api.StartAsync(eventId);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        (await _api.GetStoredRaffleAsync(eventId)).AwardsBatchId.ShouldBe(batchId);
-        (await _api.GetRaffleAsync(eventId)).Warnings.ShouldNotContain(RaffleWarning.AwardsListNotInForce);
-        (await _api.GetStoredAttendeesAsync(eventId)).Single(r => r.Email == "luis@agencia.com")
-            .ExclusionReason.ShouldBe(ExclusionReason.NotAwardsMember);
-    }
-
-    [Fact]
-    public async Task Start_FreezesTheIncludeAsOverruled_WhenTheCrmBlacklistedThePersonAfterIt()
-    {
-        var eventId = await _api.CreateEventWithRaffleAsync();
-        var vetado = FakeAttendanceSource.Invitee("vetado@agencia.com");
-        _factory.Attendance.SetDoor(eventId, FakeAttendanceSource.Invitee("ana@agencia.com"), vetado);
-        (await _api.SetOverrideAsync(eventId, "vetado@agencia.com", AttendeeOverrideDecision.Included, "Lo pidió la dirección"))
-            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        _factory.Crm.ServeVerdict(vetado.ContactId!.Value, "do_not_invite", "do_not_invite");
-
-        var response = await _api.StartAsync(eventId);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        (await _api.GetStoredOverridesAsync(eventId)).ShouldHaveSingleItem().Email.ShouldBe("vetado@agencia.com");
-        var row = (await _api.GetStoredAttendeesAsync(eventId)).Single(r => r.Email == "vetado@agencia.com");
-        row.Qualified.ShouldBeFalse();
-        row.ExclusionReason.ShouldBe(ExclusionReason.DoNotInvite);
-        row.ManualDecision.ShouldBe(AttendeeOverrideDecision.Included);
-        row.ManualNote.ShouldBe("Lo pidió la dirección");
-        row.OverruledReason.ShouldBe(ExclusionReason.DoNotInvite);
-    }
-
     #endregion
 
     #region Rechazos, sin escribir nada
-
-    [Fact]
-    public async Task Start_Returns409NoParticipantsAndWritesNothing_WhenTheAwardsListMatchesNobody()
-    {
-        var eventId = await _api.CreateEventWithRaffleAsync();
-        _factory.Attendance.SetDoor(eventId, FakeAttendanceSource.Invitee("ana@agencia.com"));
-        _factory.Awards.SetInForce("otra@agencia.com");
-
-        var response = await _api.StartAsync(eventId);
-
-        await RaffleTestApi.ShouldBeProblemAsync(response, HttpStatusCode.Conflict, "RAFFLE_NO_PARTICIPANTS");
-        await ShouldBeUntouchedAsync(eventId);
-    }
 
     [Fact]
     public async Task Start_Returns409NoParticipantsAndWritesNothing_WhenNobodyIsAtTheDoor()
@@ -273,15 +201,12 @@ public sealed class RaffleStartEndpointsTests : IClassFixture<RaffleAttendanceAp
     [Fact]
     public async Task GetAttendees_ReturnsTheFrozenListAndCallsNoSeam_WhenTheDoorChangedAfterTheStart()
     {
-        var batchId = _factory.Awards.SetInForce("ana@agencia.com");
         var eventId = await StartedRaffleAsync(
             FakeAttendanceSource.Invitee("ana@agencia.com", lastName: "B"),
             FakeAttendanceSource.Invitee("luis@agencia.com", lastName: "A"));
         var startedAt = (await _api.GetStoredRaffleAsync(eventId)).StartedAt;
         _factory.Attendance.SetDoor(eventId, FakeAttendanceSource.Invitee("tarde@agencia.com"));
-        _factory.Awards.ClearInForce();
         var callsBefore = _factory.Attendance.CallCount(eventId);
-        _factory.Crm.ResetRequestLog();
 
         var response = await _client.GetAsync(RaffleTestApi.AttendeesUrl(eventId));
 
@@ -289,17 +214,14 @@ public sealed class RaffleStartEndpointsTests : IClassFixture<RaffleAttendanceAp
         var body = (await response.Content.ReadFromJsonAsync<RaffleAttendeesResponse>())!;
         body.AttendanceStatus.ShouldBe(AttendanceStatus.Ok);
         body.AttendanceFetchedAt.ShouldBe(startedAt);
-        body.AwardsBatchId.ShouldBe(batchId);
         body.CheckedIn.ShouldBe(2);
-        body.Qualified.ShouldBe(1);
+        body.Qualified.ShouldBe(2);
         body.Attendees.ShouldNotBeNull().Select(a => (a.Email, a.ExclusionReason)).ShouldBe(
         [
-            ("luis@agencia.com", ExclusionReason.NotAwardsMember),
+            ("luis@agencia.com", null),
             ("ana@agencia.com", null),
         ]);
-        response.DirectoryStatus(CrmDirectoryStatusFilter.HeaderName).ShouldBeNull();
         _factory.Attendance.CallCount(eventId).ShouldBe(callsBefore);
-        _factory.Crm.MailabilityBatchSizes.ShouldBeEmpty();
     }
 
     [Fact]
@@ -398,7 +320,6 @@ public sealed class RaffleStartEndpointsTests : IClassFixture<RaffleAttendanceAp
         raffle.State.ShouldBe(RaffleState.Draft);
         raffle.StartedAt.ShouldBeNull();
         raffle.StartedById.ShouldBeNull();
-        raffle.AwardsBatchId.ShouldBeNull();
         (await _api.GetStoredAttendeesAsync(eventId)).ShouldBeEmpty();
     }
 

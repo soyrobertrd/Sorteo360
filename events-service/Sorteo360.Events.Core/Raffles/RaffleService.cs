@@ -2,9 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using CSharpFunctionalExtensions;
 using Sorteo360.Events.Core.Accounts;
-using Sorteo360.Events.Core.CompanyDirectory;
 using Sorteo360.Events.Core.DTOs;
-using Sorteo360.Events.Core.CrmDirectory;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.Errors;
 using Sorteo360.Events.Core.Events;
@@ -50,16 +48,11 @@ public sealed class RaffleService : IRaffleService
     private readonly IEventRepository _eventRepository;
     private readonly IRecentAttendance _attendance;
     private readonly IAttendanceSource _liveAttendance;
-    private readonly IAwardsMembership _awards;
-    private readonly IContactMailability _mailability;
-    private readonly CrmDirectoryStatusContext _crmStatus;
     private readonly IUploadPolicy _uploadPolicy;
     private readonly IFileStore _fileStore;
     private readonly INotarialRecordRenderer _recordRenderer;
     private readonly IRaffleOperatorDirectory _operators;
     private readonly IRaffleWinnerNotifier _winnerNotifier;
-    private readonly ICompanyDirectory _companies;
-    private readonly ICompanyContactDirectory _companyContacts;
     private readonly TimeProvider _clock;
     private readonly IPlanLimitGuard? _planLimits;
 
@@ -68,16 +61,11 @@ public sealed class RaffleService : IRaffleService
         IEventRepository eventRepository,
         IRecentAttendance attendance,
         IAttendanceSource liveAttendance,
-        IAwardsMembership awards,
-        IContactMailability mailability,
-        CrmDirectoryStatusContext crmStatus,
         IUploadPolicy uploadPolicy,
         IFileStore fileStore,
         INotarialRecordRenderer recordRenderer,
         IRaffleOperatorDirectory operators,
         IRaffleWinnerNotifier winnerNotifier,
-        ICompanyDirectory companies,
-        ICompanyContactDirectory companyContacts,
         TimeProvider clock,
         IPlanLimitGuard? planLimits = null)
     {
@@ -85,31 +73,21 @@ public sealed class RaffleService : IRaffleService
         ArgumentNullException.ThrowIfNull(eventRepository);
         ArgumentNullException.ThrowIfNull(attendance);
         ArgumentNullException.ThrowIfNull(liveAttendance);
-        ArgumentNullException.ThrowIfNull(awards);
-        ArgumentNullException.ThrowIfNull(mailability);
-        ArgumentNullException.ThrowIfNull(crmStatus);
         ArgumentNullException.ThrowIfNull(uploadPolicy);
         ArgumentNullException.ThrowIfNull(fileStore);
         ArgumentNullException.ThrowIfNull(recordRenderer);
         ArgumentNullException.ThrowIfNull(operators);
         ArgumentNullException.ThrowIfNull(winnerNotifier);
-        ArgumentNullException.ThrowIfNull(companies);
-        ArgumentNullException.ThrowIfNull(companyContacts);
         ArgumentNullException.ThrowIfNull(clock);
         _repository = repository;
         _eventRepository = eventRepository;
         _attendance = attendance;
         _liveAttendance = liveAttendance;
-        _awards = awards;
-        _mailability = mailability;
-        _crmStatus = crmStatus;
         _uploadPolicy = uploadPolicy;
         _fileStore = fileStore;
         _recordRenderer = recordRenderer;
         _operators = operators;
         _winnerNotifier = winnerNotifier;
-        _companies = companies;
-        _companyContacts = companyContacts;
         _clock = clock;
         _planLimits = planLimits;
     }
@@ -127,7 +105,7 @@ public sealed class RaffleService : IRaffleService
             return Result.Failure<Guid, BaseError>(RaffleErrors.AlreadyExists());
 
         if (!EventStatus.Active.Contains(statusResult.Value))
-            return Result.Failure<Guid, BaseError>(QuoteErrors.EventNoEditable());
+            return Result.Failure<Guid, BaseError>(EventErrors.NotEditable());
 
         // Un evento que agrupa sorteos no tiene sorteo propio: el sorteo nuevo va como hijo suyo.
         var hasChildren = await _eventRepository.HasChildEventsAsync(eventId, cancellationToken);
@@ -189,7 +167,7 @@ public sealed class RaffleService : IRaffleService
                 return Result.Failure<RaffleAttendees, BaseError>(frozen.Error);
 
             return Result.Success<RaffleAttendees, BaseError>(new RaffleAttendees(
-                AttendanceStatus.Ok, raffle.StartedAt, raffle.AwardsBatchId, InDisplayOrder(frozen.Value)));
+                AttendanceStatus.Ok, raffle.StartedAt, InDisplayOrder(frozen.Value)));
         }
 
         var drumResult = await ComputeDrumAsync(raffle, cancellationToken);
@@ -203,7 +181,6 @@ public sealed class RaffleService : IRaffleService
         return Result.Success<RaffleAttendees, BaseError>(new RaffleAttendees(
             drum.Attendance.Status,
             drum.Attendance.FetchedAt,
-            drum.AwardsList.HasValue ? drum.AwardsList.Value.BatchId : null,
             drum.Qualification is null
                 ? null
                 : InDisplayOrder(drum.Qualification.Attendees.Select(RaffleAttendee.From))));
@@ -235,17 +212,11 @@ public sealed class RaffleService : IRaffleService
         if (door.Value.Count > MaxAttendees)
             return Result.Failure<RaffleDetail, BaseError>(RaffleErrors.AttendanceTooManyRows());
 
-        var awardsList = await _awards.GetInForceAsync(cancellationToken);
-
-        var verdicts = await AskMailabilityLiveAsync(door.Value, cancellationToken);
-        if (verdicts.IsFailure)
-            return Result.Failure<RaffleDetail, BaseError>(verdicts.Error);
-
         var now = _clock.GetUtcNow();
         var writeResult = await _repository.StartAsync(
             loadResult.Value.Id,
             (locked, overrides) => RaffleFreeze.Create(
-                locked, door.Value, awardsList, overrides, verdicts.Value, startedById, now),
+                locked, door.Value, overrides, startedById, now),
             cancellationToken);
         if (writeResult.IsFailure)
             return Result.Failure<RaffleDetail, BaseError>(writeResult.Error);
@@ -391,11 +362,7 @@ public sealed class RaffleService : IRaffleService
             NotarialRecordFacts facts, int version, NotarialRecordReplaces? replaces)
         {
             var names = await _operators.ResolveNamesAsync(facts.OperatorIds(), cancellationToken);
-            var sponsorNames = await ResolveSponsorNamesAsync(facts.Raffle, cancellationToken);
-            if (sponsorNames.IsFailure)
-                return Result.Failure<StoredFile, BaseError>(sponsorNames.Error);
-
-            var content = NotarialRecordContent.Build(facts, names, version, replaces, sponsorNames.Value);
+            var content = NotarialRecordContent.Build(facts, names, version, replaces);
             var bytes = _recordRenderer.Render(content);
             var fileName = $"acta-{content.RecordNumber}-v{content.Version}.pdf";
 
@@ -442,32 +409,6 @@ public sealed class RaffleService : IRaffleService
     }
 
     /// <summary>
-    /// Los nombres de las empresas patrocinadoras que imprime el acta, desde la copia del directorio:
-    /// un nombre viejo sirve. Si alguno no se puede nombrar de ninguna forma —sin copia y con el CRM
-    /// caído— el acta no se genera, porque un documento notarial no imprime un patrocinador en blanco,
-    /// y quien opera reintenta (spec 03 §4.2 punto 9).
-    /// </summary>
-    private async Task<Result<IReadOnlyDictionary<Guid, string>, BaseError>> ResolveSponsorNamesAsync(
-        RaffleWithRounds raffle, CancellationToken cancellationToken)
-    {
-        var sponsorIds = raffle.Rounds
-            .SelectMany(r => r.Prizes)
-            .Select(p => p.SponsorCompanyId)
-            .OfType<Guid>()
-            .Distinct()
-            .ToList();
-        if (sponsorIds.Count == 0)
-            return Result.Success<IReadOnlyDictionary<Guid, string>, BaseError>(new Dictionary<Guid, string>());
-
-        var lookup = await _companies.ResolveAsync(sponsorIds, cancellationToken);
-        if (sponsorIds.Any(id => lookup.Snapshot(id) is null))
-            return Result.Failure<IReadOnlyDictionary<Guid, string>, BaseError>(CompanyErrors.CrmUnavailable());
-
-        return Result.Success<IReadOnlyDictionary<Guid, string>, BaseError>(
-            sponsorIds.ToDictionary(id => id, id => lookup.Snapshot(id)!.Name));
-    }
-
-    /// <summary>
     /// En el orden de spec 02 §6: que existan el evento y el sorteo, que el evento admita escrituras
     /// —un sorteo reabierto en un evento cerrado ya no podría arrancar— y, bajo el bloqueo, el estado
     /// del sorteo y que no tenga ningún sorteo de premio, vivo o anulado.
@@ -483,7 +424,7 @@ public sealed class RaffleService : IRaffleService
             return Result.Failure<RaffleDetail, BaseError>(loadResult.Error);
 
         if (!EventStatus.Active.Contains(statusResult.Value))
-            return Result.Failure<RaffleDetail, BaseError>(QuoteErrors.EventNoEditable());
+            return Result.Failure<RaffleDetail, BaseError>(EventErrors.NotEditable());
 
         var writeResult = await _repository.ReopenAsync(
             loadResult.Value.Id,
@@ -510,7 +451,7 @@ public sealed class RaffleService : IRaffleService
             return Result.Failure<RaffleDetail, BaseError>(loadResult.Error);
 
         if (!EventStatus.Active.Contains(statusResult.Value))
-            return Result.Failure<RaffleDetail, BaseError>(QuoteErrors.EventNoEditable());
+            return Result.Failure<RaffleDetail, BaseError>(EventErrors.NotEditable());
 
         var writeResult = await _repository.ResetAsync(
             loadResult.Value.Id,
@@ -558,7 +499,7 @@ public sealed class RaffleService : IRaffleService
             return UnitResult.Failure(loadResult.Error);
 
         if (!EventStatus.Active.Contains(statusResult.Value))
-            return UnitResult.Failure(QuoteErrors.EventNoEditable());
+            return UnitResult.Failure(EventErrors.NotEditable());
 
         var linkResult = await ResolveLinkAsync(loadResult.Value, dto.LinkedEventId, cancellationToken);
         if (linkResult.IsFailure)
@@ -645,7 +586,7 @@ public sealed class RaffleService : IRaffleService
             return UnitResult.Failure(loadResult.Error);
 
         if (!EventStatus.Active.Contains(statusResult.Value))
-            return UnitResult.Failure(QuoteErrors.EventNoEditable());
+            return UnitResult.Failure(EventErrors.NotEditable());
 
         var changed = loadResult.Value.ChangeCertificateSigners(signers, changedById, _clock.GetUtcNow());
 
@@ -666,7 +607,7 @@ public sealed class RaffleService : IRaffleService
             return Result.Failure<RaffleDetail, BaseError>(loadResult.Error);
 
         if (!EventStatus.Active.Contains(statusResult.Value))
-            return Result.Failure<RaffleDetail, BaseError>(QuoteErrors.EventNoEditable());
+            return Result.Failure<RaffleDetail, BaseError>(EventErrors.NotEditable());
 
         var changed = loadResult.Value.ChangeDisplayFields(displayFields, changedById, _clock.GetUtcNow());
         if (changed.IsFailure)
@@ -786,10 +727,6 @@ public sealed class RaffleService : IRaffleService
                 return Result.Failure<IReadOnlyList<Prize>, BaseError>(limitCheck.Error);
         }
 
-        var sponsorCheck = await ValidateSponsorAsync(dto.SponsorCompanyId, dto.SponsorContactId, cancellationToken);
-        if (sponsorCheck.IsFailure)
-            return Result.Failure<IReadOnlyList<Prize>, BaseError>(sponsorCheck.Error);
-
         var utcNow = _clock.GetUtcNow();
         var now = utcNow.AddTicks(-(utcNow.Ticks % TimeSpan.TicksPerMicrosecond));
         IReadOnlyList<Prize> prizes = Enumerable.Range(0, dto.Quantity)
@@ -803,8 +740,6 @@ public sealed class RaffleService : IRaffleService
                 updatedAt: now,
                 createdById: dto.CreatedById,
                 updatedById: dto.CreatedById,
-                sponsorCompanyId: dto.SponsorCompanyId,
-                sponsorContactId: dto.SponsorContactId,
                 sponsorName: dto.SponsorName) { GroupField = dto.GroupField })
             .ToList();
 
@@ -828,7 +763,7 @@ public sealed class RaffleService : IRaffleService
             return Result.Failure<ImportPrizesResult, BaseError>(loadResult.Error);
 
         if (!EventStatus.Active.Contains(statusResult.Value))
-            return Result.Failure<ImportPrizesResult, BaseError>(QuoteErrors.EventNoEditable());
+            return Result.Failure<ImportPrizesResult, BaseError>(EventErrors.NotEditable());
 
         var raffleWithRounds = loadResult.Value;
         var draftCheck = raffleWithRounds.Raffle.EnsureDraft();
@@ -936,18 +871,12 @@ public sealed class RaffleService : IRaffleService
         if (prizeResult.IsFailure)
             return UnitResult.Failure(prizeResult.Error);
 
-        var sponsorCheck = await ValidateSponsorAsync(dto.SponsorCompanyId, dto.SponsorContactId, cancellationToken);
-        if (sponsorCheck.IsFailure)
-            return sponsorCheck;
-
         var updated = prizeResult.Value with
         {
             RoundId = dto.RoundId,
             Name = dto.Name,
             Description = dto.Description,
             Value = dto.Value,
-            SponsorCompanyId = dto.SponsorCompanyId,
-            SponsorContactId = dto.SponsorContactId,
             SponsorName = string.IsNullOrWhiteSpace(dto.SponsorName) ? null : dto.SponsorName.Trim(),
             GroupField = dto.GroupField,
             UpdatedAt = _clock.GetUtcNow(),
@@ -960,36 +889,6 @@ public sealed class RaffleService : IRaffleService
             draws => SetupGuards.EnsurePrizeHasNoDraws(updated.Id, draws),
             cancellationToken);
         return FoundOr(writeResult, RaffleErrors.PrizeNotFound);
-    }
-
-    /// <summary>
-    /// El patrocinador se comprueba en vivo contra el CRM y falla cerrado, como la empresa de un
-    /// proveedor (spec 00 §8): que la empresa haya existido alguna vez —una cerrada pasa—, y que el
-    /// contacto, si viene, tenga hoy una vinculación vigente con ella. Corre después de las reglas del
-    /// sorteo, para que un premio que ya no se puede editar no le pregunte nada al CRM.
-    /// </summary>
-    private async Task<UnitResult<BaseError>> ValidateSponsorAsync(
-        Guid? companyId, Guid? contactId, CancellationToken cancellationToken)
-    {
-        if (companyId is not { } sponsorCompanyId)
-            return UnitResult.Success<BaseError>();
-
-        var company = await _companies.GetCompanyAsync(sponsorCompanyId, cancellationToken);
-        if (company.IsFailure)
-            return UnitResult.Failure(company.Error);
-        if (company.Value.HasNoValue)
-            return UnitResult.Failure(CompanyErrors.CompanyNotAvailable());
-
-        if (contactId is not { } sponsorContactId)
-            return UnitResult.Success<BaseError>();
-
-        var contacts = await _companyContacts.GetContactsAsync(sponsorCompanyId, cancellationToken);
-        if (contacts.HasNoValue)
-            return UnitResult.Failure(CompanyErrors.CrmUnavailable());
-
-        return contacts.Value.Any(c => c.Id == sponsorContactId)
-            ? UnitResult.Success<BaseError>()
-            : UnitResult.Failure(CompanyErrors.ContactNotAvailable());
     }
 
     public async Task<UnitResult<BaseError>> DeletePrizeAsync(Guid eventId, Guid prizeId, CancellationToken cancellationToken)
@@ -1214,13 +1113,6 @@ public sealed class RaffleService : IRaffleService
         var attendeeResult = await FindAtTheDoorAsync(dto.EventId, key, loadResult.Value.RequiresCheckIn, cancellationToken);
         if (attendeeResult.IsFailure)
             return UnitResult.Failure(attendeeResult.Error);
-
-        if (dto.Decision == AttendeeOverrideDecision.Included)
-        {
-            var canInclude = await EnsureCanIncludeAsync(attendeeResult.Value, cancellationToken);
-            if (canInclude.IsFailure)
-                return canInclude;
-        }
 
         var attendeeOverride = new AttendeeOverride(key, dto.Decision, dto.Note, dto.DecidedById, _clock.GetUtcNow());
         return await _repository.UpsertOverrideAsync(loadResult.Value.Id, attendeeOverride, cancellationToken);
@@ -1660,7 +1552,7 @@ public sealed class RaffleService : IRaffleService
             return Result.Failure<RaffleDetail, BaseError>(loadResult.Error);
 
         if (!EventStatus.Active.Contains(statusResult.Value))
-            return Result.Failure<RaffleDetail, BaseError>(QuoteErrors.EventNoEditable());
+            return Result.Failure<RaffleDetail, BaseError>(EventErrors.NotEditable());
 
         var writeResult = await _repository.ReinstateAttendeeAsync(
             loadResult.Value.Id,
@@ -1742,7 +1634,7 @@ public sealed class RaffleService : IRaffleService
             return loadResult;
 
         if (!EventStatus.Active.Contains(statusResult.Value))
-            return Result.Failure<Raffle, BaseError>(QuoteErrors.EventNoEditable());
+            return Result.Failure<Raffle, BaseError>(EventErrors.NotEditable());
 
         var isDraft = loadResult.Value.EnsureDraft();
         return isDraft.IsFailure ? Result.Failure<Raffle, BaseError>(isDraft.Error) : loadResult;
@@ -1781,33 +1673,6 @@ public sealed class RaffleService : IRaffleService
     }
 
     /// <summary>
-    /// Que una inclusión no meta en el bombo a nadie que el pipeline deja fuera sin remedio: los
-    /// pasos 1 a 4 de spec 01 §6, en ese orden. Al CRM se le pregunta solo al final, y solo por este
-    /// contacto. Una exclusión no pasa por acá: nunca mete a nadie.
-    /// </summary>
-    private async Task<UnitResult<BaseError>> EnsureCanIncludeAsync(Attendee attendee, CancellationToken cancellationToken)
-    {
-        // En sorteos corporativos sin CRM obligatorio, los participantes sin ContactId o agregados
-        // en puerta califican salvo veto explícito del CRM cuando sí tienen contacto asociado.
-        if (attendee.ContactId is not { } contactId)
-            return UnitResult.Success<BaseError>();
-
-        var verdicts = await _mailability.CheckAsync([contactId], cancellationToken);
-        if (verdicts.IsFailure)
-            return UnitResult.Failure(verdicts.Error);
-
-        var classified = Qualification.Classify(
-            [attendee], Maybe<AwardsList>.None, [], Maybe.From(verdicts.Value)).Attendees[0];
-
-        return classified.ExclusionReason switch
-        {
-            ExclusionReason.Suspended => UnitResult.Failure(RaffleErrors.ParticipantSuspended()),
-            ExclusionReason.DoNotInvite => UnitResult.Failure(RaffleErrors.ParticipantDoNotInvite()),
-            _ => UnitResult.Success<BaseError>(),
-        };
-    }
-
-    /// <summary>
     /// La clave de la persona tal como llega (un correo o una <c>identityKey</c>): sin espacios
     /// alrededor y en minúsculas, el mismo subconjunto conservador que usa la puerta (spec 01 §2).
     /// Nada más: ni puntos de gmail ni <c>+etiqueta</c>. Las claves ya se guardan así.
@@ -1831,8 +1696,6 @@ public sealed class RaffleService : IRaffleService
         if (raffle.Raffle.State != RaffleState.Draft)
         {
             var frozenWarnings = new List<string>();
-            if (raffle.Raffle.AwardsBatchId is null)
-                frozenWarnings.Add(RaffleWarning.AwardsListNotInForce);
             if (noPrizes)
                 frozenWarnings.Add(RaffleWarning.NoPrizes);
 
@@ -1852,12 +1715,8 @@ public sealed class RaffleService : IRaffleService
         else if (drum.Qualification!.Qualified == 0)
             blockingReasons.Add(RaffleBlockingReason.NoQualifiedAttendees);
 
-        if (drum.CrmUnavailable)
-            blockingReasons.Add(RaffleBlockingReason.CrmUnavailable);
 
         var warnings = new List<string>();
-        if (drum.AwardsList.HasNoValue)
-            warnings.Add(RaffleWarning.AwardsListNotInForce);
         if (drum.Attendance.Status == AttendanceStatus.Stale)
             warnings.Add(RaffleWarning.AttendanceCopyStale);
         if (noPrizes)
@@ -1867,91 +1726,26 @@ public sealed class RaffleService : IRaffleService
     }
 
     /// <summary>
-    /// Calcula el bombo sobre la copia reciente de la puerta, la lista de DO Travel Awards en vigor,
-    /// las decisiones manuales y lo que el CRM conteste en este momento. No escribe nada: antes de
-    /// arrancar no hay nada guardado que recalcular (spec 01 §4).
-    /// <para>
-    /// La clasificación queda nula sin copia de la puerta y también por encima del techo, donde
-    /// quien llama rechaza; en los dos casos no se le pregunta nada al CRM.
-    /// </para>
-    /// <para>
-    /// Al CRM se le pregunta en cada lectura, sin copia (spec 01 §8), y su respuesta se informa en
-    /// <see cref="CrmDirectoryStatusContext"/>: <c>ok</c> si contestó, <c>unavailable</c> si no, y nada
-    /// si no había a quién preguntar. Sin respuesta se clasifica igual, salteando la lista negra:
-    /// dejar la pantalla en blanco por un tropiezo del CRM sería peor, y arrancar queda bloqueado.
-    /// </para>
+    /// Calcula el bombo sobre la copia reciente de la puerta y las decisiones manuales. No escribe
+    /// nada. La clasificación queda nula sin copia de la puerta y también por encima del techo.
     /// </summary>
     private async Task<Result<Drum, BaseError>> ComputeDrumAsync(Raffle raffle, CancellationToken cancellationToken)
     {
         var attendance = raffle.RequiresCheckIn
             ? await _attendance.GetAsync(raffle.EventId, cancellationToken)
             : await _attendance.GetAsync(raffle.EventId, requiresCheckIn: false, cancellationToken);
-        var awardsList = await _awards.GetInForceAsync(cancellationToken);
 
         var tooManyRows = attendance.Attendees is { Count: > MaxAttendees };
         if (attendance.Attendees is null || tooManyRows)
-            return Result.Success<Drum, BaseError>(new Drum(attendance, awardsList, null, tooManyRows, CrmUnavailable: false));
+            return Result.Success<Drum, BaseError>(new Drum(attendance, null, tooManyRows));
 
         var overrides = await _repository.ListOverridesAsync(raffle.Id, cancellationToken);
         if (overrides.IsFailure)
             return Result.Failure<Drum, BaseError>(overrides.Error);
 
-        var mailability = await AskMailabilityAsync(attendance.Attendees, cancellationToken);
-
         return Result.Success<Drum, BaseError>(new Drum(
-            attendance,
-            awardsList,
-            Qualification.Classify(attendance.Attendees, awardsList, overrides.Value, mailability),
-            TooManyRows: false,
-            CrmUnavailable: mailability.HasNoValue));
+            attendance, Qualification.Classify(attendance.Attendees, overrides.Value), TooManyRows: false));
     }
-
-    /// <summary>
-    /// Lo que el CRM dice de los contactos de la puerta, o <c>None</c> si no contestó. Sin ningún
-    /// contacto que preguntar no se llama ni se informa nada: decir <c>ok</c> sobre una consulta que
-    /// no se hizo es peor que no decir nada.
-    /// </summary>
-    private async Task<Maybe<IReadOnlyDictionary<Guid, string?>>> AskMailabilityAsync(
-        IReadOnlyList<Attendee> attendees,
-        CancellationToken cancellationToken)
-    {
-        var contactIds = DistinctContactIds(attendees);
-        if (contactIds.Count == 0)
-            return Maybe.From<IReadOnlyDictionary<Guid, string?>>(new Dictionary<Guid, string?>());
-
-        var verdicts = await _mailability.CheckAsync(contactIds, cancellationToken);
-        if (verdicts.IsFailure)
-        {
-            _crmStatus.Report(CrmDirectoryStatus.Unavailable);
-            return Maybe<IReadOnlyDictionary<Guid, string?>>.None;
-        }
-
-        _crmStatus.Report(CrmDirectoryStatus.Ok);
-        return Maybe.From(verdicts.Value);
-    }
-
-    /// <summary>
-    /// Lo que el CRM dice de los contactos de la puerta, para el arranque: sin degradar, porque un
-    /// bombo congelado sin la lista negra no tiene arreglo. Sin ningún contacto que preguntar no se
-    /// llama, igual que en la lectura.
-    /// </summary>
-    private async Task<Result<IReadOnlyDictionary<Guid, string?>, BaseError>> AskMailabilityLiveAsync(
-        IReadOnlyList<Attendee> attendees,
-        CancellationToken cancellationToken)
-    {
-        var contactIds = DistinctContactIds(attendees);
-        if (contactIds.Count == 0)
-            return Result.Success<IReadOnlyDictionary<Guid, string?>, BaseError>(new Dictionary<Guid, string?>());
-
-        return await _mailability.CheckAsync(contactIds, cancellationToken);
-    }
-
-    /// <summary>Los contactos de la puerta, cada uno una vez: dos registros pueden compartir uno.</summary>
-    private static IReadOnlyList<Guid> DistinctContactIds(IReadOnlyList<Attendee> attendees) => attendees
-        .Where(a => a.ContactId is not null)
-        .Select(a => a.ContactId!.Value)
-        .Distinct()
-        .ToList();
 
     /// <summary>
     /// Por apellido, nombre y correo: un operador busca un nombre, y el orden tiene que quedarse
@@ -1966,10 +1760,8 @@ public sealed class RaffleService : IRaffleService
     /// <summary>Lo que se leyó para calcular el bombo y lo que salió.</summary>
     private sealed record Drum(
         RecentAttendance Attendance,
-        Maybe<AwardsList> AwardsList,
         QualificationResult? Qualification,
-        bool TooManyRows,
-        bool CrmUnavailable);
+        bool TooManyRows);
 
     /// <summary>
     /// El sorteo con sus rondas, listo para cambiar su armado. Corre el orden de comprobaciones de
@@ -1987,7 +1779,7 @@ public sealed class RaffleService : IRaffleService
             return loadResult;
 
         if (!EventStatus.Active.Contains(statusResult.Value))
-            return Result.Failure<RaffleWithRounds, BaseError>(QuoteErrors.EventNoEditable());
+            return Result.Failure<RaffleWithRounds, BaseError>(EventErrors.NotEditable());
 
         var canChange = loadResult.Value.EnsureCanChangeSetup();
         return canChange.IsFailure

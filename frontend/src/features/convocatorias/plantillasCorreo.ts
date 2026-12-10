@@ -14,31 +14,33 @@ export const PLANTILLAS_MULTI_IDIOMA: Record<
 > = {
   ES: {
     'Save the Date': {
-      asunto: 'Reserva la Fecha: {{evento}}',
-      cuerpo: `Estimado/a {{nombre}} ({{empresa}}),
+      asunto: 'Reserve la fecha: {{evento}}',
+      cuerpo: `Estimado/a {{nombre}}:
 
-Le invitamos a reservar en su agenda la fecha para el evento {{evento}}, organizado por el Comité Organizador.
+Aparte la fecha en su agenda: queremos contar con usted en {{evento}}.
 
-Fecha programada: {{fecha}}
+Fecha: {{fecha}}
 
-Próximamente le estaremos enviando la invitación oficial con el enlace de registro y acreditación.
+Pronto le enviaremos la invitación con los detalles y el enlace para confirmar su asistencia.
 
-Atentamente,
-Comité Organizador`,
+Cordialmente,
+El equipo organizador`,
     },
     'Apertura de Registro': {
-      asunto: 'Invitación Oficial: {{evento}} - Registro Abierto',
-      cuerpo: `Estimado/a {{nombre}} ({{empresa}}),
+      asunto: 'Invitación a {{evento}}',
+      cuerpo: `Estimado/a {{nombre}}:
 
-Nos complace invitarle oficialmente a participar en el evento {{evento}}.
+Es un placer invitarle a {{evento}}.
 
-El evento se llevará a cabo el {{fecha}}. Por favor confirme su asistencia completando su registro aquí:
+Fecha: {{fecha}}
+
+Confirme su asistencia aquí:
 {{checkin_url}}
 
-Al completar su registro, recibirá su Pase Digital con Código QR.
+Su registro es personal. Al confirmar recibirá su código QR de entrada.
 
-Atentamente,
-Organización Anfitriona`,
+Cordialmente,
+El equipo organizador`,
     },
     'Venue Confirmado': {
       asunto: 'Sede y Logística Confirmada: {{evento}}',
@@ -161,19 +163,7 @@ Descargue la Guía del Participante aquí:
 Atentamente,
 Coordinación de Eventos`,
     },
-    'Rueda de Negocios B2B': {
-      asunto: 'Confirmación de Agenda & Reuniones: {{evento}}',
-      cuerpo: `Estimado/a {{nombre}} ({{empresa}}),
-
-Le notificamos que su agenda para {{evento}} ha sido confirmada exitosamente.
-
-Consulte sus detalles aquí:
-{{checkin_url}}
-
-Atentamente,
-Coordinación del Evento`,
-    },
-    'Actualización de Datos CRM (Agencias / Tour Operadores)': {
+    'Actualización de Datos de Contacto': {
       asunto: 'Actualización Oficial de Directorio y Registro de Participantes',
       cuerpo: `Estimado/a {{empresa}},
 
@@ -456,10 +446,6 @@ View the updated directions here: {{checkin_url}}`,
       asunto: 'Teilnehmerleitfaden & Hinweise: {{evento}}',
       cuerpo: `Sehr geehrte(r) {{nombre}},\n\nHier finden Sie den Teilnehmerleitfaden für {{evento}}: {{checkin_url}}`,
     },
-    'Rueda de Negocios B2B': {
-      asunto: 'Terminbestätigung: {{evento}}',
-      cuerpo: `Sehr geehrte(r) {{nombre}},\n\nIhre Termine für {{evento}} wurden vereinbart: {{checkin_url}}`,
-    },
     'Venue Confirmado': {
       asunto: 'Bestätigter Veranstaltungsort: {{evento}}',
       cuerpo: `Sehr geehrte(r) {{nombre}},\n\nDer Ort für {{evento}} steht fest: {{checkin_url}}`,
@@ -534,10 +520,6 @@ View the updated directions here: {{checkin_url}}`,
     'Guía del Participante & Protocolo': {
       asunto: 'Guida del Partecipante & Protocollo: {{evento}}',
       cuerpo: `Gentile {{nombre}},\n\nScarichi la guida ufficiale del partecipante per {{evento}}: {{checkin_url}}`,
-    },
-    'Rueda de Negocios B2B': {
-      asunto: 'Conferma Agenda: {{evento}}',
-      cuerpo: `Gentile {{nombre}},\n\nI suoi appuntamenti per {{evento}} sono stati confermati: {{checkin_url}}`,
     },
     'Venue Confirmado': {
       asunto: 'Sede Ufficiale Confirmata: {{evento}}',

@@ -47,6 +47,9 @@ public interface IEventsClient
     /// </summary>
     /// <param name="request">El cuerpo del alta, sin catálogo de servicios.</param>
     /// <param name="cancellationToken">Token de cancelación.</param>
+    /// <summary>Inscribe a un invitado en el padrón del sorteo. Lanza si events-service no lo acepta.</summary>
+    Task EnrollRaffleGuestAsync(Guid eventId, EventsRaffleGuest guest, CancellationToken cancellationToken);
+
     Task<Guid?> CreateServiceSupplierAsync(EventsCreateServiceSupplierRequest request, CancellationToken cancellationToken);
 
     /// <summary>

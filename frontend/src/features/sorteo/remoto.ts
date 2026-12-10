@@ -57,18 +57,23 @@ export function useCanalEnVivo(
   return estado
 }
 
-/** La consola publica su estado, sin más de un envío cada 300 ms. */
+/** La consola publica su estado al cambiar (como mucho cada 300 ms) y lo repite cada 5 s. */
 export function usePublicarEstado(eventId: string, estado: EstadoRemoto | null, activo: boolean) {
   const clave = estado ? JSON.stringify(estado) : ''
   useEffect(() => {
     if (!activo || !clave) return
-    const t = window.setTimeout(() => {
+    const publicar = () =>
       void api
         .publishScreenState(eventId, JSON.parse(clave) as Record<string, unknown>)
         .catch(() => {
           // Sin canal (sin red, sin permiso) la consola sigue sola.
         })
-    }, 300)
-    return () => window.clearTimeout(t)
+    const t = window.setTimeout(publicar, 300)
+    // El servicio guarda el último estado en memoria: si reinicia o un envío falla, se recupera.
+    const latido = window.setInterval(publicar, 5000)
+    return () => {
+      window.clearTimeout(t)
+      window.clearInterval(latido)
+    }
   }, [eventId, clave, activo])
 }

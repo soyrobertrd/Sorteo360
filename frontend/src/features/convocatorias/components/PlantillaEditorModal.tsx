@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react'
-import { FileText, Save, RotateCcw, Check, Sparkles } from 'lucide-react'
+import { FileText, Save, RotateCcw, Check, Braces } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Select, TextArea, TextInput } from '@/components/ui/Field'
@@ -92,7 +92,7 @@ export function PlantillaEditorModal({
 
         {savedSuccess && (
           <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold flex items-center gap-2 dark:bg-emerald-950 dark:text-emerald-300">
-            <Check size={16} /> ¡Plantilla guardada correctamente!
+            <Check size={16} /> Plantilla guardada
           </div>
         )}
 
@@ -134,7 +134,6 @@ export function PlantillaEditorModal({
                 <option value="Guía del Participante & Protocolo">
                   Guía del Participante & Protocolo
                 </option>
-                <option value="Rueda de Negocios B2B">Rueda de Negocios B2B</option>
                 <option value="Venue Confirmado">Venue Confirmado</option>
                 <option value="Reminder">Reminder / Recordatorio</option>
                 <option value="Cambio de Fecha">Cambio de Fecha</option>
@@ -174,7 +173,7 @@ export function PlantillaEditorModal({
 
           <div className="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-3 text-[11px] text-blue-900 dark:bg-blue-950/40 dark:border-blue-900 dark:text-blue-300 flex items-center justify-between">
             <span className="flex items-center gap-1 font-bold">
-              <Sparkles size={14} className="text-amber-500" /> Variables Dinámicas Disponibles:
+              <Braces size={14} className="text-amber-500" /> Variables disponibles:
             </span>
             <code>{`{{nombre}} {{empresa}} {{evento}} {{fecha}} {{qr_url}} {{checkin_url}}`}</code>
           </div>

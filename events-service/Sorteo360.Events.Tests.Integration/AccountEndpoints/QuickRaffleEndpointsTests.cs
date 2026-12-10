@@ -38,4 +38,27 @@ public sealed class QuickRaffleEndpointsTests : IClassFixture<EventsApiDbFactory
         status!.Available.ShouldBeFalse();
         status.NextAvailableAt.ShouldNotBeNull();
     }
+
+    [Fact]
+    public async Task Split_SavesTheResultBehindItsLinkAndLocksThatModeOnly()
+    {
+        var input = new QuickSplitInput(QuickSplitModes.SecretFriend, ["Ana", "Luis", "Marta"], null, null, null);
+
+        var first = await Send(HttpMethod.Post, "v1/quick-split", input);
+        first.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var view = (await first.Content.ReadFromJsonAsync<QuickSplitView>())!;
+
+        var link = await Send(HttpMethod.Get, $"v1/quick-split/{view.Groups[0].Items[0]}");
+        var pair = (await link.Content.ReadFromJsonAsync<QuickSplitView>())!.Groups.ShouldHaveSingleItem();
+        pair.Name.ShouldBe("Ana");
+        pair.Items[0].ShouldNotBe("Ana");
+
+        var second = await Send(HttpMethod.Post, "v1/quick-split", input);
+        second.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+
+        var turns = await Send(HttpMethod.Post, "v1/quick-split", input with { Mode = QuickSplitModes.Turns });
+        turns.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await Send(HttpMethod.Get, "v1/quick-split/NOEXISTE")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
 }

@@ -6,7 +6,7 @@ using Sorteo360.Platform.Http;
 namespace Sorteo360.Events.Tests.Integration.Infrastructure;
 
 /// <summary>
-/// La identidad con la que este servicio llama al CRM, resuelta sin un Keycloak levantado.
+/// La identidad con la que este servicio llama a sus vecinos, resuelta sin un Keycloak levantado.
 /// <para>
 /// Se sustituye solo el emisor del token: el handler que lo adjunta, la tubería de resiliencia y
 /// el cliente tipado siguen siendo los reales. Cómo se obtiene un token de verdad ya está cubierto
@@ -17,16 +17,14 @@ public static class ServiceIdentityStub
 {
     /// <summary>
     /// Deja la configuración que <c>AddServiceClient</c> exige para registrarse —falla al arrancar
-    /// si falta— y apunta los destinos <c>Crm</c> y <c>Notifications</c> a sus vecinos simulados.
+    /// si falta— y apunta el destino <c>Notifications</c> a su vecino simulado.
     /// </summary>
     public static void UseStubbedServiceIdentity(
         this IWebHostBuilder builder,
-        string crmBaseUrl,
         string notificationsBaseUrl)
     {
         ArgumentNullException.ThrowIfNull(builder);
 
-        builder.UseSetting("Services:Crm:BaseUrl", crmBaseUrl);
         builder.UseSetting("Services:Notifications:BaseUrl", notificationsBaseUrl);
 
         // Las dos variables del aviso. App__BaseUrl lleva un host reconocible a propósito: lo que
@@ -38,10 +36,6 @@ public static class ServiceIdentityStub
         // registrarse. Apunta a una máquina que no existe a propósito: ninguna suite de acá
         // resuelve operadores, y si alguna empieza a hacerlo tiene que declararlo, no heredarlo.
         builder.UseSetting("Services:Keycloak:BaseUrl", "http://keycloak.invalid");
-
-        // Convocatorias tampoco existe: su cliente sigue registrado, pero desde A4 la puerta es el
-        // padrón (RosterAttendanceSource) y nadie lo llama.
-        builder.UseSetting("Services:Convocatorias:BaseUrl", "http://convocatorias.invalid");
 
         builder.UseSetting("ServiceAuth:ClientId", "events-service");
         builder.UseSetting("ServiceAuth:ClientSecret", "integration-testing");

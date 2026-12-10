@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Sorteo360.Notifications.Infrastructure.Database;
 using Sorteo360.Notifications.Web.Auth;
@@ -7,6 +8,7 @@ using Sorteo360.Notifications.Web.OpenApi;
 using Sorteo360.Platform.Auth;
 using Sorteo360.Platform.Configuration;
 using Sorteo360.Platform.GlobalEndpoints;
+using Sorteo360.Platform.Http;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Events;
@@ -28,6 +30,24 @@ builder.Services.AddWebServices(builder.Configuration, builder.Host, options =>
 builder.Services.AddKeycloakAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddAuthorizationPolicies();
 
+// La IP real detrás del reverse proxy (Caddy/Traefik) para el rate limiter del webhook.
+builder.Services.AddProxyHeaders(proxyHopCount: 1);
+
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("SendGridWebhook", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 120,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        });
+    });
+});
+
 // Register data services: PostgreSQL, in-memory cache and health checks.
 builder.Services.AddDataServices<NotificationsDbContext>(builder.Configuration);
 
@@ -39,6 +59,9 @@ builder.Services.AddDomainServices(builder.Configuration, builder.Environment);
 builder.Services.AddEndpoints(builder.Configuration, Assembly.GetExecutingAssembly());
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
+app.UseExceptionHandler();
 
 // Las migraciones de EF Core son la única autoridad del esquema: se aplican las
 // pendientes en cada arranque, antes de aceptar tráfico. Si la base no está
@@ -91,6 +114,7 @@ app.UseSerilogRequestLogging(options =>
 var apiDocsEnabled = !app.Environment.IsProduction()
     || app.Configuration.GetValue<bool>("ApiDocs:Enabled");
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

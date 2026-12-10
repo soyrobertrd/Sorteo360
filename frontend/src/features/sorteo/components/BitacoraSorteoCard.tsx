@@ -50,7 +50,7 @@ export function BitacoraSorteoCard({ raffle, nombre }: { raffle: RaffleResponse;
       ) : (
         <div className="table-scrollbar overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
           <table className="w-full min-w-[720px] text-left text-xs">
-            <thead className="bg-muted text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <thead className="bg-muted text-[11px] font-bold text-muted-foreground">
               <tr>
                 <th scope="col" className="px-3 py-2.5">
                   Fecha y hora

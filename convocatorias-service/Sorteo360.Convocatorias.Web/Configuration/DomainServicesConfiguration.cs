@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Options;
+using Sorteo360.Convocatorias.Core.Contacts;
 using Sorteo360.Convocatorias.Core.Campaigns;
 using Sorteo360.Convocatorias.Core.CheckIns;
 using Sorteo360.Convocatorias.Core.Crm;
@@ -117,6 +118,10 @@ public static class DomainServicesConfiguration
         services.AddScoped<ICampaignHandoffService, CampaignHandoffService>();
         services.AddHostedService<CampaignHandoffWorker>();
 
+        // Quien confirma una invitación entra al padrón del sorteo.
+        services.AddScoped<RaffleEnrollment>();
+        services.AddHostedService<RaffleEnrollmentWorker>();
+
         // Y por dónde sale ese lote (spec 04 §4). La elección es un valor, no una rama de entorno:
         // ver CampaignSendTransport.
         services.AddCampaignSendTransport(configuration);
@@ -150,11 +155,14 @@ public static class DomainServicesConfiguration
         // destino es Services__{Nombre}__BaseUrl; quién somos es ServiceAuth__*.
         //
         // El directorio de contactos del CRM, del que sale la lista de una campaña. Si no hay
-        // Services:Crm:BaseUrl configurada (Sorteo360 sin CRM), responde vacío sin tocar la red.
+        // Services:Crm:BaseUrl configurada, el directorio es el propio: el módulo Contactos.
+        services.AddScoped<ICurrentAccount, CurrentAccountAccessor>();
+        services.AddScoped<ContactBook>();
+        services.AddScoped<IContactBook>(provider => provider.GetRequiredService<ContactBook>());
         if (!string.IsNullOrWhiteSpace(configuration["Services:Crm:BaseUrl"]))
             services.AddServiceClient<ICrmContactsClient, CrmContactsClient>(configuration, "Crm");
         else
-            services.AddSingleton<ICrmContactsClient, DisabledCrmContactsClient>();
+            services.AddScoped<ICrmContactsClient>(provider => provider.GetRequiredService<ContactBook>());
 
         services.AddScoped<ICrmContactDirectory, CrmContactDirectory>();
         services.AddScoped<IContactListReader, ContactListReader>();

@@ -90,8 +90,7 @@ internal static class EventEndpointsDescriptions
 
         La URL pública del evento (`externalUrl`) viene en cada fila. Un evento sin URL la
         devuelve nula, nunca como cadena vacía.
-
-        """ + CrmDirectoryStatusDescription;
+        """;
 
     public const string ListDoorEventsSummary =
         "Lista los eventos de hoy, ayer y mañana, para que una terminal de la puerta elija uno.";
@@ -114,19 +113,6 @@ internal static class EventEndpointsDescriptions
 
     public const string GetEventByIdSummary =
         "Devuelve el detalle de un evento con sus ciudades.";
-
-    /// <summary>
-    /// Qué campos de OPT resuelve el CRM al leer, más la escalera de degradación compartida. La
-    /// escalera vive en <c>CrmDirectoryStatusDescription</c> y no acá porque el mismo par de
-    /// cabeceras lo emiten también las rutas de proveedor.
-    /// </summary>
-    public const string CrmDirectoryStatusDescription =
-        """
-        Los nombres de OPT (`opt.name`, `optContact.name`) los resuelve crm-service al
-        leer y este servicio no los guarda, así que pueden venir en `null` sin que el
-        evento esté incompleto.
-
-        """ + Filters.CrmDirectoryStatusDescription.Ladder;
 
     public const string UpdateEventSummary =
         "Actualiza los campos editables de un evento.";

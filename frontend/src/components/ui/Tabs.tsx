@@ -97,7 +97,7 @@ export function Tabs<T extends string>({
             disabled={tab.disabled}
             onClick={() => onChange(tab.key)}
             className={cn(
-              'flex items-center gap-2 font-bold transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
+              'flex items-center gap-2 font-bold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
               vertical
                 ? 'w-full rounded-xl text-xs'
                 : variant === 'underline'

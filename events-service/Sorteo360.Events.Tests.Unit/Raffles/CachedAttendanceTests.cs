@@ -137,6 +137,6 @@ public sealed class CachedAttendanceTests
             .Returns(Result.Failure<IReadOnlyList<Attendee>, BaseError>(RaffleErrors.AttendanceUnavailable()));
 
     private static Attendee Person(string email) => new(
-        email, "Nombre", "Apellido", "Agencia", Guid.NewGuid(), AttendeeOrigin.Invited,
+        email, "Nombre", "Apellido", "Agencia", AttendeeOrigin.Invited,
         new DateTimeOffset(2026, 10, 1, 19, 0, 0, TimeSpan.Zero));
 }

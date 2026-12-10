@@ -38,17 +38,7 @@ const MOCK_WHITELIST = [
   'director.promocion@empresa.example.com',
 ]
 
-const WHITELIST_DOMAINS = [
-  '@empresa.example.com',
-  '@tui.com',
-  '@expedia.com',
-  '@despegar.com',
-  '@jetblue.com',
-  '@americanairlines.com',
-  '@booking.com',
-  '@marriott.com',
-  '@hilton.com',
-]
+const WHITELIST_DOMAINS = ['@empresa.example.com']
 
 const REG_LANG: Record<
   string,
@@ -87,14 +77,14 @@ const REG_LANG: Record<
     email: 'Correo Electrónico Corporativo',
     placeholderEmail: 'juan.perez@empresa.com',
     company: 'Empresa / Organización',
-    placeholderCompany: 'Ej: Expedia Group, TUI Travel, etc.',
+    placeholderCompany: 'Grupo Quisqueya, SRL',
     jobTitle: 'Cargo / Función',
-    placeholderJobTitle: 'Ej: Director de Compras Turísticas',
+    placeholderJobTitle: 'Ej: Gerente de Mercadeo',
     phone: 'Teléfono de Contacto',
     placeholderPhone: '+1 (809) 555-0199',
     country: 'País de Origen / Delegación',
     btnSubmit: 'Completar Registro & Generar Pase VIP',
-    successTitle: '¡Inscripción Confirmada Exitosamente!',
+    successTitle: 'Inscripción confirmada',
     successMsg:
       'Hemos registrado tu participación. Presenta este pase digital con tu código QR al ingresar a la sede.',
     ticketBadge: 'PASE DIGITAL DE ACCESO VIP',
@@ -112,9 +102,9 @@ const REG_LANG: Record<
     email: 'Corporate Email Address',
     placeholderEmail: 'john.smith@company.com',
     company: 'Company / Organization',
-    placeholderCompany: 'Expedia Group, TUI Travel, etc.',
+    placeholderCompany: 'Grupo Quisqueya, SRL',
     jobTitle: 'Job Title / Position',
-    placeholderJobTitle: 'VP of Tourism Procurement',
+    placeholderJobTitle: 'Marketing Manager',
     phone: 'Contact Phone Number',
     placeholderPhone: '+1 (305) 555-0199',
     country: 'Country of Origin / Delegation',
@@ -137,7 +127,7 @@ const REG_LANG: Record<
     email: 'Adresse E-mail Professionnelle',
     placeholderEmail: 'jean.dupont@entreprise.fr',
     company: 'Entreprise / Organisation',
-    placeholderCompany: 'TUI France, Expedia, etc.',
+    placeholderCompany: 'Grupo Quisqueya, SRL',
     jobTitle: 'Poste / Fonction',
     placeholderJobTitle: 'Directeur Commercial',
     phone: 'Numéro de Téléphone',
@@ -162,9 +152,9 @@ const REG_LANG: Record<
     email: 'E-mail Corporativo',
     placeholderEmail: 'joao.silva@empresa.com.br',
     company: 'Empresa / Organização',
-    placeholderCompany: 'CVC Viagens, TUI, etc.',
+    placeholderCompany: 'Grupo Quisqueya, SRL',
     jobTitle: 'Cargo / Função',
-    placeholderJobTitle: 'Diretor de Produto Turístico',
+    placeholderJobTitle: 'Gerente de Marketing',
     phone: 'Telefone de Contato',
     placeholderPhone: '+55 11 98888-7777',
     country: 'País de Origem / Delegação',
@@ -187,9 +177,9 @@ const REG_LANG: Record<
     email: 'Geschäftliche E-Mail-Adresse',
     placeholderEmail: 'max.mustermann@firma.de',
     company: 'Firma / Organisation',
-    placeholderCompany: 'TUI Deutschland, Lufthansa, etc.',
+    placeholderCompany: 'Grupo Quisqueya, SRL',
     jobTitle: 'Position / Funktion',
-    placeholderJobTitle: 'Einkaufsleiter Tourismus',
+    placeholderJobTitle: 'Marketingleiter',
     phone: 'Telefonnummer',
     placeholderPhone: '+49 30 123456',
     country: 'Herkunftsland / Delegation',
@@ -212,7 +202,7 @@ const REG_LANG: Record<
     email: 'E-mail Aziendale',
     placeholderEmail: 'mario.rossi@azienda.it',
     company: 'Azienda / Organizzazione',
-    placeholderCompany: 'Alpitour, Costa Crociere, etc.',
+    placeholderCompany: 'Grupo Quisqueya, SRL',
     jobTitle: 'Ruolo / Posizione',
     placeholderJobTitle: 'Direttore Commerciale',
     phone: 'Telefono di Contatto',
@@ -361,12 +351,10 @@ export function RegistroEventoPublicoModal({
       ) : !submitted ? (
         <div className="space-y-5 p-1">
           {/* Cabecera: a qué evento se inscribe, cuándo y dónde */}
-          <div className="rounded-2xl bg-linear-to-br from-brand-deep to-brand p-4 text-white shadow-2xs">
+          <div className="rounded-2xl bg-brand-deep p-4 text-white shadow-2xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0 space-y-1">
-                <p className="text-[10px] font-black uppercase tracking-widest text-amber-300">
-                  Sorteo360
-                </p>
+                <p className="text-[10px] font-black text-amber-300">Sorteo360</p>
                 <p className="font-sans text-base font-extrabold leading-snug">{evento.name}</p>
               </div>
 
@@ -524,12 +512,10 @@ export function RegistroEventoPublicoModal({
           </div>
 
           {/* Tarjeta de Acreditación / Pase QR */}
-          <Card className="max-w-md mx-auto p-6 bg-linear-to-b from-brand-deep to-brand text-white rounded-3xl shadow-xl space-y-4 border-2 border-amber-400/40 relative overflow-hidden">
+          <Card className="max-w-md mx-auto p-6 bg-brand-deep text-white rounded-2xl shadow-xl space-y-4 border-2 border-amber-400/40 relative overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/20 pb-3">
               <div className="text-left">
-                <p className="text-[10px] font-black uppercase tracking-widest text-amber-300">
-                  SORTEO360
-                </p>
+                <p className="text-[10px] font-black text-amber-300">SORTEO360</p>
                 <p className="font-extrabold text-sm text-white">{evento.name}</p>
               </div>
               <span className="rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-black text-brand-deep">

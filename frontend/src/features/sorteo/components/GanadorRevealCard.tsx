@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { minutosYSegundos } from '../presencia'
-import { Award, CheckCircle2, Building2, Ban, UserCheck, Sparkles } from 'lucide-react'
+import { Award, CheckCircle2, Building2, Ban, UserCheck, Trophy } from 'lucide-react'
 import { IconoAnular, IconoGanador, IconoPremio } from '@/components/icons/sorteo360'
 import { Button } from '@/components/ui/Button'
 import type {
@@ -107,7 +107,7 @@ export function GanadorRevealCard({
           {/* Encabezado: la franja de la marca con el trofeo y el ganador */}
           <div className="relative overflow-hidden rounded-t-3xl bg-brand px-6 pb-8 pt-6 text-center text-white sm:px-10">
             <div className="relative flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-white">
-              <Sparkles className="h-3.5 w-3.5" />
+              <Trophy className="h-3.5 w-3.5" />
               ¡Tenemos ganador!
               {rondaNombre && premioNumeroEnRonda && totalPremiosEnRonda && (
                 <span className="normal-case tracking-normal text-white">

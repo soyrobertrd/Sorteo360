@@ -141,7 +141,7 @@ public sealed class RaffleTests
     [Fact]
     public void Reopen_ReturnsADraftWithTheFreezeCleared_WhenInProgress()
     {
-        var started = Raffle.CreateDraft(EventId, UserId, Now).Start(Guid.NewGuid(), UserId, Now.AddHours(1)).Value;
+        var started = Raffle.CreateDraft(EventId, UserId, Now).Start(UserId, Now.AddHours(1)).Value;
 
         var result = started.Reopen();
 
@@ -149,7 +149,6 @@ public sealed class RaffleTests
         reopened.State.ShouldBe(RaffleState.Draft);
         reopened.StartedAt.ShouldBeNull();
         reopened.StartedById.ShouldBeNull();
-        reopened.AwardsBatchId.ShouldBeNull();
         reopened.UpdatedAt.ShouldBe(started.UpdatedAt);
         reopened.UpdatedById.ShouldBe(started.UpdatedById);
     }
@@ -225,25 +224,15 @@ public sealed class RaffleTests
         var batchId = Guid.NewGuid();
         var later = Now.AddHours(2);
 
-        var result = Raffle.CreateDraft(EventId, UserId, Now).Start(batchId, starterId, later);
+        var result = Raffle.CreateDraft(EventId, UserId, Now).Start(starterId, later);
 
         var started = result.Value;
         started.State.ShouldBe(RaffleState.InProgress);
         started.StartedAt.ShouldBe(later);
         started.StartedById.ShouldBe(starterId);
-        started.AwardsBatchId.ShouldBe(batchId);
         started.UpdatedAt.ShouldBe(later);
         started.UpdatedById.ShouldBe(starterId);
         started.CreatedAt.ShouldBe(Now);
-    }
-
-    [Fact]
-    public void Start_ReturnsTheRaffleWithNoBatch_WhenNoAwardsListIsInForce()
-    {
-        var result = Raffle.CreateDraft(EventId, UserId, Now).Start(null, UserId, Now);
-
-        result.Value.State.ShouldBe(RaffleState.InProgress);
-        result.Value.AwardsBatchId.ShouldBeNull();
     }
 
     [Theory]
@@ -253,7 +242,7 @@ public sealed class RaffleTests
     {
         var raffle = Raffle.CreateDraft(EventId, UserId, Now) with { State = state };
 
-        var result = raffle.Start(null, UserId, Now);
+        var result = raffle.Start(UserId, Now);
 
         result.Error.Code.ShouldBe(code);
     }
@@ -355,7 +344,7 @@ public sealed class RaffleTests
 
     /// <summary>En curso, con las seis autoridades y las instrucciones de retiro: lo que pide completar.</summary>
     private static Raffle ReadyToComplete() =>
-        Raffle.CreateDraft(EventId, UserId, Now).Start(null, UserId, Now.AddHours(1)).Value with
+        Raffle.CreateDraft(EventId, UserId, Now).Start(UserId, Now.AddHours(1)).Value with
         {
             Authorities = FullAuthorities,
             PickupInstructions = "Oficina de MITUR, hasta el viernes.",

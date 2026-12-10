@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.Doors;
 using Sorteo360.Events.Core.Identity;
@@ -151,11 +152,14 @@ public sealed class DoorEndpoints : IEndpoint
         HttpContext httpContext,
         [FromServices] DoorService service,
         [FromServices] ICurrentUser currentUser,
+        [FromServices] IAuthorizationService authorization,
         CancellationToken ct)
     {
+        if (request.AuthorizeOverLimit && !await CanAuthorizeAsync(authorization, httpContext.User))
+            return Results.Forbid();
         var result = await service.CheckInAsync(
             eventId, request.Code, request.ParticipantId, request.DoorId, request.Method,
-            currentUser.Id, OperatorName(httpContext.User), ct);
+            currentUser.Id, OperatorName(httpContext.User), ct, request.AuthorizeOverLimit);
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(DoorCheckInResponse.From(result.Value));
     }
 
@@ -165,11 +169,14 @@ public sealed class DoorEndpoints : IEndpoint
         HttpContext httpContext,
         [FromServices] DoorService service,
         [FromServices] ICurrentUser currentUser,
+        [FromServices] IAuthorizationService authorization,
         CancellationToken ct)
     {
+        if (request.AuthorizeOverLimit && !await CanAuthorizeAsync(authorization, httpContext.User))
+            return Results.Forbid();
         var result = await service.WalkInAsync(
             eventId, request.FullName, request.IdNumber, request.Email, request.DoorId,
-            currentUser.Id, OperatorName(httpContext.User), ct);
+            currentUser.Id, OperatorName(httpContext.User), ct, request.AuthorizeOverLimit);
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(DoorCheckInResponse.From(result.Value));
     }
 
@@ -201,6 +208,9 @@ public sealed class DoorEndpoints : IEndpoint
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(result.Value);
     }
 
+    private static async Task<bool> CanAuthorizeAsync(IAuthorizationService authorization, ClaimsPrincipal user) =>
+        (await authorization.AuthorizeAsync(user, AuthorizationPolicies.RafflesWrite)).Succeeded;
+
     /// <summary>El nombre de quien está en la puerta, del token (el de Keycloak o su usuario).</summary>
     internal static string? OperatorName(ClaimsPrincipal user) =>
         user.FindFirstValue("name") ?? user.FindFirstValue("preferred_username");
@@ -213,9 +223,10 @@ public sealed record DoorResponse(Guid Id, string Name, bool Active, Guid? Sessi
     public static DoorResponse From(Door d) => new(d.Id, d.Name, d.Active, d.SessionId, d.Audience);
 }
 
-public sealed record DoorWalkInRequest(string? FullName, string? IdNumber, string? Email, Guid? DoorId);
+/// <summary><c>AuthorizeOverLimit</c> deja pasar sobre el tope de participantes; exige <c>raffles:write</c>.</summary>
+public sealed record DoorWalkInRequest(string? FullName, string? IdNumber, string? Email, Guid? DoorId, bool AuthorizeOverLimit = false);
 
-public sealed record DoorCheckInRequest(string? Code, Guid? ParticipantId, Guid? DoorId, string? Method);
+public sealed record DoorCheckInRequest(string? Code, Guid? ParticipantId, Guid? DoorId, string? Method, bool AuthorizeOverLimit = false);
 
 public sealed record DoorPersonResponse(
     Guid Id, string Name, string? EmployeeCode, string? Detail, bool CheckedIn,

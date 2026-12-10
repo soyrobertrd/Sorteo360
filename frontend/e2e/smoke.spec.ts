@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test'
  */
 const abrir = (page: Page, ruta: string) => page.goto(ruta, { waitUntil: 'domcontentloaded' })
 
-test('la raíz es el landing público, y Entrar abre el portal con sus tres tarjetas', async ({
+test('la raíz es el landing público, y Entrar abre el portal con sus tarjetas', async ({
   page,
 }) => {
   await abrir(page, '/')
@@ -16,8 +16,8 @@ test('la raíz es el landing público, y Entrar abre el portal con sus tres tarj
   await expect(page.getByRole('img', { name: /tómbola/ })).toBeVisible()
   await page.getByRole('link', { name: 'Entrar', exact: true }).click()
   await expect(page).toHaveURL(/\/app$/)
-  // La identidad por defecto del mock es Administración General: ve los tres módulos.
-  for (const tarjeta of ['Rifas en vivo', 'Invitaciones', 'Marca y ajustes']) {
+  // La identidad por defecto del mock es Administración General: ve todos los módulos.
+  for (const tarjeta of ['Rifas en vivo', 'Invitaciones', 'Contactos', 'Marca y ajustes']) {
     await expect(page.getByRole('heading', { level: 2, name: tarjeta })).toBeVisible()
   }
   await page

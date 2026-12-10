@@ -25,7 +25,7 @@ export function PremioCard({ premio, rondaNombre, onDelete, onImagen, grupo }: P
   const sorteados = grupo ? grupo.filter((p) => p.state !== 'undrawn').length : 0
   const ganador = varios ? undefined : liveDraw(premio)
   return (
-    <Card className="group relative overflow-hidden p-4 transition-all hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-card border border-slate-200 dark:border-slate-800">
+    <Card className="group relative overflow-hidden p-4 transition hover:border-slate-300 dark:hover:border-slate-700 bg-white dark:bg-card border border-slate-200 dark:border-slate-800">
       {/* Acciones */}
       <div className="absolute top-3 right-3 z-10 flex items-center gap-2 rounded-lg bg-white/85 dark:bg-card/85">
         {onImagen && <FotoPremioBoton premio={premio} onImagen={onImagen} />}
@@ -57,7 +57,7 @@ export function PremioCard({ premio, rondaNombre, onDelete, onImagen, grupo }: P
 
       {/* Ronda badge si aplica */}
       {rondaNombre && (
-        <span className="mb-1 inline-block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <span className="mb-1 inline-block text-[10px] font-bold text-slate-500 dark:text-slate-400">
           {rondaNombre}
         </span>
       )}
@@ -97,7 +97,7 @@ export function PremioCard({ premio, rondaNombre, onDelete, onImagen, grupo }: P
         <div className="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 border border-slate-200 p-2 text-xs dark:bg-slate-800/60 dark:border-slate-700">
           <IconoGanador size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
           <div className="truncate">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">
+            <span className="text-[10px] font-bold text-slate-400 block">
               {ganador.winnerGroup ? `Ganó ${ganador.winnerGroup} · recibe` : 'Ganador'}
               {ganador.fromAlternate && ' (suplente)'}
             </span>
@@ -147,7 +147,7 @@ export function PremiosTabla({
   return (
     <div className="table-scrollbar overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
       <table className="w-full min-w-[640px] text-left text-xs">
-        <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+        <thead className="bg-slate-50 text-[11px] font-bold text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
           <tr>
             <th scope="col" className="px-4 py-2.5">
               Premio

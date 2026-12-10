@@ -56,6 +56,8 @@ public sealed class ConvocatoriasDbContext : DbContext
     /// </summary>
     internal DbSet<StubNotificationData> StubNotifications => Set<StubNotificationData>();
 
+    internal DbSet<ContactData> Contacts => Set<ContactData>();
+
     public ConvocatoriasDbContext(DbContextOptions<ConvocatoriasDbContext> options)
         : base(options)
     {

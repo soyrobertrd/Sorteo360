@@ -177,7 +177,7 @@ function Confirmacion({ registro }: { registro: PublicRegistrationResponse }) {
     <>
       <PortalEvent event={registro.event} />
       <Card className="space-y-4 p-6 text-center">
-        <Callout tone="success" title="¡Inscripción confirmada!">
+        <Callout tone="success" title="Inscripción confirmada">
           Te llegará una confirmación por correo. Presenta este código QR en la entrada.
         </Callout>
         <TicketQr src={api.ticketQrUrl(registro.qrCode ?? '')} />

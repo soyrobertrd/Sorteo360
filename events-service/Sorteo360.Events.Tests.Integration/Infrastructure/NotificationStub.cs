@@ -12,7 +12,7 @@ namespace Sorteo360.Events.Tests.Integration.Infrastructure;
 /// notification-service visto desde events-service, sustituido por un servidor real que habla HTTP.
 /// <para>
 /// Se sustituye el vecino y no <c>INotificationClient</c> a propósito, por la misma razón que ya
-/// explica <c>CrmDirectoryStub</c>: lo que hay que ejercitar es la cadena entera —el cliente
+/// explica el resto de los vecinos: lo que hay que ejercitar es la cadena entera —el cliente
 /// tipado, la identidad de servicio del chasis y su tubería de resiliencia—, y nada de eso corre si
 /// se reemplaza la interfaz por un doble. Es también el patrón <c>NeighbourStub</c> que
 /// convocatorias ya estableció.

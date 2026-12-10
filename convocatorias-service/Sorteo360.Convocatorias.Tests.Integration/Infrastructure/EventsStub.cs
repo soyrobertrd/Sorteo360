@@ -82,6 +82,22 @@ public sealed class EventsStub : NeighbourStub
     ];
 
     /// <inheritdoc />
+    /// <summary>Contesta 204 al alta de invitados en el padrón. Sin llamarlo, events contesta 404.</summary>
+    public void AcceptRaffleGuests() =>
+        Server
+            .Given(Request.Create().WithPath("/v1/events/*/raffle/participants/from-invitation").UsingPost())
+            .AtPriority(1)
+            .RespondWith(Response.Create().WithStatusCode(204));
+
+    /// <summary>Los cuerpos de las altas de invitados que llegaron.</summary>
+    public IReadOnlyList<JsonElement> RaffleGuestBodies =>
+    [
+        .. RequestsSinceReset
+            .Select(entry => entry.RequestMessage!)
+            .Where(request => request.Path.EndsWith("/from-invitation", StringComparison.Ordinal))
+            .Select(request => JsonSerializer.Deserialize<JsonElement>(request.Body ?? "{}")),
+    ];
+
     protected override void ConfigureDefaults() =>
         ServeEvents(new StubEvent(EventId, EventName, PublicVisibility, EventLanguage, StubEventStatus.InProgress));
 

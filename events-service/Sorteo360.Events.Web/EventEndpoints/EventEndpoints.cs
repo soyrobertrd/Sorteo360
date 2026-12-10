@@ -7,7 +7,6 @@ using Sorteo360.Events.Core.Events;
 using Sorteo360.Events.Core.Identity;
 using Sorteo360.Events.Core.Shared;
 using Sorteo360.Events.Web.Auth;
-using Sorteo360.Events.Web.Filters;
 using Sorteo360.Events.Web.GlobalEndpoints;
 using Sorteo360.Events.Web.Validators;
 using Sorteo360.Platform.Errors;
@@ -36,9 +35,6 @@ public sealed class EventEndpoints : IEndpoint
         var group = app.MapGroup("v{version:apiVersion}/events")
             .WithApiVersionSet(versionSet)
             .WithTags("Events")
-            // Toda respuesta que resuelva nombres contra el CRM sale con las cabeceras de estado. Van
-            // en el grupo para que un endpoint nuevo no pueda olvidarlas.
-            .AddEndpointFilter<CrmDirectoryStatusFilter>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
@@ -75,7 +71,6 @@ public sealed class EventEndpoints : IEndpoint
             .MapToApiVersion(1)
             .WithName("GetEventById")
             .WithSummary(EventEndpointsDescriptions.GetEventByIdSummary)
-            .WithDescription(EventEndpointsDescriptions.CrmDirectoryStatusDescription)
             .Produces<EventDetailResponse>()
             .ProducesProblem(StatusCodes.Status404NotFound);
 

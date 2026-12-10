@@ -53,7 +53,7 @@ export function MobileMenuNav({ menu, onNavigate }: { menu: SidebarMenu; onNavig
   const soloUnModulo = useSoloUnModulo()
   return (
     <>
-      <span className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-brand dark:text-brand-accent">
+      <span className="px-3 text-[11px] font-extrabold text-brand dark:text-brand-accent">
         {menu.heading}
       </span>
       {items.map((entry) => (

@@ -413,6 +413,68 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sorteo360.Convocatorias.Infrastructure.Database.ContactData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("Company")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("company");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("DoNotInvite")
+                        .HasColumnType("boolean")
+                        .HasColumnName("do_not_invite");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("first_name");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("last_name");
+
+                    b.Property<DateTimeOffset?>("OptedOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opted_out_at");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("phone");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "AccountId", "Email" }, "ux_contact_account_email")
+                        .IsUnique();
+
+                    b.ToTable("contact", "convocatorias");
+                });
+
             modelBuilder.Entity("Sorteo360.Convocatorias.Infrastructure.Database.RegistrationData", b =>
                 {
                     b.Property<Guid>("Id")
@@ -503,6 +565,14 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("qr_code");
+
+                    b.Property<DateTimeOffset?>("RaffleEnrollAttemptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("raffle_enroll_attempted_at");
+
+                    b.Property<DateTimeOffset?>("RaffleEnrolledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("raffle_enrolled_at");
 
                     b.Property<string>("Reference")
                         .IsRequired()

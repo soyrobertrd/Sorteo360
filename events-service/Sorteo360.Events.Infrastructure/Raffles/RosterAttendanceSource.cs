@@ -50,7 +50,6 @@ public sealed class RosterAttendanceSource : IAttendanceSource
             FirstName: firstName,
             LastName: lastName,
             Company: participant.RuleGroup,
-            ContactId: null,
             Origin: AttendeeOrigin.Invited,
             CheckedInAt: participant.CheckedInAt ?? participant.UpdatedAt);
     }

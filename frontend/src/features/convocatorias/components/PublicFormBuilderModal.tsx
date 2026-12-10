@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { config } from '@/lib/config'
 import { ArrowDown, ArrowUp, Database, Eye, Plus, Trash2 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -59,54 +60,44 @@ const DEFAULT_CAMPOS_ACTUALIZACION: CampoPersonalizado[] = [
   { id: 'f-1', label: 'Nombre Completo', tipo: 'text', requerido: true, campoCrmDestino: 'nombre' },
   {
     id: 'f-2',
-    label: 'Empresa / Agencia / Tour Operador',
+    label: 'Empresa u organización',
     tipo: 'text',
     requerido: true,
     campoCrmDestino: 'empresa',
   },
   { id: 'f-3', label: 'Cargo Oficial', tipo: 'text', requerido: true, campoCrmDestino: 'cargo' },
-  { id: 'f-4', label: 'Correo Corporativo', tipo: 'email', requerido: true },
+  { id: 'f-4', label: 'Correo electrónico', tipo: 'email', requerido: true },
   {
     id: 'f-5',
-    label: 'Teléfono Directo / WhatsApp',
+    label: 'Celular / WhatsApp',
     tipo: 'phone',
     requerido: true,
     campoCrmDestino: 'whatsapp',
   },
   {
     id: 'f-6',
-    label: 'País y Ciudad de Operación',
+    label: 'Provincia o ciudad',
     tipo: 'text',
     requerido: true,
     campoCrmDestino: 'pais',
   },
   {
     id: 'f-7',
-    label: 'Categoría Principal de Negocio',
+    label: 'Sector',
     tipo: 'select',
     opciones: [
-      'Agencia de Viajes',
-      'Tour Operador',
-      'Cadena Hotelera',
-      'OTA',
-      'Aerolínea',
-      'Medio de Prensa',
+      'Comercio',
+      'Banca y finanzas',
+      'Seguros',
+      'Industria',
+      'Tecnología',
+      'Salud',
+      'Educación',
+      'Turismo y hotelería',
+      'Gobierno',
+      'Otro',
     ],
     requerido: true,
-  },
-  {
-    id: 'f-8',
-    label: 'Destinos de Interés en Rep. Dominicana',
-    tipo: 'select',
-    opciones: [
-      'Punta Cana / Bávaro',
-      'Santo Domingo Colonial',
-      'Samaná',
-      'Puerto Plata',
-      'Miches',
-      'Pedernales',
-    ],
-    requerido: false,
   },
 ]
 
@@ -118,6 +109,10 @@ const controlClass =
  * como lo verá quien lo llene. El diseño acompaña a la campaña en pantalla; convocatorias-service
  * todavía no guarda formularios, así que no viaja en ningún request.
  */
+// Las respuestas del formulario todavía no actualizan contactos contra el servicio real: solo se
+// ofrece en la demostración.
+const hayDestinos = config.apiMode === 'mock'
+
 export function PublicFormBuilderModal({
   configInicial,
   eventoNombre,
@@ -129,7 +124,7 @@ export function PublicFormBuilderModal({
     configInicial?.titulo ||
       (eventoNombre
         ? `Formulario Oficial de Inscripción: ${eventoNombre}`
-        : 'Campaña de Actualización de Datos de Agencias y Tour Operadores 2026'),
+        : 'Actualización de datos de contacto'),
   )
   const [descripcion, setDescripcion] = useState(
     configInicial?.descripcion ||
@@ -216,7 +211,7 @@ export function PublicFormBuilderModal({
                 <TextInput
                   value={titulo}
                   onChange={(e) => setTitulo(e.target.value)}
-                  placeholder="Ej: Actualización de directorio de agencias de viajes"
+                  placeholder="Ej: Actualización de datos de clientes"
                 />
               </Field>
               <Field label="Instrucciones para quien lo llena">
@@ -228,26 +223,29 @@ export function PublicFormBuilderModal({
               </Field>
             </div>
 
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/40">
-              <input
-                type="checkbox"
-                checked={sincronizarCrm}
-                onChange={(e) => setSincronizarCrm(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
-              />
-              <span>
-                <span className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
-                  <Database size={13} className="text-blue-600" /> Llevar las respuestas al CRM
+            {hayDestinos && (
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/40">
+                <input
+                  type="checkbox"
+                  checked={sincronizarCrm}
+                  onChange={(e) => setSincronizarCrm(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
+                />
+                <span>
+                  <span className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
+                    <Database size={13} className="text-blue-600" /> Llevar las respuestas a
+                    Contactos
+                  </span>
+                  <span className="block text-[11px] text-slate-500">
+                    Cada campo con destino actualiza ese dato del contacto o de su empresa.
+                  </span>
                 </span>
-                <span className="block text-[11px] text-slate-500">
-                  Cada campo con destino en el CRM actualiza ese dato del contacto o de su empresa.
-                </span>
-              </span>
-            </label>
+              </label>
+            )}
 
             {/* Campos */}
             <div className="space-y-2">
-              <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <h4 className="text-[11px] font-bold text-slate-500">
                 Campos del formulario ({campos.length})
               </h4>
 
@@ -317,23 +315,26 @@ export function PublicFormBuilderModal({
                         </option>
                       ))}
                     </Select>
-                    <Select
-                      value={campo.campoCrmDestino ?? ''}
-                      onChange={(e) =>
-                        cambiarCampo(campo.id, {
-                          campoCrmDestino: (e.target.value || undefined) as DestinoCrm | undefined,
-                        })
-                      }
-                      aria-label="Dato del CRM que actualiza"
-                      className={controlClass}
-                    >
-                      <option value="">No actualiza el CRM</option>
-                      {(Object.keys(DESTINO_LABEL) as DestinoCrm[]).map((destino) => (
-                        <option key={destino} value={destino}>
-                          CRM: {DESTINO_LABEL[destino]}
-                        </option>
-                      ))}
-                    </Select>
+                    {hayDestinos && (
+                      <Select
+                        value={campo.campoCrmDestino ?? ''}
+                        onChange={(e) =>
+                          cambiarCampo(campo.id, {
+                            campoCrmDestino: (e.target.value || undefined) as
+                              DestinoCrm | undefined,
+                          })
+                        }
+                        aria-label="Dato del contacto que actualiza"
+                        className={controlClass}
+                      >
+                        <option value="">No actualiza el contacto</option>
+                        {(Object.keys(DESTINO_LABEL) as DestinoCrm[]).map((destino) => (
+                          <option key={destino} value={destino}>
+                            Contacto: {DESTINO_LABEL[destino]}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
                     <label className="flex cursor-pointer items-center gap-1.5 text-slate-600 dark:text-slate-300">
                       <input
                         type="checkbox"
@@ -416,12 +417,12 @@ export function PublicFormBuilderModal({
           {/* Vista previa: el formulario como lo verá quien lo llene */}
           <div className="lg:col-span-2">
             <div className="sticky top-0 space-y-2">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
                 <Eye size={13} /> Vista previa
               </p>
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-950">
-                <div className="bg-linear-to-br from-brand-deep to-brand p-4 text-white">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-amber-300">
+                <div className="bg-brand-deep p-4 text-white">
+                  <p className="text-[10px] font-black text-amber-300">
                     Registro de Participantes · Portal Corporativo
                   </p>
                   <p className="mt-0.5 font-sans text-sm font-extrabold leading-snug">

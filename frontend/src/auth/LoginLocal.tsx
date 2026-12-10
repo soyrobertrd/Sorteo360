@@ -110,12 +110,8 @@ export function LoginLocal() {
         </form>
       </div>
 
-      {/* El panel de marca: el mismo degradado y los mismos textos que el login de Keycloak. */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-deep via-brand to-brand-deep px-[clamp(3rem,7vw,7rem)] py-16 text-white lg:flex">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-40 h-[36rem] w-[36rem] rounded-full bg-white/15 blur-3xl"
-        />
+      {/* El panel de marca: los mismos textos que el login de Keycloak. */}
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-brand-deep px-[clamp(3rem,7vw,7rem)] py-16 text-white lg:flex">
         <span />
         <p className="relative text-[clamp(2.25rem,3.6vw,3.5rem)] font-semibold leading-[1.12] tracking-tight">
           Cada premio,

@@ -128,8 +128,6 @@ public sealed class PrizeEndpoints : IEndpoint
             Name: request.Name!,
             Description: request.Description,
             Value: request.Value,
-            SponsorCompanyId: request.SponsorCompanyId,
-            SponsorContactId: request.SponsorContactId,
             Quantity: request.Quantity!.Value,
             CreatedById: currentUser.Id,
             SponsorName: request.SponsorName,
@@ -186,8 +184,6 @@ public sealed class PrizeEndpoints : IEndpoint
             Name: request.Name!,
             Description: request.Description,
             Value: request.Value,
-            SponsorCompanyId: request.SponsorCompanyId,
-            SponsorContactId: request.SponsorContactId,
             UpdatedById: currentUser.Id,
             SponsorName: request.SponsorName,
             GroupField: request.GroupField);

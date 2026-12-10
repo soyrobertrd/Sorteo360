@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using CSharpFunctionalExtensions;
+using Sorteo360.Events.Core.Accounts;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Platform.Errors;
@@ -130,6 +131,9 @@ public static class DoorErrors
     public static BaseError WalkInsClosed() => new(
         "La lista de este evento es cerrada: en la puerta no se registra a quien no está en ella.",
         "DOOR_WALK_INS_CLOSED", ErrorKind.Conflict);
+    public static BaseError CapacityReached(int limit) => new(
+        $"Se alcanzó el tope de {limit} participantes. Quien administra el evento puede autorizar la entrada desde su cuenta.",
+        "DOOR_CAPACITY_REACHED", ErrorKind.Conflict);
     public static BaseError VendorsOnly() => new(
         "Esta puerta es solo para proveedores: los participantes entran por otra.", "DOOR_VENDORS_ONLY", ErrorKind.Conflict);
     public static BaseError CheckInNotFound() => new("Esa entrada no existe o ya se deshizo.", "CHECK_IN_NOT_FOUND", ErrorKind.NotFound);
@@ -195,10 +199,13 @@ public sealed class DoorService
     private readonly IDoorLookup? _lookup;
     private readonly IRaffleParticipantRepository? _participants;
 
+    private readonly IPlanLimitGuard? _planLimits;
+
     public DoorService(
         IDoorRepository repository, TimeProvider clock, IDoorLookup? lookup = null,
-        IRaffleParticipantRepository? participants = null)
+        IRaffleParticipantRepository? participants = null, IPlanLimitGuard? planLimits = null)
     {
+        _planLimits = planLimits;
         _repository = repository;
         _clock = clock;
         _lookup = lookup;
@@ -212,7 +219,7 @@ public sealed class DoorService
     /// </summary>
     public async Task<Result<DoorCheckInResult, BaseError>> WalkInAsync(
         Guid eventId, string? fullName, string? idNumber, string? email, Guid? doorId,
-        Guid byId, string? byName, CancellationToken cancellationToken)
+        Guid byId, string? byName, CancellationToken cancellationToken, bool authorizeOverLimit = false)
     {
         var name = fullName?.Trim() ?? string.Empty;
         var id = idNumber?.Trim() ?? string.Empty;
@@ -232,6 +239,12 @@ public sealed class DoorService
             return Result.Failure<DoorCheckInResult, BaseError>(found.Error);
         if (found.Value.Count == 0)
         {
+            if (!authorizeOverLimit)
+            {
+                var room = await RoomForOneMoreAsync(roster.Value, cancellationToken);
+                if (room.IsFailure)
+                    return Result.Failure<DoorCheckInResult, BaseError>(room.Error);
+            }
             var mail = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
             var added = await _participants.ImportAsync(
                 roster.Value, [new RaffleParticipantInput(name, Email: mail, EmployeeCode: id)],
@@ -247,6 +260,23 @@ public sealed class DoorService
             return new DoorCheckInResult(DoorCheckInStatus.Ambiguous, null, null, found.Value);
         return await CheckInAsync(
             eventId, null, found.Value[0].Id, doorId, CheckInMethod.Manual, byId, byName, cancellationToken);
+    }
+
+    // shortcut: contar y agregar no es atómico, dos puertas a la vez pueden pasarse por una persona.
+    private async Task<UnitResult<BaseError>> RoomForOneMoreAsync(Guid rosterId, CancellationToken cancellationToken)
+    {
+        if (_planLimits is null)
+            return UnitResult.Success<BaseError>();
+        var summary = await _repository.SummaryAsync(rosterId, cancellationToken);
+        if (summary.IsFailure)
+            return UnitResult.Failure(summary.Error);
+        var registered = summary.Value.Registered;
+        var check = await _planLimits.CheckParticipantLimitAsync(rosterId, registered + 1, registered, cancellationToken);
+        if (check.IsFailure)
+            return UnitResult.Failure(check.Error);
+        return !check.Value.Allowed && check.Value.Limit is { } limit
+            ? UnitResult.Failure(DoorErrors.CapacityReached(limit))
+            : UnitResult.Success<BaseError>();
     }
 
     private async Task<Result<Guid, BaseError>> RosterAsync(Guid eventId, CancellationToken cancellationToken)
@@ -325,7 +355,8 @@ public sealed class DoorService
         string? method,
         Guid byId,
         string? byName,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool authorizeOverLimit = false)
     {
         var how = method is not null && CheckInMethod.All.Contains(method) ? method : CheckInMethod.Manual;
         if (participantId is null && string.IsNullOrWhiteSpace(code))
@@ -356,6 +387,13 @@ public sealed class DoorService
         var people = found.Value;
         if (people.Count == 0 && participantId is null && _lookup is not null)
         {
+            // El sistema del cliente también agrega personas: respeta el mismo tope.
+            if (!authorizeOverLimit)
+            {
+                var room = await RoomForOneMoreAsync(roster.Value, cancellationToken);
+                if (room.IsFailure)
+                    return Result.Failure<DoorCheckInResult, BaseError>(room.Error);
+            }
             var imported = await _lookup.ImportByCodeAsync(roster.Value, code!.Trim(), cancellationToken);
             if (imported.IsFailure)
                 return new DoorCheckInResult(DoorCheckInStatus.NotFound, null, null, [], "No se pudo verificar en el sistema del cliente.");

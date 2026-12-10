@@ -1,6 +1,6 @@
 import { Link, Navigate } from 'react-router-dom'
 import { FileText, ArrowRight, Lock, Settings2 } from 'lucide-react'
-import { IconoRuleta } from '@/components/icons/sorteo360'
+import { IconoParticipantes, IconoRuleta } from '@/components/icons/sorteo360'
 import { Card } from '@/components/ui/Card'
 import { useAuth } from '@/auth/AuthProvider'
 import { ADMIN_ROLES, landsOnScanner } from '@/auth/roles'
@@ -55,17 +55,17 @@ function ModuleCard({
 
   return (
     <Card
-      className={`group relative flex flex-col justify-between overflow-hidden p-5 lg:p-6 transition-all duration-200 hover:-translate-y-1 hover:border-brand/40 hover:shadow-lg dark:hover:border-brand/40 ${comingSoon ? 'opacity-80' : ''}`}
+      className={`group relative flex flex-col justify-between overflow-hidden p-5 lg:p-6 transition duration-200 hover:border-brand/40 hover:shadow-lg dark:hover:border-brand/40 ${comingSoon ? 'opacity-80' : ''}`}
     >
       {comingSoon && (
-        <span className="absolute top-3.5 right-3.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+        <span className="absolute top-3.5 right-3.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
           Próximamente
         </span>
       )}
       <div>
         {/* Contenedor del ícono */}
         <div
-          className={`mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border ${colorStyles[colorScheme]} transition-transform duration-200 group-hover:scale-105 sm:h-14 sm:w-14`}
+          className={`mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border ${colorStyles[colorScheme]} duration-200 sm:h-14 sm:w-14`}
         >
           <Icon size={26} className="stroke-[1.8]" />
         </div>
@@ -90,12 +90,12 @@ function ModuleCard({
         ) : (
           <Link
             to={to}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 font-sans text-xs font-semibold text-(--brand-primary-contrast) shadow-sm transition-all hover:bg-brand-deep hover:shadow sm:text-sm"
+            className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 font-sans text-xs font-semibold text-(--brand-primary-contrast) shadow-sm transition hover:bg-brand-deep hover:shadow sm:text-sm"
           >
             <span>Acceder</span>
             <ArrowRight
               size={15}
-              className="stroke-[2.5] transition-transform duration-200 group-hover:translate-x-1"
+              className="stroke-[2.5] duration-200 "
             />
           </Link>
         )}
@@ -132,6 +132,16 @@ export function PortalPage() {
       module: 'convocatorias' as const,
       comingSoon: false,
     },
+    {
+      title: 'Contactos',
+      description:
+        'Las personas a las que invitas: impórtalas de Excel o tráelas de eventos anteriores.',
+      icon: IconoParticipantes,
+      colorScheme: 'amber' as const,
+      to: '/contactos',
+      module: 'contactos' as const,
+      comingSoon: false,
+    },
   ]
 
   // Filtra los módulos únicamente a los que el usuario tiene acceso y que no están apagados.
@@ -144,12 +154,6 @@ export function PortalPage() {
 
   return (
     <div className="relative py-4 sm:py-6 lg:py-8">
-      {/* Resplandor ambiental sutil inspirado en SolvexUI */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-12 left-1/2 -z-10 h-64 w-full max-w-3xl -translate-x-1/2 rounded-full bg-gradient-to-r from-brand/12 via-brand-accent/15 to-brand/10 blur-3xl dark:from-brand/15 dark:via-brand-accent/10 dark:to-brand/10"
-      />
-
       {/* Sección Hero / Título Principal */}
       <div className="mb-6 sm:mb-8 lg:mb-10 -mt-2">
         {branding.organizationName.trim() && (

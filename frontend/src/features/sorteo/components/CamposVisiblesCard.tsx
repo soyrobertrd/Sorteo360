@@ -126,7 +126,7 @@ export function CamposVisiblesCard({
       </div>
 
       <div className="rounded-lg bg-muted px-4 py-3" aria-label="Vista previa">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <p className="text-[11px] font-semibold text-slate-500">
           Así se ve
         </p>
         <p className="mt-1 text-lg font-black text-brand-deep dark:text-white">{ejemplo.nombre}</p>

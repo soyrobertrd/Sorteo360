@@ -11,12 +11,6 @@ public record CreatePrizesRequest
     public string? Description { get; init; }
     public string? Value { get; init; }
 
-    /// <summary>La empresa patrocinadora, del CRM. Todas las filas del alta la llevan.</summary>
-    public Guid? SponsorCompanyId { get; init; }
-
-    /// <summary>Uno de sus contactos vigentes. Solo con <see cref="SponsorCompanyId"/>.</summary>
-    public Guid? SponsorContactId { get; init; }
-
     /// <summary>Nombre libre del patrocinador para sorteos sin CRM.</summary>
     public string? SponsorName { get; init; }
 

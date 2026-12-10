@@ -9,7 +9,7 @@ import type {
 } from '@/api/types'
 
 /**
- * Qué datos del ganador se ven en la pantalla del sorteo (plans/sorteo360.md §10). Puro: la consola,
+ * Qué datos del ganador se ven en la pantalla del sorteo (plans/reglas.md §10). Puro: la consola,
  * el proyector, el tablero y el historial piden el texto aquí. El acta y el certificado no pasan por
  * esto: siempre llevan nombre completo, boleto e ID de empleado.
  */

@@ -10,10 +10,12 @@ public sealed class DemoRequestTests
 {
     private readonly IDemoRequestRepository _repo = Substitute.For<IDemoRequestRepository>();
 
+    private readonly IDemoRequestNotifier _notifier = Substitute.For<IDemoRequestNotifier>();
+
     private DemoRequestService Sut()
     {
         _repo.AddAsync(default!, default).ReturnsForAnyArgs(UnitResult.Success<BaseError>());
-        return new DemoRequestService(_repo, TimeProvider.System);
+        return new DemoRequestService(_repo, TimeProvider.System, _notifier);
     }
 
     private static DemoRequestInput Input(string? email = "ana@empresa.do", string? website = null) =>
@@ -37,6 +39,20 @@ public sealed class DemoRequestTests
 
         r.IsSuccess.ShouldBeTrue();
         await _repo.DidNotReceiveWithAnyArgs().AddAsync(default!, default);
+        await _notifier.DidNotReceiveWithAnyArgs().NotifyAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task Create_NotifiesTheTeam_OnlyWhenTheRequestWasSaved()
+    {
+        var sut = Sut();
+        await sut.CreateAsync(Input(), CancellationToken.None);
+        await _notifier.ReceivedWithAnyArgs(1).NotifyAsync(default!, default);
+
+        _notifier.ClearReceivedCalls();
+        _repo.AddAsync(default!, default).ReturnsForAnyArgs(UnitResult.Failure(DemoRequestErrors.NotFound()));
+        await sut.CreateAsync(Input(), CancellationToken.None);
+        await _notifier.DidNotReceiveWithAnyArgs().NotifyAsync(default!, default);
     }
 
     [Theory]

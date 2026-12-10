@@ -14,6 +14,7 @@ import { useMutation } from '@tanstack/react-query'
 import { api } from '@/api'
 import { ErrorNote } from '@/components/ui/Feedback'
 import { PREGUNTAS } from './preguntas'
+import { ctaPrimario } from '@/features/sorteos/SitioLayout'
 import { PASOS } from '@/features/sorteos/sorteosData'
 import { useSeo } from '@/lib/seo'
 import { config } from '@/lib/config'
@@ -21,7 +22,6 @@ import { useAbiertoPorParametro } from '@/lib/useAbiertoPorParametro'
 import { cn } from '@/lib/utils'
 import { VIDEO } from '@/lib/mediaSeo'
 import { PAGINAS_SORTEO, rutaSorteo } from '@/features/sorteos/sorteosData'
-import { SorteoRapido } from '@/features/sorteos/SorteoRapido'
 import { MovilPuerta, MovilSortea, PantallaIlustrada } from './Ilustraciones'
 
 /**
@@ -161,7 +161,7 @@ function DemoButton({
   className = '',
 }: DemoButtonProps) {
   const base =
-    'inline-flex items-center justify-center rounded-xl font-bold transition-all focus-visible:outline-2 focus-visible:outline-offset-2'
+    'inline-flex items-center justify-center rounded-xl font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2'
   const variants: Record<NonNullable<DemoButtonProps['variant']>, string> = {
     primary:
       'bg-brand px-6 py-3 text-(--brand-primary-contrast) shadow-sm hover:bg-brand-deep hover:shadow focus-visible:outline-brand',
@@ -283,9 +283,9 @@ export function LandingPage() {
             <a href="#preguntas" className={focusLink}>
               Preguntas
             </a>
-            <a href="#prueba" className={focusLink}>
+            <Link to="/sorteo-gratis" className={focusLink}>
               Sorteo gratis
-            </a>
+            </Link>
           </nav>
           <div className="flex items-center gap-2">
             <Link
@@ -312,12 +312,12 @@ export function LandingPage() {
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <DemoButton variant="primary" onClick={abrirDemo} />
-                <a
-                  href="#prueba"
+                <Link
+                  to="/sorteo-gratis"
                   className="inline-flex items-center rounded-xl border border-border bg-card px-6 py-3 font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                 >
                   Hacer un sorteo gratis
-                </a>
+                </Link>
               </div>
             </div>
             <PantallaIlustrada />
@@ -336,13 +336,15 @@ export function LandingPage() {
           </dl>
         </section>
 
-        <section id="prueba" className="scroll-mt-20 border-t border-border bg-card">
+        <section className="border-t border-border bg-card">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
             <LandingSectionHeader
-              title="Haz un sorteo ahora, gratis y sin registro"
+              title="Haz un sorteo gratis y sin registro"
               description="Escribe hasta 30 participantes y 20 premios y el servidor sortea al azar. Cada persona gana como máximo un premio."
             />
-            <SorteoRapido titulo="h3" />
+            <Link to="/sorteo-gratis" className={`${ctaPrimario} mt-6`}>
+              Abrir el sorteo gratis
+            </Link>
             <figure className="mt-12 max-w-2xl">
               <video
                 controls
@@ -665,7 +667,7 @@ function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
             </Field>
           </div>
           <div className="space-y-3 border-t border-border pt-3">
-            <p className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+            <p className="text-xs font-semibold text-muted-foreground ">
               Sobre tu evento (opcional)
             </p>
             <Field label="Tipo de evento" required>

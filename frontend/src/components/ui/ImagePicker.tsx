@@ -50,7 +50,7 @@ export function CoverPicker({
       }}
       onClick={() => elegirImagenes(false, (files) => files[0] && onFile(files[0]))}
       className={cn(
-        'group relative block w-full overflow-hidden rounded-xl border-2 bg-slate-100 transition-all dark:bg-slate-800',
+        'group relative block w-full overflow-hidden rounded-xl border-2 bg-slate-100 transition dark:bg-slate-800',
         aspectClassName,
         arrastrando
           ? 'border-dashed border-blue-500 ring-4 ring-blue-500/20'

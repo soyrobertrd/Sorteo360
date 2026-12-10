@@ -1,7 +1,5 @@
 import { toast } from 'sonner'
 import { descargarBlob } from './download'
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
 
 export interface ReportColumn<T> {
   header: string
@@ -90,21 +88,27 @@ export function exportToPdf<T>(
   columns: ReportColumn<T>[],
   rows: T[],
 ): void {
-  const doc = new jsPDF({ orientation: 'landscape' })
-  doc.setFontSize(14)
-  doc.text(title, 14, 15)
-  doc.setFontSize(9)
-  doc.setTextColor(100)
-  doc.text(`Generado el ${new Date().toLocaleDateString('es-DO', { dateStyle: 'long' })}`, 14, 21)
+  void (async () => {
+    const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+      import('jspdf'),
+      import('jspdf-autotable'),
+    ])
+    const doc = new jsPDF({ orientation: 'landscape' })
+    doc.setFontSize(14)
+    doc.text(title, 14, 15)
+    doc.setFontSize(9)
+    doc.setTextColor(100)
+    doc.text(`Generado el ${new Date().toLocaleDateString('es-DO', { dateStyle: 'long' })}`, 14, 21)
 
-  autoTable(doc, {
-    startY: 26,
-    head: [columns.map((c) => c.header)],
-    body: rows.map((row) => columns.map((c) => String(c.accessor(row)))),
-    styles: { fontSize: 8, cellPadding: 3 },
-    headStyles: { fillColor: [4, 17, 77] },
-    alternateRowStyles: { fillColor: [248, 250, 252] },
-  })
+    autoTable(doc, {
+      startY: 26,
+      head: [columns.map((c) => c.header)],
+      body: rows.map((row) => columns.map((c) => String(c.accessor(row)))),
+      styles: { fontSize: 8, cellPadding: 3 },
+      headStyles: { fillColor: [4, 17, 77] },
+      alternateRowStyles: { fillColor: [248, 250, 252] },
+    })
 
-  doc.save(`${filename}.pdf`)
+    doc.save(`${filename}.pdf`)
+  })().catch(() => toast.error('No se pudo generar el PDF.'))
 }

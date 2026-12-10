@@ -292,7 +292,7 @@ export function MesasSillasCard({
           ) : undefined
         }
       />
-      <Card className="space-y-5 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+      <Card className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         {editando && (
           <Modal
             title={configurado ? 'Configurar asientos' : 'Configurar asientos del evento'}

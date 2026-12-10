@@ -1,6 +1,7 @@
 # Sorteo360: pruebas en dev y puesta en producción
 
-Plan del 2026-11-19 (jueves), con la entrega a Banreservas el **miércoles 25 de noviembre**.
+Guía de pruebas, producción y día del evento. La entrega a Banreservas ya pasó: lo cumplido (los
+bloqueantes "§1", el ensayo y el calendario) está en `tareas-completadas.md`; las reglas, en `reglas.md`.
 
 Es para Robert, el Agente A (backend) y el Agente B (frontend). Cada tarea dice quién la hace:
 
@@ -13,29 +14,6 @@ Este plan se apoya en:
 - La guía de despliegue `docs/deploy-sorteo360.md`, que trae los comandos.
 - El plan de producto `plans/sorteo360.md`.
 - El encargo del backend `plans/agente-a-cuentas-planes-escala.md`.
-
-Regla que no cambia: **nadie hace commit, push ni despliegue sin la orden explícita de Robert.**
-
----
-
-## 1. Lo que hoy impide salir a producción
-
-Cada punto rompe el login, expone datos o falla delante de Banreservas. Sin todos resueltos no se
-despliega.
-
-| # | Bloqueante | Dónde | Quién | Arreglo |
-| --- | --- | --- | --- | --- |
-| 1 | El cliente `sorteo360-app` solo acepta `http://localhost:*`: el login en el dominio real falla | `infra/keycloak/sorteo360-realm.json:316-317` | A | Agregar `https://${APP_DOMAIN}/*` a `redirectUris`, `https://${APP_DOMAIN}` a `webOrigins` y `post.logout.redirect.uris`. En un Keycloak ya importado se hace desde la consola (ADR-0016) |
-| 2 | Usuarios demo (`operador`, `supervisor`, `admin`, `puerta`, `proyector`) con contraseña `localdev` | El mismo realm, líneas 371-426 | R + A | Borrarlos en la consola justo después del primer arranque y crear los usuarios reales. Hacerlo antes de abrir el DNS |
-| 3 | El registro de cuentas (`/v1/accounts/*`) no existe en el backend: "Crear cuenta" fallaría en producción | landing y `/crear-cuenta` | R decide, B ejecuta | **Recomendado para el miércoles:** apagar el registro con `SIGNUP_ENABLED=false` en `.env.prod` (**B17 hecho**: es el valor por omisión del build; con `CONTACT_EMAIL` los planes ofrecen escribir). El landing queda con "Entrar" y "Solicitar una demo" (enlace a correo o WhatsApp), y se enciende cuando A25 esté listo |
-| 4 | Importar 10.000 premios se hace premio por premio | `prizes/import`, tarea A30 | A | Implementar A30. Mientras falte, se cae a una llamada por grupo: funciona, pero tarda varios minutos |
-| 5 | Sin medir con 25.000 participantes y 10.000 premios | Tarea A31 | A | Correr las pruebas de escala de §3.3 y arreglar lo que no llegue a la meta |
-| 6 | 21 pruebas de `RaffleEndpoints` siguen probando reglas anteriores a A4 | events-service | A | Actualizarlas. El CI tiene que quedar en verde |
-| 7 | Las pruebas de pantalla (Playwright) prueban CRM y módulos que ya no existen | `frontend/e2e/interruptores-funciones.spec.ts` y otras | B | Reescribirlas para Sorteo360 (§3.1) |
-| 8 | Los textos legales están en borrador | `frontend/src/features/legal/legalDatos.ts` | R | Completar razón social, RNC, domicilio y correos. Que lo revise un abogado |
-| 9 | Falta el correo remitente y la autenticación del dominio | `.env.prod`: `NOTIFICATIONS_FROM_ADDRESS` y SMTP | R | Ver §4.1, punto 5 |
-
----
 
 ## 2. Ambientes
 
@@ -196,26 +174,6 @@ Se mide en el servidor de staging con su hardware real, no solo en la laptop.
 Lo mide `RaffleScaleTests` (`--filter Category=Scale`), que imprime una fila por operación. Las cifras
 de la laptop del 2026-11-20, lo que se arregló y los riesgos que quedan están en el Registro de
 `plans/bloques-pendientes.md` (Bloque A3).
-
-### 3.4 Ensayo general (lunes 23 o martes 24)
-
-Con el equipo real del evento:
-
-- la laptop, el proyector o la pantalla, y el router;
-- las tablets y celulares de la puerta;
-- el padrón y los premios reales de Banreservas.
-
-Se ensaya:
-
-1. Recibir a 30 personas con gafete.
-2. Cortar internet.
-3. Seguir escaneando.
-4. Volver la red.
-5. Correr 2 rondas completas.
-6. Entregar los premios.
-7. Sacar el acta.
-
-Se toma el tiempo de cada paso, y lo que falle se anota y se arregla antes del miércoles.
 
 ---
 
@@ -420,29 +378,3 @@ día de la fiesta.
 | Falla el proyector | La consola del operador también muestra al ganador |
 
 ---
-
-## 6. Calendario hasta el miércoles
-
-| Día | A (backend) | B (frontend) | R |
-| --- | --- | --- | --- |
-| **Jue 19** | A30, A32 y el realm de producción (§1, punto 1) | B17 (apagar el registro), B18 (pruebas de pantalla), B19 (datos de prueba) | Servidor, dominio y proveedor de correo (§4.1) |
-| **Vie 20** | A31 (escala) y las 21 pruebas viejas | Guion §3.2 en el ambiente dev completo, junto con R | Datos legales, decisión salón o nube, pedir los datos a Banreservas |
-| **Sáb 21 - dom 22** | Arreglos de lo que salga del guion | Arreglos | — |
-| **Lun 23** | Staging con `docker-compose.prod.yml` y prueba de escala en ese servidor | Apoyo al ensayo | **Orden de despliegue a staging**, y ensayo general §3.4 |
-| **Mar 24** | Producción (§4.4), respaldos y monitoreo | Prueba de humo | Carga de los datos reales de Banreservas |
-| **Mié 25** | Guardia | Guardia | **Entrega** |
-
-Si la fiesta es el mismo miércoles, el ensayo general (§3.4) se pasa al lunes 23 sin falta.
-
----
-
-## 7. Decisiones que necesita Robert
-
-1. **Registro de cuentas el miércoles:** ¿se apaga (recomendado) o se espera a A25?
-2. **Dónde corre el día de la fiesta:** nube o modo salón. Y la fecha, hora y lugar.
-3. **Servidor y dominio:** proveedor, nombre del dominio y quién administra el DNS.
-4. **Correo:** proveedor SMTP y remitente.
-5. **Datos legales** del titular.
-6. **Renombrar y mover la carpeta:** ¿después del miércoles (recomendado)?
-7. **Quién de Banreservas** recibe la capacitación: operadores, puerta y administrador. Hace falta
-   una sesión de 1 hora el lunes o el martes.

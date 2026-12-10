@@ -1,4 +1,3 @@
-using Sorteo360.Events.Core.CompanyDirectory;
 using Sorteo360.Events.Core.Raffles;
 
 namespace Sorteo360.Events.Web.RaffleEndpoints;
@@ -62,12 +61,6 @@ public record RaffleResponse
     /// <summary>Quién lo arrancó, como id. Nulo en <c>draft</c>.</summary>
     public Guid? StartedById { get; init; }
 
-    /// <summary>
-    /// La lista de DO Travel Awards que se aplicó al arrancar. Nulo en <c>draft</c> y cuando no había
-    /// ninguna en vigor.
-    /// </summary>
-    public Guid? AwardsBatchId { get; init; }
-
     /// <summary>Dónde y hasta cuándo se retiran los premios. Se exige al completar.</summary>
     public string? PickupInstructions { get; init; }
 
@@ -122,28 +115,22 @@ public record RaffleResponse
     public IReadOnlyList<Guid> ReinstatedAttendeeIds { get; init; } = [];
 
     /// <summary>
-    /// El sorteo con los nombres de sus patrocinadores y operadores resueltos. Es la única forma
+    /// El sorteo con los nombres de sus operadores resueltos. Es la única forma
     /// de armarlo, así que todas las rutas que lo devuelven nombran igual (spec 00 §8).
     /// </summary>
     public static async Task<RaffleResponse> FromAsync(
         RaffleDetail detail,
-        ICompanyDirectory companyDirectory,
-        IContactNameDirectory contactNames,
         IRaffleOperatorDirectory? operators,
         CancellationToken cancellationToken)
     {
-        var sponsorNames = await RaffleSponsorNames.ResolveAsync(
-            detail.Raffle, companyDirectory, contactNames, cancellationToken);
         var operatorNames = await ResolveOperatorNamesAsync(detail.Raffle.Draws, operators, cancellationToken, detail.Raffle.Resets);
-        return From(detail, sponsorNames, operatorNames);
+        return From(detail, operatorNames);
     }
 
     public static Task<RaffleResponse> FromAsync(
         RaffleDetail detail,
-        ICompanyDirectory companyDirectory,
-        IContactNameDirectory contactNames,
         CancellationToken cancellationToken) =>
-        FromAsync(detail, companyDirectory, contactNames, operators: null, cancellationToken);
+        FromAsync(detail, operators: null, cancellationToken);
 
     internal static async Task<IReadOnlyDictionary<Guid, string?>?> ResolveOperatorNamesAsync(
         IReadOnlyList<PrizeDraw> draws,
@@ -178,10 +165,9 @@ public record RaffleResponse
 
     private static RaffleResponse From(
         RaffleDetail detail,
-        RaffleSponsorNames sponsorNames,
         IReadOnlyDictionary<Guid, string?>? operatorNames) => From(detail.Raffle.Raffle) with
     {
-        Rounds = detail.Raffle.Rounds.Select(r => RaffleRoundResponse.From(r, detail.Raffle, sponsorNames, operatorNames)).ToList(),
+        Rounds = detail.Raffle.Rounds.Select(r => RaffleRoundResponse.From(r, detail.Raffle, operatorNames)).ToList(),
         IsReadyToStart = detail.Readiness.IsReadyToStart,
         BlockingReasons = detail.Readiness.BlockingReasons,
         Warnings = detail.Readiness.Warnings,
@@ -225,7 +211,6 @@ public record RaffleResponse
         WitnessTwoIdentityDocument = raffle.Authorities.WitnessTwoIdentityDocument,
         StartedAt = raffle.StartedAt,
         StartedById = raffle.StartedById,
-        AwardsBatchId = raffle.AwardsBatchId,
         PickupInstructions = raffle.PickupInstructions,
         CertificateSigners = raffle.CertificateSigners.InOrder
             .Select(s => new CertificateSignerResponse(s.Name, s.Title))
@@ -298,7 +283,6 @@ public record RaffleRoundResponse
     public static RaffleRoundResponse From(
         RaffleRound round,
         RaffleWithRounds raffle,
-        RaffleSponsorNames sponsorNames,
         IReadOnlyDictionary<Guid, string?>? operatorNames = null) => new()
     {
         Id = round.Id,
@@ -308,7 +292,7 @@ public record RaffleRoundResponse
         SegmentField = round.SegmentField,
         SegmentValue = round.SegmentValue,
         Prizes = round.Prizes
-            .Select(p => PrizeResponse.From(p, raffle.DrawsOf(p.Id), sponsorNames, raffle.SponsorLogoOf(p), operatorNames))
+            .Select(p => PrizeResponse.From(p, raffle.DrawsOf(p.Id), raffle.SponsorLogoOf(p), operatorNames))
             .ToList(),
     };
 }
