@@ -1077,6 +1077,8 @@ export function SorteoDetailPage() {
                                     }
                                     className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                                     title="Acciones"
+                                    aria-haspopup="menu"
+                                    aria-expanded={menuDrawId === draw.id}
                                     aria-label={`Acciones de ${draw.winnerName}`}
                                   >
                                     <MoreVertical className="w-4 h-4" />

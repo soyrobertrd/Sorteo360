@@ -517,4 +517,17 @@ dialog::backdrop {
   .tabla-tarjetas td:first-child::before {
     content: none;
   }
+  /* El menú de tres puntos va en la esquina de la tarjeta, no en una fila propia. */
+  .tabla-tarjetas tr {
+    position: relative;
+  }
+  .tabla-tarjetas td:last-child:not([data-label]):has([aria-haspopup='menu']) {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    padding: 0;
+  }
+  .tabla-tarjetas tr:has(> td:last-child:not([data-label]) [aria-haspopup='menu']) > td:first-child {
+    padding-right: 3.5rem;
+  }
 }
