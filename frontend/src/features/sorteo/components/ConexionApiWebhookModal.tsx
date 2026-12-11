@@ -1,5 +1,15 @@
 import { useState } from 'react'
-import { Check, Copy, Globe, Play, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  Globe,
+  Play,
+  ReceiptText,
+  RefreshCw,
+} from 'lucide-react'
 import { IconoCheckInQr, IconoWebhooks } from '@/components/icons/sorteo360'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -7,7 +17,9 @@ import { Field, TextArea, TextInput, Select } from '@/components/ui/Field'
 import { ErrorNote } from '@/components/ui/Feedback'
 import { config } from '@/lib/config'
 import type { RaffleParticipantInput } from '@/api/types'
+import { useApiEntradas } from '@/features/admin/hooks'
 import { useImportRaffleParticipants, useSetRaffleParticipantCheckIn } from '../hooks'
+import { ReglaEntradasPanel } from './ReglaEntradasPanel'
 
 interface ConexionApiWebhookModalProps {
   eventId: string
@@ -15,7 +27,7 @@ interface ConexionApiWebhookModalProps {
   onSynced?: (message: string) => void
 }
 
-type IntegrationTab = 'api' | 'webhook' | 'checkin'
+type IntegrationTab = 'api' | 'webhook' | 'checkin' | 'entradas'
 
 interface ApiConnectionConfig {
   endpointUrl: string
@@ -23,17 +35,9 @@ interface ApiConnectionConfig {
   authHeader: string
   dataPath: string
   markCheckedIn: boolean
-  webhookSecret: string
 }
 
 const STORAGE_PREFIX = 'sorteo360.raffle.integrations.'
-
-function generateWebhookSecret(): string {
-  const bytes = new Uint8Array(18)
-  crypto.getRandomValues(bytes)
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-  return `whsec_${hex}`
-}
 
 function readIntegrationConfig(eventId: string): ApiConnectionConfig {
   try {
@@ -47,7 +51,6 @@ function readIntegrationConfig(eventId: string): ApiConnectionConfig {
         authHeader: '',
         dataPath: parsed.dataPath ?? '',
         markCheckedIn: parsed.markCheckedIn ?? true,
-        webhookSecret: parsed.webhookSecret || generateWebhookSecret(),
       }
     }
   } catch {
@@ -59,7 +62,6 @@ function readIntegrationConfig(eventId: string): ApiConnectionConfig {
     authHeader: '',
     dataPath: '',
     markCheckedIn: true,
-    webhookSecret: generateWebhookSecret(),
   }
 }
 
@@ -196,6 +198,7 @@ export function ConexionApiWebhookModal({
   const [checkinBody, setCheckinBody] = useState(SAMPLE_CHECKIN_WEBHOOK)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
+  const apiEntradas = useApiEntradas()
   const importMutation = useImportRaffleParticipants(eventId)
   const checkInMutation = useSetRaffleParticipantCheckIn(eventId)
 
@@ -368,6 +371,9 @@ export function ConexionApiWebhookModal({
             { id: 'api' as const, label: 'Sincronizar desde API Externa', icon: Globe },
             { id: 'webhook' as const, label: 'Webhook Participantes (POST)', icon: IconoWebhooks },
             { id: 'checkin' as const, label: 'Webhook / API Check-in QR', icon: IconoCheckInQr },
+            ...(apiEntradas
+              ? [{ id: 'entradas' as const, label: 'Facturas y puntos', icon: ReceiptText }]
+              : []),
           ].map((item) => (
             <button
               key={item.id}
@@ -508,7 +514,12 @@ export function ConexionApiWebhookModal({
                 {participantsWebhookUrl}
               </code>
               <p className="text-[11px] text-slate-500">
-                Header recomendado: <code>X-Webhook-Secret: {cfg.webhookSecret}</code>
+                Cada envío lleva <code>X-Api-Key</code> y la firma <code>X-Webhook-Signature</code>.
+                La clave se crea en{' '}
+                <Link to="/configuracion?tab=api" className="font-bold underline">
+                  Configuración, Claves de API
+                </Link>{' '}
+                (la crea el administrador de la cuenta).
               </p>
             </div>
 
@@ -589,6 +600,8 @@ export function ConexionApiWebhookModal({
             </div>
           </div>
         )}
+
+        {tab === 'entradas' && <ReglaEntradasPanel eventId={eventId} baseUrl={apiBase} />}
 
         {(importMutation.error != null || checkInMutation.error != null) && (
           <ErrorNote error={importMutation.error ?? checkInMutation.error} />

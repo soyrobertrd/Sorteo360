@@ -65,7 +65,7 @@ flowchart LR
 
 | Sem. | Fecha | Funcionalidad | Estado | Se apoya en | Falta | Esf. |
 |---|---|---|---|---|---|---|
-| **S1** | 8 Ene | Sorteo ponderado por boletos (B2B) | Pendiente | Padrón, motor de sorteo, acta | Campo `tickets`, congelarlo al iniciar, elegir por peso, mostrar total y probabilidad en acta y proyector. Un premio por persona retira todos sus boletos | M |
+| **S1** | 8 Ene | Sorteo ponderado por boletos (B2B) | Hecho (sin desplegar) | Padrón, motor de sorteo, acta | Probar en la app y desplegar; encender el interruptor; mapear boletos en los conectores | S |
 | **S2** | 15 Ene | API de puntos y facturas (B2B) | Parcial | Webhooks, HMAC, conectores, límite por plan | `/entries` y `/entries/batch`, todo lo de §3 | L |
 | **S3** | 22 Ene | Ruleta rápida gratis (SEO) | Parcial | `/sorteo-gratis`, página `/sorteos/ruleta` | Rueda de opciones libres sin premio ni cupo diario | S |
 | **S4** | 29 Ene | Sorteo por facturas, autoservicio | Pendiente | Portal público, archivos, S1 y S2 | Formulario con foto/NCF, cola de validación, anti-fraude, bases y consentimiento | L |

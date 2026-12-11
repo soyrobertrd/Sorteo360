@@ -8,6 +8,7 @@ import { cssUrl } from '@/lib/safeUrl'
 import { RuletaAnimacion } from './components/RuletaAnimacion'
 import { TableroGanadores } from './components/TableroGanadores'
 import { fireBurst, fireConfetti } from './confetti'
+import { textoDeBoletos } from './boleto'
 import { useEvento } from '@/features/eventos/hooks'
 import { usePrizeEligible, useRaffle, useRaffleParticipants } from './hooks'
 import { prizesOf, sinPuerta } from './raffleView'
@@ -251,6 +252,11 @@ export function ProyectorPage() {
               {estado.visible?.identificador && (
                 <p className="mt-2 font-mono text-xl font-bold tabular-nums text-slate-600">
                   {estado.visible.identificador}
+                </p>
+              )}
+              {textoDeBoletos(estado.ganador) && (
+                <p className="mt-2 text-xl font-semibold tabular-nums text-slate-600">
+                  {textoDeBoletos(estado.ganador)}
                 </p>
               )}
               {estado.ganador.winnerGroup && (

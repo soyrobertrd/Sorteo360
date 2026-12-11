@@ -10,6 +10,7 @@ import type {
   RaffleDisplayFields,
 } from '@/api/types'
 import { fireBurst } from '../confetti'
+import { textoDeBoletos } from '../boleto'
 import { CAMPOS_VISIBLES_POR_DEFECTO, ganadorVisible } from '../camposVisibles'
 
 interface GanadorRevealCardProps {
@@ -135,6 +136,11 @@ export function GanadorRevealCard({
             {visible.identificador && (
               <p className="relative mt-2 font-mono text-sm font-bold tabular-nums text-white/90">
                 {visible.identificador}
+              </p>
+            )}
+            {textoDeBoletos(ganador) && (
+              <p className="relative mt-2 text-sm font-semibold tabular-nums text-white/90">
+                {textoDeBoletos(ganador)}
               </p>
             )}
             {ganador.winnerGroup && (

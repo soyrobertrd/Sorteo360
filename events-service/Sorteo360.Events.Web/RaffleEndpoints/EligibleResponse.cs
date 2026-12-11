@@ -13,6 +13,9 @@ public record EligibleResponse
 
     public int Count { get; init; }
 
+    /// <summary>Boletos en el bombo; mayor que <see cref="Count"/> solo si el sorteo es ponderado.</summary>
+    public int Tickets { get; init; }
+
     /// <summary>Ordenados por id (o muestra aleatoria si se pidió <c>?limit=</c>, R14).</summary>
     public IReadOnlyList<EligibleParticipantResponse> Participants { get; init; } = [];
 
@@ -41,6 +44,7 @@ public record EligibleResponse
         return new()
         {
             Count = pool.Count,
+            Tickets = pool.Tickets,
             Participants = selected.Select(EligibleParticipantResponse.From).ToList(),
         };
     }

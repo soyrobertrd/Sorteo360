@@ -14,8 +14,10 @@ export function formatMoney(money?: Money | null): string {
 /** DateOnly del backend (`YYYY-MM-DD`) → `12 mar 2026`. */
 export function formatDate(iso?: string | null): string {
   if (!iso) return '—'
+  // Con hora (`createdAt`) manda el día local; la fecha sola se arma sin pasar por UTC.
   const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('es-DO', {
+  const fecha = iso.includes('T') ? new Date(iso) : new Date(y, m - 1, d)
+  return fecha.toLocaleDateString('es-DO', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

@@ -58,6 +58,7 @@ import type {
   RaffleParticipantItem,
   ImportRaffleParticipantsRequest,
   ImportRaffleParticipantsResponse,
+  RaffleTicketChange,
   RecipientSelectionResponse,
   RecipientUploadResponse,
   SelectRecipientsRequest,
@@ -76,6 +77,11 @@ import type {
 import type { CampaignExclusionRow } from './types'
 import type {
   AccountUsersResponse,
+  ApiKey,
+  EntryHistoryItem,
+  EntryRule,
+  CreateApiKeyRequest,
+  CreatedApiKey,
   CreateAccountUserRequest,
   CreatePlatformAccountRequest,
   CreatedPlatformAccount,
@@ -132,6 +138,13 @@ import type {
   SignupResponse,
   ImportPrizesRequest,
   ImportPrizesResponse,
+  PrizeWheel,
+  SavePrizeWheelRequest,
+  PrizeWheelIdentifiedPerson,
+  PrizeWheelSpin,
+  PrizeWheelPublicInfo,
+  RegisterPrizeWheelPlayerRequest,
+  RegisterPrizeWheelPlayerResponse,
 } from './types'
 
 /**
@@ -159,6 +172,11 @@ export interface ApiClient {
   listFeatureSwitches(): Promise<FeatureSwitchResponse[]>
   /** Los mismos interruptores, sin sesión: el portal público los lee para saber si abrir. */
   listPublicFeatureSwitches(): Promise<FeatureSwitchResponse[]>
+
+  // Claves de API de la cuenta (events-service, `users:manage`).
+  listApiKeys(): Promise<ApiKey[]>
+  createApiKey(body: CreateApiKeyRequest): Promise<CreatedApiKey>
+  revokeApiKey(id: string): Promise<void>
 
   // Usuarios de la cuenta (events-service, `users:manage`).
   listAccountUsers(): Promise<AccountUsersResponse>
@@ -576,6 +594,10 @@ export interface ApiClient {
 
   /** Participantes vinculados al sorteo (convocatoria + Excel/CSV/TXT + API/Webhook + manuales). */
   listRaffleParticipants(eventId: string): Promise<RaffleParticipantItem[]>
+  listRaffleTicketHistory(eventId: string): Promise<RaffleTicketChange[]>
+  getEntryRule(eventId: string): Promise<EntryRule>
+  saveEntryRule(eventId: string, rule: EntryRule): Promise<EntryRule>
+  listRaffleEntries(eventId: string): Promise<EntryHistoryItem[]>
   importRaffleParticipants(
     eventId: string,
     body: ImportRaffleParticipantsRequest,
@@ -602,6 +624,35 @@ export interface ApiClient {
   approvePlanRequest(id: string, body?: ApprovePlanRequestInput): Promise<PlanRequest>
   /** Rechaza una solicitud pendiente con motivo (`platform-admin`). */
   rejectPlanRequest(id: string, body: RejectPlanRequestInput): Promise<PlanRequest>
+
+  // ---------- Ruleta de premios instantáneos en stand (S14) ----------
+  listEventPrizeWheels(eventId: string): Promise<PrizeWheel[]>
+  createPrizeWheel(eventId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel>
+  getPrizeWheel(wheelId: string): Promise<PrizeWheel>
+  updatePrizeWheel(wheelId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel>
+  openPrizeWheel(wheelId: string): Promise<PrizeWheel>
+  closePrizeWheel(wheelId: string): Promise<PrizeWheel>
+  deletePrizeWheel(wheelId: string): Promise<void>
+  identifyPrizeWheelPerson(wheelId: string, identifier: string): Promise<PrizeWheelIdentifiedPerson>
+  spinPrizeWheel(
+    wheelId: string,
+    requestId: string,
+    identifier?: string | null,
+  ): Promise<PrizeWheelSpin>
+  listPrizeWheelSpins(wheelId: string): Promise<PrizeWheelSpin[]>
+  deliverPrizeWheelSpin(wheelId: string, spinId: string): Promise<PrizeWheelSpin>
+  exportPrizeWheelSpinsCsv(wheelId: string): Promise<string>
+  getPrizeWheelPublicInfo(wheelId: string): Promise<PrizeWheelPublicInfo>
+  registerPrizeWheelPublicPlayer(
+    wheelId: string,
+    body: RegisterPrizeWheelPlayerRequest,
+  ): Promise<RegisterPrizeWheelPlayerResponse>
+  publishPrizeWheelScreenState(wheelId: string, state: Record<string, unknown>): Promise<void>
+  sendPrizeWheelScreenCommand(wheelId: string, command: Record<string, unknown>): Promise<void>
+  openPrizeWheelScreenStream(
+    wheelId: string,
+    onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
+  ): () => void
 }
 
 /** Error de negocio/HTTP normalizado para la UI (RFC 7807 en modo http). */

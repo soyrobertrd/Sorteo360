@@ -683,14 +683,15 @@ public sealed class RaffleServiceTests
     [Fact]
     public async Task StartAsync_ReturnsAttendanceUnavailableAndWritesNothing_WhenTheDoorDoesNotAnswer()
     {
-        SetupDraftRaffle(out _);
+        SetupDraftRaffle(out var raffle);
+        var frozen = SetupStart(raffle);
         _liveAttendance.GetCheckedInAsync(EventId, Arg.Any<CancellationToken>())
             .Returns(Result.Failure<IReadOnlyList<Attendee>, BaseError>(RaffleErrors.AttendanceUnavailable()));
 
         var result = await _sut.StartAsync(EventId, UserId, CancellationToken.None);
 
         result.Error.Code.ShouldBe("ATTENDANCE_UNAVAILABLE");
-        await AssertNothingStartedAsync();
+        frozen().ShouldBeNull();
     }
 
     #endregion
@@ -1416,12 +1417,12 @@ public sealed class RaffleServiceTests
         RaffleFreeze? written = null;
         _repository.StartAsync(
                 locked.Id,
-                Arg.Any<Func<Raffle, IReadOnlyList<AttendeeOverride>, Result<RaffleFreeze, BaseError>>>(),
+                Arg.Any<Func<Raffle, IReadOnlyList<AttendeeOverride>, Task<Result<RaffleFreeze, BaseError>>>>(),
                 Arg.Any<CancellationToken>())
-            .Returns(callInfo =>
+            .Returns(async callInfo =>
             {
-                var freeze = callInfo.Arg<Func<Raffle, IReadOnlyList<AttendeeOverride>, Result<RaffleFreeze, BaseError>>>();
-                var decided = freeze(locked, overrides);
+                var freeze = callInfo.Arg<Func<Raffle, IReadOnlyList<AttendeeOverride>, Task<Result<RaffleFreeze, BaseError>>>>();
+                var decided = await freeze(locked, overrides);
                 if (decided.IsFailure)
                     return UnitResult.Failure(decided.Error);
 
@@ -1435,7 +1436,7 @@ public sealed class RaffleServiceTests
     private async Task AssertNothingStartedAsync() =>
         await _repository.DidNotReceive().StartAsync(
             Arg.Any<Guid>(),
-            Arg.Any<Func<Raffle, IReadOnlyList<AttendeeOverride>, Result<RaffleFreeze, BaseError>>>(),
+            Arg.Any<Func<Raffle, IReadOnlyList<AttendeeOverride>, Task<Result<RaffleFreeze, BaseError>>>>(),
             Arg.Any<CancellationToken>());
 
     private static RaffleAttendee Frozen(string email, string firstName, string lastName) => new(

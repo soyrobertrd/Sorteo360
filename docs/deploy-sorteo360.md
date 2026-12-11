@@ -267,7 +267,7 @@ comm -23 <(grep -oE '^[A-Z_0-9]+=' .env.prod.example | sort) <(grep -oE '^[A-Z_0
 grep -E '^[A-Z_0-9]+=(REEMPLAZAR.*)?$' .env.prod | cut -d= -f1
 ```
 
-Una variable vacía no siempre es un error: las claves del webhook, de SendGrid y `CONTACT_EMAIL`
+Una variable vacía no siempre es un error: las claves de SendGrid y `CONTACT_EMAIL`
 pueden quedar así.
 
 ### 8.2 Para este despliegue (puerta corregida y sorteo gratis)
@@ -276,6 +276,11 @@ pueden quedar así.
 | --- | --- | --- |
 | `QUICK_RAFFLE_IP_HASH_KEY` | Agregar (es nueva) | `openssl rand -base64 32` |
 | `CONNECTORS_SECRET_KEY` | Agregar solo si falta o está vacía. **Si ya tiene valor, no tocarla:** las credenciales guardadas dejarían de leerse | `openssl rand -base64 32` |
+
+`RAFFLE_WEBHOOK_API_KEY` y `RAFFLE_WEBHOOK_SIGNING_SECRET` ya no se usan (ADR-0038): se pueden borrar.
+Antes de desplegar, confirmar que ningún evento depende de la clave global:
+`SELECT count(*) FROM events.event WHERE webhook_secret IS NULL AND deleted_at IS NULL;` debe dar 0.
+Un sistema que hoy envíe la clave global necesita una clave de API (Configuración → Claves de API).
 
 Sin `QUICK_RAFFLE_IP_HASH_KEY` el sorteo gratis funciona con una sal fija, que protege menos la IP
 guardada.

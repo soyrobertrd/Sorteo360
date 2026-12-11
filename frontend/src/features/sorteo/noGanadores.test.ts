@@ -49,4 +49,9 @@ describe('noGanadores', () => {
       noGanadores(personas, [], { sinExcluidosAMano: true }).map((p) => p.employeeCode),
     ).toEqual(['E2'])
   })
+
+  it('conserva los boletos de cada persona', () => {
+    const r = noGanadores([persona(1, { tickets: 5 }), persona(2)], [])
+    expect(r.map((p) => p.tickets)).toEqual([5, null])
+  })
 })

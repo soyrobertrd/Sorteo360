@@ -230,8 +230,8 @@ export function CargarParticipantesModal({
               <code>.txt</code>
             </p>
             <p className="text-[11px] text-slate-500">
-              Las columnas se detectan solas (Nombre, ID o Cédula, Departamento o Sede, Correo…) y
-              se pueden corregir y renombrar después de elegir el archivo.
+              Las columnas se detectan solas (Nombre, ID o Cédula, Departamento o Sede, Correo,
+              Boletos…) y se pueden corregir y renombrar después de elegir el archivo.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">

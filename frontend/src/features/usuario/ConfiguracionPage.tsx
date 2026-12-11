@@ -25,8 +25,10 @@ import {
   RotateCcw,
   Crown,
 } from 'lucide-react'
+import { ClavesApiTab } from '@/features/cuenta/ClavesApiTab'
 import { MiPlanTab } from '@/features/cuenta/MiPlanTab'
-import { useAuth } from '@/auth/AuthProvider'
+import { ROLES } from '@/auth/roles'
+import { useAuth, useCan } from '@/auth/AuthProvider'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -47,16 +49,17 @@ import {
   type OutlookAccountInfo,
 } from '@/lib/outlookStore'
 
-type ConfigTab = 'marca' | 'plan' | 'perfil' | 'outlook' | 'seguridad' | 'preferencias'
+type ConfigTab = 'marca' | 'plan' | 'api' | 'perfil' | 'outlook' | 'seguridad' | 'preferencias'
 
 export function ConfiguracionPage() {
   const { user } = useAuth()
   const [searchParams] = useSearchParams()
   const branding = useBranding()
+  const puedeVerClaves = useCan(ROLES.usersManage).allowed
   const tabParam = searchParams.get('tab') as ConfigTab | null
   const [activeTab, setActiveTab] = useState<ConfigTab>(
     tabParam &&
-      ['marca', 'plan', 'perfil', 'outlook', 'seguridad', 'preferencias'].includes(tabParam)
+      ['marca', 'plan', 'api', 'perfil', 'outlook', 'seguridad', 'preferencias'].includes(tabParam)
       ? tabParam
       : 'marca',
   )
@@ -272,6 +275,18 @@ export function ConfiguracionPage() {
                   </>
                 ),
               },
+              ...(puedeVerClaves
+                ? [
+                    {
+                      key: 'api' as const,
+                      label: (
+                        <>
+                          <Key size={16} /> Claves de API
+                        </>
+                      ),
+                    },
+                  ]
+                : []),
               {
                 key: 'perfil',
                 label: (
@@ -324,6 +339,7 @@ export function ConfiguracionPage() {
 
           {/* PESTAÑA: MI PLAN */}
           {activeTab === 'plan' && <MiPlanTab />}
+          {activeTab === 'api' && puedeVerClaves && <ClavesApiTab />}
 
           {/* PESTAÑA 0: MARCA BLANCA & LOGOS */}
           {activeTab === 'marca' && (

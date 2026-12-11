@@ -13,6 +13,7 @@ internal sealed class RaffleAttendeeData
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public string? Company { get; set; }
+    public int Tickets { get; set; } = 1;
     public DateTimeOffset CheckedInAt { get; set; }
     public bool Qualified { get; set; }
     public string? ExclusionReason { get; set; }

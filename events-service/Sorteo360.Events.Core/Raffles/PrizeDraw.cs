@@ -98,6 +98,11 @@ public sealed record PrizeDraw(
     /// <summary>Si el ganador no salió del bombo sino que era el suplente de un sorteo anulado del premio.</summary>
     public bool FromAlternate { get; init; }
 
+    /// <summary>Boletos del ganador y de todo el bombo al sortear (0 en sorteos anteriores a los boletos).</summary>
+    public int WinnerTickets { get; init; } = 1;
+
+    public int PoolTickets { get; init; }
+
     /// <summary>La entrega que nadie revirtió, si la hay.</summary>
     public PrizeHandover? LiveHandover => Handovers.FirstOrDefault(h => h.IsLive);
 }

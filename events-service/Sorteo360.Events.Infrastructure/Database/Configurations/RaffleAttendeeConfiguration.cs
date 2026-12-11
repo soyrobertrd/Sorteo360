@@ -59,6 +59,11 @@ internal sealed class RaffleAttendeeConfiguration : IEntityTypeConfiguration<Raf
         builder.Property(a => a.Company)
             .HasColumnName("company");
 
+        builder.Property(a => a.Tickets)
+            .HasColumnName("tickets")
+            .HasDefaultValue(1)
+            .IsRequired();
+
         builder.Property(a => a.CheckedInAt)
             .HasColumnName("checked_in_at")
             .IsRequired();

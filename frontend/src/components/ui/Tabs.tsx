@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export type TabItem<T extends string = string> = {
@@ -42,11 +42,21 @@ export function Tabs<T extends string>({
 }) {
   const vertical = orientation === 'vertical'
 
+  // En una fila que se desliza (teléfono), la pestaña activa queda a la vista.
+  const lista = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const caja = lista.current
+    const activa = caja?.querySelector<HTMLElement>('[aria-selected="true"]')
+    if (caja && activa)
+      caja.scrollLeft =
+        activa.offsetLeft - caja.offsetLeft - (caja.clientWidth - activa.offsetWidth) / 2
+  }, [value])
+
   const wrap = vertical
     ? 'flex flex-col gap-1'
     : variant === 'underline'
       ? // En una fila que se desliza: en el teléfono las pestañas no saltan a dos renglones.
-        'flex items-end gap-6 overflow-x-auto overscroll-x-contain pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+        'flex items-end gap-4 sm:gap-6 overflow-x-auto overscroll-x-contain pb-px [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
       : variant === 'card'
         ? 'w-full rounded-xl border border-slate-200/80 bg-white p-2.5 px-3.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900 flex flex-wrap items-center gap-2'
         : variant === 'pill'
@@ -64,7 +74,7 @@ export function Tabs<T extends string>({
           : 'px-4 py-2 text-xs'
 
   return (
-    <div className={cn(wrap, className)} role="tablist">
+    <div ref={lista} className={cn(wrap, className)} role="tablist">
       {items.map((tab) => {
         const active = tab.key === value
 

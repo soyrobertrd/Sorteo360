@@ -177,7 +177,7 @@ export function PublicCalendarioPage() {
                 return (
                   <div
                     key={`day-${dayNum}`}
-                    className={`min-h-25 flex flex-col justify-between rounded-xl border p-2 transition ${
+                    className={`min-h-25 flex min-w-0 flex-col justify-between rounded-xl border p-1 transition sm:p-2 ${
                       isToday
                         ? 'border-brand bg-brand/5'
                         : dayEvents.length > 0
@@ -197,7 +197,10 @@ export function PublicCalendarioPage() {
                       </span>
                       {dayEvents.length > 0 && (
                         <span className="text-[10px] font-extrabold text-brand dark:text-brand-accent">
-                          {dayEvents.length} {dayEvents.length === 1 ? 'evento' : 'eventos'}
+                          {dayEvents.length}{' '}
+                          <span className="max-sm:sr-only">
+                            {dayEvents.length === 1 ? 'evento' : 'eventos'}
+                          </span>
                         </span>
                       )}
                     </div>

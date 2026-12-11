@@ -18,6 +18,27 @@ export function formatoBoleto(n: number): string {
   return `${s.slice(0, 3)}-${s.slice(3)}`
 }
 
+export const MAX_BOLETOS = 10_000
+
+/** "Boletos: 5 de 120 (4.17 %)", o nulo si el sorteo no fue ponderado. */
+export function textoDeBoletos(g: {
+  winnerTickets?: number
+  poolTickets?: number
+  eligiblePoolSize: number
+  winnerGroup?: string | null
+  fromAlternate?: boolean
+}): string | null {
+  const { winnerTickets = 1, poolTickets = 0 } = g
+  if (poolTickets <= g.eligiblePoolSize) return null
+  const base = `Boletos: ${winnerTickets.toLocaleString('es-DO')} de ${poolTickets.toLocaleString('es-DO')}`
+  // En un premio grupal o por suplencia la probabilidad no es boletos sobre total.
+  if (g.winnerGroup || g.fromAlternate) return base
+  const pct = ((100 * winnerTickets) / poolTickets).toLocaleString('es-DO', {
+    maximumFractionDigits: 2,
+  })
+  return `${base} (${pct} %)`
+}
+
 /** Azar del navegador (`crypto`), no `Math.random`: el boleto no debe poder adivinarse. */
 function aleatorio(): number {
   const buf = new Uint32Array(1)

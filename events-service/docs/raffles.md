@@ -93,6 +93,45 @@
   policy, which requires `platform:staff` or `platform:service` (ADR-0025, PGTI-126), and door staff
   hold neither. No raffle route needs its own read policy for it (spec 03 §7).
 
+## Webhooks and account API keys
+
+`webhooks/participants` and `webhooks/check-in` are anonymous at the ASP level and authenticate in
+`VerifyAndReadWebhookBodyAsync`, before reading the body. An `s360_…` key in `X-Api-Key` is an
+account key (`api_key`, ADR-0038): it must belong to the event's account and the body must be signed
+with that key's secret. Anything else is compared with the event's own `webhook_secret`. There is no
+global key. Account keys are managed at `/v1/account/api-keys` (`users:manage`, plans with API).
+
+## Purchase entries (invoices and points)
+
+`POST /v1/events/{eventId}/entries`, `entries/batch` and `entries/void` are anonymous at the ASP level
+and need an account key **with signature** (ADR-0038), both switches `api.entries` and
+`sorteo.weighted-tickets` (born off) and a Pro or Advanced plan. 600 requests per minute per IP.
+
+```json
+{ "reference": "F-001", "amount": 2500.00,
+  "participant": { "fullName": "Ana Pérez", "email": "ana@cliente.com", "employeeCode": "C-9", "phone": "809…" } }
+```
+
+- Send `amount` or `points`, never both. The reply is `{ reference, status, tickets, capped }`
+  (`accepted` or `duplicate`); it never returns roster data.
+- **Rule per event** (`entry-rule`, console): `amountPerTicket`, `pointsPerTicket`,
+  `maxTicketsPerEntry`, `maxTicketsPerPerson`. Tickets = floor(value / unit) **per invoice**: the
+  remainder is not carried over.
+- The per-person cap counts every ticket the person holds. Voiding does not give back what a cap cut.
+- **Idempotent by `reference`** inside the roster: the same data answers `duplicate`; other data is
+  `ENTRY_REFERENCE_CONFLICT`; a voided one is `ENTRY_VOIDED`. A rejected entry stores nothing.
+- A new person is created (`source: "api"`, not checked in) with exactly the earned tickets; zero
+  tickets creates nobody. A draft that requires check-in leaves them out.
+- `batch` (`{ "entries": [...] }`, up to 1,000 and 1 MB) accepts or rejects each row on its own.
+- `void` (`{ reference, reason }`) is for the whole invoice and repeating it does nothing. A person
+  left with 0 tickets leaves the roster.
+- Entries and voids are refused (`ENTRY_RAFFLE_STARTED`) once no raffle of the event is still a
+  draft. Everything that changes a roster's tickets, and `start`, takes the same advisory lock
+  (`RosterLock`).
+- While a person has live invoices the roster cannot be replaced nor their tickets overwritten
+  (`ROSTER_HAS_ENTRIES`). Removing the person voids their invoices.
+- The console lists the last 200 at `GET …/entries` (`raffles:write`).
+
 ## Draw options (off by default)
 
 Three per-raffle options on `raffle`, all off for new and existing raffles (migration
@@ -111,3 +150,21 @@ Three per-raffle options on `raffle`, all off for new and existing raffles (migr
   member is the winner of record (handover, email, code); `winner_group` names the group.
 
 The acta prints the round segment, the winning group and the alternate promotion.
+
+## Tickets (weighted draw)
+
+Every roster row has `tickets` (1 by default, 1 to `RaffleParticipant.MaxTickets` = 10,000), set by
+the file column "Boletos", the manual form, `participants/import` or the webhook (`tickets` /
+`boletos`). A load without it keeps the stored value; an invalid one rejects the row
+(`invalid_tickets`). `start` freezes it on `raffle_attendee`, so later roster edits do not count.
+`PrizeDrawing` picks one ticket among the candidates (alternates too, without repeating a person);
+in a group prize the group is still uniform and the member is weighted. With everybody on 1 the draw
+is the same as before, so there is no per-raffle switch. The draw stores `winner_tickets` and
+`pool_tickets`; the screen and the acta show them only when `pool_tickets > eligible_pool_size`.
+Connectors (`roster_url`, lookup) do not map tickets yet.
+
+Loading more than 1 ticket needs both the global switch `sorteo.weighted-tickets` (born off: only a
+stored `true` enables it) and a Pro or Advanced plan; otherwise the whole load is refused
+(`FEATURE_DISABLED` / `PLAN_FEATURE_NOT_INCLUDED`). Turning the switch off stops new loads and keeps
+the tickets already stored. Every change is recorded in `raffle_ticket_change` (who, from, to, when;
+it survives a roster replacement) and read at `GET …/raffle/participants/ticket-history` (last 200).

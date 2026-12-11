@@ -4,9 +4,11 @@ using System.Text.Json;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.Accounts;
+using Sorteo360.Events.Core.Connectors;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Events.Core.Raffles;
+using Sorteo360.Events.Infrastructure.Connectors;
 using Sorteo360.Events.Web.Auth;
 using Sorteo360.Platform.Errors;
 using Sorteo360.Platform.GlobalEndpoints;
@@ -44,6 +46,15 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             .WithName("ListRaffleParticipants")
             .WithSummary(RaffleParticipantEndpointsDescriptions.ListSummary)
             .Produces<IReadOnlyList<RaffleParticipantDto>>();
+
+        group.MapGet("participants/ticket-history", ListTicketHistory)
+            .MapToApiVersion(1)
+            .WithName("ListRaffleTicketHistory")
+            .WithSummary("Quién cambió los boletos del padrón, de cuántos a cuántos y cuándo")
+            .RequireAuthorization(AuthorizationPolicies.RafflesWrite)
+            .Produces<IReadOnlyList<RaffleTicketChange>>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapPost("participants/import", ImportParticipants)
             .MapToApiVersion(1)
@@ -165,7 +176,17 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         return Results.Ok(listResult.Value.Select(p => MapToDto(p, context)).ToList());
     }
 
+    private static async Task<IResult> ListTicketHistory(
+        [FromRoute] Guid eventId,
+        [FromServices] IRaffleParticipantRepository participants,
+        CancellationToken cancellationToken)
+    {
+        var result = await participants.ListTicketChangesAsync(eventId, cancellationToken);
+        return result.IsFailure ? result.Error.ToProblem() : Results.Ok(result.Value);
+    }
+
     private static async Task<IResult> ImportParticipants(
+        HttpContext httpContext,
         [FromRoute] Guid eventId,
         [FromBody] ImportRaffleParticipantsHttpRequest request,
         [FromServices] IRaffleParticipantRepository participants,
@@ -188,7 +209,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
                 p.CheckedIn,
                 p.FirstName,
                 p.LastName,
-                p.Location))
+                p.Location,
+                p.Tickets))
             .ToList();
 
         var capError = await EnforceParticipantPlanLimitAsync(
@@ -196,6 +218,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (capError is not null)
             return capError;
 
+        var (actorId, actorName) = FeatureSwitchEndpoints.FeatureSwitchEndpoints.ResolveActor(httpContext.User);
         var importResult = await participants.ImportAsync(
             eventId,
             inputs,
@@ -203,7 +226,9 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             markCheckedIn: request.MarkCheckedIn ?? false,
             source: request.Source ?? "manual",
             now: clock.GetUtcNow(),
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            changedById: actorId,
+            changedByName: actorName);
 
         if (importResult.IsFailure)
             return importResult.Error.ToProblem();
@@ -453,12 +478,13 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         [FromRoute] Guid eventId,
         [FromServices] IRaffleParticipantRepository participants,
         [FromServices] IPlanLimitGuard planLimits,
-        [FromServices] IConfiguration configuration,
+        [FromServices] IApiKeyRepository apiKeys,
+        [FromServices] SecretBox secrets,
         [FromServices] TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var verified = await VerifyAndReadWebhookBodyAsync(
-            httpContext, eventId, participants, planLimits, configuration, clock, cancellationToken);
+            httpContext, eventId, participants, planLimits, apiKeys, secrets, clock, cancellationToken);
         if (verified.ErrorResult is not null)
             return verified.ErrorResult;
 
@@ -513,12 +539,13 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         [FromRoute] Guid eventId,
         [FromServices] IRaffleParticipantRepository participants,
         [FromServices] IPlanLimitGuard planLimits,
-        [FromServices] IConfiguration configuration,
+        [FromServices] IApiKeyRepository apiKeys,
+        [FromServices] SecretBox secrets,
         [FromServices] TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var verified = await VerifyAndReadWebhookBodyAsync(
-            httpContext, eventId, participants, planLimits, configuration, clock, cancellationToken);
+            httpContext, eventId, participants, planLimits, apiKeys, secrets, clock, cancellationToken);
         if (verified.ErrorResult is not null)
             return verified.ErrorResult;
 
@@ -560,7 +587,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         Guid eventId,
         IRaffleParticipantRepository participants,
         IPlanLimitGuard planLimits,
-        IConfiguration configuration,
+        IApiKeyRepository apiKeys,
+        SecretBox secrets,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -575,17 +603,27 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             return (null, WebhookUnauthorized());
 
         var access = accessResult.Value.Value;
-
-        // Clave por evento primero; clave global solo como respaldo heredado para Banreservas si el evento no tiene clave propia.
-        var expectedKey = !string.IsNullOrWhiteSpace(access.WebhookSecret)
-            ? access.WebhookSecret
-            : access.AccountId == Account.DefaultBanreservasAccountId
-                ? RaffleWebhookSignature.ResolveApiKey(configuration, eventId)
-                : null;
-
         var presentedKey = RaffleWebhookSignature.ReadPresentedKey(httpContext.Request.Headers);
-        if (!RaffleWebhookSignature.KeyMatches(expectedKey, presentedKey))
+
+        // Una clave de cuenta (ADR-0038) vale para sus eventos y exige firma; si no tiene su forma,
+        // se compara con la clave propia del evento.
+        ApiKey? accountKey = null;
+        if (ApiKey.PrefixOf(presentedKey) is not null)
+        {
+            var found = await AccountKeyAuth.FindAsync(apiKeys, presentedKey, cancellationToken);
+            if (found.IsFailure)
+                return (null, found.Error.ToProblem());
+            if (found.Value.HasNoValue || found.Value.Value.AccountId != access.AccountId)
+            {
+                return (null, WebhookUnauthorized());
+            }
+
+            accountKey = found.Value.Value;
+        }
+        else if (!RaffleWebhookSignature.KeyMatches(access.WebhookSecret, presentedKey))
+        {
             return (null, WebhookUnauthorized());
+        }
 
         var apiFeatureCheck = await planLimits.EnsureFeatureEnabledAsync(access.AccountId, "api", cancellationToken);
         if (apiFeatureCheck.IsFailure)
@@ -594,20 +632,23 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (httpContext.Request.ContentLength > RaffleWebhookSignature.MaxBodyBytes)
             return (null, WebhookBodyTooLarge());
 
-        var body = await ReadBodyAsync(httpContext.Request.Body, cancellationToken);
+        var body = await AccountKeyAuth.ReadBodyAsync(httpContext.Request.Body, cancellationToken);
         if (body is null)
             return (null, WebhookBodyTooLarge());
 
-        var signingSecret = !string.IsNullOrWhiteSpace(access.WebhookSecret)
-            ? null
-            : access.AccountId == Account.DefaultBanreservasAccountId
-                ? RaffleWebhookSignature.ResolveSigningSecret(configuration, eventId)
-                : null;
-        if (!string.IsNullOrWhiteSpace(signingSecret))
+        if (accountKey is not null)
         {
-            var signatureHeader = RaffleWebhookSignature.ReadPresentedSignature(httpContext.Request.Headers);
-            if (!RaffleWebhookSignature.SignatureMatches(signingSecret, signatureHeader, body, clock.GetUtcNow()))
+            if (!secrets.Available)
+                return (null, ConnectorErrors.SecretKeyMissing().ToProblem());
+
+            if (!AccountKeyAuth.SignatureOk(accountKey, secrets, httpContext.Request.Headers, body, clock.GetUtcNow()))
+            {
                 return (null, WebhookUnauthorized());
+            }
+
+            var touched = await apiKeys.TouchAsync(accountKey.Id, clock.GetUtcNow(), cancellationToken);
+            if (touched.IsFailure)
+                return (null, touched.Error.ToProblem());
         }
 
         return (body, null);
@@ -628,22 +669,6 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         title: "JSON de webhook inválido",
         statusCode: StatusCodes.Status400BadRequest,
         extensions: new Dictionary<string, object?> { ["code"] = "WEBHOOK_INVALID_JSON" });
-
-    private static async Task<byte[]?> ReadBodyAsync(Stream body, CancellationToken cancellationToken)
-    {
-        var buffer = new byte[RaffleWebhookSignature.MaxBodyBytes + 1];
-        var read = 0;
-
-        while (read < buffer.Length)
-        {
-            var chunk = await body.ReadAsync(buffer.AsMemory(read), cancellationToken);
-            if (chunk == 0)
-                return buffer[..read];
-            read += chunk;
-        }
-
-        return null;
-    }
 
     private static async Task<RaffleParticipantContext> LoadRaffleContextAsync(
         Guid eventId,
@@ -719,6 +744,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             Phone = participant.Phone,
             QrCode = participant.QrCode,
             TicketNumber = string.IsNullOrWhiteSpace(participant.TicketNumber) ? null : participant.TicketNumber,
+            Tickets = participant.Tickets,
             CheckedIn = participant.CheckedIn,
             CheckedInAt = participant.CheckedInAt?.ToString("O"),
             CheckedInDoorName = participant.CheckedInDoorName,
@@ -807,6 +833,14 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         var validIncoming = incoming.Where(p => !string.IsNullOrWhiteSpace(p.FullName)).ToList();
         if (validIncoming.Count == 0)
             return null;
+
+        // Todas las cargas con boletos pasan por aquí; 1 boleto o ninguno es el sorteo de siempre.
+        if (validIncoming.Any(p => p.Tickets is > 1))
+        {
+            var weighted = await planLimits.EnsureWeightedTicketsAsync(eventId, cancellationToken);
+            if (weighted.IsFailure)
+                return weighted.Error.ToProblem();
+        }
 
         var existingResult = await participants.ListByEventIdAsync(eventId, cancellationToken, bypassAccountFilter);
         if (existingResult.IsFailure)
@@ -922,7 +956,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             CheckedIn: ReadBool(obj, "checkedIn", "asistencia", "presente"),
             FirstName: firstName,
             LastName: lastName,
-            Location: ReadString(obj, "location", "ubicacion", "sucursal", "localidad", "oficina"));
+            Location: ReadString(obj, "location", "ubicacion", "sucursal", "localidad", "oficina"),
+            Tickets: ReadTickets(obj, "tickets", "boletos"));
     }
 
     private static bool TryGetPropertyIgnoreCase(JsonElement obj, string name, out JsonElement value)
@@ -950,6 +985,21 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
                     return str.Trim();
             }
         }
+        return null;
+    }
+
+    /// <summary>Nulo si no viene; 0 si viene pero no es un entero, para que la fila se rechace.</summary>
+    private static int? ReadTickets(JsonElement obj, params string[] candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (!TryGetPropertyIgnoreCase(obj, candidate, out var prop) || prop.ValueKind == JsonValueKind.Null)
+                continue;
+            if (prop.ValueKind == JsonValueKind.Number)
+                return prop.TryGetInt32(out var number) ? number : 0;
+            return prop.ValueKind == JsonValueKind.String && int.TryParse(prop.GetString(), out var parsed) ? parsed : 0;
+        }
+
         return null;
     }
 
@@ -981,7 +1031,8 @@ public sealed record RaffleParticipantInputDto(
     bool? CheckedIn = null,
     string? FirstName = null,
     string? LastName = null,
-    string? Location = null);
+    string? Location = null,
+    int? Tickets = null);
 
 public sealed record ImportRaffleParticipantsHttpRequest(
     IReadOnlyList<RaffleParticipantInputDto>? Participants,
@@ -1006,6 +1057,7 @@ public sealed record RemoveRaffleParticipantHttpRequest(string Email);
 public sealed class RaffleParticipantDto
 {
     public required string Id { get; init; }
+    public int Tickets { get; init; }
     public required string FullName { get; init; }
     public string? FirstName { get; init; }
     public string? LastName { get; init; }

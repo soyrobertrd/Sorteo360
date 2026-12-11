@@ -158,8 +158,6 @@ services:
       Notifications__DemoRequestsTo: "${DEMO_REQUESTS_TO:-}"
       RaffleAttendance__CacheTtlSeconds: "${RAFFLE_ATTENDANCE_CACHE_TTL_SECONDS:-30}"
       # Respaldo heredado solo para eventos de Banreservas sin clave propia (cada evento genera la suya).
-      RaffleWebhooks__ApiKey: "${RAFFLE_WEBHOOK_API_KEY:-}"
-      RaffleWebhooks__SigningSecret: "${RAFFLE_WEBHOOK_SIGNING_SECRET:-}"
       Connectors__SecretKey: "${CONNECTORS_SECRET_KEY:-}"
       QuickRaffle__IpHashKey: "${QUICK_RAFFLE_IP_HASH_KEY:-}"
       FileStore__Provider: "filesystem"

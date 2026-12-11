@@ -2,6 +2,7 @@ using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Sorteo360.Events.Core.Accounts;
+using Sorteo360.Events.Core.FeatureSwitches;
 using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Platform.Database;
 using Sorteo360.Platform.Errors;
@@ -149,6 +150,69 @@ public sealed class PlanLimitGuard : IPlanLimitGuard
         var remaining = Math.Max(0, limit - currentCount);
         return Result.Success<PlanParticipantLimitCheck, BaseError>(
             new PlanParticipantLimitCheck(resultingTotal <= limit, limit, remaining));
+    }
+
+    // shortcut: apagar el interruptor frena las cargas nuevas, no borra boletos ya cargados;
+    // si hay que anular la ponderación en caliente, comprobarlo también al congelar.
+    public async Task<UnitResult<BaseError>> EnsureWeightedTicketsAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        var enabled = await _context.FeatureSwitches.AsNoTracking()
+            .AnyAsync(s => s.Key == FeatureSwitchSetting.WeightedTicketsKey && s.Enabled, cancellationToken);
+        if (!enabled)
+            return UnitResult.Failure(AccountErrors.WeightedTicketsDisabled());
+
+        var accountResult = await LoadAccountByEventAsync(eventId, cancellationToken);
+        if (accountResult.IsFailure)
+            return UnitResult.Failure(accountResult.Error);
+
+        return PlanCatalog.GetOrFree(accountResult.Value.Plan).WeightedTicketsEnabled
+            ? UnitResult.Success<BaseError>()
+            : UnitResult.Failure(AccountErrors.FeatureNotIncluded("sorteo ponderado"));
+    }
+
+    public async Task<UnitResult<BaseError>> EnsureEntriesAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var on = await _context.FeatureSwitches.AsNoTracking()
+            .Where(s => s.Enabled
+                && (s.Key == FeatureSwitchSetting.ApiEntriesKey || s.Key == FeatureSwitchSetting.WeightedTicketsKey))
+            .Select(s => s.Key)
+            .ToListAsync(cancellationToken);
+        if (!on.Contains(FeatureSwitchSetting.ApiEntriesKey))
+            return UnitResult.Failure(AccountErrors.ApiEntriesDisabled());
+        if (!on.Contains(FeatureSwitchSetting.WeightedTicketsKey))
+            return UnitResult.Failure(AccountErrors.WeightedTicketsDisabled());
+
+        var api = await EnsureFeatureEnabledAsync(accountId, "api", cancellationToken);
+        if (api.IsFailure)
+            return api;
+
+        var account = await LoadAccountAsync(accountId, cancellationToken);
+        if (account.IsFailure)
+            return UnitResult.Failure(account.Error);
+
+        return PlanCatalog.GetOrFree(account.Value.Plan).WeightedTicketsEnabled
+            ? UnitResult.Success<BaseError>()
+            : UnitResult.Failure(AccountErrors.FeatureNotIncluded("sorteo ponderado"));
+    }
+
+    public async Task<UnitResult<BaseError>> EnsurePrizeWheelAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var enabled = await _context.FeatureSwitches.AsNoTracking()
+            .AnyAsync(s => s.Key == FeatureSwitchSetting.PrizeWheelKey && s.Enabled, cancellationToken);
+        if (!enabled)
+            return UnitResult.Failure(AccountErrors.PrizeWheelDisabled());
+
+        var accountResult = await LoadAccountAsync(accountId, cancellationToken);
+        if (accountResult.IsFailure)
+            return UnitResult.Failure(accountResult.Error);
+
+        var account = accountResult.Value;
+        if (account.Status != AccountStatus.Active)
+            return UnitResult.Failure(AccountErrors.AccountNotActive());
+
+        return PlanCatalog.GetOrFree(account.Plan).PrizeWheelEnabled
+            ? UnitResult.Success<BaseError>()
+            : UnitResult.Failure(AccountErrors.FeatureNotIncluded("ruleta de premios"));
     }
 
     public async Task<UnitResult<BaseError>> EnsureFeatureEnabledAsync(

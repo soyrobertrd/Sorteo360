@@ -26,6 +26,12 @@ public static class PublicRateLimits
     /// <summary>Repartos: los enlaces del amigo secreto se abren juntos desde la misma wifi.</summary>
     public const string QuickSplit = "quick-split-public";
 
+    /// <summary>Facturas del sistema del cliente: una por venta, desde una sola IP.</summary>
+    public const string ApiEntries = "api-entries";
+
+    /// <summary>Registro público de la ruleta de premios en stand (ferias).</summary>
+    public const string PrizeWheel = "prize-wheel-public";
+
     public static IServiceCollection AddPublicRateLimits(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
         {
@@ -36,6 +42,8 @@ public static class PublicRateLimits
             Add(options, EventRegistration, reads: 300, writes: 30);
             Add(options, QuickRaffle, reads: 30, writes: 10);
             Add(options, QuickSplit, reads: 300, writes: 10);
+            Add(options, ApiEntries, reads: 600, writes: 600);
+            Add(options, PrizeWheel, reads: 300, writes: 30);
         });
 
     /// <summary>Peticiones por minuto, contando aparte las lecturas (GET) y las escrituras.</summary>

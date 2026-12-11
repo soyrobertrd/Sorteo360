@@ -215,3 +215,17 @@ describe('columnas elegidas a mano y ID automático', () => {
     expect(rows.map((r) => r.employeeCode)).toEqual(['001-1', 'AUTO-00001'])
   })
 })
+
+describe('columna de boletos', () => {
+  it('lee los boletos y no importa las filas mal escritas', () => {
+    const { rows, problems } = parseParticipantMatrix([
+      ['Nombre', 'ID', 'Boletos'],
+      ['Ana Pérez', '1', 5],
+      ['Juan Díaz', '2', ''],
+      ['Luz Gil', '3', '2.5'],
+      ['Rosa Paz', '4', 0],
+    ])
+    expect(rows.map((r) => r.tickets)).toEqual([5, undefined])
+    expect(problems.map((p) => p.row)).toEqual([4, 5])
+  })
+})

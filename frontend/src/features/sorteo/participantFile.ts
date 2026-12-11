@@ -1,5 +1,6 @@
 import type { RaffleParticipantInput } from '@/api/types'
 import { csvCell } from '../../lib/csvCell'
+import { MAX_BOLETOS } from './boleto'
 
 /**
  * Lectura del padrón que sube el operador (Excel ya convertido a matriz, CSV o TXT). Es pura:
@@ -34,6 +35,7 @@ type Field =
   | 'phone'
   | 'qrCode'
   | 'checkedIn'
+  | 'tickets'
 
 // Encabezados reconocidos, ya normalizados (sin tildes, minúsculas, sin signos). Se comparan
 // enteros: una búsqueda por "contiene" confundía "Apellido" con "id".
@@ -82,6 +84,7 @@ const HEADER_ALIASES: Record<Field, string[]> = {
   ],
   phone: ['telefono', 'phone', 'celular', 'movil', 'whatsapp'],
   qrCode: ['qr', 'qrcode', 'qr code', 'codigo qr'],
+  tickets: ['boletos', 'tickets', 'participaciones', 'peso'],
   checkedIn: ['checkin', 'check in', 'checkedin', 'asistencia', 'presente', 'asistio'],
 }
 
@@ -119,6 +122,7 @@ export const CAMPOS_PADRON: { campo: Field; etiqueta: string }[] = [
   { campo: 'company', etiqueta: 'Empresa' },
   { campo: 'email', etiqueta: 'Correo' },
   { campo: 'phone', etiqueta: 'Teléfono' },
+  { campo: 'tickets', etiqueta: 'Boletos' },
 ]
 
 export type ColumnasPadron = Record<Field, number>
@@ -202,6 +206,7 @@ export function parseParticipantMatrix(
     let phone = ''
     let qrCode = ''
     let checkedIn: boolean | undefined
+    let tickets: number | undefined
 
     if (hasHeader) {
       fullName =
@@ -216,6 +221,8 @@ export function parseParticipantMatrix(
       phone = cell(cols.phone)
       qrCode = cell(cols.qrCode)
       if (cols.checkedIn >= 0) checkedIn = parseBooleanCell(raw[cols.checkedIn])
+      const boletos = cell(cols.tickets)
+      if (boletos) tickets = Number(boletos)
     } else {
       fullName = cell(0)
       const [c1, c2, c3] = [cell(1), cell(2), cell(3)]
@@ -234,6 +241,17 @@ export function parseParticipantMatrix(
     fullName = fullName.replace(/\s+/g, ' ')
     if (!fullName) {
       problems.push({ row: rowNumber, message: 'Fila sin nombre: no se importa.' })
+      continue
+    }
+    // Mal escritos no se importan: cargar a alguien con 1 boleto cuando traía otros cambia el sorteo.
+    if (
+      tickets !== undefined &&
+      !(Number.isInteger(tickets) && tickets >= 1 && tickets <= MAX_BOLETOS)
+    ) {
+      problems.push({
+        row: rowNumber,
+        message: `Boletos inválidos "${cell(cols.tickets)}" (de 1 a ${MAX_BOLETOS}): no se importa.`,
+      })
       continue
     }
     if (email && !EMAIL.test(email)) {
@@ -305,6 +323,7 @@ export function parseParticipantMatrix(
       phone: phone || undefined,
       qrCode: qrCode || undefined,
       checkedIn,
+      tickets,
     })
   }
 

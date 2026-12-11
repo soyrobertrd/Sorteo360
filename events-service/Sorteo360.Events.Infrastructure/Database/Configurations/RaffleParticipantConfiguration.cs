@@ -83,6 +83,11 @@ internal sealed class RaffleParticipantConfiguration : IEntityTypeConfiguration<
             .HasMaxLength(TicketNumberMaxLength)
             .IsRequired();
 
+        builder.Property(p => p.Tickets)
+            .HasColumnName("tickets")
+            .HasDefaultValue(1)
+            .IsRequired();
+
         builder.Property(p => p.CheckedIn)
             .HasColumnName("checked_in")
             .IsRequired();

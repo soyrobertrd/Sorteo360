@@ -141,6 +141,19 @@ const HistorialGanadoresPage = () =>
   lazyPage(() => import('@/features/sorteo/HistorialGanadoresPage'), 'HistorialGanadoresPage')
 const ProyectorPage = () =>
   lazyPage(() => import('@/features/sorteo/ProyectorPage'), 'ProyectorPage')
+const RuletaConfigPage = () =>
+  lazyPage(() => import('@/features/ruleta-stand/RuletaConfigPage'), 'RuletaConfigPage')
+const RuletaStandPage = () =>
+  lazyPage(() => import('@/features/ruleta-stand/RuletaStandPage'), 'RuletaStandPage')
+const RuletaControlMovilPage = () =>
+  lazyPage(() => import('@/features/ruleta-stand/RuletaControlMovilPage'), 'RuletaControlMovilPage')
+const RuletaRegistroPublicoPage = () =>
+  lazyPage(
+    () => import('@/features/ruleta-stand/RuletaRegistroPublicoPage'),
+    'RuletaRegistroPublicoPage',
+  )
+const RuletaSeguimientoPage = () =>
+  lazyPage(() => import('@/features/ruleta-stand/RuletaSeguimientoPage'), 'RuletaSeguimientoPage')
 const PwaScannerPage = () =>
   lazyPage(() => import('@/features/scanner/PwaScannerPage'), 'PwaScannerPage')
 const PublicFormStandalonePage = () =>
@@ -197,6 +210,8 @@ const router = createBrowserRouter([
       { path: '/sorteos/:slug', element: SorteoPaginaPage() },
       // El formulario público de inscripción a las sesiones de un evento: sin sesión.
       { path: '/inscripcion/:eventId', element: InscripcionPublicaPage() },
+      // Registro público de feria para la ruleta de premios en stand: sin sesión.
+      { path: '/ruleta/:wheelId/registro', element: RuletaRegistroPublicoPage() },
       // El portal del proveedor: el enlace con su token es la credencial, sin sesión.
       { path: '/proveedores/:token', element: PortalProveedorPage() },
       { path: '/privacidad', element: PrivacidadPage() },
@@ -221,6 +236,13 @@ const router = createBrowserRouter([
         element: <RequireModule module="sorteo" />,
         children: [
           { path: '/proyector/:eventId', element: ProyectorPage() },
+          { path: '/ruleta/:wheelId', element: RuletaStandPage() },
+          { path: '/ruleta/:wheelId/control', element: RuletaControlMovilPage() },
+          { path: '/eventos/:eventId/ruleta', element: RuletaConfigPage() },
+          {
+            path: '/eventos/:eventId/ruleta/:wheelId/seguimiento',
+            element: RuletaSeguimientoPage(),
+          },
           { path: '/control/:eventId', element: ControlRemotoPage() },
           { path: '/pantalla-premio/:eventId', element: PantallaPremioPage() },
           { path: '/credenciales/:eventId/:vendorId', element: CredencialesProveedorPage() },

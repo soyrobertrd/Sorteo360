@@ -203,20 +203,22 @@ public sealed class RaffleService : IRaffleService
         if (loadResult.IsFailure)
             return Result.Failure<RaffleDetail, BaseError>(loadResult.Error);
 
-        var door = loadResult.Value.RequiresCheckIn
-            ? await _liveAttendance.GetCheckedInAsync(eventId, cancellationToken)
-            : await _liveAttendance.GetAttendeesAsync(eventId, requiresCheckIn: false, cancellationToken);
-        if (door.IsFailure)
-            return Result.Failure<RaffleDetail, BaseError>(door.Error);
-
-        if (door.Value.Count > MaxAttendees)
-            return Result.Failure<RaffleDetail, BaseError>(RaffleErrors.AttendanceTooManyRows());
-
         var now = _clock.GetUtcNow();
         var writeResult = await _repository.StartAsync(
             loadResult.Value.Id,
-            (locked, overrides) => RaffleFreeze.Create(
-                locked, door.Value, overrides, startedById, now),
+            async (locked, overrides) =>
+            {
+                // La puerta se lee ya con el padrón bloqueado (ver el repositorio).
+                var door = locked.RequiresCheckIn
+                    ? await _liveAttendance.GetCheckedInAsync(eventId, cancellationToken)
+                    : await _liveAttendance.GetAttendeesAsync(eventId, requiresCheckIn: false, cancellationToken);
+                if (door.IsFailure)
+                    return Result.Failure<RaffleFreeze, BaseError>(door.Error);
+
+                return door.Value.Count > MaxAttendees
+                    ? Result.Failure<RaffleFreeze, BaseError>(RaffleErrors.AttendanceTooManyRows())
+                    : RaffleFreeze.Create(locked, door.Value, overrides, startedById, now);
+            },
             cancellationToken);
         if (writeResult.IsFailure)
             return Result.Failure<RaffleDetail, BaseError>(writeResult.Error);

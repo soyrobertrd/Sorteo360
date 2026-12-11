@@ -12,6 +12,7 @@ import {
 export interface SidebarEntry {
   to: string
   label: string
+  corto?: string
   icon: LucideIcon
   /** El interruptor que la esconde; una entrada sin clave no se apaga. */
   key?: SwitchKey
@@ -37,6 +38,7 @@ export function menuOf(module: CatalogueModule): SidebarMenu {
     entries: sidebarEntries(module).map((feature) => ({
       to: feature.route,
       label: feature.label,
+      corto: feature.corto,
       icon: feature.icon,
       key: feature.key as SwitchKey,
       role: feature.role,

@@ -39,6 +39,12 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<ConnectorData> Connectors { get; set; } = null!;
 
+    internal DbSet<ApiKeyData> ApiKeys { get; set; } = null!;
+
+    internal DbSet<EntryRuleData> EntryRules { get; set; } = null!;
+
+    internal DbSet<RaffleEntryData> RaffleEntries { get; set; } = null!;
+
     internal DbSet<VendorData> Vendors { get; set; } = null!;
 
     internal DbSet<VendorStaffData> VendorStaff { get; set; } = null!;
@@ -68,6 +74,8 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<RaffleParticipantData> RaffleParticipants { get; set; } = null!;
 
+    internal DbSet<RaffleTicketChangeData> RaffleTicketChanges { get; set; } = null!;
+
     internal DbSet<BrandingSettingData> BrandingSettings { get; set; } = null!;
 
     internal DbSet<FeatureSwitchData> FeatureSwitches { get; set; } = null!;
@@ -85,6 +93,14 @@ public sealed class EventsDbContext : DbContext
     internal DbSet<PrizeHandoverData> PrizeHandovers { get; set; } = null!;
 
     internal DbSet<NotarialRecordData> NotarialRecords { get; set; } = null!;
+
+    internal DbSet<PrizeWheelData> PrizeWheels { get; set; } = null!;
+
+    internal DbSet<PrizeWheelSegmentData> PrizeWheelSegments { get; set; } = null!;
+
+    internal DbSet<PrizeWheelPlayerData> PrizeWheelPlayers { get; set; } = null!;
+
+    internal DbSet<PrizeWheelSpinData> PrizeWheelSpins { get; set; } = null!;
 
     /// <summary>
     /// Las plantillas de correo de este servicio, sembradas por una migración de datos. Catálogo
@@ -116,6 +132,9 @@ public sealed class EventsDbContext : DbContext
         modelBuilder.Entity<StoredFileData>()
             .HasQueryFilter(f => f.AccountId == CurrentAccountId);
 
+        modelBuilder.Entity<ApiKeyData>()
+            .HasQueryFilter(k => k.AccountId == CurrentAccountId);
+
         modelBuilder.Entity<AccountAssetData>()
             .HasQueryFilter(a => a.DeletedAt == null && a.AccountId == CurrentAccountId);
 
@@ -125,6 +144,9 @@ public sealed class EventsDbContext : DbContext
         // repite el deleted_at.
         modelBuilder.Entity<EventImageData>()
             .HasQueryFilter(i => i.DeletedAt == null && Events.Any(e => e.Id == i.EventId));
+
+        modelBuilder.Entity<PrizeWheelData>()
+            .HasQueryFilter(w => w.AccountId == CurrentAccountId && Events.Any(e => e.Id == w.EventId));
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

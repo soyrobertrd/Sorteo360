@@ -27,6 +27,9 @@ public sealed record EligiblePool(
 {
     public int Count => Members.Count;
 
+    /// <summary>La suma de los boletos de quienes pueden ganar.</summary>
+    public int Tickets => Members.Sum(m => m.Tickets);
+
     /// <summary>
     /// El bombo del premio: los calificados menos, en este orden, quien tiene un sorteo anulado en
     /// cualquier premio del sorteo, quien ya tiene un premio vivo (siempre: quien gana queda fuera de

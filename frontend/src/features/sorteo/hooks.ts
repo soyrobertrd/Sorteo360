@@ -4,6 +4,7 @@ import { ApiError } from '@/api/client'
 import type {
   CreatePrizesRequest,
   HandOverPrizeRequest,
+  EntryRule,
   ImportRaffleParticipantsRequest,
   PagingParams,
   PrizeResponse,
@@ -546,6 +547,35 @@ export function useRaffleParticipants(eventId: string) {
     queryKey: raffleKeys.participants(eventId),
     queryFn: () => api.listRaffleParticipants(eventId),
     enabled: Boolean(eventId),
+  })
+}
+
+/** Se lee al abrir el historial; sin caché, para ver el cambio recién hecho. */
+export function useRaffleTicketHistory(eventId: string) {
+  return useQuery({
+    queryKey: ['raffle-ticket-history', eventId],
+    queryFn: () => api.listRaffleTicketHistory(eventId),
+    gcTime: 0,
+  })
+}
+
+export function useEntryRule(eventId: string) {
+  return useQuery({
+    queryKey: ['entry-rule', eventId],
+    queryFn: () => api.getEntryRule(eventId),
+    gcTime: 0,
+  })
+}
+
+export function useSaveEntryRule(eventId: string) {
+  return useMutation({ mutationFn: (rule: EntryRule) => api.saveEntryRule(eventId, rule) })
+}
+
+export function useRaffleEntries(eventId: string) {
+  return useQuery({
+    queryKey: ['raffle-entries', eventId],
+    queryFn: () => api.listRaffleEntries(eventId),
+    gcTime: 0,
   })
 }
 

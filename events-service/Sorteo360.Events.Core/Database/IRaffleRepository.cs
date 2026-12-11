@@ -193,7 +193,7 @@ public interface IRaffleRepository
     /// </summary>
     Task<UnitResult<BaseError>> StartAsync(
         Guid raffleId,
-        Func<Raffle, IReadOnlyList<AttendeeOverride>, Result<RaffleFreeze, BaseError>> freeze,
+        Func<Raffle, IReadOnlyList<AttendeeOverride>, Task<Result<RaffleFreeze, BaseError>>> freeze,
         CancellationToken cancellationToken);
 
     /// <summary>Las filas que escribió el arranque, sin orden.</summary>

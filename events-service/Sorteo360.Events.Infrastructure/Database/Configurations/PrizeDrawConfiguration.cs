@@ -138,6 +138,16 @@ internal sealed class PrizeDrawConfiguration : IEntityTypeConfiguration<PrizeDra
             .HasDefaultValue(false)
             .IsRequired();
 
+        builder.Property(d => d.WinnerTickets)
+            .HasColumnName("winner_tickets")
+            .HasDefaultValue(1)
+            .IsRequired();
+
+        builder.Property(d => d.PoolTickets)
+            .HasColumnName("pool_tickets")
+            .HasDefaultValue(0)
+            .IsRequired();
+
         // Restrict y no cascada: eliminar un premio sorteado borraría un sorteo que el acta atestigua.
         builder.HasOne<PrizeData>()
             .WithMany()

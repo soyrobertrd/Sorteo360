@@ -14,7 +14,7 @@ namespace Sorteo360.Events.Infrastructure.Database;
 /// <summary>
 /// Repositorio EF Core para el padrón persistido de participantes de un sorteo.
 /// </summary>
-public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
+public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepository
 {
     private readonly EventsDbContext _context;
     private readonly ILogger<RaffleParticipantRepository> _logger;
@@ -102,6 +102,30 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
         });
     }
 
+    public Task<Result<IReadOnlyList<RaffleTicketChange>, BaseError>> ListTicketChangesAsync(
+        Guid eventId,
+        CancellationToken cancellationToken)
+    {
+        return DbResult.TryResultAsync<IReadOnlyList<RaffleTicketChange>>(_logger, "listar los cambios de boletos", async () =>
+        {
+            if (await RosterOfAsync(eventId, bypassAccountFilter: false, cancellationToken) is not { } rosterId)
+                return Result.Failure<IReadOnlyList<RaffleTicketChange>, BaseError>(EventImageErrors.EventNotFound());
+
+            // shortcut: los últimos 200, sin paginar; paginar cuando alguien necesite ver más atrás.
+            var rows = await _context.RaffleTicketChanges
+                .AsNoTracking()
+                .Where(c => c.EventId == rosterId)
+                .OrderByDescending(c => c.ChangedAt)
+                .ThenBy(c => c.FullName)
+                .Take(200)
+                .Select(c => new RaffleTicketChange(
+                    c.FullName, c.PreviousTickets, c.NewTickets, c.ChangedByName, c.Source, c.ChangedAt))
+                .ToListAsync(cancellationToken);
+
+            return Result.Success<IReadOnlyList<RaffleTicketChange>, BaseError>(rows);
+        });
+    }
+
     public Task<Result<RaffleParticipantImportResult, BaseError>> ImportAsync(
         Guid eventId,
         IReadOnlyList<RaffleParticipantInput> participants,
@@ -110,7 +134,9 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
         string source,
         DateTimeOffset now,
         CancellationToken cancellationToken,
-        bool bypassAccountFilter = false)
+        bool bypassAccountFilter = false,
+        Guid? changedById = null,
+        string? changedByName = null)
     {
         ArgumentNullException.ThrowIfNull(participants);
 
@@ -122,10 +148,26 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
             eventId = rosterId;
 
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            await _context.AcquireRosterLockAsync(rosterId, cancellationToken);
+
+            // Quien tiene facturas vivas no admite reemplazo ni boletos a mano: la anulación restaría de otra cuenta.
+            var invoiced = (await _context.RaffleEntries.AsNoTracking()
+                    .Where(e => e.EventId == rosterId && e.VoidedAt == null && e.Tickets > 0 && e.ParticipantId != null)
+                    .Select(e => e.ParticipantId!.Value)
+                    .Distinct()
+                    .ToListAsync(cancellationToken))
+                .ToHashSet();
+            if (replaceExisting && invoiced.Count > 0)
+                return Result.Failure<RaffleParticipantImportResult, BaseError>(EntryErrors.RosterHasEntries());
 
             List<RaffleParticipantData> existing;
+            // Al reemplazar el padrón hay que recordar los boletos de antes de borrarlo.
+            var ticketsBefore = new Dictionary<string, int>(StringComparer.Ordinal);
             if (replaceExisting)
             {
+                ticketsBefore = await _context.RaffleParticipants
+                    .Where(p => p.EventId == eventId && p.Tickets != 1)
+                    .ToDictionaryAsync(p => p.IdentityKey, p => p.Tickets, StringComparer.Ordinal, cancellationToken);
                 await _context.RaffleParticipants
                     .Where(p => p.EventId == eventId)
                     .ExecuteDeleteAsync(cancellationToken);
@@ -160,6 +202,25 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
             var rejected = new List<RaffleParticipantImportRejection>();
             var rowNumber = 0;
 
+            void RecordTickets(RaffleParticipantData row, int previous)
+            {
+                if (row.Tickets == previous)
+                    return;
+                _context.RaffleTicketChanges.Add(new RaffleTicketChangeData
+                {
+                    Id = Guid.NewGuid(),
+                    EventId = row.EventId,
+                    IdentityKey = row.IdentityKey,
+                    FullName = row.FullName,
+                    PreviousTickets = previous,
+                    NewTickets = row.Tickets,
+                    ChangedById = changedById,
+                    ChangedByName = changedByName,
+                    Source = normalizedSource,
+                    ChangedAt = now,
+                });
+            }
+
             // A31: desactivar DetectChanges por fila para evitar O(n²) al importar 25.000 participantes.
             var previousAutoDetect = _context.ChangeTracker.AutoDetectChangesEnabled;
             _context.ChangeTracker.AutoDetectChangesEnabled = false;
@@ -190,6 +251,12 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
                     continue;
                 }
 
+                if (raw.Tickets is < 1 or > RaffleParticipant.MaxTickets)
+                {
+                    rejected.Add(new RaffleParticipantImportRejection(rowNumber, RaffleParticipantImportRejection.InvalidTickets));
+                    continue;
+                }
+
                 RaffleParticipantData? match = null;
                 if (employeeCode is not null)
                     byEmployeeCode.TryGetValue(employeeCode, out match);
@@ -202,6 +269,9 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
 
                 if (match is not null)
                 {
+                    if (raw.Tickets is { } requested && requested != match.Tickets && invoiced.Contains(match.Id))
+                        return Result.Failure<RaffleParticipantImportResult, BaseError>(EntryErrors.RosterHasEntries());
+
                     match.FullName = fullName;
                     if (firstName is not null)
                         match.FirstName = firstName;
@@ -215,6 +285,10 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
                         match.Location = location;
                     if (phone is not null)
                         match.Phone = phone;
+                    // Sin dato se conservan: una recarga sin la columna no borra los boletos.
+                    var previousTickets = match.Tickets;
+                    if (raw.Tickets is { } tickets)
+                        match.Tickets = tickets;
 
                     if (employeeCode is not null && !string.Equals(match.EmployeeCode, employeeCode, StringComparison.OrdinalIgnoreCase))
                     {
@@ -259,6 +333,7 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
 
                     match.Source = normalizedSource;
                     match.UpdatedAt = now;
+                    RecordTickets(match, previousTickets);
                     updated++;
                     continue;
                 }
@@ -287,6 +362,7 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
                     Phone = phone,
                     QrCode = finalQrCode,
                     TicketNumber = ticketNumber,
+                    Tickets = raw.Tickets ?? 1,
                     CheckedIn = checkedIn,
                     CheckedInAt = checkedIn ? now : null,
                     Source = normalizedSource,
@@ -295,6 +371,7 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
                 };
 
                 _context.RaffleParticipants.Add(created);
+                RecordTickets(created, ticketsBefore.GetValueOrDefault(created.IdentityKey, 1));
                 existing.Add(created);
                 if (created.EmailNormalized is not null)
                     byEmail[created.EmailNormalized] = created;
@@ -413,11 +490,21 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
             if (normalized.Length == 0)
                 return Result.Success<bool, BaseError>(true);
 
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            await _context.AcquireRosterLockAsync(rosterId, cancellationToken);
+
             var target = await FindByLookupAsync(eventId, normalized, cancellationToken);
             if (target is not null)
             {
+                var removedAt = DateTimeOffset.UtcNow;
+                await _context.RaffleEntries
+                    .Where(e => e.ParticipantId == target.Id && e.VoidedAt == null)
+                    .ExecuteUpdateAsync(
+                        s => s.SetProperty(e => e.VoidedAt, removedAt).SetProperty(e => e.VoidReason, "participant_removed"),
+                        cancellationToken);
                 _context.RaffleParticipants.Remove(target);
                 await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
             }
 
             return Result.Success<bool, BaseError>(true);
@@ -519,6 +606,7 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
     {
         CheckedInDoorName = data.CheckedInDoorName,
         CheckedInByName = data.CheckedInByName,
+        Tickets = data.Tickets,
     };
 }
 

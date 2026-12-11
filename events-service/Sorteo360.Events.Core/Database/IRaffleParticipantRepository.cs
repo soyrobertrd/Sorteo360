@@ -35,6 +35,9 @@ public interface IRaffleParticipantRepository
         bool requiresCheckIn,
         CancellationToken cancellationToken);
 
+    /// <summary>Los últimos cambios de boletos del padrón del evento, del más reciente al más viejo.</summary>
+    Task<Result<IReadOnlyList<RaffleTicketChange>, BaseError>> ListTicketChangesAsync(Guid eventId, CancellationToken cancellationToken);
+
     /// <summary>
     /// Inserta o actualiza participantes en el padrón usando <c>employeeCode</c> como identidad principal
     /// y <c>email</c> como alternativa cuando no viene código de empleado.
@@ -47,7 +50,9 @@ public interface IRaffleParticipantRepository
         string source,
         DateTimeOffset now,
         CancellationToken cancellationToken,
-        bool bypassAccountFilter = false);
+        bool bypassAccountFilter = false,
+        Guid? changedById = null,
+        string? changedByName = null);
 
     /// <summary>
     /// Marca o revierte el check-in de un participante identificado por ID, token QR, correo o código de empleado.

@@ -15,6 +15,15 @@ public sealed record FeatureSwitchSetting(
 {
     public const int KeyMaxLength = 120;
 
+    /// <summary>El sorteo ponderado por boletos nace apagado: solo una fila en <c>true</c> lo enciende.</summary>
+    public const string WeightedTicketsKey = "sorteo.weighted-tickets";
+
+    /// <summary>La API de facturas y puntos nace apagada, igual que el ponderado.</summary>
+    public const string ApiEntriesKey = "api.entries";
+
+    /// <summary>La ruleta de premios en stand nace apagada: solo una fila en <c>true</c> la enciende.</summary>
+    public const string PrizeWheelKey = "sorteo.prize-wheel";
+
     private static readonly Regex ValidKeyPattern = new(
         @"^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)?$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);

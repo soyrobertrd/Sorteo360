@@ -18,6 +18,7 @@ export function isAnonymousPath(pathname: string): boolean {
     /^\/proveedores\/[^/]+\/?$/.test(pathname) ||
     /^\/publico(\/|$)/.test(pathname) ||
     /^\/registro\/[^/]+\/?$/.test(pathname) ||
+    /^\/ruleta\/[^/]+\/registro\/?$/.test(pathname) ||
     /^\/viatico\/completar\/[^/]+\/?$/.test(pathname)
   )
 }

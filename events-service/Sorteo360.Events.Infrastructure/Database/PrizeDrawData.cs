@@ -33,4 +33,6 @@ internal sealed class PrizeDrawData
     public List<Guid> AlternateAttendeeIds { get; set; } = [];
     public List<string> AlternateNames { get; set; } = [];
     public bool FromAlternate { get; set; }
+    public int WinnerTickets { get; set; } = 1;
+    public int PoolTickets { get; set; }
 }

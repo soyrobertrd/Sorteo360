@@ -31,6 +31,7 @@ export const FEATURE_CATALOGUE = [
       {
         key: 'sorteo.winners-history',
         label: 'Historial de Ganadores',
+        corto: 'Historial',
         icon: BarChart3,
         route: '/sorteo/historial',
       },
@@ -88,6 +89,8 @@ export const FEATURE_CATALOGUE = [
 export interface CatalogueFeature {
   key: string
   label: string
+  /** El nombre en la barra inferior del teléfono, si el otro no cabe. */
+  corto?: string
   icon: LucideIcon
   route: string
   /** La entrada solo sale con este rol; la vista previa la marca "según rol". */

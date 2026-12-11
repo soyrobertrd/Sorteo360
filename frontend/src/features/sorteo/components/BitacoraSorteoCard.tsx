@@ -49,7 +49,7 @@ export function BitacoraSorteoCard({ raffle, nombre }: { raffle: RaffleResponse;
         </p>
       ) : (
         <div className="table-scrollbar overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-          <table className="w-full min-w-[720px] text-left text-xs">
+          <table className="tabla-tarjetas w-full min-w-[720px] text-left text-xs">
             <thead className="bg-muted text-[11px] font-bold text-muted-foreground">
               <tr>
                 <th scope="col" className="px-3 py-2.5">
@@ -84,12 +84,24 @@ export function BitacoraSorteoCard({ raffle, nombre }: { raffle: RaffleResponse;
                   <td className="whitespace-nowrap px-3 py-2 text-foreground">
                     {formatDateTime(e.fecha)}
                   </td>
-                  <td className="px-3 py-2 font-bold text-foreground">{accionLabel[e.accion]}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{e.ronda}</td>
-                  <td className="px-3 py-2 text-foreground">{e.premio}</td>
-                  <td className="px-3 py-2 text-foreground">{e.participante}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{e.usuario ?? '—'}</td>
-                  <td className="px-3 py-2 text-muted-foreground">{e.detalle ?? '—'}</td>
+                  <td data-label="Acción" className="px-3 py-2 font-bold text-foreground">
+                    {accionLabel[e.accion]}
+                  </td>
+                  <td data-label="Ronda" className="px-3 py-2 text-muted-foreground">
+                    {e.ronda}
+                  </td>
+                  <td data-label="Premio" className="px-3 py-2 text-foreground">
+                    {e.premio}
+                  </td>
+                  <td data-label="Participante" className="px-3 py-2 text-foreground">
+                    {e.participante}
+                  </td>
+                  <td data-label="Usuario" className="px-3 py-2 text-muted-foreground">
+                    {e.usuario ?? '—'}
+                  </td>
+                  <td data-label="Detalle" className="px-3 py-2 text-muted-foreground">
+                    {e.detalle ?? '—'}
+                  </td>
                 </tr>
               ))}
             </tbody>

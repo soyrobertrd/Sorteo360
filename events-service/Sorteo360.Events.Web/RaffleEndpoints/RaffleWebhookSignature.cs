@@ -1,20 +1,20 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Configuration;
 
 namespace Sorteo360.Events.Web.RaffleEndpoints;
 
 /// <summary>
-/// Autenticación de webhooks entrantes para padrón y check-in del sorteo:
-/// clave compartida por evento o global en tiempo constante, más firma HMAC-SHA256
-/// opcional (<c>t=&lt;epoch&gt;,v1=&lt;hex&gt;</c>) con tolerancia de 5 minutos.
+/// Autenticación de webhooks entrantes para padrón y check-in del sorteo: clave del evento o de la
+/// cuenta en tiempo constante; con clave de cuenta, además firma HMAC-SHA256
+/// (<c>t=&lt;epoch&gt;,v1=&lt;hex&gt;</c>) con tolerancia de 5 minutos.
 /// </summary>
 public static class RaffleWebhookSignature
 {
     public const string KeyHeader = "X-Webhook-Key";
     public const string LegacySecretHeader = "X-Webhook-Secret";
     public const string ApiKeyHeader = "API-key";
+    public const string AccountKeyHeader = "X-Api-Key";
     public const string SignatureHeader = "X-Webhook-Signature";
     public const string CallbackSignatureHeader = "X-Callback-Signature";
 
@@ -24,32 +24,13 @@ public static class RaffleWebhookSignature
     /// <summary>Tope de 1 MB para el cuerpo crudo recibido por webhook.</summary>
     public const int MaxBodyBytes = 1024 * 1024;
 
-    /// <summary>Obtiene la clave esperada para un evento, o la clave global si no hay una específica.</summary>
-    public static string? ResolveApiKey(IConfiguration configuration, Guid eventId)
-    {
-        ArgumentNullException.ThrowIfNull(configuration);
-
-        return FirstNonEmpty(
-            configuration[$"RaffleWebhooks:Events:{eventId}:ApiKey"],
-            configuration["RaffleWebhooks:ApiKey"],
-            configuration["Webhooks:Secret"]);
-    }
-
-    /// <summary>Obtiene el secreto HMAC esperado para un evento, o el secreto global.</summary>
-    public static string? ResolveSigningSecret(IConfiguration configuration, Guid eventId)
-    {
-        ArgumentNullException.ThrowIfNull(configuration);
-
-        return FirstNonEmpty(
-            configuration[$"RaffleWebhooks:Events:{eventId}:SigningSecret"],
-            configuration["RaffleWebhooks:SigningSecret"]);
-    }
-
     /// <summary>Lee la clave enviada en cualquiera de las cabeceras aceptadas.</summary>
     public static string ReadPresentedKey(IHeaderDictionary headers)
     {
         ArgumentNullException.ThrowIfNull(headers);
 
+        if (headers.TryGetValue(AccountKeyHeader, out var accountKey) && !string.IsNullOrWhiteSpace(accountKey))
+            return accountKey.ToString();
         if (headers.TryGetValue(KeyHeader, out var key) && !string.IsNullOrWhiteSpace(key))
             return key.ToString();
         if (headers.TryGetValue(ApiKeyHeader, out var apiKey) && !string.IsNullOrWhiteSpace(apiKey))
@@ -151,8 +132,5 @@ public static class RaffleWebhookSignature
             return [];
         }
     }
-
-    private static string? FirstNonEmpty(params string?[] values) =>
-        values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
 }
 

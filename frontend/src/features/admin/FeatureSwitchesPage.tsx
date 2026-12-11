@@ -17,6 +17,9 @@ import {
   disabledFeatureCount,
   isOwnSwitchOff,
   lastChangeLabel,
+  API_ENTRADAS_KEY,
+  PONDERADO_KEY,
+  RULETA_PREMIOS_KEY,
   sidebarPreview,
 } from './featureSwitches'
 import { useFeatureSwitches, useSetFeatureSwitch } from './hooks'
@@ -191,6 +194,53 @@ export function FeatureSwitchesPage() {
               </Link>
             </Card>
           </div>
+
+          <Card className="p-5">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Funciones nuevas</h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Vienen desactivadas. El sorteo ponderado además requiere plan Pro o Avanzado; apagarlo
+              frena las cargas nuevas, no quita los boletos ya cargados.
+            </p>
+            <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-slate-100">
+              <input
+                type="checkbox"
+                checked={estiloClasicoActivo(stored, PONDERADO_KEY)}
+                disabled={setSwitch.isPending(PONDERADO_KEY)}
+                onChange={() =>
+                  setSwitch.set(PONDERADO_KEY, !estiloClasicoActivo(stored, PONDERADO_KEY))
+                }
+                className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
+              />
+              Sorteo ponderado por boletos
+            </label>
+            <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-slate-100">
+              <input
+                type="checkbox"
+                checked={estiloClasicoActivo(stored, API_ENTRADAS_KEY)}
+                disabled={setSwitch.isPending(API_ENTRADAS_KEY)}
+                onChange={() =>
+                  setSwitch.set(API_ENTRADAS_KEY, !estiloClasicoActivo(stored, API_ENTRADAS_KEY))
+                }
+                className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
+              />
+              API de facturas y puntos (requiere el sorteo ponderado)
+            </label>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={estiloClasicoActivo(stored, RULETA_PREMIOS_KEY)}
+                disabled={setSwitch.isPending(RULETA_PREMIOS_KEY)}
+                onChange={() =>
+                  setSwitch.set(
+                    RULETA_PREMIOS_KEY,
+                    !estiloClasicoActivo(stored, RULETA_PREMIOS_KEY),
+                  )
+                }
+                className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
+              />
+              Ruleta de premios en stand
+            </label>
+          </Card>
 
           <Card className="p-5">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">

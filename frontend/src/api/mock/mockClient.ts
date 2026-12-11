@@ -68,6 +68,7 @@ import {
   type SetPrizeDrawPresenceRequest,
   type ImportRaffleParticipantsRequest,
   type ImportRaffleParticipantsResponse,
+  type RaffleTicketChange,
   type BulkExcludeAttendeesRequest,
   type BulkExcludeAttendeesResponse,
   type RaffleParticipantImportRejection,
@@ -94,13 +95,26 @@ import {
   type UpdateCampaignRequest,
   UpdateEventoRequest,
   type UploadRowBucket,
+  type PrizeWheel,
+  type SavePrizeWheelRequest,
+  type PrizeWheelIdentifiedPerson,
+  type PrizeWheelSpin,
+  type PrizeWheelPublicInfo,
+  type RegisterPrizeWheelPlayerRequest,
+  type RegisterPrizeWheelPlayerResponse,
 } from '../types'
+import { PrizeWheelMockStore } from './prizeWheelMock'
 import type { CampaignExclusionRow, ContactListDetailResponse, ContactListResponse } from '../types'
 import type { BrandingResponse } from '../types'
 import type {
   AccountUser,
   AccountUserRole,
   AccountUsersResponse,
+  ApiKey,
+  EntryHistoryItem,
+  EntryRule,
+  CreateApiKeyRequest,
+  CreatedApiKey,
   CreateAccountUserRequest,
   CreatePlatformAccountRequest,
   CreatedPlatformAccount,
@@ -155,7 +169,7 @@ import { MOCK_IDENTITIES } from '@/auth/mockIdentity'
 import { currentMockIdentity } from '@/auth/mockIdentity'
 import { leerReparto, sortearReparto } from './quickSplit'
 import { leerCuentaActiva } from '@/auth/cuentaActiva'
-import { getPlanDefinition, isPaidPlan } from '@/features/cuenta/planes'
+import { getPlanDefinition, isPaidPlan, planPorClave } from '@/features/cuenta/planes'
 import { ROLES, type FunctionRole } from '@/auth/roles'
 import type {
   CheckInResponse,
@@ -390,12 +404,20 @@ function companyKey(company: string | null | undefined): string | null {
 /** Como el servicio, el sorteo guarda los suplentes por id; la respuesta solo lleva sus nombres. */
 type MockDraw = PrizeDrawSummary & { alternateAttendeeIds?: string[] }
 
+/** Un boleto al azar de todos; gana su dueño, como PickByTickets del servicio. */
+function porBoletos<T extends { tickets?: number }>(from: T[]): T {
+  let boleto = Math.floor(Math.random() * from.reduce((n, a) => n + (a.tickets ?? 1), 0))
+  return from.find((a) => (boleto -= a.tickets ?? 1) < 0)!
+}
+
 /** Toma `count` al azar sin repetir, como PickAlternates del servicio. */
-function tomarAlAzar<T>(from: T[], count: number): T[] {
+function tomarAlAzar<T extends { tickets?: number }>(from: T[], count: number): T[] {
   const restantes = [...from]
   const elegidos: T[] = []
   while (elegidos.length < count && restantes.length > 0) {
-    elegidos.push(restantes.splice(Math.floor(Math.random() * restantes.length), 1)[0])
+    const elegido = porBoletos(restantes)
+    restantes.splice(restantes.indexOf(elegido), 1)
+    elegidos.push(elegido)
   }
   return elegidos
 }
@@ -450,6 +472,7 @@ function classifyDoorEntry(
   return {
     email: correoDeClave(entry.identityKey),
     identityKey: entry.identityKey,
+    tickets: entry.tickets ?? 1,
     firstName: entry.firstName,
     lastName: entry.lastName,
     company: entry.company,
@@ -552,6 +575,7 @@ export class MockApiClient implements ApiClient {
   /** Las afiliaciones empresa↔contacto, con las terminadas como historial. */
   private affiliations: MockAffiliation[] = structuredClone(seedAffiliations)
   /** Una fila por clave que alguien cambió; la que no tiene fila está encendida. */
+  private ticketChanges: Record<string, RaffleTicketChange[]> = {}
   private featureSwitches: FeatureSwitchResponse[] = structuredClone(seedFeatureSwitches)
   /** Registros sin activar, por token, y los correos ya activados (§9.3). */
   private pendingSignups: Record<string, SignupRequest & { expiresAt: number }> = {}
@@ -668,6 +692,7 @@ export class MockApiClient implements ApiClient {
         pendingSignups: Record<string, SignupRequest & { expiresAt: number }>
         activatedEmails: string[]
         raffleParticipants: Record<string, RaffleParticipantItem[]>
+        ticketChanges: Record<string, RaffleTicketChange[]>
         puertas: Record<string, EventDoor[]>
         conexiones: Record<string, EventConnector[]>
         proveedores: MockApiClient['proveedores']
@@ -692,6 +717,7 @@ export class MockApiClient implements ApiClient {
       if (saved.pendingSignups) this.pendingSignups = saved.pendingSignups
       if (Array.isArray(saved.activatedEmails)) this.activatedEmails = saved.activatedEmails
       if (saved.raffleParticipants) this.raffleParticipants = saved.raffleParticipants
+      if (saved.ticketChanges) this.ticketChanges = saved.ticketChanges
       if (saved.puertas) this.puertas = saved.puertas
       if (saved.conexiones) this.conexiones = saved.conexiones
       if (saved.proveedores) this.proveedores = saved.proveedores
@@ -723,6 +749,7 @@ export class MockApiClient implements ApiClient {
           pendingSignups: this.pendingSignups,
           activatedEmails: this.activatedEmails,
           raffleParticipants: this.raffleParticipants,
+          ticketChanges: this.ticketChanges,
           puertas: this.puertas,
           conexiones: this.conexiones,
           proveedores: this.proveedores,
@@ -1056,6 +1083,48 @@ export class MockApiClient implements ApiClient {
     role: i.composite as AccountUserRole,
     createdAt: null,
   }))
+
+  // shortcut: las claves del mock viven en memoria; el mock no recibe webhooks de verdad.
+  private apiKeys: ApiKey[] = []
+
+  async listApiKeys(): Promise<ApiKey[]> {
+    await this.delay()
+    this.assertUsersManage()
+    return structuredClone(this.apiKeys)
+  }
+
+  async createApiKey(body: CreateApiKeyRequest): Promise<CreatedApiKey> {
+    await this.delay()
+    this.assertUsersManage()
+    const name = body.name.trim()
+    if (!name || name.length > 100)
+      throw rechazoDeCampo('name', 'El nombre es obligatorio (hasta 100 caracteres).')
+    if (!getPlanDefinition(this.currentAccountRecord().plan).features.api)
+      throw rechazo('PLAN_FEATURE_NOT_INCLUDED', 403)
+    const hex = () => crypto.randomUUID().replaceAll('-', '')
+    const apiKey: ApiKey = {
+      id: crypto.randomUUID(),
+      name,
+      prefix: hex().slice(0, 16),
+      createdAt: new Date().toISOString(),
+      lastUsedAt: null,
+      revokedAt: null,
+    }
+    this.apiKeys.unshift(apiKey)
+    return {
+      apiKey: structuredClone(apiKey),
+      key: `s360_${apiKey.prefix}_${hex()}${hex()}`,
+      signingSecret: `s360sig_${hex()}${hex()}`,
+    }
+  }
+
+  async revokeApiKey(id: string): Promise<void> {
+    await this.delay()
+    this.assertUsersManage()
+    const apiKey = this.apiKeys.find((k) => k.id === id)
+    if (!apiKey) throw rechazo('API_KEY_NOT_FOUND', 404)
+    apiKey.revokedAt ??= new Date().toISOString()
+  }
 
   private assertUsersManage(): void {
     if (!currentMockIdentity().roles.includes(ROLES.usersManage)) {
@@ -2564,6 +2633,7 @@ export class MockApiClient implements ApiClient {
     if (this.eventos.some((e) => e.parentEventId === eventId)) throw rechazo('EVENT_HAS_RAFFLES')
     this.eventos = this.eventos.filter((e) => e.id !== eventId)
     this.raffles = this.raffles.filter((r) => r.eventId !== eventId)
+    this.prizeWheels().deleteByEvent(eventId)
     this.persistState()
   }
 
@@ -4554,6 +4624,7 @@ export class MockApiClient implements ApiClient {
       const [firstName, ...rest] = p.fullName.trim().split(/\s+/)
       byEmail.set(p.identityKey, {
         identityKey: p.identityKey,
+        tickets: p.tickets ?? 1,
         firstName: firstName || p.fullName,
         lastName: rest.join(' '),
         // Como RuleGroup del servicio: la regla de un premio por grupo agrupa por departamento.
@@ -5306,6 +5377,7 @@ export class MockApiClient implements ApiClient {
     }
     return {
       count: members.length,
+      tickets: members.reduce((n, a) => n + (a.tickets ?? 1), 0),
       participants: muestra.map((a) => ({
         attendeeId: mockAttendeeId(a),
         displayName: `${a.firstName} ${a.lastName}`,
@@ -5398,9 +5470,9 @@ export class MockApiClient implements ApiClient {
       const grupos = [...new Set(candidates.map(claveDe))]
       const clave = grupos[Math.floor(Math.random() * grupos.length)]
       mismoGrupo = candidates.filter((c) => claveDe(c) === clave)
-      winner = mismoGrupo[Math.floor(Math.random() * mismoGrupo.length)]
+      winner = porBoletos(mismoGrupo)
     } else {
-      winner = candidates[Math.floor(Math.random() * candidates.length)]
+      winner = porBoletos(candidates)
     }
     if (groupField && promovidos.length > 0) {
       mismoGrupo = candidates.filter((c) => claveDe(c) === claveDe(winner))
@@ -5429,6 +5501,8 @@ export class MockApiClient implements ApiClient {
       drawnAt: this.now(),
       drawnByName: currentMockIdentity().nombre,
       eligiblePoolSize: members.length,
+      winnerTickets: winner.tickets ?? 1,
+      poolTickets: members.reduce((n, a) => n + (a.tickets ?? 1), 0),
       onePrizePerPerson: true,
       onePrizePerCompany: raffle.onePrizePerCompany,
       redemptionCode: mockRedemptionCode(),
@@ -5753,7 +5827,70 @@ export class MockApiClient implements ApiClient {
         )
       }
     }
+    if (body.participants.some((x) => (x.tickets ?? 1) > 1)) {
+      if (!this.featureSwitches.some((r) => r.key === 'sorteo.weighted-tickets' && r.enabled)) {
+        throw new ApiError(
+          'El sorteo ponderado por boletos todavía no está activado.',
+          403,
+          undefined,
+          'FEATURE_DISABLED',
+        )
+      }
+      if (!planPorClave(account.plan).sorteoPonderado) {
+        throw new ApiError(
+          "Tu plan actual no incluye la función 'sorteo ponderado'.",
+          403,
+          undefined,
+          'PLAN_FEATURE_NOT_INCLUDED',
+        )
+      }
+    }
     return this.importarPadron(eventId, body)
+  }
+
+  // shortcut: el mock guarda la regla en memoria y no recibe facturas.
+  private entryRules = new Map<string, EntryRule>()
+
+  async getEntryRule(eventId: string): Promise<EntryRule> {
+    await this.delay()
+    return structuredClone(
+      this.entryRules.get(eventId) ?? {
+        amountPerTicket: null,
+        pointsPerTicket: null,
+        maxTicketsPerEntry: null,
+        maxTicketsPerPerson: null,
+      },
+    )
+  }
+
+  async saveEntryRule(eventId: string, rule: EntryRule): Promise<EntryRule> {
+    await this.delay()
+    if (rule.amountPerTicket == null && rule.pointsPerTicket == null)
+      throw rechazoDeCampo('amountPerTicket', 'Indique el monto o los puntos que valen un boleto.')
+    const on = (key: string) => this.featureSwitches.some((r) => r.key === key && r.enabled)
+    if (!on('api.entries') || !on('sorteo.weighted-tickets'))
+      throw new ApiError(
+        'La API de facturas y puntos todavía no está activada.',
+        403,
+        undefined,
+        'FEATURE_DISABLED',
+      )
+    const plan = this.currentAccountRecord().plan
+    if (!getPlanDefinition(plan).features.api || !planPorClave(plan).sorteoPonderado)
+      throw rechazo('PLAN_FEATURE_NOT_INCLUDED', 403)
+    this.entryRules.set(eventId, structuredClone(rule))
+    return structuredClone(rule)
+  }
+
+  async listRaffleEntries(): Promise<EntryHistoryItem[]> {
+    await this.delay()
+    return []
+  }
+
+  async listRaffleTicketHistory(eventId: string): Promise<RaffleTicketChange[]> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    return structuredClone(this.ticketChanges[this.padronDe(eventId)] ?? [])
   }
 
   /** La importación sin el control de rol: la usa también el registro en la puerta. */
@@ -5782,6 +5919,24 @@ export class MockApiClient implements ApiClient {
     const decisionDe = new Map(overrides.map((o) => [o.identityKey, o.decision]))
     const rejected: RaffleParticipantImportRejection[] = []
     let fila = 0
+    const boletosAntes = new Map(
+      (this.raffleParticipants[this.padronDe(eventId)] ?? []).map((x) => [
+        x.identityKey,
+        x.tickets ?? 1,
+      ]),
+    )
+    const cambios: RaffleTicketChange[] = []
+    const anotar = (x: RaffleParticipantItem, antes: number) => {
+      if ((x.tickets ?? 1) === antes) return
+      cambios.push({
+        fullName: x.fullName,
+        previousTickets: antes,
+        newTickets: x.tickets ?? 1,
+        changedByName: currentMockIdentity().nombre,
+        source,
+        changedAt: this.now(),
+      })
+    }
 
     for (const raw of body.participants) {
       fila++
@@ -5792,6 +5947,14 @@ export class MockApiClient implements ApiClient {
       // Como events-service: sin correo ni ID no hay cómo reconocer a la persona.
       if (!correoDado && !cleanCode) {
         rejected.push({ row: fila, reason: 'missing_email_and_id' })
+        continue
+      }
+      const boletosDados = raw.tickets
+      if (
+        boletosDados != null &&
+        !(Number.isInteger(boletosDados) && boletosDados >= 1 && boletosDados <= 10_000)
+      ) {
+        rejected.push({ row: fila, reason: 'invalid_tickets' })
         continue
       }
       // Manda el código; el correo solo une si no contradice el código.
@@ -5823,6 +5986,9 @@ export class MockApiClient implements ApiClient {
         if (raw.lastName !== undefined) existing.lastName = raw.lastName?.trim() || null
         if (cleanCode) existing.employeeCode = cleanCode
         if (raw.phone !== undefined) existing.phone = raw.phone?.trim() || null
+        const antes = existing.tickets ?? 1
+        if (raw.tickets != null) existing.tickets = raw.tickets
+        anotar(existing, antes)
         if (raw.qrCode?.trim()) existing.qrCode = raw.qrCode.trim()
         if (body.markCheckedIn !== undefined || raw.checkedIn !== undefined) {
           existing.checkedIn = checkedIn
@@ -5862,6 +6028,7 @@ export class MockApiClient implements ApiClient {
         const item: RaffleParticipantItem = {
           id,
           ticketNumber,
+          tickets: raw.tickets ?? 1,
           fullName,
           email,
           identityKey,
@@ -5880,6 +6047,7 @@ export class MockApiClient implements ApiClient {
           override: ov,
         }
         current.push(item)
+        anotar(item, body.replaceExisting ? (boletosAntes.get(identityKey) ?? 1) : 1)
         if (email) porEmail.set(email, item)
         if (cleanCode) porCodigo.set(cleanCode.toLowerCase(), item)
         porQr.set(qrCode.toLowerCase(), item)
@@ -5894,6 +6062,10 @@ export class MockApiClient implements ApiClient {
     }
 
     this.raffleParticipants[this.padronDe(eventId)] = current
+    if (cambios.length > 0) {
+      const padron = this.padronDe(eventId)
+      this.ticketChanges[padron] = [...cambios, ...(this.ticketChanges[padron] ?? [])].slice(0, 200)
+    }
     this.persistState()
     const list = await this.listRaffleParticipants(eventId)
     return { imported, updated, total: list.length, participants: list, rejected }
@@ -6130,6 +6302,158 @@ export class MockApiClient implements ApiClient {
   setMockAccountPlan(plan: PlanKey): void {
     const account = this.currentAccountRecord()
     account.plan = plan
+  }
+
+  private _prizeWheels?: PrizeWheelMockStore
+
+  private prizeWheels(): PrizeWheelMockStore {
+    if (!this._prizeWheels) {
+      const defaultEventId = this.eventos[0]?.id ?? 'evt-demo-1'
+      const defaultAccountId = this.currentAccountRecord().id
+      this._prizeWheels = new PrizeWheelMockStore(defaultEventId, defaultAccountId)
+    }
+    return this._prizeWheels
+  }
+
+  private ensurePrizeWheelAvailable(): void {
+    const enabled = this.featureSwitches.some((r) => r.key === 'sorteo.prize-wheel' && r.enabled)
+    if (!enabled) {
+      throw new ApiError(
+        'La ruleta de premios en stand todavía no está activada.',
+        403,
+        undefined,
+        'FEATURE_DISABLED',
+      )
+    }
+    const plan = this.currentAccountRecord().plan
+    if (plan !== 'pro' && plan !== 'advanced') {
+      throw new ApiError(
+        'Tu plan actual no incluye la función ruleta de premios.',
+        403,
+        undefined,
+        'PLAN_FEATURE_NOT_INCLUDED',
+      )
+    }
+  }
+
+  private wheelChannel(wheelId: string): BroadcastChannel | null {
+    return typeof BroadcastChannel === 'undefined'
+      ? null
+      : new BroadcastChannel(`sorteo360.ruleta.${wheelId}`)
+  }
+
+  async listEventPrizeWheels(eventId: string): Promise<PrizeWheel[]> {
+    return this.prizeWheels().listByEvent(eventId)
+  }
+
+  async createPrizeWheel(eventId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel> {
+    this.ensurePrizeWheelAvailable()
+    return this.prizeWheels().create(eventId, this.currentAccountRecord().id, body)
+  }
+
+  async getPrizeWheel(wheelId: string): Promise<PrizeWheel> {
+    return this.prizeWheels().getById(wheelId)
+  }
+
+  async updatePrizeWheel(wheelId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel> {
+    this.ensurePrizeWheelAvailable()
+    return this.prizeWheels().update(wheelId, body)
+  }
+
+  async openPrizeWheel(wheelId: string): Promise<PrizeWheel> {
+    this.ensurePrizeWheelAvailable()
+    return this.prizeWheels().setOpen(wheelId, true)
+  }
+
+  async closePrizeWheel(wheelId: string): Promise<PrizeWheel> {
+    return this.prizeWheels().setOpen(wheelId, false)
+  }
+
+  async deletePrizeWheel(wheelId: string): Promise<void> {
+    this.prizeWheels().delete(wheelId)
+  }
+
+  async identifyPrizeWheelPerson(
+    wheelId: string,
+    identifier: string,
+  ): Promise<PrizeWheelIdentifiedPerson> {
+    const wheel = this.prizeWheels().getById(wheelId)
+    const participants = await this.listRaffleParticipants(wheel.eventId)
+    return this.prizeWheels().identify(wheelId, identifier, participants)
+  }
+
+  async spinPrizeWheel(
+    wheelId: string,
+    requestId: string,
+    identifier?: string | null,
+  ): Promise<PrizeWheelSpin> {
+    this.ensurePrizeWheelAvailable()
+    const wheel = this.prizeWheels().getById(wheelId)
+    const participants = await this.listRaffleParticipants(wheel.eventId)
+    return this.prizeWheels().spin(wheelId, requestId, identifier, participants)
+  }
+
+  async listPrizeWheelSpins(wheelId: string): Promise<PrizeWheelSpin[]> {
+    return this.prizeWheels().listSpins(wheelId)
+  }
+
+  async deliverPrizeWheelSpin(wheelId: string, spinId: string): Promise<PrizeWheelSpin> {
+    return this.prizeWheels().deliver(wheelId, spinId, currentMockIdentity().sub)
+  }
+
+  async exportPrizeWheelSpinsCsv(wheelId: string): Promise<string> {
+    return this.prizeWheels().exportCsv(wheelId)
+  }
+
+  async getPrizeWheelPublicInfo(wheelId: string): Promise<PrizeWheelPublicInfo> {
+    this.ensurePrizeWheelAvailable()
+    const wheel = this.prizeWheels().getById(wheelId)
+    const ev = this.eventos.find((e) => e.id === wheel.eventId)
+    return this.prizeWheels().getPublicInfo(wheelId, ev?.name ?? 'Evento')
+  }
+
+  async registerPrizeWheelPublicPlayer(
+    wheelId: string,
+    body: RegisterPrizeWheelPlayerRequest,
+  ): Promise<RegisterPrizeWheelPlayerResponse> {
+    this.ensurePrizeWheelAvailable()
+    return this.prizeWheels().registerPublicPlayer(wheelId, body)
+  }
+
+  async publishPrizeWheelScreenState(
+    wheelId: string,
+    state: Record<string, unknown>,
+  ): Promise<void> {
+    const ch = this.wheelChannel(wheelId)
+    ch?.postMessage({ type: 'state', data: state })
+    ch?.close()
+  }
+
+  async sendPrizeWheelScreenCommand(
+    wheelId: string,
+    command: Record<string, unknown>,
+  ): Promise<void> {
+    const ch = this.wheelChannel(wheelId)
+    if (!ch) {
+      throw new ApiError('El canal de control remoto no está disponible en este navegador.', 503)
+    }
+    ch.postMessage({ type: 'command', data: command })
+    ch.close()
+  }
+
+  openPrizeWheelScreenStream(
+    wheelId: string,
+    onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
+  ): () => void {
+    const ch = this.wheelChannel(wheelId)
+    if (!ch) return () => {}
+    ch.onmessage = (ev) => {
+      const msg = ev.data as { type?: 'state' | 'command'; data?: Record<string, unknown> }
+      if ((msg.type === 'state' || msg.type === 'command') && msg.data) {
+        onEvent(msg.type, msg.data)
+      }
+    }
+    return () => ch.close()
   }
 }
 

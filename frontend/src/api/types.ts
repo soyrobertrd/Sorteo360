@@ -53,6 +53,16 @@ export type ApiErrorCode =
   | 'PLAN_PRIZE_LIMIT'
   | 'PLAN_USER_LIMIT'
   | 'PLAN_FEATURE_NOT_INCLUDED'
+  | 'WHEEL_NOT_FOUND'
+  | 'WHEEL_NOT_OPEN'
+  | 'WHEEL_ATTEMPTS_EXHAUSTED'
+  | 'WHEEL_NOT_CHECKED_IN'
+  | 'WHEEL_PERSON_NOT_FOUND'
+  | 'WHEEL_IDENTIFIER_REQUIRED'
+  | 'WHEEL_CONSENT_REQUIRED'
+  | 'WHEEL_PHONE_ALREADY_REGISTERED'
+  | 'WHEEL_PUBLIC_REGISTRATION_DISABLED'
+  | 'WHEEL_SPIN_NOT_PRIZE'
   | 'PLAN_REQUEST_PENDING'
   | 'PLAN_REQUEST_INVALID_PLAN'
   | 'PLAN_REQUEST_NOT_PENDING'
@@ -246,6 +256,8 @@ export type ApiErrorCode =
   | 'RAFFLE_BULK_EXCLUDE_SAME_EVENT'
   | 'RAFFLE_LINK_INVALID'
   | 'USER_NOT_FOUND'
+  | 'API_KEY_NOT_FOUND'
+  | 'ROSTER_HAS_ENTRIES'
   | 'USER_EMAIL_TAKEN'
   | 'USER_ROLE_NOT_ALLOWED'
   | 'USER_CANNOT_DISABLE_SELF'
@@ -1764,6 +1776,9 @@ export interface PrizeDrawSummary {
   /** Quién sorteó, para la bitácora. Opcional hasta que el servicio lo sirva. */
   drawnByName?: string | null
   eligiblePoolSize: number
+  /** Boletos del ganador y del bombo; ponderado solo si `poolTickets > eligiblePoolSize`. */
+  winnerTickets?: number
+  poolTickets?: number
   /** Las dos reglas con que se sorteó: cambian a mitad del sorteo y aplican desde el próximo. */
   onePrizePerPerson: boolean
   onePrizePerCompany: boolean
@@ -2058,6 +2073,7 @@ export type AttendanceStatus = 'ok' | 'stale' | 'unavailable'
 
 /** Un asistente, calificado o con el único motivo por el que no. */
 export interface RaffleAttendeeResponse {
+  tickets?: number
   /** Nulo si la persona entró solo con su ID. */
   email: string | null
   /** La clave interna de la persona en el evento (el correo, o `id:` + su ID). No se muestra. */
@@ -2137,6 +2153,8 @@ export interface EligibleParticipantResponse {
  */
 export interface EligibleResponse {
   count: number
+  /** Boletos en el bombo; mayor que `count` solo si el sorteo es ponderado. */
+  tickets?: number
   participants: EligibleParticipantResponse[]
 }
 
@@ -2226,6 +2244,8 @@ export interface RaffleParticipantInput {
   phone?: string | null
   qrCode?: string | null
   checkedIn?: boolean
+  /** Peso en el bombo, entero de 1 a 10 000. Sin dato se conserva el que tenía (1 si es nuevo). */
+  tickets?: number | null
 }
 
 export interface ImportRaffleParticipantsRequest {
@@ -2239,6 +2259,8 @@ export interface RaffleParticipantItem {
   id: string
   /** Número de boleto al azar y único en el sorteo (`482-917`). Opcional hasta que el servicio lo sirva. */
   ticketNumber?: string | null
+  /** Cuántos boletos tiene en el bombo. */
+  tickets?: number
   fullName: string
   firstName?: string | null
   lastName?: string | null
@@ -2265,6 +2287,16 @@ export interface RaffleParticipantItem {
   exclusionReason?: string | null
 }
 
+/** Un cambio en los boletos de una persona: de cuántos a cuántos, quién y cuándo. */
+export interface RaffleTicketChange {
+  fullName: string
+  previousTickets: number
+  newTickets: number
+  changedByName: string | null
+  source: string
+  changedAt: string
+}
+
 export interface ImportRaffleParticipantsResponse {
   imported: number
   updated: number
@@ -2276,7 +2308,7 @@ export interface ImportRaffleParticipantsResponse {
 
 export interface RaffleParticipantImportRejection {
   row: number
-  reason: 'missing_email_and_id'
+  reason: 'missing_email_and_id' | 'invalid_tickets'
 }
 
 // ---------- Cuentas: registro y activación (events-service, plans/reglas.md §9.3) ----------
@@ -2334,6 +2366,48 @@ export interface AccountUser {
   enabled: boolean
   role: AccountUserRole | null
   createdAt: string | null
+}
+
+/** La regla que convierte montos y puntos en boletos (`/v1/events/{id}/entry-rule`). */
+export interface EntryRule {
+  amountPerTicket: number | null
+  pointsPerTicket: number | null
+  maxTicketsPerEntry: number | null
+  maxTicketsPerPerson: number | null
+}
+
+/** Una factura recibida por la API, para el historial de la consola. */
+export interface EntryHistoryItem {
+  reference: string
+  amount: number | null
+  points: number | null
+  tickets: number
+  capped: boolean
+  fullName: string | null
+  createdAt: string
+  voidedAt: string | null
+  voidReason: string | null
+}
+
+/** `GET /v1/account/api-keys`: una clave de API de la cuenta, sin secretos (ADR-0038). */
+export interface ApiKey {
+  id: string
+  name: string
+  prefix: string
+  createdAt: string
+  lastUsedAt: string | null
+  revokedAt: string | null
+}
+
+/** `POST /v1/account/api-keys`. La clave y el secreto solo vienen aquí. */
+export interface CreateApiKeyRequest {
+  name: string
+}
+
+export interface CreatedApiKey {
+  apiKey: ApiKey
+  key: string
+  signingSecret: string
 }
 
 /** `GET /v1/users`: los usuarios de la cuenta y los puestos que quien pregunta puede dar. */
@@ -2859,4 +2933,150 @@ export interface ApprovePlanRequestInput {
 
 export interface RejectPlanRequestInput {
   reason: string
+}
+
+// ---------------------------------------------------------------------------
+// Ruleta de premios instantáneos en stand (S14)
+// ---------------------------------------------------------------------------
+
+export type PrizeWheelParticipationMode =
+  'guest_list' | 'checked_in' | 'public_registration' | 'public_queue'
+
+export type PrizeWheelCategory = 'strong' | 'promo' | 'retry' | 'none'
+
+export interface PrizeWheelSegment {
+  id: string
+  wheelId: string
+  sortOrder: number
+  label: string
+  category: PrizeWheelCategory
+  initialStock: number
+  remainingStock: number
+  color: string | null
+  /** Franja en la que la casilla puede salir (ISO). Sin valor, siempre disponible. */
+  availableFrom?: string | null
+  availableTo?: string | null
+}
+
+export interface PrizeWheelBatchProgress {
+  batchNumber: number
+  quotaStrong: number
+  quotaPromo: number
+  quotaRetry: number
+  quotaNone: number
+  usedStrong: number
+  usedPromo: number
+  usedRetry: number
+  usedNone: number
+  remainingStrong: number
+  remainingPromo: number
+  remainingRetry: number
+  remainingNone: number
+  totalQuota: number
+  totalUsed: number
+  totalRemaining: number
+}
+
+export interface PrizeWheel {
+  id: string
+  eventId: string
+  accountId: string
+  name: string
+  isOpen: boolean
+  participationMode: PrizeWheelParticipationMode
+  maxAttemptsPerPerson: number
+  quotaStrong: number
+  quotaPromo: number
+  quotaRetry: number
+  quotaNone: number
+  currentBatchNumber: number
+  createdAt: string
+  updatedAt: string
+  segments: PrizeWheelSegment[]
+  batchProgress: PrizeWheelBatchProgress
+  totalSpins: number
+  totalDelivered: number
+  totalRegisteredPlayers: number
+  /** Bases de participación del registro público; vacío usa el texto estándar. */
+  termsText?: string | null
+}
+
+export interface PrizeWheelSegmentInput {
+  id?: string | null
+  label: string
+  category: PrizeWheelCategory
+  initialStock: number
+  remainingStock?: number | null
+  color?: string | null
+  availableFrom?: string | null
+  availableTo?: string | null
+}
+
+export interface SavePrizeWheelRequest {
+  name: string
+  participationMode: PrizeWheelParticipationMode
+  maxAttemptsPerPerson: number
+  quotaStrong: number
+  quotaPromo: number
+  quotaRetry: number
+  quotaNone: number
+  segments: PrizeWheelSegmentInput[]
+  termsText?: string | null
+}
+
+export interface PrizeWheelIdentifiedPerson {
+  personKey: string
+  fullName: string
+  identifier: string
+  attemptsUsed: number
+  maxAttempts: number
+  attemptsRemaining: number
+  participantId: string | null
+  playerId: string | null
+}
+
+export interface PrizeWheelSpin {
+  id: string
+  wheelId: string
+  batchNumber: number
+  segmentId: string | null
+  segmentLabel: string
+  category: PrizeWheelCategory
+  batchSlotCategory: PrizeWheelCategory
+  personKey: string | null
+  personName: string | null
+  personIdentifier: string | null
+  participantId: string | null
+  playerId: string | null
+  claimCode: string | null
+  delivered: boolean
+  deliveredAt: string | null
+  deliveredById: string | null
+  deliveredByName: string | null
+  spunById: string | null
+  spunAt: string
+  requestId: string
+}
+
+export interface PrizeWheelPublicInfo {
+  wheelId: string
+  wheelName: string
+  eventName: string
+  isOpen: boolean
+  allowsPublicRegistration: boolean
+  termsText?: string | null
+}
+
+export interface RegisterPrizeWheelPlayerRequest {
+  fullName: string
+  phone: string
+  email?: string | null
+  consentAccepted: boolean
+}
+
+export interface RegisterPrizeWheelPlayerResponse {
+  playerId: string
+  fullName: string
+  turnCode: string
+  wheelName: string
 }

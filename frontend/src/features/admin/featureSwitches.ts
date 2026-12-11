@@ -22,7 +22,19 @@ export const ESTILOS_CLASICOS = {
 
 export type EstiloClasicoKey = (typeof ESTILOS_CLASICOS)[keyof typeof ESTILOS_CLASICOS]
 
-export const estiloClasicoActivo = (stored: StoredSwitches, key: EstiloClasicoKey): boolean =>
+/** El sorteo ponderado por boletos también nace apagado. La misma clave que exige el servicio. */
+export const PONDERADO_KEY = 'sorteo.weighted-tickets'
+
+/** La API de facturas y puntos, también apagada de nacimiento; además exige el ponderado. */
+export const API_ENTRADAS_KEY = 'api.entries'
+
+/** La ruleta de premios instantáneos en stand, apagada de nacimiento. */
+export const RULETA_PREMIOS_KEY = 'sorteo.prize-wheel'
+
+export type NacidaApagadaKey =
+  EstiloClasicoKey | typeof PONDERADO_KEY | typeof API_ENTRADAS_KEY | typeof RULETA_PREMIOS_KEY
+
+export const estiloClasicoActivo = (stored: StoredSwitches, key: NacidaApagadaKey): boolean =>
   stored.get(key)?.enabled === true
 
 /** Sin filas: lo que se usa mientras no hay lectura, o cuando falló. Todo encendido. */

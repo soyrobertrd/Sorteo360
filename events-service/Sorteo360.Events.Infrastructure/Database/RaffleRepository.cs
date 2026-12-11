@@ -876,7 +876,7 @@ public sealed class RaffleRepository : IRaffleRepository
 
     public async Task<UnitResult<BaseError>> StartAsync(
         Guid raffleId,
-        Func<Raffle, IReadOnlyList<AttendeeOverride>, Result<RaffleFreeze, BaseError>> freeze,
+        Func<Raffle, IReadOnlyList<AttendeeOverride>, Task<Result<RaffleFreeze, BaseError>>> freeze,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(freeze);
@@ -884,6 +884,13 @@ public sealed class RaffleRepository : IRaffleRepository
         var result = await DbResult.TryResultAsync<bool>(_logger, "arrancar el sorteo", async () =>
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            // El padrón se bloquea antes de leerlo: una factura en vuelo entra completa o ya no entra.
+            var rosterId = await (
+                from raffle in _context.Raffles.AsNoTracking()
+                join e in _context.Events.IgnoreQueryFilters() on raffle.EventId equals e.Id
+                where raffle.Id == raffleId
+                select e.ParentEventId ?? e.Id).FirstOrDefaultAsync(cancellationToken);
+            await _context.AcquireRosterLockAsync(rosterId, cancellationToken);
             var locked = await LockExistingRaffleAsync(raffleId, cancellationToken);
             if (locked.IsFailure)
                 return Result.Failure<bool, BaseError>(locked.Error);
@@ -900,7 +907,7 @@ public sealed class RaffleRepository : IRaffleRepository
                 .Select(o => new AttendeeOverride(o.IdentityKey, o.Decision, o.Note, o.DecidedById, o.DecidedAt))
                 .ToListAsync(cancellationToken);
 
-            var decided = freeze(MapToRaffle(data), overrides);
+            var decided = await freeze(MapToRaffle(data), overrides);
             if (decided.IsFailure)
                 return Result.Failure<bool, BaseError>(decided.Error);
 
@@ -1853,6 +1860,7 @@ public sealed class RaffleRepository : IRaffleRepository
             {
                 Department = rp == null ? null : rp.Department,
                 Location = rp == null ? null : rp.Location,
+                Tickets = a.Tickets,
             })
             .ToListAsync(cancellationToken);
 
@@ -2083,6 +2091,8 @@ public sealed class RaffleRepository : IRaffleRepository
         AlternateAttendeeIds = draw.AlternateAttendeeIds.ToList(),
         AlternateNames = draw.AlternateNames.ToList(),
         FromAlternate = draw.FromAlternate,
+        WinnerTickets = draw.WinnerTickets,
+        PoolTickets = draw.PoolTickets,
         PresenceStatus = draw.PresenceStatus,
         PresenceNote = draw.PresenceNote,
         PresenceResolvedAt = draw.PresenceResolvedAt,
@@ -2114,6 +2124,8 @@ public sealed class RaffleRepository : IRaffleRepository
         AlternateAttendeeIds = data.AlternateAttendeeIds,
         AlternateNames = data.AlternateNames,
         FromAlternate = data.FromAlternate,
+        WinnerTickets = data.WinnerTickets,
+        PoolTickets = data.PoolTickets,
         PresenceStatus = data.PresenceStatus,
         PresenceNote = data.PresenceNote,
         PresenceResolvedAt = data.PresenceResolvedAt,
@@ -2156,6 +2168,7 @@ public sealed class RaffleRepository : IRaffleRepository
         FirstName = attendee.FirstName,
         LastName = attendee.LastName,
         Company = attendee.Company,
+        Tickets = attendee.Tickets,
         CheckedInAt = attendee.CheckedInAt,
         Qualified = attendee.Qualified,
         ExclusionReason = attendee.ExclusionReason,

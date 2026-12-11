@@ -15,6 +15,8 @@ import { Tabs } from '@/components/ui/Tabs'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { EventoModal } from './components/EventoModal'
 import { NuevoSorteoModal } from './components/NuevoSorteoModal'
+import { useFeatureSwitches } from '@/features/admin/hooks'
+import { estiloClasicoActivo, RULETA_PREMIOS_KEY } from '@/features/admin/featureSwitches'
 import { ConexionesCard } from './components/ConexionesCard'
 import { PuertasCard } from './components/PuertasCard'
 import { ProveedoresCard } from './components/ProveedoresCard'
@@ -49,6 +51,8 @@ export function EventoSorteoDetailPage() {
     enabled: Boolean(id),
   })
   const [searchParams, setSearchParams] = useSearchParams()
+  const { stored: storedSwitches } = useFeatureSwitches()
+  const ruletaHabilitada = estiloClasicoActivo(storedSwitches, RULETA_PREMIOS_KEY)
   const modulos = detalle?.modules
   // Las pestañas salen de lo que el evento usa; Resumen y Participantes están siempre.
   const visibles: { key: Pestana; label: string }[] = [
@@ -119,6 +123,14 @@ export function EventoSorteoDetailPage() {
             <Button type="button" onClick={() => setNuevoSorteo(true)}>
               <Plus className="mr-1.5 h-4 w-4" /> Nuevo sorteo
             </Button>
+          )}
+          {ruletaHabilitada && (
+            <Link
+              to={`/eventos/${evento.id}/ruleta`}
+              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Ruleta de stand
+            </Link>
           )}
         </div>
       </div>

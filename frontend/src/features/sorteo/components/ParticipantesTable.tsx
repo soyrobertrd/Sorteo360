@@ -66,6 +66,7 @@ import {
   useSetRaffleParticipantCheckIn,
 } from '../hooks'
 import { encolar, esSinConexion, leerCola, vaciarCola } from '../colaCheckin'
+import { MAX_BOLETOS } from '../boleto'
 import { correoOSinCorreo, sinPuerta, UNOVERRIDABLE_EXCLUSIONS } from '../raffleView'
 import { useEtiquetasPadron } from '../etiquetasPadron'
 import { RowActionMenu } from '@/components/ui/RowActionMenu'
@@ -73,6 +74,8 @@ import { AttendeeOverrideModal } from './AttendeeOverrideModal'
 import { CargarParticipantesModal } from './CargarParticipantesModal'
 import { ConexionApiWebhookModal } from './ConexionApiWebhookModal'
 import { DoorListStatus } from './DoorListStatus'
+import { HistorialBoletosModal } from './HistorialBoletosModal'
+import { useSorteoPonderado } from '@/features/admin/hooks'
 
 /** Filas que se dibujan de una vez; el resto, a pedido. */
 /** Filas por página: con 25.000 participantes la tabla nunca dibuja más de esto. */
@@ -92,6 +95,7 @@ interface UnifiedParticipantRow {
   phone: string | null
   qrCode: string | null
   ticketNumber: string | null
+  tickets: number
   source: RaffleParticipantItem['source']
   checkedIn: boolean
   checkedInAt: string | null
@@ -155,6 +159,7 @@ function filaDeParticipante(
     phone: p.phone ?? null,
     qrCode: p.qrCode,
     ticketNumber: p.ticketNumber ?? null,
+    tickets: p.tickets ?? 1,
     source: p.source,
     checkedIn: p.checkedIn,
     checkedInAt: p.checkedInAt,
@@ -206,6 +211,7 @@ function filaDeAsistente(
     phone: p?.phone ?? null,
     qrCode: p?.qrCode ?? null,
     ticketNumber: p?.ticketNumber ?? null,
+    tickets: p?.tickets ?? att.tickets ?? 1,
     source: p?.source ?? 'convocatoria',
     checkedIn: p ? p.checkedIn : true,
     checkedInAt: p?.checkedInAt ?? null,
@@ -280,6 +286,8 @@ export function ParticipantesTable({
   const [actionError, setActionError] = useState<unknown>(null)
 
   const [showImportModal, setShowImportModal] = useState(false)
+  const [showTicketHistory, setShowTicketHistory] = useState(false)
+  const ponderado = useSorteoPonderado()
   const [showIntegrationModal, setShowIntegrationModal] = useState(false)
   const [showAddModal, setShowAddModal] = useState(false)
   const [showScannerModal, setShowScannerModal] = useState(false)
@@ -653,6 +661,16 @@ export function ParticipantesTable({
             >
               <IdCard className="h-3.5 w-3.5" /> Gafetes con QR (PDF)
             </MenuItem>
+            {canWrite.allowed && (ponderado || unifiedRows.some((r) => r.tickets > 1)) && (
+              <MenuItem
+                onClick={() => {
+                  setMasAbierto(false)
+                  setShowTicketHistory(true)
+                }}
+              >
+                <Ticket className="h-3.5 w-3.5" /> Historial de boletos
+              </MenuItem>
+            )}
             {canWrite.allowed && (
               <MenuItem
                 disabled={(participantsQuery.data ?? []).length === 0}
@@ -823,6 +841,11 @@ export function ParticipantesTable({
                               #{row.ticketNumber}
                             </span>
                           )}
+                          {row.tickets > 1 && (
+                            <span className="text-[11px] font-semibold text-slate-600 tabular-nums dark:text-slate-300">
+                              × {row.tickets.toLocaleString('es-DO')} boletos
+                            </span>
+                          )}
                         </div>
                       </td>
 
@@ -957,6 +980,10 @@ export function ParticipantesTable({
           />
         )}
       </div>
+
+      {showTicketHistory && (
+        <HistorialBoletosModal eventId={eventId} onClose={() => setShowTicketHistory(false)} />
+      )}
 
       {/* Modal: Importación Excel / CSV / TXT */}
       {showImportModal && (
@@ -1131,6 +1158,8 @@ function AgregarParticipanteModal({
   const [department, setDepartment] = useState(inicial?.department ?? '')
   const [employeeCode, setEmployeeCode] = useState(inicial?.employeeCode ?? '')
   const [phone, setPhone] = useState(inicial?.phone ?? '')
+  const [tickets, setTickets] = useState(String(inicial?.tickets ?? 1))
+  const ponderado = useSorteoPonderado()
   const [checkedIn, setCheckedIn] = useState(inicial?.checkedIn ?? true)
 
   const handleSubmit = async (e: FormEvent) => {
@@ -1144,6 +1173,8 @@ function AgregarParticipanteModal({
       employeeCode: employeeCode.trim() || null,
       phone: phone.trim() || null,
       checkedIn,
+      // Con la función apagada no se manda: se conservan los que tenga.
+      tickets: ponderado ? Number(tickets) || 1 : undefined,
     }
     await importMutation.mutateAsync({
       participants: [participant],
@@ -1209,13 +1240,28 @@ function AgregarParticipanteModal({
           </Field>
         </div>
 
-        <Field label="Teléfono / WhatsApp">
-          <TextInput
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="+1 809 555 0100"
-          />
-        </Field>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Field label="Teléfono / WhatsApp">
+            <TextInput
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+1 809 555 0100"
+            />
+          </Field>
+          {ponderado && (
+            <Field label="Boletos en el sorteo">
+              <TextInput
+                type="number"
+                min={1}
+                max={MAX_BOLETOS}
+                step={1}
+                required
+                value={tickets}
+                onChange={(e) => setTickets(e.target.value)}
+              />
+            </Field>
+          )}
+        </div>
 
         <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer">
           <input
