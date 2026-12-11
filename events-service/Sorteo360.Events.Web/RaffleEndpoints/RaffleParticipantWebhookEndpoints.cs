@@ -4,9 +4,11 @@ using System.Text.Json;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.Accounts;
+using Sorteo360.Events.Core.Connectors;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Events.Core.Raffles;
+using Sorteo360.Events.Infrastructure.Connectors;
 using Sorteo360.Events.Web.Auth;
 using Sorteo360.Platform.Errors;
 using Sorteo360.Platform.GlobalEndpoints;
@@ -476,12 +478,13 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         [FromRoute] Guid eventId,
         [FromServices] IRaffleParticipantRepository participants,
         [FromServices] IPlanLimitGuard planLimits,
-        [FromServices] IConfiguration configuration,
+        [FromServices] IApiKeyRepository apiKeys,
+        [FromServices] SecretBox secrets,
         [FromServices] TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var verified = await VerifyAndReadWebhookBodyAsync(
-            httpContext, eventId, participants, planLimits, configuration, clock, cancellationToken);
+            httpContext, eventId, participants, planLimits, apiKeys, secrets, clock, cancellationToken);
         if (verified.ErrorResult is not null)
             return verified.ErrorResult;
 
@@ -536,12 +539,13 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         [FromRoute] Guid eventId,
         [FromServices] IRaffleParticipantRepository participants,
         [FromServices] IPlanLimitGuard planLimits,
-        [FromServices] IConfiguration configuration,
+        [FromServices] IApiKeyRepository apiKeys,
+        [FromServices] SecretBox secrets,
         [FromServices] TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var verified = await VerifyAndReadWebhookBodyAsync(
-            httpContext, eventId, participants, planLimits, configuration, clock, cancellationToken);
+            httpContext, eventId, participants, planLimits, apiKeys, secrets, clock, cancellationToken);
         if (verified.ErrorResult is not null)
             return verified.ErrorResult;
 
@@ -583,7 +587,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         Guid eventId,
         IRaffleParticipantRepository participants,
         IPlanLimitGuard planLimits,
-        IConfiguration configuration,
+        IApiKeyRepository apiKeys,
+        SecretBox secrets,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -598,17 +603,29 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             return (null, WebhookUnauthorized());
 
         var access = accessResult.Value.Value;
-
-        // Clave por evento primero; clave global solo como respaldo heredado para Banreservas si el evento no tiene clave propia.
-        var expectedKey = !string.IsNullOrWhiteSpace(access.WebhookSecret)
-            ? access.WebhookSecret
-            : access.AccountId == Account.DefaultBanreservasAccountId
-                ? RaffleWebhookSignature.ResolveApiKey(configuration, eventId)
-                : null;
-
         var presentedKey = RaffleWebhookSignature.ReadPresentedKey(httpContext.Request.Headers);
-        if (!RaffleWebhookSignature.KeyMatches(expectedKey, presentedKey))
+
+        // Una clave de cuenta (ADR-0038) vale para sus eventos y exige firma; si no tiene su forma,
+        // se compara con la clave propia del evento.
+        ApiKey? accountKey = null;
+        if (ApiKey.PrefixOf(presentedKey) is { } prefix)
+        {
+            var found = await apiKeys.FindByPrefixAsync(prefix, cancellationToken);
+            if (found.IsFailure)
+                return (null, found.Error.ToProblem());
+            if (found.Value.HasNoValue
+                || !found.Value.Value.Matches(presentedKey)
+                || found.Value.Value.AccountId != access.AccountId)
+            {
+                return (null, WebhookUnauthorized());
+            }
+
+            accountKey = found.Value.Value;
+        }
+        else if (!RaffleWebhookSignature.KeyMatches(access.WebhookSecret, presentedKey))
+        {
             return (null, WebhookUnauthorized());
+        }
 
         var apiFeatureCheck = await planLimits.EnsureFeatureEnabledAsync(access.AccountId, "api", cancellationToken);
         if (apiFeatureCheck.IsFailure)
@@ -621,16 +638,21 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (body is null)
             return (null, WebhookBodyTooLarge());
 
-        var signingSecret = !string.IsNullOrWhiteSpace(access.WebhookSecret)
-            ? null
-            : access.AccountId == Account.DefaultBanreservasAccountId
-                ? RaffleWebhookSignature.ResolveSigningSecret(configuration, eventId)
-                : null;
-        if (!string.IsNullOrWhiteSpace(signingSecret))
+        if (accountKey is not null)
         {
-            var signatureHeader = RaffleWebhookSignature.ReadPresentedSignature(httpContext.Request.Headers);
-            if (!RaffleWebhookSignature.SignatureMatches(signingSecret, signatureHeader, body, clock.GetUtcNow()))
+            if (!secrets.Available)
+                return (null, ConnectorErrors.SecretKeyMissing().ToProblem());
+
+            var signature = RaffleWebhookSignature.ReadPresentedSignature(httpContext.Request.Headers);
+            if (!RaffleWebhookSignature.SignatureMatches(
+                    secrets.Decrypt(accountKey.EncryptedSigningSecret), signature, body, clock.GetUtcNow()))
+            {
                 return (null, WebhookUnauthorized());
+            }
+
+            var touched = await apiKeys.TouchAsync(accountKey.Id, clock.GetUtcNow(), cancellationToken);
+            if (touched.IsFailure)
+                return (null, touched.Error.ToProblem());
         }
 
         return (body, null);

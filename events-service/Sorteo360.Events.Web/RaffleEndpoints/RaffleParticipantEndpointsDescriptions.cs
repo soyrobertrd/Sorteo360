@@ -48,9 +48,9 @@ internal static class RaffleParticipantEndpointsDescriptions
     public const string WebhookImportDescription =
         """
         Ruta anónima pensada para integraciones de RR. HH. o CRM externos; no usa token de usuario.
-        Valida la clave en `X-Webhook-Key`, `API-key` o `X-Webhook-Secret` antes de leer el cuerpo,
-        y verifica la firma HMAC-SHA256 `X-Webhook-Signature` (`t=<epoch>,v1=<hex>`, tolerancia 5 min)
-        cuando el evento o servidor tiene secreto configurado.
+        Autentica antes de leer el cuerpo con una clave de API de la cuenta (`X-Api-Key`, ADR-0038), que
+        exige la firma HMAC-SHA256 `X-Webhook-Signature` (`t=<epoch>,v1=<hex>`, tolerancia 5 min) con el
+        secreto de esa clave. También acepta la clave propia del evento en `X-Webhook-Key`, sin firma.
         Responde solo conteos (`imported`, `updated`, `total`) y los rechazos: la clave sirve para
         mandar, no para leer el padrón. Un evento inexistente responde `401`, igual que una clave mala.
         """;
@@ -59,7 +59,7 @@ internal static class RaffleParticipantEndpointsDescriptions
     public const string WebhookCheckInDescription =
         """
         Ruta anónima para sistemas de acreditación en puerta; no usa token de usuario.
-        Valida la clave y la firma HMAC con tolerancia de 5 minutos antes de procesar el check-in.
+        Misma autenticación que el webhook de participantes.
         Responde solo `checkedIn` y `checkedInAt`, sin datos de la persona.
         """;
 }

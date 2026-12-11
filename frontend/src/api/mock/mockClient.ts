@@ -102,6 +102,9 @@ import type {
   AccountUser,
   AccountUserRole,
   AccountUsersResponse,
+  ApiKey,
+  CreateApiKeyRequest,
+  CreatedApiKey,
   CreateAccountUserRequest,
   CreatePlatformAccountRequest,
   CreatedPlatformAccount,
@@ -1070,6 +1073,48 @@ export class MockApiClient implements ApiClient {
     role: i.composite as AccountUserRole,
     createdAt: null,
   }))
+
+  // shortcut: las claves del mock viven en memoria; el mock no recibe webhooks de verdad.
+  private apiKeys: ApiKey[] = []
+
+  async listApiKeys(): Promise<ApiKey[]> {
+    await this.delay()
+    this.assertUsersManage()
+    return structuredClone(this.apiKeys)
+  }
+
+  async createApiKey(body: CreateApiKeyRequest): Promise<CreatedApiKey> {
+    await this.delay()
+    this.assertUsersManage()
+    const name = body.name.trim()
+    if (!name || name.length > 100)
+      throw rechazoDeCampo('name', 'El nombre es obligatorio (hasta 100 caracteres).')
+    if (!getPlanDefinition(this.currentAccountRecord().plan).features.api)
+      throw rechazo('PLAN_FEATURE_NOT_INCLUDED', 403)
+    const hex = () => crypto.randomUUID().replaceAll('-', '')
+    const apiKey: ApiKey = {
+      id: crypto.randomUUID(),
+      name,
+      prefix: hex().slice(0, 16),
+      createdAt: new Date().toISOString(),
+      lastUsedAt: null,
+      revokedAt: null,
+    }
+    this.apiKeys.unshift(apiKey)
+    return {
+      apiKey: structuredClone(apiKey),
+      key: `s360_${apiKey.prefix}_${hex()}${hex()}`,
+      signingSecret: `s360sig_${hex()}${hex()}`,
+    }
+  }
+
+  async revokeApiKey(id: string): Promise<void> {
+    await this.delay()
+    this.assertUsersManage()
+    const apiKey = this.apiKeys.find((k) => k.id === id)
+    if (!apiKey) throw rechazo('API_KEY_NOT_FOUND', 404)
+    apiKey.revokedAt ??= new Date().toISOString()
+  }
 
   private assertUsersManage(): void {
     if (!currentMockIdentity().roles.includes(ROLES.usersManage)) {

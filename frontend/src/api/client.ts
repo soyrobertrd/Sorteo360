@@ -77,6 +77,9 @@ import type {
 import type { CampaignExclusionRow } from './types'
 import type {
   AccountUsersResponse,
+  ApiKey,
+  CreateApiKeyRequest,
+  CreatedApiKey,
   CreateAccountUserRequest,
   CreatePlatformAccountRequest,
   CreatedPlatformAccount,
@@ -160,6 +163,11 @@ export interface ApiClient {
   listFeatureSwitches(): Promise<FeatureSwitchResponse[]>
   /** Los mismos interruptores, sin sesión: el portal público los lee para saber si abrir. */
   listPublicFeatureSwitches(): Promise<FeatureSwitchResponse[]>
+
+  // Claves de API de la cuenta (events-service, `users:manage`).
+  listApiKeys(): Promise<ApiKey[]>
+  createApiKey(body: CreateApiKeyRequest): Promise<CreatedApiKey>
+  revokeApiKey(id: string): Promise<void>
 
   // Usuarios de la cuenta (events-service, `users:manage`).
   listAccountUsers(): Promise<AccountUsersResponse>

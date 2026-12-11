@@ -93,6 +93,14 @@
   policy, which requires `platform:staff` or `platform:service` (ADR-0025, PGTI-126), and door staff
   hold neither. No raffle route needs its own read policy for it (spec 03 §7).
 
+## Webhooks and account API keys
+
+`webhooks/participants` and `webhooks/check-in` are anonymous at the ASP level and authenticate in
+`VerifyAndReadWebhookBodyAsync`, before reading the body. An `s360_…` key in `X-Api-Key` is an
+account key (`api_key`, ADR-0038): it must belong to the event's account and the body must be signed
+with that key's secret. Anything else is compared with the event's own `webhook_secret`. There is no
+global key. Account keys are managed at `/v1/account/api-keys` (`users:manage`, plans with API).
+
 ## Draw options (off by default)
 
 Three per-raffle options on `raffle`, all off for new and existing raffles (migration

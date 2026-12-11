@@ -72,6 +72,7 @@ public static class DomainServicesConfiguration
         services.AddScoped<IFeatureSwitchRepository, FeatureSwitchRepository>();
         services.AddScoped<Sorteo360.Events.Core.Identity.ICurrentAccount, Sorteo360.Events.Web.Auth.CurrentAccountAccessor>();
         services.AddScoped<Sorteo360.Events.Core.Identity.EventReadScope>();
+        services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
         services.AddScoped<IPlanRequestRepository, PlanRequestRepository>();
         services.AddScoped<IPlanRequestService, PlanRequestService>();
         services.AddScoped<IPlanRequestNotifier, PlanRequestNotifier>();

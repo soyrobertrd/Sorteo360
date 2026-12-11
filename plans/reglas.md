@@ -407,7 +407,7 @@ frontend.
   - `PATCH /v1/events/{eventId}/raffle` acepta los campos planos (`onePrizePerPerson`, `onePrizePerCompany`, `onePrizePerDepartmentPerRound`) y/o el objeto `rules: { requireCheckIn?, onePrizePerPerson?, onePrizePerDepartmentPerRound? }`. En persistencia, `onePrizePerDepartmentPerRound` se almacena sobre `one_prize_per_company` y `requireCheckIn` es siempre `true`.
   - `RaffleResponse` devuelve `onePrizePerPerson`, `onePrizePerCompany`, `onePrizePerDepartmentPerRound` y `rules: { requireCheckIn: true, onePrizePerPerson, onePrizePerDepartmentPerRound }`.
 - **Motivos de exclusión sin CRM**: `RaffleParticipantDto.exclusionReason` devuelve `'manually_excluded' | 'not_checked_in' | 'already_won' | 'same_department' | null`; `ticketNumber` en formato `000-000`.
-- **Webhook**: clave en `X-Webhook-Key` / `X-Api-Key` / `Authorization: Bearer <key>` + firma HMAC-SHA256 opcional en `X-Webhook-Signature` / `X-Callback-Signature` (`t=<epoch>,v1=<hex>`, ventana de 5 min).
+- **Webhook** (ADR-0038): clave de API de la cuenta en `X-Api-Key` con firma HMAC-SHA256 obligatoria en `X-Webhook-Signature` / `X-Callback-Signature` (`t=<epoch>,v1=<hex>`, ventana de 5 min), o la clave propia del evento en `X-Webhook-Key`, sin firma. No hay clave global.
 - **Branding**: `GET|PUT /v1/branding` (GET anónimo) y `GET|PUT /v1/events/{eventId}/raffle/branding`.
 - **Bitácora y reactivación**: `drawnByName`, `voidedByName`, `redeemedByName` en `PrizeDrawSummary`/`Void`/`Handover`; `POST /v1/events/{eventId}/raffle/attendees/{attendeeId}/reinstate` y `RaffleResponse.reinstatedAttendeeIds`.
 

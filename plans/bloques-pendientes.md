@@ -46,6 +46,20 @@ una tarea, moverla a `tareas-completadas.md`.
       salió peor que el 2026-11-26 (157 / 296 ms): comparar contra HEAD sin S1 o medir en el servidor.
 - [ ] Siguiente: S2, con el encargo de `prompt-s2.md`.
 
+### S2, API de puntos y facturas (sin commit ni despliegue)
+
+Decidido por Robert (2026-12-10): claves propias con firma obligatoria; sobrante calculado por
+factura; anulación solo total; se aceptan facturas mientras algún sorteo del evento esté en
+borrador; planes Pro y Avanzado; webhooks con las claves nuevas y sin clave global. Tope por
+persona sobre el total de boletos.
+
+- [ ] Parte 2: regla de conversión por evento y `POST /v1/events/{eventId}/entries` (idempotente por
+      `reference`), interruptor `api.entries`, cerrar la carrera con el arranque del sorteo.
+- [ ] Parte 3: `entries/batch`, `entries/void`, bloqueo de cargas con boletos o de reemplazo si hay
+      entradas, historial en la consola.
+- [ ] Al desplegar la parte 1: comprobar que ningún evento tenga `webhook_secret` vacío
+      (`docs/deploy-sorteo360.md` §8.2).
+
 ### Después
 
 - [ ] Roadmap de modalidades 2027 (`roadmap-sorteos-2027.md`, desde el 8 de enero).

@@ -39,6 +39,8 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<ConnectorData> Connectors { get; set; } = null!;
 
+    internal DbSet<ApiKeyData> ApiKeys { get; set; } = null!;
+
     internal DbSet<VendorData> Vendors { get; set; } = null!;
 
     internal DbSet<VendorStaffData> VendorStaff { get; set; } = null!;
@@ -117,6 +119,9 @@ public sealed class EventsDbContext : DbContext
 
         modelBuilder.Entity<StoredFileData>()
             .HasQueryFilter(f => f.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<ApiKeyData>()
+            .HasQueryFilter(k => k.AccountId == CurrentAccountId);
 
         modelBuilder.Entity<AccountAssetData>()
             .HasQueryFilter(a => a.DeletedAt == null && a.AccountId == CurrentAccountId);

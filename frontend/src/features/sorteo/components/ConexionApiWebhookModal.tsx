@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Check, Copy, Globe, Play, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { IconoCheckInQr, IconoWebhooks } from '@/components/icons/sorteo360'
 import { Modal } from '@/components/ui/Modal'
@@ -23,17 +24,9 @@ interface ApiConnectionConfig {
   authHeader: string
   dataPath: string
   markCheckedIn: boolean
-  webhookSecret: string
 }
 
 const STORAGE_PREFIX = 'sorteo360.raffle.integrations.'
-
-function generateWebhookSecret(): string {
-  const bytes = new Uint8Array(18)
-  crypto.getRandomValues(bytes)
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
-  return `whsec_${hex}`
-}
 
 function readIntegrationConfig(eventId: string): ApiConnectionConfig {
   try {
@@ -47,7 +40,6 @@ function readIntegrationConfig(eventId: string): ApiConnectionConfig {
         authHeader: '',
         dataPath: parsed.dataPath ?? '',
         markCheckedIn: parsed.markCheckedIn ?? true,
-        webhookSecret: parsed.webhookSecret || generateWebhookSecret(),
       }
     }
   } catch {
@@ -59,7 +51,6 @@ function readIntegrationConfig(eventId: string): ApiConnectionConfig {
     authHeader: '',
     dataPath: '',
     markCheckedIn: true,
-    webhookSecret: generateWebhookSecret(),
   }
 }
 
@@ -508,7 +499,12 @@ export function ConexionApiWebhookModal({
                 {participantsWebhookUrl}
               </code>
               <p className="text-[11px] text-slate-500">
-                Header recomendado: <code>X-Webhook-Secret: {cfg.webhookSecret}</code>
+                Cada envío lleva <code>X-Api-Key</code> y la firma <code>X-Webhook-Signature</code>.
+                La clave se crea en{' '}
+                <Link to="/configuracion?tab=api" className="font-bold underline">
+                  Configuración, Claves de API
+                </Link>{' '}
+                (la crea el administrador de la cuenta).
               </p>
             </div>
 

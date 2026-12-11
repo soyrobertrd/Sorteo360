@@ -80,6 +80,9 @@ import type {
 import type { CampaignExclusionRow } from './types'
 import type {
   AccountUsersResponse,
+  ApiKey,
+  CreateApiKeyRequest,
+  CreatedApiKey,
   CreateAccountUserRequest,
   CreatePlatformAccountRequest,
   CreatedPlatformAccount,
@@ -367,6 +370,20 @@ export class HttpApiClient implements ApiClient {
 
   listPublicFeatureSwitches(): Promise<FeatureSwitchResponse[]> {
     return request('/v1/public/feature-switches')
+  }
+
+  // ---------- Claves de API de la cuenta (events-service) ----------
+
+  listApiKeys(): Promise<ApiKey[]> {
+    return request('/v1/account/api-keys')
+  }
+
+  createApiKey(body: CreateApiKeyRequest): Promise<CreatedApiKey> {
+    return request('/v1/account/api-keys', { method: 'POST', body: JSON.stringify(body) })
+  }
+
+  revokeApiKey(id: string): Promise<void> {
+    return request(`/v1/account/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' })
   }
 
   // ---------- Usuarios de la cuenta (events-service) ----------
