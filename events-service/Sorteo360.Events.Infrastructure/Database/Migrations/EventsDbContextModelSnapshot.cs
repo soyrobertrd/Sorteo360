@@ -1382,6 +1382,317 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PrizeWheelData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("CurrentBatchNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("current_batch_number");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<bool>("IsOpen")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_open");
+
+                    b.Property<int>("MaxAttemptsPerPerson")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_attempts_per_person");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("ParticipationMode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("participation_mode");
+
+                    b.Property<int>("QuotaNone")
+                        .HasColumnType("integer")
+                        .HasColumnName("quota_none");
+
+                    b.Property<int>("QuotaPromo")
+                        .HasColumnType("integer")
+                        .HasColumnName("quota_promo");
+
+                    b.Property<int>("QuotaRetry")
+                        .HasColumnType("integer")
+                        .HasColumnName("quota_retry");
+
+                    b.Property<int>("QuotaStrong")
+                        .HasColumnType("integer")
+                        .HasColumnName("quota_strong");
+
+                    b.Property<string>("TermsText")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("terms_text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_prize_wheel_account_id");
+
+                    b.HasIndex("EventId")
+                        .HasDatabaseName("ix_prize_wheel_event_id");
+
+                    b.ToTable("prize_wheel", (string)null);
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PrizeWheelPlayerData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("ConsentAccepted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("consent_accepted");
+
+                    b.Property<DateTimeOffset>("ConsentAcceptedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consent_accepted_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("email");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("full_name");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("phone");
+
+                    b.Property<string>("PhoneNormalized")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("phone_normalized");
+
+                    b.Property<string>("TurnCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("turn_code");
+
+                    b.Property<Guid>("WheelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("wheel_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WheelId", "PhoneNormalized")
+                        .IsUnique()
+                        .HasDatabaseName("ux_prize_wheel_player_wheel_phone");
+
+                    b.HasIndex("WheelId", "TurnCode")
+                        .IsUnique()
+                        .HasDatabaseName("ux_prize_wheel_player_wheel_turn_code");
+
+                    b.ToTable("prize_wheel_player", (string)null);
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PrizeWheelSegmentData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AvailableFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("available_from");
+
+                    b.Property<DateTimeOffset?>("AvailableTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("available_to");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("color");
+
+                    b.Property<int>("InitialStock")
+                        .HasColumnType("integer")
+                        .HasColumnName("initial_stock");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("label");
+
+                    b.Property<int>("RemainingStock")
+                        .HasColumnType("integer")
+                        .HasColumnName("remaining_stock");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<Guid>("WheelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("wheel_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("WheelId", "SortOrder")
+                        .HasDatabaseName("ix_prize_wheel_segment_wheel_order");
+
+                    b.ToTable("prize_wheel_segment", (string)null);
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PrizeWheelSpinData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("BatchNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("batch_number");
+
+                    b.Property<string>("BatchSlotCategory")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("batch_slot_category");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("category");
+
+                    b.Property<string>("ClaimCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("claim_code");
+
+                    b.Property<bool>("Delivered")
+                        .HasColumnType("boolean")
+                        .HasColumnName("delivered");
+
+                    b.Property<DateTimeOffset?>("DeliveredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("delivered_at");
+
+                    b.Property<Guid?>("DeliveredById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("delivered_by_id");
+
+                    b.Property<string>("DeliveredByName")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("delivered_by_name");
+
+                    b.Property<Guid?>("ParticipantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("participant_id");
+
+                    b.Property<string>("PersonIdentifier")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("person_identifier");
+
+                    b.Property<string>("PersonKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("person_key");
+
+                    b.Property<string>("PersonName")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("person_name");
+
+                    b.Property<Guid?>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_id");
+
+                    b.Property<Guid?>("SegmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("segment_id");
+
+                    b.Property<string>("SegmentLabel")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("segment_label");
+
+                    b.Property<DateTimeOffset>("SpunAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("spun_at");
+
+                    b.Property<Guid?>("SpunById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("spun_by_id");
+
+                    b.Property<Guid>("WheelId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("wheel_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SegmentId");
+
+                    b.HasIndex("WheelId", "BatchNumber")
+                        .HasDatabaseName("ix_prize_wheel_spin_wheel_batch");
+
+                    b.HasIndex("WheelId", "PersonKey")
+                        .HasDatabaseName("ix_prize_wheel_spin_wheel_person");
+
+                    b.HasIndex("WheelId", "RequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_prize_wheel_spin_wheel_request");
+
+                    b.ToTable("prize_wheel_spin", (string)null);
+                });
+
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.QuickRaffleUsageData", b =>
                 {
                     b.Property<string>("IpHash")
@@ -3067,6 +3378,47 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_prize_handover_stored_file");
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PrizeWheelData", b =>
+                {
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.EventData", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PrizeWheelPlayerData", b =>
+                {
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.PrizeWheelData", null)
+                        .WithMany()
+                        .HasForeignKey("WheelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PrizeWheelSegmentData", b =>
+                {
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.PrizeWheelData", null)
+                        .WithMany()
+                        .HasForeignKey("WheelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PrizeWheelSpinData", b =>
+                {
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.PrizeWheelSegmentData", null)
+                        .WithMany()
+                        .HasForeignKey("SegmentId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.PrizeWheelData", null)
+                        .WithMany()
+                        .HasForeignKey("WheelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleAttendeeData", b =>

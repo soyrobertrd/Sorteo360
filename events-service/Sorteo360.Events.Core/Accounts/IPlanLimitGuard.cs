@@ -22,6 +22,9 @@ public interface IPlanLimitGuard
 
     /// <summary>Facturas y puntos: sus dos interruptores encendidos y un plan con API y ponderado.</summary>
     Task<UnitResult<BaseError>> EnsureEntriesAsync(Guid accountId, CancellationToken cancellationToken);
+
+    /// <summary>Ruleta de premios en stand: interruptor encendido y plan Pro o Avanzado.</summary>
+    Task<UnitResult<BaseError>> EnsurePrizeWheelAsync(Guid accountId, CancellationToken cancellationToken);
 }
 
 public sealed record PlanParticipantLimitCheck(bool Allowed, int? Limit, int? Remaining);

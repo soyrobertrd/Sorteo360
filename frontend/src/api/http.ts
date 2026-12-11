@@ -141,6 +141,13 @@ import type {
   SignupResponse,
   ImportPrizesRequest,
   ImportPrizesResponse,
+  PrizeWheel,
+  SavePrizeWheelRequest,
+  PrizeWheelIdentifiedPerson,
+  PrizeWheelSpin,
+  PrizeWheelPublicInfo,
+  RegisterPrizeWheelPlayerRequest,
+  RegisterPrizeWheelPlayerResponse,
 } from './types'
 import type { FeatureSwitchResponse, SetFeatureSwitchRequest } from './types'
 
@@ -1592,5 +1599,171 @@ export class HttpApiClient implements ApiClient {
       method: 'POST',
       body: JSON.stringify(body),
     })
+  }
+
+  // ---------- Ruleta de premios instantáneos en stand (S14) ----------
+
+  listEventPrizeWheels(eventId: string): Promise<PrizeWheel[]> {
+    return request(`/v1/events/${eventId}/prize-wheels`)
+  }
+
+  createPrizeWheel(eventId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel> {
+    return request(`/v1/events/${eventId}/prize-wheels`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  getPrizeWheel(wheelId: string): Promise<PrizeWheel> {
+    return request(`/v1/prize-wheels/${wheelId}`)
+  }
+
+  updatePrizeWheel(wheelId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel> {
+    return request(`/v1/prize-wheels/${wheelId}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  }
+
+  openPrizeWheel(wheelId: string): Promise<PrizeWheel> {
+    return request(`/v1/prize-wheels/${wheelId}/open`, { method: 'POST' })
+  }
+
+  closePrizeWheel(wheelId: string): Promise<PrizeWheel> {
+    return request(`/v1/prize-wheels/${wheelId}/close`, { method: 'POST' })
+  }
+
+  deletePrizeWheel(wheelId: string): Promise<void> {
+    return request(`/v1/prize-wheels/${wheelId}`, { method: 'DELETE' })
+  }
+
+  identifyPrizeWheelPerson(
+    wheelId: string,
+    identifier: string,
+  ): Promise<PrizeWheelIdentifiedPerson> {
+    return request(`/v1/prize-wheels/${wheelId}/identify`, {
+      method: 'POST',
+      body: JSON.stringify({ identifier }),
+    })
+  }
+
+  spinPrizeWheel(
+    wheelId: string,
+    requestId: string,
+    identifier?: string | null,
+  ): Promise<PrizeWheelSpin> {
+    return request(`/v1/prize-wheels/${wheelId}/spin`, {
+      method: 'POST',
+      body: JSON.stringify({ requestId, identifier: identifier ?? null }),
+    })
+  }
+
+  listPrizeWheelSpins(wheelId: string): Promise<PrizeWheelSpin[]> {
+    return request(`/v1/prize-wheels/${wheelId}/spins`)
+  }
+
+  deliverPrizeWheelSpin(wheelId: string, spinId: string): Promise<PrizeWheelSpin> {
+    return request(`/v1/prize-wheels/${wheelId}/spins/${spinId}/deliver`, {
+      method: 'POST',
+    })
+  }
+
+  async exportPrizeWheelSpinsCsv(wheelId: string): Promise<string> {
+    const res = await fetchWithSession(`/v1/prize-wheels/${wheelId}/spins/export.csv`, undefined, {})
+    if (!res.ok) throw await apiErrorFrom(res)
+    return res.text()
+  }
+
+  getPrizeWheelPublicInfo(wheelId: string): Promise<PrizeWheelPublicInfo> {
+    return request(`/v1/prize-wheels/${wheelId}/public-info`)
+  }
+
+  registerPrizeWheelPublicPlayer(
+    wheelId: string,
+    body: RegisterPrizeWheelPlayerRequest,
+  ): Promise<RegisterPrizeWheelPlayerResponse> {
+    return request(`/v1/prize-wheels/${wheelId}/register`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  async publishPrizeWheelScreenState(
+    wheelId: string,
+    state: Record<string, unknown>,
+  ): Promise<void> {
+    await request(`/v1/prize-wheels/${wheelId}/screen/state`, {
+      method: 'POST',
+      body: JSON.stringify(state),
+    })
+  }
+
+  async sendPrizeWheelScreenCommand(
+    wheelId: string,
+    command: Record<string, unknown>,
+  ): Promise<void> {
+    await request(`/v1/prize-wheels/${wheelId}/screen/command`, {
+      method: 'POST',
+      body: JSON.stringify(command),
+    })
+  }
+
+  openPrizeWheelScreenStream(
+    wheelId: string,
+    onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
+  ): () => void {
+    const control = new AbortController()
+    let active = true
+
+    const run = async () => {
+      while (active && !control.signal.aborted) {
+        try {
+          const res = await fetchWithSession(
+            `/v1/prize-wheels/${wheelId}/screen/stream`,
+            { signal: control.signal },
+            {},
+          )
+          if (!res.ok || !res.body) {
+            await new Promise((r) => setTimeout(r, 2000))
+            continue
+          }
+          const reader = res.body.getReader()
+          const decoder = new TextDecoder()
+          let buffer = ''
+          let eventType: 'state' | 'command' = 'state'
+
+          while (active) {
+            const { value, done } = await reader.read()
+            if (done) break
+            buffer += decoder.decode(value, { stream: true })
+            const lines = buffer.split('\n')
+            buffer = lines.pop() ?? ''
+            for (const raw of lines) {
+              const line = raw.trimEnd()
+              if (line.startsWith('event:')) {
+                const t = line.slice(6).trim()
+                if (t === 'state' || t === 'command') eventType = t
+              } else if (line.startsWith('data:')) {
+                try {
+                  const parsed = JSON.parse(line.slice(5).trim()) as Record<string, unknown>
+                  onEvent(eventType, parsed)
+                } catch {
+                  // ignorar línea mal formada
+                }
+              }
+            }
+          }
+        } catch {
+          if (!active || control.signal.aborted) break
+          await new Promise((r) => setTimeout(r, 2000))
+        }
+      }
+    }
+
+    void run()
+    return () => {
+      active = false
+      control.abort()
+    }
   }
 }

@@ -113,6 +113,8 @@ public static class DomainServicesConfiguration
         services.AddScoped<IRaffleParticipantRepository, RaffleParticipantRepository>();
         services.AddScoped<Sorteo360.Events.Core.Raffles.IRaffleEntryRepository, RaffleParticipantRepository>();
         services.AddScoped<IRaffleService, RaffleService>();
+        services.AddScoped<Sorteo360.Events.Core.PrizeWheels.IPrizeWheelRepository, PrizeWheelRepository>();
+        services.AddScoped<Sorteo360.Events.Core.PrizeWheels.PrizeWheelService>();
         services.AddSingleton<Sorteo360.Events.Web.RaffleEndpoints.RaffleWinnerNotificationWorker>();
         services.AddHostedService(sp => sp.GetRequiredService<Sorteo360.Events.Web.RaffleEndpoints.RaffleWinnerNotificationWorker>());
         services.AddSingleton<IRaffleBadgeRenderer, RaffleBadgeRenderer>();

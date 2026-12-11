@@ -18,6 +18,10 @@ interface RuletaAnimacionProps {
   duracionSec?: number
   /** Cuántos hay en el bombo: `participantes` puede ser solo una muestra (R14). */
   total?: number
+  /** Diámetro explícito del canvas en px (por ejemplo ~680 en el stand). */
+  sizePx?: number
+  /** Colores por porción (por ejemplo por categoría en la ruleta de premios). */
+  sliceColors?: string[]
 }
 
 // Las porciones y los bordes salen de la marca (getBrandPalette), así cambian con ella.
@@ -127,6 +131,8 @@ export function RuletaAnimacion({
   modo: estilo = 'roulette',
   duracionSec = 6,
   total,
+  sizePx,
+  sliceColors: customSliceColors,
 }: RuletaAnimacionProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   // Solo ruleta y nombres pasando: un sorteo guardado con la tómbola (que ya no se ofrece) gira
@@ -159,7 +165,7 @@ export function RuletaAnimacion({
 
       const dpr = window.devicePixelRatio || 1
       const isCompact = typeof window !== 'undefined' && window.innerHeight < 750
-      const size = isCompact ? 390 : 470
+      const size = sizePx ?? (isCompact ? 390 : 470)
       canvas.width = size * dpr
       canvas.height = size * dpr
       canvas.style.width = `${size}px`
@@ -170,7 +176,8 @@ export function RuletaAnimacion({
       ctx.clearRect(0, 0, size, size)
 
       const brand = getBrandColors()
-      const sliceColors = getBrandPalette()
+      const sliceColors =
+        customSliceColors && customSliceColors.length > 0 ? customSliceColors : getBrandPalette()
 
       const center = size / 2
       const radius = size / 2 - 16
@@ -268,7 +275,7 @@ export function RuletaAnimacion({
 
       ctx.restore()
     },
-    [displayedItems],
+    [displayedItems, sizePx, customSliceColors],
   )
 
   // Girar la ruleta

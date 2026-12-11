@@ -28,7 +28,14 @@ export const PONDERADO_KEY = 'sorteo.weighted-tickets'
 /** La API de facturas y puntos, también apagada de nacimiento; además exige el ponderado. */
 export const API_ENTRADAS_KEY = 'api.entries'
 
-export type NacidaApagadaKey = EstiloClasicoKey | typeof PONDERADO_KEY | typeof API_ENTRADAS_KEY
+/** La ruleta de premios instantáneos en stand, apagada de nacimiento. */
+export const RULETA_PREMIOS_KEY = 'sorteo.prize-wheel'
+
+export type NacidaApagadaKey =
+  | EstiloClasicoKey
+  | typeof PONDERADO_KEY
+  | typeof API_ENTRADAS_KEY
+  | typeof RULETA_PREMIOS_KEY
 
 export const estiloClasicoActivo = (stored: StoredSwitches, key: NacidaApagadaKey): boolean =>
   stored.get(key)?.enabled === true

@@ -95,7 +95,15 @@ import {
   type UpdateCampaignRequest,
   UpdateEventoRequest,
   type UploadRowBucket,
+  type PrizeWheel,
+  type SavePrizeWheelRequest,
+  type PrizeWheelIdentifiedPerson,
+  type PrizeWheelSpin,
+  type PrizeWheelPublicInfo,
+  type RegisterPrizeWheelPlayerRequest,
+  type RegisterPrizeWheelPlayerResponse,
 } from '../types'
+import { PrizeWheelMockStore } from './prizeWheelMock'
 import type { CampaignExclusionRow, ContactListDetailResponse, ContactListResponse } from '../types'
 import type { BrandingResponse } from '../types'
 import type {
@@ -2625,6 +2633,7 @@ export class MockApiClient implements ApiClient {
     if (this.eventos.some((e) => e.parentEventId === eventId)) throw rechazo('EVENT_HAS_RAFFLES')
     this.eventos = this.eventos.filter((e) => e.id !== eventId)
     this.raffles = this.raffles.filter((r) => r.eventId !== eventId)
+    this.prizeWheels().deleteByEvent(eventId)
     this.persistState()
   }
 
@@ -6293,6 +6302,158 @@ export class MockApiClient implements ApiClient {
   setMockAccountPlan(plan: PlanKey): void {
     const account = this.currentAccountRecord()
     account.plan = plan
+  }
+
+  private _prizeWheels?: PrizeWheelMockStore
+
+  private prizeWheels(): PrizeWheelMockStore {
+    if (!this._prizeWheels) {
+      const defaultEventId = this.eventos[0]?.id ?? 'evt-demo-1'
+      const defaultAccountId = this.currentAccountRecord().id
+      this._prizeWheels = new PrizeWheelMockStore(defaultEventId, defaultAccountId)
+    }
+    return this._prizeWheels
+  }
+
+  private ensurePrizeWheelAvailable(): void {
+    const enabled = this.featureSwitches.some((r) => r.key === 'sorteo.prize-wheel' && r.enabled)
+    if (!enabled) {
+      throw new ApiError(
+        'La ruleta de premios en stand todavía no está activada.',
+        403,
+        undefined,
+        'FEATURE_DISABLED',
+      )
+    }
+    const plan = this.currentAccountRecord().plan
+    if (plan !== 'pro' && plan !== 'advanced') {
+      throw new ApiError(
+        'Tu plan actual no incluye la función ruleta de premios.',
+        403,
+        undefined,
+        'PLAN_FEATURE_NOT_INCLUDED',
+      )
+    }
+  }
+
+  private wheelChannel(wheelId: string): BroadcastChannel | null {
+    return typeof BroadcastChannel === 'undefined'
+      ? null
+      : new BroadcastChannel(`sorteo360.ruleta.${wheelId}`)
+  }
+
+  async listEventPrizeWheels(eventId: string): Promise<PrizeWheel[]> {
+    return this.prizeWheels().listByEvent(eventId)
+  }
+
+  async createPrizeWheel(eventId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel> {
+    this.ensurePrizeWheelAvailable()
+    return this.prizeWheels().create(eventId, this.currentAccountRecord().id, body)
+  }
+
+  async getPrizeWheel(wheelId: string): Promise<PrizeWheel> {
+    return this.prizeWheels().getById(wheelId)
+  }
+
+  async updatePrizeWheel(wheelId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel> {
+    this.ensurePrizeWheelAvailable()
+    return this.prizeWheels().update(wheelId, body)
+  }
+
+  async openPrizeWheel(wheelId: string): Promise<PrizeWheel> {
+    this.ensurePrizeWheelAvailable()
+    return this.prizeWheels().setOpen(wheelId, true)
+  }
+
+  async closePrizeWheel(wheelId: string): Promise<PrizeWheel> {
+    return this.prizeWheels().setOpen(wheelId, false)
+  }
+
+  async deletePrizeWheel(wheelId: string): Promise<void> {
+    this.prizeWheels().delete(wheelId)
+  }
+
+  async identifyPrizeWheelPerson(
+    wheelId: string,
+    identifier: string,
+  ): Promise<PrizeWheelIdentifiedPerson> {
+    const wheel = this.prizeWheels().getById(wheelId)
+    const participants = await this.listRaffleParticipants(wheel.eventId)
+    return this.prizeWheels().identify(wheelId, identifier, participants)
+  }
+
+  async spinPrizeWheel(
+    wheelId: string,
+    requestId: string,
+    identifier?: string | null,
+  ): Promise<PrizeWheelSpin> {
+    this.ensurePrizeWheelAvailable()
+    const wheel = this.prizeWheels().getById(wheelId)
+    const participants = await this.listRaffleParticipants(wheel.eventId)
+    return this.prizeWheels().spin(wheelId, requestId, identifier, participants)
+  }
+
+  async listPrizeWheelSpins(wheelId: string): Promise<PrizeWheelSpin[]> {
+    return this.prizeWheels().listSpins(wheelId)
+  }
+
+  async deliverPrizeWheelSpin(wheelId: string, spinId: string): Promise<PrizeWheelSpin> {
+    return this.prizeWheels().deliver(wheelId, spinId, currentMockIdentity().sub)
+  }
+
+  async exportPrizeWheelSpinsCsv(wheelId: string): Promise<string> {
+    return this.prizeWheels().exportCsv(wheelId)
+  }
+
+  async getPrizeWheelPublicInfo(wheelId: string): Promise<PrizeWheelPublicInfo> {
+    this.ensurePrizeWheelAvailable()
+    const wheel = this.prizeWheels().getById(wheelId)
+    const ev = this.eventos.find((e) => e.id === wheel.eventId)
+    return this.prizeWheels().getPublicInfo(wheelId, ev?.name ?? 'Evento')
+  }
+
+  async registerPrizeWheelPublicPlayer(
+    wheelId: string,
+    body: RegisterPrizeWheelPlayerRequest,
+  ): Promise<RegisterPrizeWheelPlayerResponse> {
+    this.ensurePrizeWheelAvailable()
+    return this.prizeWheels().registerPublicPlayer(wheelId, body)
+  }
+
+  async publishPrizeWheelScreenState(
+    wheelId: string,
+    state: Record<string, unknown>,
+  ): Promise<void> {
+    const ch = this.wheelChannel(wheelId)
+    ch?.postMessage({ type: 'state', data: state })
+    ch?.close()
+  }
+
+  async sendPrizeWheelScreenCommand(
+    wheelId: string,
+    command: Record<string, unknown>,
+  ): Promise<void> {
+    const ch = this.wheelChannel(wheelId)
+    if (!ch) {
+      throw new ApiError('El canal de control remoto no está disponible en este navegador.', 503)
+    }
+    ch.postMessage({ type: 'command', data: command })
+    ch.close()
+  }
+
+  openPrizeWheelScreenStream(
+    wheelId: string,
+    onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
+  ): () => void {
+    const ch = this.wheelChannel(wheelId)
+    if (!ch) return () => {}
+    ch.onmessage = (ev) => {
+      const msg = ev.data as { type?: 'state' | 'command'; data?: Record<string, unknown> }
+      if ((msg.type === 'state' || msg.type === 'command') && msg.data) {
+        onEvent(msg.type, msg.data)
+      }
+    }
+    return () => ch.close()
   }
 }
 

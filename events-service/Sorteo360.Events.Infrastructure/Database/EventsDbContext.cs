@@ -94,6 +94,14 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<NotarialRecordData> NotarialRecords { get; set; } = null!;
 
+    internal DbSet<PrizeWheelData> PrizeWheels { get; set; } = null!;
+
+    internal DbSet<PrizeWheelSegmentData> PrizeWheelSegments { get; set; } = null!;
+
+    internal DbSet<PrizeWheelPlayerData> PrizeWheelPlayers { get; set; } = null!;
+
+    internal DbSet<PrizeWheelSpinData> PrizeWheelSpins { get; set; } = null!;
+
     /// <summary>
     /// Las plantillas de correo de este servicio, sembradas por una migración de datos. Catálogo
     /// de solo lectura en fase 1.
@@ -136,6 +144,9 @@ public sealed class EventsDbContext : DbContext
         // repite el deleted_at.
         modelBuilder.Entity<EventImageData>()
             .HasQueryFilter(i => i.DeletedAt == null && Events.Any(e => e.Id == i.EventId));
+
+        modelBuilder.Entity<PrizeWheelData>()
+            .HasQueryFilter(w => w.AccountId == CurrentAccountId && Events.Any(e => e.Id == w.EventId));
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

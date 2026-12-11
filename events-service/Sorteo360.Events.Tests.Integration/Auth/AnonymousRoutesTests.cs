@@ -40,6 +40,9 @@ public sealed class AnonymousRoutesTests : IClassFixture<EventsApiFactory>
             "v{version:apiVersion}/events/{eventId:guid}/entries/void",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/check-in",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/participants",
+            // Registro público de feria para la ruleta de premios en stand (con límite por IP).
+            "v{version:apiVersion}/prize-wheels/{wheelId:guid}/public-info",
+            "v{version:apiVersion}/prize-wheels/{wheelId:guid}/register",
             "v{version:apiVersion}/public/feature-switches/",
             // El sorteo rápido de la web pública: hasta 30 y 20, uno por IP cada 24 horas.
             "v{version:apiVersion}/quick-raffle/",

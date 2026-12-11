@@ -53,6 +53,16 @@ export type ApiErrorCode =
   | 'PLAN_PRIZE_LIMIT'
   | 'PLAN_USER_LIMIT'
   | 'PLAN_FEATURE_NOT_INCLUDED'
+  | 'WHEEL_NOT_FOUND'
+  | 'WHEEL_NOT_OPEN'
+  | 'WHEEL_ATTEMPTS_EXHAUSTED'
+  | 'WHEEL_NOT_CHECKED_IN'
+  | 'WHEEL_PERSON_NOT_FOUND'
+  | 'WHEEL_IDENTIFIER_REQUIRED'
+  | 'WHEEL_CONSENT_REQUIRED'
+  | 'WHEEL_PHONE_ALREADY_REGISTERED'
+  | 'WHEEL_PUBLIC_REGISTRATION_DISABLED'
+  | 'WHEEL_SPIN_NOT_PRIZE'
   | 'PLAN_REQUEST_PENDING'
   | 'PLAN_REQUEST_INVALID_PLAN'
   | 'PLAN_REQUEST_NOT_PENDING'
@@ -2923,4 +2933,153 @@ export interface ApprovePlanRequestInput {
 
 export interface RejectPlanRequestInput {
   reason: string
+}
+
+// ---------------------------------------------------------------------------
+// Ruleta de premios instantáneos en stand (S14)
+// ---------------------------------------------------------------------------
+
+export type PrizeWheelParticipationMode =
+  | 'guest_list'
+  | 'checked_in'
+  | 'public_registration'
+  | 'public_queue'
+
+export type PrizeWheelCategory = 'strong' | 'promo' | 'retry' | 'none'
+
+export interface PrizeWheelSegment {
+  id: string
+  wheelId: string
+  sortOrder: number
+  label: string
+  category: PrizeWheelCategory
+  initialStock: number
+  remainingStock: number
+  color: string | null
+  /** Franja en la que la casilla puede salir (ISO). Sin valor, siempre disponible. */
+  availableFrom?: string | null
+  availableTo?: string | null
+}
+
+export interface PrizeWheelBatchProgress {
+  batchNumber: number
+  quotaStrong: number
+  quotaPromo: number
+  quotaRetry: number
+  quotaNone: number
+  usedStrong: number
+  usedPromo: number
+  usedRetry: number
+  usedNone: number
+  remainingStrong: number
+  remainingPromo: number
+  remainingRetry: number
+  remainingNone: number
+  totalQuota: number
+  totalUsed: number
+  totalRemaining: number
+}
+
+export interface PrizeWheel {
+  id: string
+  eventId: string
+  accountId: string
+  name: string
+  isOpen: boolean
+  participationMode: PrizeWheelParticipationMode
+  maxAttemptsPerPerson: number
+  quotaStrong: number
+  quotaPromo: number
+  quotaRetry: number
+  quotaNone: number
+  currentBatchNumber: number
+  createdAt: string
+  updatedAt: string
+  segments: PrizeWheelSegment[]
+  batchProgress: PrizeWheelBatchProgress
+  totalSpins: number
+  totalDelivered: number
+  totalRegisteredPlayers: number
+  /** Bases de participación del registro público; vacío usa el texto estándar. */
+  termsText?: string | null
+}
+
+export interface PrizeWheelSegmentInput {
+  id?: string | null
+  label: string
+  category: PrizeWheelCategory
+  initialStock: number
+  remainingStock?: number | null
+  color?: string | null
+  availableFrom?: string | null
+  availableTo?: string | null
+}
+
+export interface SavePrizeWheelRequest {
+  name: string
+  participationMode: PrizeWheelParticipationMode
+  maxAttemptsPerPerson: number
+  quotaStrong: number
+  quotaPromo: number
+  quotaRetry: number
+  quotaNone: number
+  segments: PrizeWheelSegmentInput[]
+  termsText?: string | null
+}
+
+export interface PrizeWheelIdentifiedPerson {
+  personKey: string
+  fullName: string
+  identifier: string
+  attemptsUsed: number
+  maxAttempts: number
+  attemptsRemaining: number
+  participantId: string | null
+  playerId: string | null
+}
+
+export interface PrizeWheelSpin {
+  id: string
+  wheelId: string
+  batchNumber: number
+  segmentId: string | null
+  segmentLabel: string
+  category: PrizeWheelCategory
+  batchSlotCategory: PrizeWheelCategory
+  personKey: string | null
+  personName: string | null
+  personIdentifier: string | null
+  participantId: string | null
+  playerId: string | null
+  claimCode: string | null
+  delivered: boolean
+  deliveredAt: string | null
+  deliveredById: string | null
+  deliveredByName: string | null
+  spunById: string | null
+  spunAt: string
+  requestId: string
+}
+
+export interface PrizeWheelPublicInfo {
+  wheelId: string
+  wheelName: string
+  eventName: string
+  isOpen: boolean
+  allowsPublicRegistration: boolean
+  termsText?: string | null
+}
+
+export interface RegisterPrizeWheelPlayerRequest {
+  fullName: string
+  phone: string
+  email?: string | null
+  consentAccepted: boolean
+}
+
+export interface RegisterPrizeWheelPlayerResponse {
+  playerId: string
+  fullName: string
+  turnCode: string
+  wheelName: string
 }

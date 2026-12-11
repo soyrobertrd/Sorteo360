@@ -82,6 +82,11 @@ public static class AccountErrors
         "FEATURE_DISABLED",
         ErrorKind.Forbidden);
 
+    public static BaseError PrizeWheelDisabled() => new(
+        "La ruleta de premios en stand todavía no está activada.",
+        "FEATURE_DISABLED",
+        ErrorKind.Forbidden);
+
     public static BaseError FeatureNotIncluded(string feature) => new(
         $"Tu plan actual no incluye la función '{feature}'.",
         "PLAN_FEATURE_NOT_INCLUDED",

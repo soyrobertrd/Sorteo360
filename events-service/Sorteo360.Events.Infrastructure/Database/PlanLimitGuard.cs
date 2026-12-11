@@ -195,6 +195,26 @@ public sealed class PlanLimitGuard : IPlanLimitGuard
             : UnitResult.Failure(AccountErrors.FeatureNotIncluded("sorteo ponderado"));
     }
 
+    public async Task<UnitResult<BaseError>> EnsurePrizeWheelAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var enabled = await _context.FeatureSwitches.AsNoTracking()
+            .AnyAsync(s => s.Key == FeatureSwitchSetting.PrizeWheelKey && s.Enabled, cancellationToken);
+        if (!enabled)
+            return UnitResult.Failure(AccountErrors.PrizeWheelDisabled());
+
+        var accountResult = await LoadAccountAsync(accountId, cancellationToken);
+        if (accountResult.IsFailure)
+            return UnitResult.Failure(accountResult.Error);
+
+        var account = accountResult.Value;
+        if (account.Status != AccountStatus.Active)
+            return UnitResult.Failure(AccountErrors.AccountNotActive());
+
+        return PlanCatalog.GetOrFree(account.Plan).PrizeWheelEnabled
+            ? UnitResult.Success<BaseError>()
+            : UnitResult.Failure(AccountErrors.FeatureNotIncluded("ruleta de premios"));
+    }
+
     public async Task<UnitResult<BaseError>> EnsureFeatureEnabledAsync(
         Guid accountId, string featureKey, CancellationToken cancellationToken)
     {

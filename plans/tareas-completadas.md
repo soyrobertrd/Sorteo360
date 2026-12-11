@@ -3238,3 +3238,9 @@ total, protección del padrón e historial en la consola. Decidido por Robert (2
 factura, anulación solo total, se aceptan facturas mientras algún sorteo del evento esté en borrador,
 planes Pro y Avanzado, tope por persona sobre el total de boletos. Contrato en
 `events-service/docs/raffles.md`.
+
+## 2026-12-11 — Ruleta de premios instantáneos en stand (S14)
+
+- Implementado módulo completo `PrizeWheels` en `events-service` (tablas `prize_wheel`, `prize_wheel_segment`, `prize_wheel_player`, `prize_wheel_spin`, migración `AddPrizeWheels`, algoritmo de tanda con `RandomNumberGenerator`, bloqueo `SELECT ... FOR UPDATE`, idempotencia por `request_id`, interruptor `sorteo.prize-wheel` apagado al nacer, plan Pro/Avanzado, rutas autenticadas, SSE sobre `RaffleScreenHub` y registro público con `PublicRateLimits.PrizeWheel`).
+- Implementado frontend completo en `frontend/src/features/ruleta-stand/`: contratos (`types.ts`, `client.ts`, `http.ts`, `prizeWheelMock.ts`), configuración con vista previa, stand (`RuletaAnimacion` ampliada a ~680 px con color por categoría y manejador único de toque/clic/teclado), control móvil del personal, registro público anónimo con turno QR, seguimiento, entrega de premios y descarga CSV.
+- Documentado en `events-service/docs/prize-wheels.md`.
