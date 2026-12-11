@@ -41,5 +41,7 @@ export function noGanadores(
       employeeCode: p.employeeCode ?? null,
       phone: p.phone ?? null,
       checkedIn: true,
+      // El peso en el bombo viaja con la persona: sin esto el destino sorteaba con 1 boleto cada una.
+      tickets: p.tickets ?? null,
     }))
 }

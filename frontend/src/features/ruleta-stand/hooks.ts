@@ -120,7 +120,8 @@ export function useUpdatePrizeWheel(wheelId: string, eventId?: string) {
 export function useTogglePrizeWheelOpen(wheelId: string, eventId?: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (open: boolean) => (open ? api.openPrizeWheel(wheelId) : api.closePrizeWheel(wheelId)),
+    mutationFn: (open: boolean) =>
+      open ? api.openPrizeWheel(wheelId) : api.closePrizeWheel(wheelId),
     onSuccess: (updated) => {
       qc.setQueryData(wheelKeys.detail(wheelId), updated)
       if (eventId) qc.invalidateQueries({ queryKey: wheelKeys.byEvent(eventId) })

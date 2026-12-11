@@ -59,7 +59,8 @@ export function RuletaControlMovilPage() {
         </div>
         <h1 className="text-xl font-bold">{wheel.name}</h1>
         <p className="text-xs text-slate-400">
-          {wheel.isOpen ? 'Stand abierto' : 'Stand cerrado'} · Tanda {wheel.batchProgress.batchNumber}
+          {wheel.isOpen ? 'Stand abierto' : 'Stand cerrado'} · Tanda{' '}
+          {wheel.batchProgress.batchNumber}
         </p>
       </div>
 

@@ -231,7 +231,10 @@ export function FeatureSwitchesPage() {
                 checked={estiloClasicoActivo(stored, RULETA_PREMIOS_KEY)}
                 disabled={setSwitch.isPending(RULETA_PREMIOS_KEY)}
                 onChange={() =>
-                  setSwitch.set(RULETA_PREMIOS_KEY, !estiloClasicoActivo(stored, RULETA_PREMIOS_KEY))
+                  setSwitch.set(
+                    RULETA_PREMIOS_KEY,
+                    !estiloClasicoActivo(stored, RULETA_PREMIOS_KEY),
+                  )
                 }
                 className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
               />

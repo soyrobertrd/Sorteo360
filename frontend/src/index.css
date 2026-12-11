@@ -527,7 +527,9 @@ dialog::backdrop {
     right: 0.25rem;
     padding: 0;
   }
-  .tabla-tarjetas tr:has(> td:last-child:not([data-label]) [aria-haspopup='menu']) > td:first-child {
+  .tabla-tarjetas
+    tr:has(> td:last-child:not([data-label]) [aria-haspopup='menu'])
+    > td:first-child {
     padding-right: 3.5rem;
   }
 }

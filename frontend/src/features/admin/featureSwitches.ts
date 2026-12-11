@@ -32,10 +32,7 @@ export const API_ENTRADAS_KEY = 'api.entries'
 export const RULETA_PREMIOS_KEY = 'sorteo.prize-wheel'
 
 export type NacidaApagadaKey =
-  | EstiloClasicoKey
-  | typeof PONDERADO_KEY
-  | typeof API_ENTRADAS_KEY
-  | typeof RULETA_PREMIOS_KEY
+  EstiloClasicoKey | typeof PONDERADO_KEY | typeof API_ENTRADAS_KEY | typeof RULETA_PREMIOS_KEY
 
 export const estiloClasicoActivo = (stored: StoredSwitches, key: NacidaApagadaKey): boolean =>
   stored.get(key)?.enabled === true

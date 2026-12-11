@@ -1669,7 +1669,11 @@ export class HttpApiClient implements ApiClient {
   }
 
   async exportPrizeWheelSpinsCsv(wheelId: string): Promise<string> {
-    const res = await fetchWithSession(`/v1/prize-wheels/${wheelId}/spins/export.csv`, undefined, {})
+    const res = await fetchWithSession(
+      `/v1/prize-wheels/${wheelId}/spins/export.csv`,
+      undefined,
+      {},
+    )
     if (!res.ok) throw await apiErrorFrom(res)
     return res.text()
   }

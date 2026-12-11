@@ -239,7 +239,10 @@ const router = createBrowserRouter([
           { path: '/ruleta/:wheelId', element: RuletaStandPage() },
           { path: '/ruleta/:wheelId/control', element: RuletaControlMovilPage() },
           { path: '/eventos/:eventId/ruleta', element: RuletaConfigPage() },
-          { path: '/eventos/:eventId/ruleta/:wheelId/seguimiento', element: RuletaSeguimientoPage() },
+          {
+            path: '/eventos/:eventId/ruleta/:wheelId/seguimiento',
+            element: RuletaSeguimientoPage(),
+          },
           { path: '/control/:eventId', element: ControlRemotoPage() },
           { path: '/pantalla-premio/:eventId', element: PantallaPremioPage() },
           { path: '/credenciales/:eventId/:vendorId', element: CredencialesProveedorPage() },

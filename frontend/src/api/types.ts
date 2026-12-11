@@ -2940,10 +2940,7 @@ export interface RejectPlanRequestInput {
 // ---------------------------------------------------------------------------
 
 export type PrizeWheelParticipationMode =
-  | 'guest_list'
-  | 'checked_in'
-  | 'public_registration'
-  | 'public_queue'
+  'guest_list' | 'checked_in' | 'public_registration' | 'public_queue'
 
 export type PrizeWheelCategory = 'strong' | 'promo' | 'retry' | 'none'
 
