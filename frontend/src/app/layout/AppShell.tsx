@@ -26,7 +26,7 @@ import { useFeatureSwitches } from '@/features/admin/hooks'
 import { menuForPath } from '@/features/admin/sidebarMenus'
 import { useBranding, useServerBranding } from '@/lib/branding'
 import { MobileMenuNav, MobileTabBar, SidebarMenuNav } from './ModuleMenu'
-import { useCabeEnPestanas } from './useModuleMenu'
+import { useBarraEventos, useVisibleEntries } from './useModuleMenu'
 import { useSoloUnModulo } from '@/features/portal/modulosVisibles'
 import { SidebarTooltip } from './SidebarNav'
 import { CuentaActivaBanner } from '@/features/admin/CuentaActivaBanner'
@@ -129,7 +129,12 @@ export function AppShell() {
   const menu = menuForPath(location.pathname)
   const soloUnModulo = useSoloUnModulo()
   // El sorteo en vivo ocupa toda la pantalla: ahí la barra inferior estorba y queda el desplegable.
-  const conPestanas = useCabeEnPestanas(menu) && !location.pathname.endsWith('/ejecutar')
+  const barra = useBarraEventos()
+  const conPestanas = barra !== null && !location.pathname.endsWith('/ejecutar')
+  // Otro módulo (Invitaciones, Administración) conserva su propio menú en el desplegable.
+  const entradas = useVisibleEntries(menu)
+  const conDesplegable =
+    !conPestanas || (menu.dashboard.to !== barra.dashboard.to && entradas.length > 0)
 
   // La pestaña del navegador dice en qué sección se está.
   const seccion = [menu.dashboard, ...menu.entries]
@@ -398,8 +403,8 @@ export function AppShell() {
               <PanelLeft size={19} className="stroke-2" />
             </button>
 
-            {/* Toggle para Móvil: solo cuando el menú no cabe en la barra inferior */}
-            {!conPestanas && (
+            {/* Toggle para Móvil: lo que la barra inferior no lleva */}
+            {conDesplegable && (
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
@@ -472,7 +477,7 @@ export function AppShell() {
         </header>
 
         {/* Menú Móvil Desplegable */}
-        {mobileMenuOpen && !conPestanas && (
+        {mobileMenuOpen && conDesplegable && (
           <div className="border-b border-slate-200 bg-white py-3 shadow-sm lg:hidden dark:border-slate-800 dark:bg-slate-900">
             <nav className="flex flex-col gap-1 px-4">
               <MobileMenuNav menu={menu} onNavigate={() => setMobileMenuOpen(false)} />
@@ -500,12 +505,14 @@ export function AppShell() {
         </main>
 
         {/* Footer Marca Blanca */}
-        <footer className="border-t border-slate-200/80 bg-white/80 py-3 px-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
+        <footer
+          className={`border-t border-slate-200/80 bg-white/80 py-3 px-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400 ${conPestanas ? 'max-lg:hidden' : ''}`}
+        >
           {[branding.appName, branding.organizationName].filter(Boolean).join(' · ')}
         </footer>
       </div>
 
-      {conPestanas && <MobileTabBar menu={menu} />}
+      {conPestanas && <MobileTabBar menu={barra} />}
     </div>
   )
 }

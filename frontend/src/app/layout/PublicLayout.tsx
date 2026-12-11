@@ -1,8 +1,17 @@
 import { Moon, Sun } from 'lucide-react'
 import { matchPath, Outlet, useLocation } from 'react-router-dom'
+import { MenuMovil } from '@/components/ui/MenuMovil'
 import { SaltarAlContenido } from '@/components/ui/SaltarAlContenido'
 import { useBranding } from '@/lib/branding'
 import { useTheme } from '@/lib/theme'
+
+const ENLACES = [
+  ['/publico/eventos', 'Próximos eventos'],
+  ['/publico/calendario', 'Calendario'],
+  ['/terminos', 'Términos de uso'],
+  ['/privacidad', 'Privacidad'],
+  ['/app', 'Entrar'],
+] as const
 
 // Páginas que ocupan la pantalla entera: no llevan el pie del portal ni el botón de tema.
 const RUTAS_PANTALLA_COMPLETA = ['/publico/coexpositores/acceso']
@@ -35,15 +44,18 @@ export function PublicLayout() {
               {branding.organizationName}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={isDark ? 'Modo claro' : 'Modo oscuro'}
-            aria-label="Cambiar tema"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
-          >
-            {isDark ? <Sun size={16} /> : <Moon size={16} />}
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={isDark ? 'Modo claro' : 'Modo oscuro'}
+              aria-label="Cambiar tema"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
+            >
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <MenuMovil enlaces={ENLACES} />
+          </div>
         </div>
       </header>
 

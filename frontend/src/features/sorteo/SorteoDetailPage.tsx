@@ -148,6 +148,8 @@ import { csvCell } from '../../lib/csvCell'
 const menuItemClass =
   'w-full flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
 
+type Grupo = 'reglas' | 'pantalla' | 'acta'
+
 const PESTANAS = ['premios', 'participantes', 'proveedores', 'ganadores', 'reglas'] as const
 
 const GANADORES_POR_PAGINA = 50
@@ -188,6 +190,9 @@ export function SorteoDetailPage() {
       },
       { replace: true },
     )
+  // En el teléfono, Configuración se ve por grupos: junta pasaba de seis pantallas.
+  const [grupo, setGrupo] = useState<Grupo>('reglas')
+  const enGrupo = (g: Grupo) => cn('contents', g !== grupo && 'max-md:hidden')
   const [showAddPremioModal, setShowAddPremioModal] = useState(false)
   const [showImportarPremios, setShowImportarPremios] = useState(false)
   const [showSimulacion, setShowSimulacion] = useState(false)
@@ -582,7 +587,7 @@ export function SorteoDetailPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
             {/* Acciones del sorteo: el mismo menú flotante que el de los tres puntos. Solo lo
                   deshabilitado lleva globo, para decir por qué. */}
             <Button
@@ -726,7 +731,7 @@ export function SorteoDetailPage() {
                   onClick={completarPrincipal ? abrirCompletar : () => setShowIniciarModal(true)}
                   disabled={completarPrincipal ? !canDraw.allowed : iniciarDeshabilitado}
                   title={completarPrincipal ? completarTitle : iniciarTitle}
-                  className="cursor-pointer rounded-xl bg-brand px-4 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-60"
+                  className="max-sm:col-span-2 max-sm:min-h-11 cursor-pointer rounded-xl bg-brand px-4 py-2 text-sm font-bold text-(--brand-primary-contrast) hover:bg-brand-deep disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {completarPrincipal ? 'Completar sorteo' : textoBotonAccion}
                 </Button>
@@ -961,7 +966,7 @@ export function SorteoDetailPage() {
               <GanadoresSinConfirmar eventId={eventId} sorteo={sorteo} />
               <AnuladosCard raffle={sorteo} />
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-card pb-24">
-                <table className="w-full text-left border-collapse text-xs">
+                <table className="tabla-tarjetas w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 font-bold text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300">
                       <th className="px-4 py-3">Ganador</th>
@@ -1003,10 +1008,16 @@ export function SorteoDetailPage() {
                             >
                               {draw.winnerName}
                             </td>
-                            <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                            <td
+                              data-label="Empresa"
+                              className="px-4 py-3 text-slate-600 dark:text-slate-400"
+                            >
                               {draw.winnerCompany ?? '—'}
                             </td>
-                            <td className="px-4 py-3 font-semibold text-blue-600 dark:text-blue-400">
+                            <td
+                              data-label="Premio"
+                              className="px-4 py-3 font-semibold text-blue-600 dark:text-blue-400"
+                            >
                               {premio.name}
                               {premio.value && (
                                 <span className="block text-[10px] text-slate-500 font-normal">
@@ -1014,13 +1025,16 @@ export function SorteoDetailPage() {
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 text-slate-600 dark:text-slate-400">
+                            <td
+                              data-label="Ronda"
+                              className="px-4 py-3 text-slate-600 dark:text-slate-400"
+                            >
                               {ronda?.name ?? '—'}
                             </td>
-                            <td className="px-4 py-3 text-slate-500">
+                            <td data-label="Fecha" className="px-4 py-3 text-slate-500">
                               {formatDateTime(draw.drawnAt)}
                             </td>
-                            <td className="px-4 py-3">
+                            <td data-label="Entrega" className="px-4 py-3">
                               {draw.void ? (
                                 <span
                                   className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-400 font-bold"
@@ -1047,7 +1061,10 @@ export function SorteoDetailPage() {
                                 </span>
                               )}
                             </td>
-                            <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-400">
+                            <td
+                              data-label="Código"
+                              className="px-4 py-3 font-mono text-slate-600 dark:text-slate-400"
+                            >
                               {draw.winnerEmployeeCode || draw.winnerTicketNumber || '—'}
                             </td>
                             <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -1161,248 +1178,283 @@ export function SorteoDetailPage() {
 
           {/* Tab 4: Reglas & Auditoría */}
           {activeTab === 'reglas' && (
-            <div className="space-y-4">
+            <div className="flex flex-col gap-4">
+              <Tabs
+                value={grupo}
+                onChange={setGrupo}
+                variant="segmented"
+                className="grid grid-cols-3 md:hidden [&>button]:min-h-11 [&>button]:justify-center"
+                items={[
+                  { key: 'reglas', label: 'Reglas' },
+                  { key: 'pantalla', label: 'Pantalla' },
+                  { key: 'acta', label: 'Acta y entrega' },
+                ]}
+              />
               {updateRaffle.error != null && <ErrorNote error={updateRaffle.error} />}
-              <TipoDeSorteoCard sorteo={sorteo} canEdit={canSetup} onSave={saveChanges} />
-              <PersonalizacionMarcaCard eventId={eventId} canEdit={canSetup} />
-              <CamposVisiblesCard
-                eventId={eventId}
-                sorteo={sorteo}
-                canEdit={canSetup}
-                title={setupTitle}
-              />
-              <SorteosVinculadosCard
-                sorteo={sorteo}
-                canEdit={canSetup}
-                title={setupTitle}
-                onSave={saveChanges}
-              />
+              <div className={enGrupo('reglas')}>
+                <TipoDeSorteoCard sorteo={sorteo} canEdit={canSetup} onSave={saveChanges} />
+              </div>
+              <div className={enGrupo('pantalla')}>
+                <PersonalizacionMarcaCard eventId={eventId} canEdit={canSetup} />
+                <CamposVisiblesCard
+                  eventId={eventId}
+                  sorteo={sorteo}
+                  canEdit={canSetup}
+                  title={setupTitle}
+                />
+              </div>
+              <div className={enGrupo('reglas')}>
+                <SorteosVinculadosCard
+                  sorteo={sorteo}
+                  canEdit={canSetup}
+                  title={setupTitle}
+                  onSave={saveChanges}
+                />
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Card Reglas de Elegibilidad */}
-                <Card className="p-6 bg-white dark:bg-card border border-slate-200 dark:border-slate-800 space-y-4">
-                  <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                      Reglas de Transparencia & Anti-Duplicados
-                    </h3>
-                  </div>
-
-                  <div className="space-y-4">
-                    <label className="flex items-start gap-3 cursor-pointer" title={setupTitle}>
-                      <input
-                        type="checkbox"
-                        checked={sorteo.requiresCheckIn !== false}
-                        disabled={!canSetup || sorteo.state !== 'draft'}
-                        onChange={(e) => saveChanges({ requiresCheckIn: e.target.checked })}
-                        className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                      />
-                      <div>
-                        <span className="text-sm font-bold text-slate-900 dark:text-white block">
-                          Solo participan quienes llegaron (check-in)
-                        </span>
-                        <span className="text-xs text-slate-500 block">
-                          Apagado, entra a la tómbola todo el padrón aunque no haya pasado por la
-                          puerta. Se decide antes de iniciar: al iniciar, la tómbola se congela.
-                        </span>
-                      </div>
-                    </label>
-
-                    {/* Un premio por persona no es un interruptor: el servicio lo aplica siempre. */}
-                    <div className="flex items-start gap-3">
-                      <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                      <div>
-                        <span className="text-sm font-bold text-slate-900 dark:text-white block">
-                          Un solo premio por persona (siempre)
-                        </span>
-                        <span className="text-xs text-slate-500 block">
-                          Quien gana queda guardado como ganador y fuera de los premios siguientes
-                          de la ronda y del sorteo. No se puede desactivar.
-                        </span>
-                      </div>
+                <div className={enGrupo('reglas')}>
+                  {/* Card Reglas de Elegibilidad */}
+                  <Card className="p-6 bg-white dark:bg-card border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                      <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        Reglas de Transparencia & Anti-Duplicados
+                      </h3>
                     </div>
 
-                    <label className="flex items-start gap-3 cursor-pointer" title={setupTitle}>
-                      <input
-                        type="checkbox"
-                        checked={sorteo.onePrizePerCompany}
-                        disabled={!canSetup}
-                        onChange={(e) => saveChanges({ onePrizePerCompany: e.target.checked })}
-                        className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                      />
-                      <div>
-                        <span className="text-sm font-bold text-slate-900 dark:text-white block">
-                          Un solo premio por departamento en cada ronda
-                        </span>
-                        <span className="text-xs text-slate-500 block">
-                          Dentro de una ronda, dos personas del mismo departamento no ganan. Sin
-                          departamento en el padrón, se agrupa por empresa o ubicación.
-                        </span>
-                      </div>
-                    </label>
-
-                    {sorteo.state === 'in_progress' && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Un cambio aplica desde el próximo premio sorteado; los ya sorteados
-                        conservan sus reglas.
-                      </p>
-                    )}
-
-                    {muestraSeccion(sorteo.kind, 'presencia') && (
+                    <div className="space-y-4">
                       <label className="flex items-start gap-3 cursor-pointer" title={setupTitle}>
                         <input
                           type="checkbox"
-                          checked={sorteo.requiresPresenceConfirmation}
-                          disabled={!canSetup}
-                          onChange={(e) =>
-                            saveChanges({ requiresPresenceConfirmation: e.target.checked })
-                          }
+                          checked={sorteo.requiresCheckIn !== false}
+                          disabled={!canSetup || sorteo.state !== 'draft'}
+                          onChange={(e) => saveChanges({ requiresCheckIn: e.target.checked })}
                           className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
                         />
                         <div>
                           <span className="text-sm font-bold text-slate-900 dark:text-white block">
-                            Temporizador de Confirmación de Presencia en Sala
+                            Solo participan quienes llegaron (check-in)
                           </span>
                           <span className="text-xs text-slate-500 block">
-                            Muestra una cuenta regresiva en la pantalla del ganador para confirmar
-                            que se encuentra presente.
+                            Apagado, entra a la tómbola todo el padrón aunque no haya pasado por la
+                            puerta. Se decide antes de iniciar: al iniciar, la tómbola se congela.
                           </span>
                         </div>
                       </label>
-                    )}
-                    {sorteo.requiresPresenceConfirmation &&
-                      muestraSeccion(sorteo.kind, 'presencia') && (
-                        <div className="pl-7">
-                          <TiempoPresencia
-                            valor={segundosDePresencia(sorteo)}
-                            disabled={!canSetup}
-                            onChange={(s) => saveChanges({ presenceSeconds: s })}
-                          />
+
+                      {/* Un premio por persona no es un interruptor: el servicio lo aplica siempre. */}
+                      <div className="flex items-start gap-3">
+                        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                        <div>
+                          <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                            Un solo premio por persona (siempre)
+                          </span>
+                          <span className="text-xs text-slate-500 block">
+                            Quien gana queda guardado como ganador y fuera de los premios siguientes
+                            de la ronda y del sorteo. No se puede desactivar.
+                          </span>
                         </div>
+                      </div>
+
+                      <label className="flex items-start gap-3 cursor-pointer" title={setupTitle}>
+                        <input
+                          type="checkbox"
+                          checked={sorteo.onePrizePerCompany}
+                          disabled={!canSetup}
+                          onChange={(e) => saveChanges({ onePrizePerCompany: e.target.checked })}
+                          className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                        />
+                        <div>
+                          <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                            Un solo premio por departamento en cada ronda
+                          </span>
+                          <span className="text-xs text-slate-500 block">
+                            Dentro de una ronda, dos personas del mismo departamento no ganan. Sin
+                            departamento en el padrón, se agrupa por empresa o ubicación.
+                          </span>
+                        </div>
+                      </label>
+
+                      {sorteo.state === 'in_progress' && (
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          Un cambio aplica desde el próximo premio sorteado; los ya sorteados
+                          conservan sus reglas.
+                        </p>
                       )}
-                  </div>
-                </Card>
 
-                <ModalidadesSorteoCard
-                  sorteo={sorteo}
-                  disabled={!canSetup}
-                  title={setupTitle}
-                  onChange={saveChanges}
-                />
+                      {muestraSeccion(sorteo.kind, 'presencia') && (
+                        <label className="flex items-start gap-3 cursor-pointer" title={setupTitle}>
+                          <input
+                            type="checkbox"
+                            checked={sorteo.requiresPresenceConfirmation}
+                            disabled={!canSetup}
+                            onChange={(e) =>
+                              saveChanges({ requiresPresenceConfirmation: e.target.checked })
+                            }
+                            className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                          />
+                          <div>
+                            <span className="text-sm font-bold text-slate-900 dark:text-white block">
+                              Temporizador de Confirmación de Presencia en Sala
+                            </span>
+                            <span className="text-xs text-slate-500 block">
+                              Muestra una cuenta regresiva en la pantalla del ganador para confirmar
+                              que se encuentra presente.
+                            </span>
+                          </div>
+                        </label>
+                      )}
+                      {sorteo.requiresPresenceConfirmation &&
+                        muestraSeccion(sorteo.kind, 'presencia') && (
+                          <div className="pl-7">
+                            <TiempoPresencia
+                              valor={segundosDePresencia(sorteo)}
+                              disabled={!canSetup}
+                              onChange={(s) => saveChanges({ presenceSeconds: s })}
+                            />
+                          </div>
+                        )}
+                    </div>
+                  </Card>
 
-                {muestraSeccion(sorteo.kind, 'elegibilidad') && (
-                  <QuienesParticipanCard
+                  <ModalidadesSorteoCard
+                    sorteo={sorteo}
+                    disabled={!canSetup}
+                    title={setupTitle}
+                    onChange={saveChanges}
+                  />
+
+                  {muestraSeccion(sorteo.kind, 'elegibilidad') && (
+                    <QuienesParticipanCard
+                      sorteo={sorteo}
+                      canEdit={canWrite.allowed && sorteo.state !== 'completed'}
+                      onSave={saveChanges}
+                    />
+                  )}
+                </div>
+                <div className={enGrupo('pantalla')}>
+                  <DisenoPantallaCard
                     sorteo={sorteo}
                     canEdit={canWrite.allowed && sorteo.state !== 'completed'}
                     onSave={saveChanges}
                   />
-                )}
+                </div>
 
-                <DisenoPantallaCard
-                  sorteo={sorteo}
-                  canEdit={canWrite.allowed && sorteo.state !== 'completed'}
-                  onSave={saveChanges}
-                />
+                <div className={enGrupo('acta')}>
+                  {/* Card Configuración de Testigos y Notario para Acta */}
+                  <Card className="p-6 bg-white dark:bg-card border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                      <IconoActa className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        Autoridades y Testigos del Acta
+                      </h3>
+                    </div>
 
-                {/* Card Configuración de Testigos y Notario para Acta */}
-                <Card className="p-6 bg-white dark:bg-card border border-slate-200 dark:border-slate-800 space-y-4">
-                  <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <IconoActa className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                      Autoridades y Testigos del Acta
-                    </h3>
-                  </div>
-
-                  <p className="text-xs text-slate-500">
-                    Se guardan al salir de cada campo. Los seis datos se exigen para completar el
-                    sorteo.
-                  </p>
-
-                  <div className="space-y-3">
-                    <Autoridad
-                      etiqueta="Notario / Operador Responsable"
-                      placeholderNombre="Ej: Lic. Manuel Rodríguez (Notario Público)"
-                      nombre={sorteo.notaryName}
-                      documento={sorteo.notaryIdentityDocument}
-                      disabled={!canSetup}
-                      title={setupTitle}
-                      errorNombre={fieldError(updateRaffle.error, 'NotaryName')}
-                      errorDocumento={fieldError(updateRaffle.error, 'NotaryIdentityDocument')}
-                      onSaveNombre={(v) => saveChanges({ notaryName: v })}
-                      onSaveDocumento={(v) => saveChanges({ notaryIdentityDocument: v })}
-                    />
-                    <Autoridad
-                      etiqueta="Testigo 1 (Comité Organizador)"
-                      placeholderNombre="Ej: Licda. Carolina Ortiz (Dirección de Promoción)"
-                      nombre={sorteo.witnessOneName}
-                      documento={sorteo.witnessOneIdentityDocument}
-                      disabled={!canSetup}
-                      title={setupTitle}
-                      errorNombre={fieldError(updateRaffle.error, 'WitnessOneName')}
-                      errorDocumento={fieldError(updateRaffle.error, 'WitnessOneIdentityDocument')}
-                      onSaveNombre={(v) => saveChanges({ witnessOneName: v })}
-                      onSaveDocumento={(v) => saveChanges({ witnessOneIdentityDocument: v })}
-                    />
-                    <Autoridad
-                      etiqueta="Testigo 2 (Auditor / Supervisor)"
-                      placeholderNombre="Ej: Ing. David Ramos (Auditoría Técnica)"
-                      nombre={sorteo.witnessTwoName}
-                      documento={sorteo.witnessTwoIdentityDocument}
-                      disabled={!canSetup}
-                      title={setupTitle}
-                      errorNombre={fieldError(updateRaffle.error, 'WitnessTwoName')}
-                      errorDocumento={fieldError(updateRaffle.error, 'WitnessTwoIdentityDocument')}
-                      onSaveNombre={(v) => saveChanges({ witnessTwoName: v })}
-                      onSaveDocumento={(v) => saveChanges({ witnessTwoIdentityDocument: v })}
-                    />
-                  </div>
-                </Card>
-
-                {/* Card Instrucciones de Retiro: van en el correo de cada ganador */}
-                <Card className="p-6 bg-white dark:bg-card border border-slate-200 dark:border-slate-800 space-y-4">
-                  <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                    <IconoPremio className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                      Instrucciones de retiro de premios
-                    </h3>
-                  </div>
-                  <p className="text-xs text-slate-500">
-                    Dónde y hasta cuándo se retiran los premios. Van en el correo de cada ganador al
-                    completar el sorteo, y se exigen para completarlo. Se guardan al salir del
-                    campo.
-                  </p>
-                  <CampoAlSalir
-                    key={`retiro:${sorteo.pickupInstructions ?? ''}`}
-                    multiline
-                    value={sorteo.pickupInstructions}
-                    placeholder="Ej: Mesa de entrega de premios en el salón principal, hasta las 22:00"
-                    disabled={!canSetup}
-                    title={setupTitle}
-                    onSave={(v) => saveChanges({ pickupInstructions: v })}
-                  />
-                  {fieldError(updateRaffle.error, 'PickupInstructions') && (
-                    <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
-                      {fieldError(updateRaffle.error, 'PickupInstructions')}
+                    <p className="text-xs text-slate-500">
+                      Se guardan al salir de cada campo. Los seis datos se exigen para completar el
+                      sorteo.
                     </p>
-                  )}
-                </Card>
 
-                <FirmantesCertificadoCard
-                  eventId={eventId}
-                  signers={sorteo.certificateSigners}
-                  disabled={!canWrite.allowed || eventoCerrado}
-                  title={firmantesTitle}
-                />
+                    <div className="space-y-3">
+                      <Autoridad
+                        etiqueta="Notario / Operador Responsable"
+                        placeholderNombre="Ej: Lic. Manuel Rodríguez (Notario Público)"
+                        nombre={sorteo.notaryName}
+                        documento={sorteo.notaryIdentityDocument}
+                        disabled={!canSetup}
+                        title={setupTitle}
+                        errorNombre={fieldError(updateRaffle.error, 'NotaryName')}
+                        errorDocumento={fieldError(updateRaffle.error, 'NotaryIdentityDocument')}
+                        onSaveNombre={(v) => saveChanges({ notaryName: v })}
+                        onSaveDocumento={(v) => saveChanges({ notaryIdentityDocument: v })}
+                      />
+                      <Autoridad
+                        etiqueta="Testigo 1 (Comité Organizador)"
+                        placeholderNombre="Ej: Licda. Carolina Ortiz (Dirección de Promoción)"
+                        nombre={sorteo.witnessOneName}
+                        documento={sorteo.witnessOneIdentityDocument}
+                        disabled={!canSetup}
+                        title={setupTitle}
+                        errorNombre={fieldError(updateRaffle.error, 'WitnessOneName')}
+                        errorDocumento={fieldError(
+                          updateRaffle.error,
+                          'WitnessOneIdentityDocument',
+                        )}
+                        onSaveNombre={(v) => saveChanges({ witnessOneName: v })}
+                        onSaveDocumento={(v) => saveChanges({ witnessOneIdentityDocument: v })}
+                      />
+                      <Autoridad
+                        etiqueta="Testigo 2 (Auditor / Supervisor)"
+                        placeholderNombre="Ej: Ing. David Ramos (Auditoría Técnica)"
+                        nombre={sorteo.witnessTwoName}
+                        documento={sorteo.witnessTwoIdentityDocument}
+                        disabled={!canSetup}
+                        title={setupTitle}
+                        errorNombre={fieldError(updateRaffle.error, 'WitnessTwoName')}
+                        errorDocumento={fieldError(
+                          updateRaffle.error,
+                          'WitnessTwoIdentityDocument',
+                        )}
+                        onSaveNombre={(v) => saveChanges({ witnessTwoName: v })}
+                        onSaveDocumento={(v) => saveChanges({ witnessTwoIdentityDocument: v })}
+                      />
+                    </div>
+                  </Card>
 
-                <ActaNotarialCard eventId={eventId} raffle={sorteo} />
+                  {/* Card Instrucciones de Retiro: van en el correo de cada ganador */}
+                  <Card className="p-6 bg-white dark:bg-card border border-slate-200 dark:border-slate-800 space-y-4">
+                    <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                      <IconoPremio className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                        Instrucciones de retiro de premios
+                      </h3>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      Dónde y hasta cuándo se retiran los premios. Van en el correo de cada ganador
+                      al completar el sorteo, y se exigen para completarlo. Se guardan al salir del
+                      campo.
+                    </p>
+                    <CampoAlSalir
+                      key={`retiro:${sorteo.pickupInstructions ?? ''}`}
+                      multiline
+                      value={sorteo.pickupInstructions}
+                      placeholder="Ej: Mesa de entrega de premios en el salón principal, hasta las 22:00"
+                      disabled={!canSetup}
+                      title={setupTitle}
+                      onSave={(v) => saveChanges({ pickupInstructions: v })}
+                    />
+                    {fieldError(updateRaffle.error, 'PickupInstructions') && (
+                      <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                        {fieldError(updateRaffle.error, 'PickupInstructions')}
+                      </p>
+                    )}
+                  </Card>
+
+                  <FirmantesCertificadoCard
+                    eventId={eventId}
+                    signers={sorteo.certificateSigners}
+                    disabled={!canWrite.allowed || eventoCerrado}
+                    title={firmantesTitle}
+                  />
+
+                  <ActaNotarialCard eventId={eventId} raffle={sorteo} />
+                </div>
               </div>
-              <BitacoraSorteoCard raffle={sorteo} nombre={nombreEvento} />
+              <div className={enGrupo('acta')}>
+                <BitacoraSorteoCard raffle={sorteo} nombre={nombreEvento} />
+              </div>
             </div>
           )}
         </div>
 
         {/* Panel lateral: lo próximo que hay que hacer y lo que todavía falta */}
         {activeTab === 'premios' && (
-          <aside className="space-y-4 xl:sticky xl:top-20 xl:self-start">
+          <aside
+            className={cn(
+              'space-y-4 xl:sticky xl:top-20 xl:self-start',
+              sorteo.state !== 'completed' && 'max-xl:order-first',
+            )}
+          >
             <section className="rounded-2xl border border-slate-200 bg-card p-5 shadow-sm dark:border-slate-800">
               <h2 className="text-[11px] font-bold text-muted-foreground">
                 {sorteo.state === 'completed'
@@ -1471,7 +1523,11 @@ export function SorteoDetailPage() {
                       <span className="text-sm text-foreground">{paso.texto}</span>
                       <button
                         type="button"
-                        onClick={() => setActiveTab(paso.pestana)}
+                        onClick={() => {
+                          // Lo que falta (firmantes y retiro) está en ese grupo.
+                          setGrupo('acta')
+                          setActiveTab(paso.pestana)
+                        }}
                         aria-label={`Completar: ${paso.texto}`}
                         className="cursor-pointer rounded-lg border border-border px-2.5 py-1 text-xs font-bold hover:bg-muted"
                       >

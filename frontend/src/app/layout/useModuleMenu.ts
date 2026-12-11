@@ -1,9 +1,7 @@
 import { useAuth } from '@/auth/AuthProvider'
 import { useFeatureSwitches } from '@/features/admin/hooks'
-import type { SidebarEntry, SidebarMenu } from '@/features/admin/sidebarMenus'
-
-/** Hasta cinco destinos caben en la barra inferior del teléfono; más, van al menú desplegable. */
-const MAX_PESTANAS = 5
+import { CATALOGUE_BY_KEY } from '@/features/admin/featureCatalogue'
+import { menuOf, type SidebarEntry, type SidebarMenu } from '@/features/admin/sidebarMenus'
 
 /** Las entradas que este usuario ve: las de su rol y con su interruptor encendido. */
 export function useVisibleEntries(menu: SidebarMenu): readonly SidebarEntry[] {
@@ -19,7 +17,12 @@ export function useMobileEntries(menu: SidebarMenu): readonly SidebarEntry[] {
   return [menu.dashboard, ...useVisibleEntries(menu)]
 }
 
-/** Si el menú cabe en la barra inferior del teléfono. */
-export function useCabeEnPestanas(menu: SidebarMenu): boolean {
-  return useMobileEntries(menu).length <= MAX_PESTANAS
+/**
+ * La barra inferior del teléfono es la de Eventos y sorteos en todo el panel, no la del módulo
+ * abierto. `null` para quien no tiene ese módulo.
+ */
+export function useBarraEventos(): SidebarMenu | null {
+  const { canAccessModule } = useAuth()
+  const { isEnabled } = useFeatureSwitches()
+  return canAccessModule('sorteo') && isEnabled('sorteo') ? menuOf(CATALOGUE_BY_KEY.sorteo) : null
 }

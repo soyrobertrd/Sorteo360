@@ -8,6 +8,7 @@ import { api } from '@/api'
 import type { VendorDocument, VendorStaffInput } from '@/api/types'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
+import { MenuMovil } from '@/components/ui/MenuMovil'
 import { errorMessage } from '@/lib/errorMessage'
 import { formatDateTime } from '@/lib/format'
 import { vendorStaffStatusLabel, vendorStatusLabel } from '@/lib/labels'
@@ -147,6 +148,9 @@ export function PortalProveedorPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
       <header className="space-y-1 rounded-2xl bg-brand-deep p-6 text-white sm:p-8 print:bg-transparent print:p-0 print:text-black">
+        <div className="float-right -mt-3 -mr-3 print:hidden">
+          <MenuMovil />
+        </div>
         <p className="text-sm font-semibold text-brand-accent print:text-black">
           {portal.eventName}
         </p>

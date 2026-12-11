@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Plus } from 'lucide-react'
+import { MenuMovil } from '@/components/ui/MenuMovil'
 import { SaltarAlContenido } from '@/components/ui/SaltarAlContenido'
 import { PAGINAS_SORTEO, rutaSorteo } from './sorteosData'
 
@@ -52,10 +53,10 @@ export function SitioLayout({ children, portada }: { children: ReactNode; portad
             <Link to="/#como-funciona" className={`hidden lg:inline ${enlace}`}>
               Cómo funciona
             </Link>
-            <Link to="/sorteos" className={`hidden md:inline ${enlace}`}>
+            <Link to="/sorteos" className={`hidden lg:inline ${enlace}`}>
               Eventos y formatos
             </Link>
-            <Link to="/sorteo-gratis" className={enlace}>
+            <Link to="/sorteo-gratis" className={`hidden lg:inline ${enlace}`}>
               Sorteo gratis
             </Link>
             <Link to="/app" className={`font-bold text-white ${enlace}`}>
@@ -69,6 +70,7 @@ export function SitioLayout({ children, portada }: { children: ReactNode; portad
             >
               Solicitar una demo
             </Link>
+            <MenuMovil className="text-white" />
           </nav>
         </div>
       </header>
@@ -77,8 +79,8 @@ export function SitioLayout({ children, portada }: { children: ReactNode; portad
         {children}
       </main>
       <footer className="bg-brand-night text-sm text-white/75">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-          <div className="space-y-3">
+        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-4 gap-y-8 px-4 py-12 sm:gap-x-8 sm:px-6 lg:grid-cols-4">
+          <div className="col-span-2 space-y-3 sm:col-span-1">
             <Logo />
             <p className="max-w-64">Sorteos en vivo, de la puerta al acta notarial.</p>
             <p>© {new Date().getFullYear()} Sorteo360</p>

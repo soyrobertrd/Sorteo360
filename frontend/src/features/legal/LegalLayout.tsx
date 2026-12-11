@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { MenuMovil } from '@/components/ui/MenuMovil'
 import { useSeo } from '@/lib/seo'
 import { ES_BORRADOR, VIGENTE_DESDE } from './legalDatos'
 
@@ -42,9 +43,13 @@ export function LegalLayout({
               className="h-9 w-auto"
             />
           </Link>
-          <Link to={otro.to} className="text-sm font-semibold text-white/80 hover:text-white">
+          <Link
+            to={otro.to}
+            className="hidden text-sm font-semibold text-white/80 hover:text-white lg:inline"
+          >
             {otro.label}
           </Link>
+          <MenuMovil />
         </div>
       </header>
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[240px_1fr]">

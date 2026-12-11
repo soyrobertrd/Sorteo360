@@ -123,7 +123,7 @@ export function MobileTabBar({ menu }: { menu: SidebarMenu }) {
               >
                 <entry.icon size={20} className="stroke-[1.9]" />
               </span>
-              <span className="max-w-full truncate">{entry.label}</span>
+              <span className="max-w-full truncate">{entry.corto ?? entry.label}</span>
             </>
           )}
         </NavLink>,
