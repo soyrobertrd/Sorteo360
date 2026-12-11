@@ -170,6 +170,31 @@ public sealed class PlanLimitGuard : IPlanLimitGuard
             : UnitResult.Failure(AccountErrors.FeatureNotIncluded("sorteo ponderado"));
     }
 
+    public async Task<UnitResult<BaseError>> EnsureEntriesAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var on = await _context.FeatureSwitches.AsNoTracking()
+            .Where(s => s.Enabled
+                && (s.Key == FeatureSwitchSetting.ApiEntriesKey || s.Key == FeatureSwitchSetting.WeightedTicketsKey))
+            .Select(s => s.Key)
+            .ToListAsync(cancellationToken);
+        if (!on.Contains(FeatureSwitchSetting.ApiEntriesKey))
+            return UnitResult.Failure(AccountErrors.ApiEntriesDisabled());
+        if (!on.Contains(FeatureSwitchSetting.WeightedTicketsKey))
+            return UnitResult.Failure(AccountErrors.WeightedTicketsDisabled());
+
+        var api = await EnsureFeatureEnabledAsync(accountId, "api", cancellationToken);
+        if (api.IsFailure)
+            return api;
+
+        var account = await LoadAccountAsync(accountId, cancellationToken);
+        if (account.IsFailure)
+            return UnitResult.Failure(account.Error);
+
+        return PlanCatalog.GetOrFree(account.Value.Plan).WeightedTicketsEnabled
+            ? UnitResult.Success<BaseError>()
+            : UnitResult.Failure(AccountErrors.FeatureNotIncluded("sorteo ponderado"));
+    }
+
     public async Task<UnitResult<BaseError>> EnsureFeatureEnabledAsync(
         Guid accountId, string featureKey, CancellationToken cancellationToken)
     {

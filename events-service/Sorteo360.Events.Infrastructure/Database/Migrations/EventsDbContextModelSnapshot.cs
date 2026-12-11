@@ -582,6 +582,42 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.EntryRuleData", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<decimal?>("AmountPerTicket")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount_per_ticket");
+
+                    b.Property<int?>("MaxTicketsPerEntry")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_tickets_per_entry");
+
+                    b.Property<int?>("MaxTicketsPerPerson")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_tickets_per_person");
+
+                    b.Property<int?>("PointsPerTicket")
+                        .HasColumnType("integer")
+                        .HasColumnName("points_per_ticket");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_id");
+
+                    b.HasKey("EventId");
+
+                    b.ToTable("entry_rule", "events");
+                });
+
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.EventData", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1805,6 +1841,82 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleEntryData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("ApiKeyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("api_key_id");
+
+                    b.Property<bool>("Capped")
+                        .HasColumnType("boolean")
+                        .HasColumnName("capped");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("IdentityKey")
+                        .IsRequired()
+                        .HasMaxLength(330)
+                        .HasColumnType("character varying(330)")
+                        .HasColumnName("identity_key");
+
+                    b.Property<Guid?>("ParticipantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("participant_id");
+
+                    b.Property<int?>("Points")
+                        .HasColumnType("integer")
+                        .HasColumnName("points");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference");
+
+                    b.Property<int>("Tickets")
+                        .HasColumnType("integer")
+                        .HasColumnName("tickets");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("void_reason");
+
+                    b.Property<DateTimeOffset?>("VoidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("voided_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParticipantId")
+                        .HasDatabaseName("ix_raffle_entry_participant");
+
+                    b.HasIndex("EventId", "CreatedAt")
+                        .HasDatabaseName("ix_raffle_entry_event_created_at");
+
+                    b.HasIndex("EventId", "Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ux_raffle_entry_event_reference");
+
+                    b.ToTable("raffle_entry", "events");
+                });
+
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleParticipantData", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2773,6 +2885,16 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasConstraintName("fk_event_connector_event");
                 });
 
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.EntryRuleData", b =>
+                {
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.EventData", null)
+                        .WithOne()
+                        .HasForeignKey("Sorteo360.Events.Infrastructure.Database.EntryRuleData", "EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_entry_rule_event");
+                });
+
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.EventData", b =>
                 {
                     b.HasOne("Sorteo360.Events.Infrastructure.Database.AccountData", null)
@@ -2981,6 +3103,16 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasForeignKey("LinkedEventId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_raffle_linked_event");
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleEntryData", b =>
+                {
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.EventData", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_raffle_entry_event");
                 });
 
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.RaffleParticipantData", b =>

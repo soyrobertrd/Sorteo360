@@ -18,6 +18,9 @@ public sealed record FeatureSwitchSetting(
     /// <summary>El sorteo ponderado por boletos nace apagado: solo una fila en <c>true</c> lo enciende.</summary>
     public const string WeightedTicketsKey = "sorteo.weighted-tickets";
 
+    /// <summary>La API de facturas y puntos nace apagada, igual que el ponderado.</summary>
+    public const string ApiEntriesKey = "api.entries";
+
     private static readonly Regex ValidKeyPattern = new(
         @"^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)?$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);

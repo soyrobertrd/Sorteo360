@@ -14,7 +14,7 @@ namespace Sorteo360.Events.Infrastructure.Database;
 /// <summary>
 /// Repositorio EF Core para el padrón persistido de participantes de un sorteo.
 /// </summary>
-public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
+public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepository
 {
     private readonly EventsDbContext _context;
     private readonly ILogger<RaffleParticipantRepository> _logger;
@@ -148,6 +148,17 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
             eventId = rosterId;
 
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            await _context.AcquireRosterLockAsync(rosterId, cancellationToken);
+
+            // Quien tiene facturas vivas no admite reemplazo ni boletos a mano: la anulación restaría de otra cuenta.
+            var invoiced = (await _context.RaffleEntries.AsNoTracking()
+                    .Where(e => e.EventId == rosterId && e.VoidedAt == null && e.Tickets > 0 && e.ParticipantId != null)
+                    .Select(e => e.ParticipantId!.Value)
+                    .Distinct()
+                    .ToListAsync(cancellationToken))
+                .ToHashSet();
+            if (replaceExisting && invoiced.Count > 0)
+                return Result.Failure<RaffleParticipantImportResult, BaseError>(EntryErrors.RosterHasEntries());
 
             List<RaffleParticipantData> existing;
             // Al reemplazar el padrón hay que recordar los boletos de antes de borrarlo.
@@ -258,6 +269,9 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
 
                 if (match is not null)
                 {
+                    if (raw.Tickets is { } requested && requested != match.Tickets && invoiced.Contains(match.Id))
+                        return Result.Failure<RaffleParticipantImportResult, BaseError>(EntryErrors.RosterHasEntries());
+
                     match.FullName = fullName;
                     if (firstName is not null)
                         match.FirstName = firstName;
@@ -476,11 +490,21 @@ public sealed class RaffleParticipantRepository : IRaffleParticipantRepository
             if (normalized.Length == 0)
                 return Result.Success<bool, BaseError>(true);
 
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            await _context.AcquireRosterLockAsync(rosterId, cancellationToken);
+
             var target = await FindByLookupAsync(eventId, normalized, cancellationToken);
             if (target is not null)
             {
+                var removedAt = DateTimeOffset.UtcNow;
+                await _context.RaffleEntries
+                    .Where(e => e.ParticipantId == target.Id && e.VoidedAt == null)
+                    .ExecuteUpdateAsync(
+                        s => s.SetProperty(e => e.VoidedAt, removedAt).SetProperty(e => e.VoidReason, "participant_removed"),
+                        cancellationToken);
                 _context.RaffleParticipants.Remove(target);
                 await _context.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
             }
 
             return Result.Success<bool, BaseError>(true);

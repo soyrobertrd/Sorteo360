@@ -35,6 +35,9 @@ public sealed class AnonymousRoutesTests : IClassFixture<EventsApiFactory>
             // El formulario público de inscripción a las sesiones (con límite de peticiones por IP).
             "v{version:apiVersion}/event-registration/{eventId:guid}/",
             "v{version:apiVersion}/event-registration/{eventId:guid}/sessions",
+            "v{version:apiVersion}/events/{eventId:guid}/entries",
+            "v{version:apiVersion}/events/{eventId:guid}/entries/batch",
+            "v{version:apiVersion}/events/{eventId:guid}/entries/void",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/check-in",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/participants",
             "v{version:apiVersion}/public/feature-switches/",

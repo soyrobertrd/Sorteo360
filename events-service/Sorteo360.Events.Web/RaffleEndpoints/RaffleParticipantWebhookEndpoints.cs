@@ -608,14 +608,12 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         // Una clave de cuenta (ADR-0038) vale para sus eventos y exige firma; si no tiene su forma,
         // se compara con la clave propia del evento.
         ApiKey? accountKey = null;
-        if (ApiKey.PrefixOf(presentedKey) is { } prefix)
+        if (ApiKey.PrefixOf(presentedKey) is not null)
         {
-            var found = await apiKeys.FindByPrefixAsync(prefix, cancellationToken);
+            var found = await AccountKeyAuth.FindAsync(apiKeys, presentedKey, cancellationToken);
             if (found.IsFailure)
                 return (null, found.Error.ToProblem());
-            if (found.Value.HasNoValue
-                || !found.Value.Value.Matches(presentedKey)
-                || found.Value.Value.AccountId != access.AccountId)
+            if (found.Value.HasNoValue || found.Value.Value.AccountId != access.AccountId)
             {
                 return (null, WebhookUnauthorized());
             }
@@ -634,7 +632,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (httpContext.Request.ContentLength > RaffleWebhookSignature.MaxBodyBytes)
             return (null, WebhookBodyTooLarge());
 
-        var body = await ReadBodyAsync(httpContext.Request.Body, cancellationToken);
+        var body = await AccountKeyAuth.ReadBodyAsync(httpContext.Request.Body, cancellationToken);
         if (body is null)
             return (null, WebhookBodyTooLarge());
 
@@ -643,9 +641,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             if (!secrets.Available)
                 return (null, ConnectorErrors.SecretKeyMissing().ToProblem());
 
-            var signature = RaffleWebhookSignature.ReadPresentedSignature(httpContext.Request.Headers);
-            if (!RaffleWebhookSignature.SignatureMatches(
-                    secrets.Decrypt(accountKey.EncryptedSigningSecret), signature, body, clock.GetUtcNow()))
+            if (!AccountKeyAuth.SignatureOk(accountKey, secrets, httpContext.Request.Headers, body, clock.GetUtcNow()))
             {
                 return (null, WebhookUnauthorized());
             }
@@ -673,22 +669,6 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         title: "JSON de webhook inválido",
         statusCode: StatusCodes.Status400BadRequest,
         extensions: new Dictionary<string, object?> { ["code"] = "WEBHOOK_INVALID_JSON" });
-
-    private static async Task<byte[]?> ReadBodyAsync(Stream body, CancellationToken cancellationToken)
-    {
-        var buffer = new byte[RaffleWebhookSignature.MaxBodyBytes + 1];
-        var read = 0;
-
-        while (read < buffer.Length)
-        {
-            var chunk = await body.ReadAsync(buffer.AsMemory(read), cancellationToken);
-            if (chunk == 0)
-                return buffer[..read];
-            read += chunk;
-        }
-
-        return null;
-    }
 
     private static async Task<RaffleParticipantContext> LoadRaffleContextAsync(
         Guid eventId,

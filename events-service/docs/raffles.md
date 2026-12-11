@@ -101,6 +101,37 @@ account key (`api_key`, ADR-0038): it must belong to the event's account and the
 with that key's secret. Anything else is compared with the event's own `webhook_secret`. There is no
 global key. Account keys are managed at `/v1/account/api-keys` (`users:manage`, plans with API).
 
+## Purchase entries (invoices and points)
+
+`POST /v1/events/{eventId}/entries`, `entries/batch` and `entries/void` are anonymous at the ASP level
+and need an account key **with signature** (ADR-0038), both switches `api.entries` and
+`sorteo.weighted-tickets` (born off) and a Pro or Advanced plan. 600 requests per minute per IP.
+
+```json
+{ "reference": "F-001", "amount": 2500.00,
+  "participant": { "fullName": "Ana Pérez", "email": "ana@cliente.com", "employeeCode": "C-9", "phone": "809…" } }
+```
+
+- Send `amount` or `points`, never both. The reply is `{ reference, status, tickets, capped }`
+  (`accepted` or `duplicate`); it never returns roster data.
+- **Rule per event** (`entry-rule`, console): `amountPerTicket`, `pointsPerTicket`,
+  `maxTicketsPerEntry`, `maxTicketsPerPerson`. Tickets = floor(value / unit) **per invoice**: the
+  remainder is not carried over.
+- The per-person cap counts every ticket the person holds. Voiding does not give back what a cap cut.
+- **Idempotent by `reference`** inside the roster: the same data answers `duplicate`; other data is
+  `ENTRY_REFERENCE_CONFLICT`; a voided one is `ENTRY_VOIDED`. A rejected entry stores nothing.
+- A new person is created (`source: "api"`, not checked in) with exactly the earned tickets; zero
+  tickets creates nobody. A draft that requires check-in leaves them out.
+- `batch` (`{ "entries": [...] }`, up to 1,000 and 1 MB) accepts or rejects each row on its own.
+- `void` (`{ reference, reason }`) is for the whole invoice and repeating it does nothing. A person
+  left with 0 tickets leaves the roster.
+- Entries and voids are refused (`ENTRY_RAFFLE_STARTED`) once no raffle of the event is still a
+  draft. Everything that changes a roster's tickets, and `start`, takes the same advisory lock
+  (`RosterLock`).
+- While a person has live invoices the roster cannot be replaced nor their tickets overwritten
+  (`ROSTER_HAS_ENTRIES`). Removing the person voids their invoices.
+- The console lists the last 200 at `GET …/entries` (`raffles:write`).
+
 ## Draw options (off by default)
 
 Three per-raffle options on `raffle`, all off for new and existing raffles (migration

@@ -25,7 +25,10 @@ export type EstiloClasicoKey = (typeof ESTILOS_CLASICOS)[keyof typeof ESTILOS_CL
 /** El sorteo ponderado por boletos también nace apagado. La misma clave que exige el servicio. */
 export const PONDERADO_KEY = 'sorteo.weighted-tickets'
 
-export type NacidaApagadaKey = EstiloClasicoKey | typeof PONDERADO_KEY
+/** La API de facturas y puntos, también apagada de nacimiento; además exige el ponderado. */
+export const API_ENTRADAS_KEY = 'api.entries'
+
+export type NacidaApagadaKey = EstiloClasicoKey | typeof PONDERADO_KEY | typeof API_ENTRADAS_KEY
 
 export const estiloClasicoActivo = (stored: StoredSwitches, key: NacidaApagadaKey): boolean =>
   stored.get(key)?.enabled === true

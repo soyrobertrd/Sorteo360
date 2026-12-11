@@ -78,6 +78,8 @@ import type { CampaignExclusionRow } from './types'
 import type {
   AccountUsersResponse,
   ApiKey,
+  EntryHistoryItem,
+  EntryRule,
   CreateApiKeyRequest,
   CreatedApiKey,
   CreateAccountUserRequest,
@@ -586,6 +588,9 @@ export interface ApiClient {
   /** Participantes vinculados al sorteo (convocatoria + Excel/CSV/TXT + API/Webhook + manuales). */
   listRaffleParticipants(eventId: string): Promise<RaffleParticipantItem[]>
   listRaffleTicketHistory(eventId: string): Promise<RaffleTicketChange[]>
+  getEntryRule(eventId: string): Promise<EntryRule>
+  saveEntryRule(eventId: string, rule: EntryRule): Promise<EntryRule>
+  listRaffleEntries(eventId: string): Promise<EntryHistoryItem[]>
   importRaffleParticipants(
     eventId: string,
     body: ImportRaffleParticipantsRequest,

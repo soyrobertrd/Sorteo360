@@ -1,6 +1,15 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Copy, Globe, Play, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react'
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  Globe,
+  Play,
+  ReceiptText,
+  RefreshCw,
+} from 'lucide-react'
 import { IconoCheckInQr, IconoWebhooks } from '@/components/icons/sorteo360'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -8,7 +17,9 @@ import { Field, TextArea, TextInput, Select } from '@/components/ui/Field'
 import { ErrorNote } from '@/components/ui/Feedback'
 import { config } from '@/lib/config'
 import type { RaffleParticipantInput } from '@/api/types'
+import { useApiEntradas } from '@/features/admin/hooks'
 import { useImportRaffleParticipants, useSetRaffleParticipantCheckIn } from '../hooks'
+import { ReglaEntradasPanel } from './ReglaEntradasPanel'
 
 interface ConexionApiWebhookModalProps {
   eventId: string
@@ -16,7 +27,7 @@ interface ConexionApiWebhookModalProps {
   onSynced?: (message: string) => void
 }
 
-type IntegrationTab = 'api' | 'webhook' | 'checkin'
+type IntegrationTab = 'api' | 'webhook' | 'checkin' | 'entradas'
 
 interface ApiConnectionConfig {
   endpointUrl: string
@@ -187,6 +198,7 @@ export function ConexionApiWebhookModal({
   const [checkinBody, setCheckinBody] = useState(SAMPLE_CHECKIN_WEBHOOK)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
+  const apiEntradas = useApiEntradas()
   const importMutation = useImportRaffleParticipants(eventId)
   const checkInMutation = useSetRaffleParticipantCheckIn(eventId)
 
@@ -359,6 +371,9 @@ export function ConexionApiWebhookModal({
             { id: 'api' as const, label: 'Sincronizar desde API Externa', icon: Globe },
             { id: 'webhook' as const, label: 'Webhook Participantes (POST)', icon: IconoWebhooks },
             { id: 'checkin' as const, label: 'Webhook / API Check-in QR', icon: IconoCheckInQr },
+            ...(apiEntradas
+              ? [{ id: 'entradas' as const, label: 'Facturas y puntos', icon: ReceiptText }]
+              : []),
           ].map((item) => (
             <button
               key={item.id}
@@ -585,6 +600,8 @@ export function ConexionApiWebhookModal({
             </div>
           </div>
         )}
+
+        {tab === 'entradas' && <ReglaEntradasPanel eventId={eventId} baseUrl={apiBase} />}
 
         {(importMutation.error != null || checkInMutation.error != null) && (
           <ErrorNote error={importMutation.error ?? checkInMutation.error} />

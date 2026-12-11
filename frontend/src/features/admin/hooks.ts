@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
 import type { SwitchKey } from './featureCatalogue'
 import {
+  API_ENTRADAS_KEY,
   ESTILOS_CLASICOS,
   estiloClasicoActivo,
   type NacidaApagadaKey,
@@ -115,6 +116,12 @@ export function useEstilosClasicos(): { ruleta: boolean; nombres: boolean } {
     ruleta: estiloClasicoActivo(stored, ESTILOS_CLASICOS.ruleta),
     nombres: estiloClasicoActivo(stored, ESTILOS_CLASICOS.nombres),
   }
+}
+
+/** La API de facturas pide su interruptor y el del ponderado. */
+export function useApiEntradas(): boolean {
+  const { stored } = useFeatureSwitches()
+  return estiloClasicoActivo(stored, API_ENTRADAS_KEY) && estiloClasicoActivo(stored, PONDERADO_KEY)
 }
 
 /** Si se pueden cargar boletos; el plan lo comprueba el servicio al guardar. */

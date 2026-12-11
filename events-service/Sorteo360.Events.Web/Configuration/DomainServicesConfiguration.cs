@@ -111,6 +111,7 @@ public static class DomainServicesConfiguration
         services.AddHostedService<PlanExpirationWorker>();
         services.AddScoped<IRaffleRepository, RaffleRepository>();
         services.AddScoped<IRaffleParticipantRepository, RaffleParticipantRepository>();
+        services.AddScoped<Sorteo360.Events.Core.Raffles.IRaffleEntryRepository, RaffleParticipantRepository>();
         services.AddScoped<IRaffleService, RaffleService>();
         services.AddSingleton<Sorteo360.Events.Web.RaffleEndpoints.RaffleWinnerNotificationWorker>();
         services.AddHostedService(sp => sp.GetRequiredService<Sorteo360.Events.Web.RaffleEndpoints.RaffleWinnerNotificationWorker>());

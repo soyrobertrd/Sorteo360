@@ -17,6 +17,7 @@ import {
   disabledFeatureCount,
   isOwnSwitchOff,
   lastChangeLabel,
+  API_ENTRADAS_KEY,
   PONDERADO_KEY,
   sidebarPreview,
 } from './featureSwitches'
@@ -210,6 +211,18 @@ export function FeatureSwitchesPage() {
                 className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
               />
               Sorteo ponderado por boletos
+            </label>
+            <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-slate-100">
+              <input
+                type="checkbox"
+                checked={estiloClasicoActivo(stored, API_ENTRADAS_KEY)}
+                disabled={setSwitch.isPending(API_ENTRADAS_KEY)}
+                onChange={() =>
+                  setSwitch.set(API_ENTRADAS_KEY, !estiloClasicoActivo(stored, API_ENTRADAS_KEY))
+                }
+                className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
+              />
+              API de facturas y puntos (requiere el sorteo ponderado)
             </label>
           </Card>
 

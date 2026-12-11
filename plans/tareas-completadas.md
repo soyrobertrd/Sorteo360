@@ -3228,3 +3228,13 @@ Los pendientes 2, 4, 5 y 7 tienen la misma causa: las tablas hijas no tienen fil
 - **Próxima auditoría.** Lanzar `/security-audit` con perfil `standard` en `...\security-audit-skill\sorteo360\run-2`. La corrida leerá el ledger y los hallazgos de run-1 como corrida previa.
 - **Validadores en Windows.** Los validadores del skill no leen archivos en Windows porque Node no tiene `O_NOFOLLOW`. Usa el envoltorio guardado junto a la evidencia, que llama a `validateDocument` sin cambios: `node ...\run-1\validate-windows.cjs findings|ledger <archivo.json>`.
 - **Disco.** Las imágenes `mcr.microsoft.com/dotnet/sdk:10.0` y `quay.io/keycloak/keycloak:26.6` siguen descargadas, y la caché de NuGet está en el scratch. Se pueden borrar cuando ya no hagan falta.
+
+
+## S2, API de puntos y facturas (2026-12-11)
+
+Hecha en tres partes: claves de API por cuenta con firma obligatoria (ADR-0038); regla de conversión por
+evento y `POST /entries` idempotente por `reference`, tras el interruptor `api.entries`; lote, anulación
+total, protección del padrón e historial en la consola. Decidido por Robert (2026-12-10): sobrante por
+factura, anulación solo total, se aceptan facturas mientras algún sorteo del evento esté en borrador,
+planes Pro y Avanzado, tope por persona sobre el total de boletos. Contrato en
+`events-service/docs/raffles.md`.

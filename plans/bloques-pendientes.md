@@ -44,21 +44,12 @@ una tarea, moverla a `tareas-completadas.md`.
 - [ ] Prueba de escala (laptop, 2026-12-10, sola): solo pasan las puertas. Importar 30 s, padrón
       2,75 s, check-in p95 185 ms, cada giro p50 372 ms / p95 2,8 s, iniciar 29 s, acta 38 s. El giro
       salió peor que el 2026-11-26 (157 / 296 ms): comparar contra HEAD sin S1 o medir en el servidor.
-- [ ] Siguiente: S2, con el encargo de `prompt-s2.md`.
 
-### S2, API de puntos y facturas (sin commit ni despliegue)
+### S2, API de puntos y facturas (hecha en la rama `feat/boletos-y-claves-api`, sin despliegue)
 
-Decidido por Robert (2026-12-10): claves propias con firma obligatoria; sobrante calculado por
-factura; anulación solo total; se aceptan facturas mientras algún sorteo del evento esté en
-borrador; planes Pro y Avanzado; webhooks con las claves nuevas y sin clave global. Tope por
-persona sobre el total de boletos.
-
-- [ ] Parte 2: regla de conversión por evento y `POST /v1/events/{eventId}/entries` (idempotente por
-      `reference`), interruptor `api.entries`, cerrar la carrera con el arranque del sorteo.
-- [ ] Parte 3: `entries/batch`, `entries/void`, bloqueo de cargas con boletos o de reemplazo si hay
-      entradas, historial en la consola.
-- [ ] Al desplegar la parte 1: comprobar que ningún evento tenga `webhook_secret` vacío
-      (`docs/deploy-sorteo360.md` §8.2).
+- [ ] Probar en la app con el stack levantado: crear una clave, guardar la regla y mandar facturas.
+- [ ] Al desplegar: comprobar que ningún evento tenga `webhook_secret` vacío
+      (`docs/deploy-sorteo360.md` §8.2) y encender «Sorteo ponderado» y «API de facturas y puntos».
 
 ### Después
 

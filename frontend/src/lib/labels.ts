@@ -575,6 +575,8 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   RAFFLE_LINK_INVALID: 'No se pudo vincular el sorteo a ese evento.',
   USER_NOT_FOUND: 'El usuario no existe.',
   API_KEY_NOT_FOUND: 'La clave no existe.',
+  ROSTER_HAS_ENTRIES:
+    'El padrón tiene facturas registradas: no se puede reemplazar ni cambiar a mano los boletos de quien las tiene.',
   USER_EMAIL_TAKEN: 'Ya hay un usuario con ese correo.',
   USER_ROLE_NOT_ALLOWED: 'No puede asignar ese rol.',
   USER_CANNOT_DISABLE_SELF: 'No puede desactivarse a sí mismo.',

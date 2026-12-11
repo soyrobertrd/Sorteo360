@@ -81,6 +81,8 @@ import type { CampaignExclusionRow } from './types'
 import type {
   AccountUsersResponse,
   ApiKey,
+  EntryHistoryItem,
+  EntryRule,
   CreateApiKeyRequest,
   CreatedApiKey,
   CreateAccountUserRequest,
@@ -1497,6 +1499,21 @@ export class HttpApiClient implements ApiClient {
 
   listRaffleParticipants(eventId: string): Promise<RaffleParticipantItem[]> {
     return request(`/v1/events/${eventId}/raffle/participants`)
+  }
+
+  getEntryRule(eventId: string): Promise<EntryRule> {
+    return request(`/v1/events/${eventId}/entry-rule`)
+  }
+
+  saveEntryRule(eventId: string, rule: EntryRule): Promise<EntryRule> {
+    return request(`/v1/events/${eventId}/entry-rule`, {
+      method: 'PUT',
+      body: JSON.stringify(rule),
+    })
+  }
+
+  listRaffleEntries(eventId: string): Promise<EntryHistoryItem[]> {
+    return request(`/v1/events/${eventId}/entries`)
   }
 
   listRaffleTicketHistory(eventId: string): Promise<RaffleTicketChange[]> {

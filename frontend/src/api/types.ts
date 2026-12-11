@@ -247,6 +247,7 @@ export type ApiErrorCode =
   | 'RAFFLE_LINK_INVALID'
   | 'USER_NOT_FOUND'
   | 'API_KEY_NOT_FOUND'
+  | 'ROSTER_HAS_ENTRIES'
   | 'USER_EMAIL_TAKEN'
   | 'USER_ROLE_NOT_ALLOWED'
   | 'USER_CANNOT_DISABLE_SELF'
@@ -2355,6 +2356,27 @@ export interface AccountUser {
   enabled: boolean
   role: AccountUserRole | null
   createdAt: string | null
+}
+
+/** La regla que convierte montos y puntos en boletos (`/v1/events/{id}/entry-rule`). */
+export interface EntryRule {
+  amountPerTicket: number | null
+  pointsPerTicket: number | null
+  maxTicketsPerEntry: number | null
+  maxTicketsPerPerson: number | null
+}
+
+/** Una factura recibida por la API, para el historial de la consola. */
+export interface EntryHistoryItem {
+  reference: string
+  amount: number | null
+  points: number | null
+  tickets: number
+  capped: boolean
+  fullName: string | null
+  createdAt: string
+  voidedAt: string | null
+  voidReason: string | null
 }
 
 /** `GET /v1/account/api-keys`: una clave de API de la cuenta, sin secretos (ADR-0038). */

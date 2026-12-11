@@ -77,6 +77,11 @@ public static class AccountErrors
         "FEATURE_DISABLED",
         ErrorKind.Forbidden);
 
+    public static BaseError ApiEntriesDisabled() => new(
+        "La API de facturas y puntos todavía no está activada.",
+        "FEATURE_DISABLED",
+        ErrorKind.Forbidden);
+
     public static BaseError FeatureNotIncluded(string feature) => new(
         $"Tu plan actual no incluye la función '{feature}'.",
         "PLAN_FEATURE_NOT_INCLUDED",

@@ -103,6 +103,8 @@ import type {
   AccountUserRole,
   AccountUsersResponse,
   ApiKey,
+  EntryHistoryItem,
+  EntryRule,
   CreateApiKeyRequest,
   CreatedApiKey,
   CreateAccountUserRequest,
@@ -5835,6 +5837,45 @@ export class MockApiClient implements ApiClient {
       }
     }
     return this.importarPadron(eventId, body)
+  }
+
+  // shortcut: el mock guarda la regla en memoria y no recibe facturas.
+  private entryRules = new Map<string, EntryRule>()
+
+  async getEntryRule(eventId: string): Promise<EntryRule> {
+    await this.delay()
+    return structuredClone(
+      this.entryRules.get(eventId) ?? {
+        amountPerTicket: null,
+        pointsPerTicket: null,
+        maxTicketsPerEntry: null,
+        maxTicketsPerPerson: null,
+      },
+    )
+  }
+
+  async saveEntryRule(eventId: string, rule: EntryRule): Promise<EntryRule> {
+    await this.delay()
+    if (rule.amountPerTicket == null && rule.pointsPerTicket == null)
+      throw rechazoDeCampo('amountPerTicket', 'Indique el monto o los puntos que valen un boleto.')
+    const on = (key: string) => this.featureSwitches.some((r) => r.key === key && r.enabled)
+    if (!on('api.entries') || !on('sorteo.weighted-tickets'))
+      throw new ApiError(
+        'La API de facturas y puntos todavía no está activada.',
+        403,
+        undefined,
+        'FEATURE_DISABLED',
+      )
+    const plan = this.currentAccountRecord().plan
+    if (!getPlanDefinition(plan).features.api || !planPorClave(plan).sorteoPonderado)
+      throw rechazo('PLAN_FEATURE_NOT_INCLUDED', 403)
+    this.entryRules.set(eventId, structuredClone(rule))
+    return structuredClone(rule)
+  }
+
+  async listRaffleEntries(): Promise<EntryHistoryItem[]> {
+    await this.delay()
+    return []
   }
 
   async listRaffleTicketHistory(eventId: string): Promise<RaffleTicketChange[]> {
