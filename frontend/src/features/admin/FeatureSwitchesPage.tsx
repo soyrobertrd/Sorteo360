@@ -17,6 +17,7 @@ import {
   disabledFeatureCount,
   isOwnSwitchOff,
   lastChangeLabel,
+  PONDERADO_KEY,
   sidebarPreview,
 } from './featureSwitches'
 import { useFeatureSwitches, useSetFeatureSwitch } from './hooks'
@@ -191,6 +192,26 @@ export function FeatureSwitchesPage() {
               </Link>
             </Card>
           </div>
+
+          <Card className="p-5">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Funciones nuevas</h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Vienen desactivadas. El sorteo ponderado además requiere plan Pro o Avanzado; apagarlo
+              frena las cargas nuevas, no quita los boletos ya cargados.
+            </p>
+            <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-slate-100">
+              <input
+                type="checkbox"
+                checked={estiloClasicoActivo(stored, PONDERADO_KEY)}
+                disabled={setSwitch.isPending(PONDERADO_KEY)}
+                onChange={() =>
+                  setSwitch.set(PONDERADO_KEY, !estiloClasicoActivo(stored, PONDERADO_KEY))
+                }
+                className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
+              />
+              Sorteo ponderado por boletos
+            </label>
+          </Card>
 
           <Card className="p-5">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">

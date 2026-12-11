@@ -61,6 +61,7 @@ import type {
   RaffleParticipantItem,
   ImportRaffleParticipantsRequest,
   ImportRaffleParticipantsResponse,
+  RaffleTicketChange,
   PagedResponse,
   PublicEvento,
   PublicEventoDetail,
@@ -1479,6 +1480,10 @@ export class HttpApiClient implements ApiClient {
 
   listRaffleParticipants(eventId: string): Promise<RaffleParticipantItem[]> {
     return request(`/v1/events/${eventId}/raffle/participants`)
+  }
+
+  listRaffleTicketHistory(eventId: string): Promise<RaffleTicketChange[]> {
+    return request(`/v1/events/${eventId}/raffle/participants/ticket-history`)
   }
 
   importRaffleParticipants(

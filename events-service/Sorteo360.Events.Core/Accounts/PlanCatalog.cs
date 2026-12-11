@@ -28,7 +28,7 @@ public static class PlanCatalog
                 ProjectorEnabled: false,
                 ApiEnabled: false,
                 CustomBrandingEnabled: false,
-                MonthlyPriceDop: 0m),
+                MonthlyPriceDop: 0m, WeightedTicketsEnabled: false),
             [Basic] = new PlanDefinition(
                 Key: Basic,
                 DisplayName: "Básico",
@@ -41,7 +41,7 @@ public static class PlanCatalog
                 ProjectorEnabled: true,
                 ApiEnabled: false,
                 CustomBrandingEnabled: true,
-                MonthlyPriceDop: 2900m),
+                MonthlyPriceDop: 2900m, WeightedTicketsEnabled: false),
             [Pro] = new PlanDefinition(
                 Key: Pro,
                 DisplayName: "Pro",
@@ -54,7 +54,7 @@ public static class PlanCatalog
                 ProjectorEnabled: true,
                 ApiEnabled: true,
                 CustomBrandingEnabled: true,
-                MonthlyPriceDop: 7900m),
+                MonthlyPriceDop: 7900m, WeightedTicketsEnabled: true),
             [Advanced] = new PlanDefinition(
                 Key: Advanced,
                 DisplayName: "Avanzado",
@@ -67,7 +67,7 @@ public static class PlanCatalog
                 ProjectorEnabled: true,
                 ApiEnabled: true,
                 CustomBrandingEnabled: true,
-                MonthlyPriceDop: 19900m),
+                MonthlyPriceDop: 19900m, WeightedTicketsEnabled: true),
         };
 
     public static bool IsValidPlan(string? key) =>
@@ -125,4 +125,5 @@ public sealed record PlanDefinition(
     bool ProjectorEnabled,
     bool ApiEnabled,
     bool CustomBrandingEnabled,
-    decimal MonthlyPriceDop);
+    decimal MonthlyPriceDop,
+    bool WeightedTicketsEnabled);

@@ -43,6 +43,7 @@ public record RaffleAttendeeResponse
     public string LastName { get; init; } = string.Empty;
     public string? Company { get; init; }
     public bool Qualified { get; init; }
+    public int Tickets { get; init; }
     public string? ExclusionReason { get; init; }
 
     /// <summary><c>included</c> o <c>excluded</c>, haya ganado o no; nulo sin decisión manual.</summary>
@@ -70,6 +71,7 @@ public record RaffleAttendeeResponse
         LastName = attendee.LastName,
         Company = attendee.Company,
         Qualified = attendee.Qualified,
+        Tickets = attendee.Tickets,
         ExclusionReason = attendee.ExclusionReason,
         ManualDecision = attendee.ManualDecision,
         OverruledReason = attendee.OverruledReason,

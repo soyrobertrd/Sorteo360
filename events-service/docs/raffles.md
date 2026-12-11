@@ -111,3 +111,21 @@ Three per-raffle options on `raffle`, all off for new and existing raffles (migr
   member is the winner of record (handover, email, code); `winner_group` names the group.
 
 The acta prints the round segment, the winning group and the alternate promotion.
+
+## Tickets (weighted draw)
+
+Every roster row has `tickets` (1 by default, 1 to `RaffleParticipant.MaxTickets` = 10,000), set by
+the file column "Boletos", the manual form, `participants/import` or the webhook (`tickets` /
+`boletos`). A load without it keeps the stored value; an invalid one rejects the row
+(`invalid_tickets`). `start` freezes it on `raffle_attendee`, so later roster edits do not count.
+`PrizeDrawing` picks one ticket among the candidates (alternates too, without repeating a person);
+in a group prize the group is still uniform and the member is weighted. With everybody on 1 the draw
+is the same as before, so there is no per-raffle switch. The draw stores `winner_tickets` and
+`pool_tickets`; the screen and the acta show them only when `pool_tickets > eligible_pool_size`.
+Connectors (`roster_url`, lookup) do not map tickets yet.
+
+Loading more than 1 ticket needs both the global switch `sorteo.weighted-tickets` (born off: only a
+stored `true` enables it) and a Pro or Advanced plan; otherwise the whole load is refused
+(`FEATURE_DISABLED` / `PLAN_FEATURE_NOT_INCLUDED`). Turning the switch off stops new loads and keeps
+the tickets already stored. Every change is recorded in `raffle_ticket_change` (who, from, to, when;
+it survives a roster replacement) and read at `GET …/raffle/participants/ticket-history` (last 200).

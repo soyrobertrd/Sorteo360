@@ -72,6 +72,11 @@ public static class AccountErrors
         "PLAN_USER_LIMIT",
         ErrorKind.Conflict);
 
+    public static BaseError WeightedTicketsDisabled() => new(
+        "El sorteo ponderado por boletos todavía no está activado.",
+        "FEATURE_DISABLED",
+        ErrorKind.Forbidden);
+
     public static BaseError FeatureNotIncluded(string feature) => new(
         $"Tu plan actual no incluye la función '{feature}'.",
         "PLAN_FEATURE_NOT_INCLUDED",

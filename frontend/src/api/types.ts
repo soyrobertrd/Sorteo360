@@ -1764,6 +1764,9 @@ export interface PrizeDrawSummary {
   /** Quién sorteó, para la bitácora. Opcional hasta que el servicio lo sirva. */
   drawnByName?: string | null
   eligiblePoolSize: number
+  /** Boletos del ganador y del bombo; ponderado solo si `poolTickets > eligiblePoolSize`. */
+  winnerTickets?: number
+  poolTickets?: number
   /** Las dos reglas con que se sorteó: cambian a mitad del sorteo y aplican desde el próximo. */
   onePrizePerPerson: boolean
   onePrizePerCompany: boolean
@@ -2058,6 +2061,7 @@ export type AttendanceStatus = 'ok' | 'stale' | 'unavailable'
 
 /** Un asistente, calificado o con el único motivo por el que no. */
 export interface RaffleAttendeeResponse {
+  tickets?: number
   /** Nulo si la persona entró solo con su ID. */
   email: string | null
   /** La clave interna de la persona en el evento (el correo, o `id:` + su ID). No se muestra. */
@@ -2137,6 +2141,8 @@ export interface EligibleParticipantResponse {
  */
 export interface EligibleResponse {
   count: number
+  /** Boletos en el bombo; mayor que `count` solo si el sorteo es ponderado. */
+  tickets?: number
   participants: EligibleParticipantResponse[]
 }
 
@@ -2226,6 +2232,8 @@ export interface RaffleParticipantInput {
   phone?: string | null
   qrCode?: string | null
   checkedIn?: boolean
+  /** Peso en el bombo, entero de 1 a 10 000. Sin dato se conserva el que tenía (1 si es nuevo). */
+  tickets?: number | null
 }
 
 export interface ImportRaffleParticipantsRequest {
@@ -2239,6 +2247,8 @@ export interface RaffleParticipantItem {
   id: string
   /** Número de boleto al azar y único en el sorteo (`482-917`). Opcional hasta que el servicio lo sirva. */
   ticketNumber?: string | null
+  /** Cuántos boletos tiene en el bombo. */
+  tickets?: number
   fullName: string
   firstName?: string | null
   lastName?: string | null
@@ -2265,6 +2275,16 @@ export interface RaffleParticipantItem {
   exclusionReason?: string | null
 }
 
+/** Un cambio en los boletos de una persona: de cuántos a cuántos, quién y cuándo. */
+export interface RaffleTicketChange {
+  fullName: string
+  previousTickets: number
+  newTickets: number
+  changedByName: string | null
+  source: string
+  changedAt: string
+}
+
 export interface ImportRaffleParticipantsResponse {
   imported: number
   updated: number
@@ -2276,7 +2296,7 @@ export interface ImportRaffleParticipantsResponse {
 
 export interface RaffleParticipantImportRejection {
   row: number
-  reason: 'missing_email_and_id'
+  reason: 'missing_email_and_id' | 'invalid_tickets'
 }
 
 // ---------- Cuentas: registro y activación (events-service, plans/reglas.md §9.3) ----------

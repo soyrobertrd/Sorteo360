@@ -16,6 +16,9 @@ public interface IPlanLimitGuard
     Task<Result<PlanParticipantLimitCheck, BaseError>> CheckParticipantLimitAsync(
         Guid eventId, int resultingTotal, int currentCount, CancellationToken cancellationToken);
     Task<UnitResult<BaseError>> EnsureFeatureEnabledAsync(Guid accountId, string featureKey, CancellationToken cancellationToken);
+
+    /// <summary>Exige el interruptor encendido y un plan con sorteo ponderado para cargar boletos.</summary>
+    Task<UnitResult<BaseError>> EnsureWeightedTicketsAsync(Guid eventId, CancellationToken cancellationToken);
 }
 
 public sealed record PlanParticipantLimitCheck(bool Allowed, int? Limit, int? Remaining);

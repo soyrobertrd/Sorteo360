@@ -227,6 +227,7 @@ function SorteoEjecucionClasica() {
     MUESTRA_RULETA,
   )
   const eligibleCount = eligible.data?.count
+  const boletos = eligible.data?.tickets ?? 0
 
   const spinTo = (drawn: PrizeResponse, pool: EligibleParticipantResponse[]) => {
     const winner = liveDraw(drawn)
@@ -680,6 +681,7 @@ function SorteoEjecucionClasica() {
                       {eligibleCount === 1
                         ? '1 participante elegible'
                         : `${eligibleCount} participantes elegibles`}
+                      {boletos > eligibleCount && ` · ${boletos.toLocaleString('es-DO')} boletos`}
                     </p>
                   )}
                   {premioActivo && !turn && (eligibleCount === 0 || poolCounts) && (

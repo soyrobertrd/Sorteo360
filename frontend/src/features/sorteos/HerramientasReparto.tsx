@@ -12,6 +12,7 @@ import { ErrorNote } from '@/components/ui/Feedback'
 import { Field, TextArea, TextInput } from '@/components/ui/Field'
 import { descargarBlob } from '@/lib/download'
 import { useGuardado } from '@/lib/useGuardado'
+import { EscenarioSorteo } from './EscenarioSorteo'
 
 const MAX_TEXTO = 80
 
@@ -105,6 +106,25 @@ function Acciones({ vista }: { vista: QuickSplitView }) {
   )
 }
 
+function Animacion({ vista, onClose }: { vista: QuickSplitView; onClose: () => void }) {
+  // Amigo secreto: las parejas no salen en pantalla, solo se barajan los nombres.
+  const secreto = vista.mode === 'secret_friend'
+  return (
+    <EscenarioSorteo
+      titulo={secreto ? 'Amigo secreto' : 'Sorteo al azar'}
+      pasos={
+        secreto
+          ? [{ etiqueta: 'Mezclando nombres', valores: ['¡Los enlaces están listos!'] }]
+          : vista.groups.map((g, i) => ({ etiqueta: titulo(vista, i), valores: g.items }))
+      }
+      nombres={
+        secreto ? vista.groups.map((g) => g.name ?? '') : vista.groups.flatMap((g) => g.items)
+      }
+      onClose={onClose}
+    />
+  )
+}
+
 /** Una de las herramientas de reparto. Se monta con `key={modo}`: cada modo guarda lo suyo. */
 export function Reparto({ modo }: { modo: QuickSplitMode }) {
   const { ayuda, boton, minimo } = MODOS[modo]
@@ -128,8 +148,12 @@ export function Reparto({ modo }: { modo: QuickSplitMode }) {
         teams: modo === 'teams' ? Number(cuantos) : null,
         website,
       }),
-    onSuccess: setGuardado,
+    onSuccess: (r) => {
+      setGuardado(r)
+      setEscenario(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    },
   })
+  const [escenario, setEscenario] = useState(false)
 
   const personas = lineas(personasTxt)
   const temas = modo === 'topics' ? lineas(temasTxt) : []
@@ -225,6 +249,10 @@ export function Reparto({ modo }: { modo: QuickSplitMode }) {
             <>
               <Bloques vista={vista} />
               {vista.shareId && <Acciones vista={vista} />}
+              <Button type="button" variant="outline" size="sm" onClick={() => setEscenario(true)}>
+                Ver animación
+              </Button>
+              {escenario && <Animacion vista={vista} onClose={() => setEscenario(false)} />}
               <p role="status" className="text-sm text-muted-foreground">
                 Disponible hasta {cuando(vista.expiresAt)}; desde entonces podrás sortear otra vez.
               </p>
@@ -243,6 +271,7 @@ export function Reparto({ modo }: { modo: QuickSplitMode }) {
 /** Lo que ve quien abre un enlace: su amigo secreto o el resultado compartido. */
 export function RepartoCompartido({ id, secreto }: { id: string; secreto: boolean }) {
   const [visto, setVisto] = useState(false)
+  const [escenario, setEscenario] = useState(false)
   const reparto = useQuery({
     queryKey: ['quick-split', id],
     queryFn: () => api.getQuickSplit(id),
@@ -266,9 +295,26 @@ export function RepartoCompartido({ id, secreto }: { id: string; secreto: boolea
         <>
           <p className="mt-3 text-sm text-muted-foreground">Te toca regalarle a</p>
           <p className="mt-1 text-3xl font-black break-words">{pareja.items[0]}</p>
+          {escenario && (
+            <EscenarioSorteo
+              titulo="Tu amigo secreto"
+              pasos={[{ etiqueta: 'Te toca regalarle a', valores: [pareja.items[0]] }]}
+              // El enlace solo conoce a su pareja: por la ruleta no pasan nombres de nadie.
+              nombres={['¿Quién será?', '🎁', '🤫']}
+              onClose={() => setEscenario(false)}
+            />
+          )}
         </>
       ) : (
-        <Button type="button" size="lg" className="mt-4" onClick={() => setVisto(true)}>
+        <Button
+          type="button"
+          size="lg"
+          className="mt-4"
+          onClick={() => {
+            setVisto(true)
+            setEscenario(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+          }}
+        >
           Ver a quién le regalo
         </Button>
       )}

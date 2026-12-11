@@ -23,6 +23,8 @@ public sealed record Attendee(
 {
     /// <summary>El correo de la persona, o nulo si entró solo con su ID.</summary>
     public string? Email => PersonIdentity.EmailOf(IdentityKey);
+
+    public int Tickets { get; init; } = 1;
 }
 
 /// <summary>

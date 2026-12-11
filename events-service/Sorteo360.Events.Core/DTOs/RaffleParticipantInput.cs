@@ -17,7 +17,8 @@ public sealed record RaffleParticipantInput(
     bool? CheckedIn = null,
     string? FirstName = null,
     string? LastName = null,
-    string? Location = null);
+    string? Location = null,
+    int? Tickets = null);
 
 /// <summary>Resultado consolidado de una importación o sincronización de participantes del sorteo.</summary>
 public sealed record RaffleParticipantImportResult(
@@ -34,5 +35,8 @@ public sealed record RaffleParticipantImportRejection(int Row, string Reason)
 {
     /// <summary>La fila no trae correo ni ID: no hay cómo reconocer a la persona.</summary>
     public const string MissingEmailAndId = "missing_email_and_id";
+
+    /// <summary>Los boletos no son un entero de 1 a <see cref="RaffleParticipant.MaxTickets"/>.</summary>
+    public const string InvalidTickets = "invalid_tickets";
 }
 

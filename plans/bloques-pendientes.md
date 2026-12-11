@@ -36,6 +36,16 @@ una tarea, moverla a `tareas-completadas.md`.
 5. Nombre del repo nuevo (el remote sigue en `mitur-git/pgti360`).
 6. Hosting: seguir en Contabo o probar Railway/Fly (`docs/deploy-paas-railway-fly.md`, sin ejecutar).
 
+### S1, sorteo ponderado (2026-12-10, sin commit ni despliegue)
+
+- [ ] Hacer un sorteo ponderado en la app (con el stack levantado) antes de desplegar.
+- [ ] Al desplegar: encender «Sorteo ponderado por boletos» en Admin → Interruptores (nace apagado).
+- [ ] Mapear los boletos en los conectores (`roster_url`, consulta externa), si un cliente lo pide.
+- [ ] Prueba de escala (laptop, 2026-12-10, sola): solo pasan las puertas. Importar 30 s, padrón
+      2,75 s, check-in p95 185 ms, cada giro p50 372 ms / p95 2,8 s, iniciar 29 s, acta 38 s. El giro
+      salió peor que el 2026-11-26 (157 / 296 ms): comparar contra HEAD sin S1 o medir en el servidor.
+- [ ] Siguiente: S2, con el encargo de `prompt-s2.md`.
+
 ### Después
 
 - [ ] Roadmap de modalidades 2027 (`roadmap-sorteos-2027.md`, desde el 8 de enero).

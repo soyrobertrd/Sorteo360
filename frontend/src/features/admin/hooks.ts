@@ -7,7 +7,8 @@ import type { SwitchKey } from './featureCatalogue'
 import {
   ESTILOS_CLASICOS,
   estiloClasicoActivo,
-  type EstiloClasicoKey,
+  type NacidaApagadaKey,
+  PONDERADO_KEY,
   isSwitchEnabled,
   NO_STORED_SWITCHES,
   replaceRow,
@@ -27,7 +28,7 @@ const CINCO_MINUTOS = 5 * 60_000
 const PLAZO_DE_LECTURA = 3_000
 
 interface SwitchVariables {
-  key: SwitchKey | EstiloClasicoKey
+  key: SwitchKey | NacidaApagadaKey
   enabled: boolean
 }
 
@@ -101,8 +102,8 @@ export function useSetFeatureSwitch() {
     select: (m) => (m.state.variables as SwitchVariables).key,
   })
   return {
-    set: (key: SwitchKey | EstiloClasicoKey, enabled: boolean) => mutation.mutate({ key, enabled }),
-    isPending: (key: SwitchKey | EstiloClasicoKey) => pendientes.includes(key),
+    set: (key: SwitchKey | NacidaApagadaKey, enabled: boolean) => mutation.mutate({ key, enabled }),
+    isPending: (key: SwitchKey | NacidaApagadaKey) => pendientes.includes(key),
     error: mutation.error,
   }
 }
@@ -114,6 +115,11 @@ export function useEstilosClasicos(): { ruleta: boolean; nombres: boolean } {
     ruleta: estiloClasicoActivo(stored, ESTILOS_CLASICOS.ruleta),
     nombres: estiloClasicoActivo(stored, ESTILOS_CLASICOS.nombres),
   }
+}
+
+/** Si se pueden cargar boletos; el plan lo comprueba el servicio al guardar. */
+export function useSorteoPonderado(): boolean {
+  return estiloClasicoActivo(useFeatureSwitches().stored, PONDERADO_KEY)
 }
 
 /**

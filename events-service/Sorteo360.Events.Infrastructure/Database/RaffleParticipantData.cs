@@ -20,6 +20,7 @@ internal sealed class RaffleParticipantData
     public string? Phone { get; set; }
     public string QrCode { get; set; } = string.Empty;
     public string TicketNumber { get; set; } = string.Empty;
+    public int Tickets { get; set; } = 1;
     public bool CheckedIn { get; set; }
     public DateTimeOffset? CheckedInAt { get; set; }
 

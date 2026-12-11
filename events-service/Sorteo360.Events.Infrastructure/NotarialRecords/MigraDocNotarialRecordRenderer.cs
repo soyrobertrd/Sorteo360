@@ -314,6 +314,8 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
         }
 
         section.AddParagraph("El grupo es cuántas personas podían ganar en ese sorteo.");
+        if (log.Any(l => l.Weighted))
+            section.AddParagraph("Sorteo ponderado: cada boleto tiene la misma probabilidad de salir.");
 
         Table? table = null;
         for (var i = 0; i < log.Count; i++)
@@ -335,6 +337,14 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
                 winner = line.PresenceNote is null
                     ? $"{winner} (sin confirmar su presencia)"
                     : $"{winner} (sin confirmar su presencia: {line.PresenceNote})";
+            if (line.Weighted)
+            {
+                // En un premio grupal o por suplencia la probabilidad no es boletos sobre total.
+                var odds = line.WinnerGroup is null && !line.FromAlternate
+                    ? $", {(100.0 * line.WinnerTickets / line.PoolTickets).ToString("0.##", Spanish)} %"
+                    : string.Empty;
+                winner = $"{winner} (boletos: {FormatCount(line.WinnerTickets)} de {FormatCount(line.PoolTickets)}{odds})";
+            }
             row.Cells[3].AddParagraph(winner);
             row.Cells[4].AddParagraph(FormatCount(line.EligiblePoolSize));
 
@@ -399,6 +409,7 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
         section.AddParagraph(
             $"Las {FormatCount(annex.Count)} personas que estaban en el sorteo, por apellido y nombre.");
 
+        var weighted = annex.Any(p => p.Tickets > 1);
         Table? table = null;
         for (var i = 0; i < annex.Count; i++)
         {
@@ -408,7 +419,8 @@ public sealed class MigraDocNotarialRecordRenderer : INotarialRecordRenderer
 
             var row = table!.AddRow();
             row.Cells[0].AddParagraph(participant.Number.ToString(Spanish));
-            row.Cells[1].AddParagraph(participant.Name);
+            row.Cells[1].AddParagraph(
+                weighted ? $"{participant.Name} (boletos: {FormatCount(participant.Tickets)})" : participant.Name);
             row.Cells[2].AddParagraph(participant.Company ?? string.Empty);
         }
     }

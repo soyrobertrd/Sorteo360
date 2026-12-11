@@ -123,7 +123,7 @@ public sealed class FeatureSwitchEndpoints : IEndpoint
         return Results.Ok(FeatureSwitchHttpResponse.From(result.Value));
     }
 
-    private static (Guid? Id, string? Name) ResolveActor(ClaimsPrincipal user)
+    internal static (Guid? Id, string? Name) ResolveActor(ClaimsPrincipal user)
     {
         var sub = user.FindFirstValue("sub") ?? user.FindFirstValue(ClaimTypes.NameIdentifier);
         Guid? id = Guid.TryParse(sub, out var parsed) ? parsed : null;

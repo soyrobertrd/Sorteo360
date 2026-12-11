@@ -67,6 +67,9 @@ public sealed record RaffleAttendee(
     /// <summary>Ubicación del padrón, leída junto con la fila congelada (no se guarda en ella).</summary>
     public string? Location { get; init; }
 
+    /// <summary>Boletos congelados al arrancar: el peso de la persona en el bombo.</summary>
+    public int Tickets { get; init; } = 1;
+
     /// <summary>El correo de la persona, o nulo si entró solo con su ID.</summary>
     public string? Email => PersonIdentity.EmailOf(IdentityKey);
 
@@ -139,6 +142,9 @@ public sealed record RaffleAttendee(
             manual?.DecidedById,
             manual?.DecidedAt,
             manual?.Note,
-            classified.OverruledReason);
+            classified.OverruledReason)
+        {
+            Tickets = attendee.Tickets,
+        };
     }
 }

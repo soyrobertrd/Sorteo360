@@ -549,6 +549,15 @@ export function useRaffleParticipants(eventId: string) {
   })
 }
 
+/** Se lee al abrir el historial; sin caché, para ver el cambio recién hecho. */
+export function useRaffleTicketHistory(eventId: string) {
+  return useQuery({
+    queryKey: ['raffle-ticket-history', eventId],
+    queryFn: () => api.listRaffleTicketHistory(eventId),
+    gcTime: 0,
+  })
+}
+
 export function useImportRaffleParticipants(eventId: string) {
   const invalidate = useInvalidateRaffles()
   return useMutation({

@@ -51,7 +51,10 @@ public sealed class RosterAttendanceSource : IAttendanceSource
             LastName: lastName,
             Company: participant.RuleGroup,
             Origin: AttendeeOrigin.Invited,
-            CheckedInAt: participant.CheckedInAt ?? participant.UpdatedAt);
+            CheckedInAt: participant.CheckedInAt ?? participant.UpdatedAt)
+        {
+            Tickets = participant.Tickets,
+        };
     }
 
     private static (string FirstName, string LastName) SplitFullName(string fullName)

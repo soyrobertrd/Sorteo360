@@ -45,6 +45,11 @@ public sealed record PrizeDrawSummary(
     /// <summary>Si el ganador era el suplente de un sorteo anulado del premio.</summary>
     public bool FromAlternate { get; init; }
 
+    public int WinnerTickets { get; init; } = 1;
+
+    /// <summary>Mayor que <c>EligiblePoolSize</c> solo si alguien del bombo tenía más de un boleto.</summary>
+    public int PoolTickets { get; init; }
+
     /// <summary><c>confirmed</c>, <c>unconfirmed</c> o nulo (nadie marcó la presencia).</summary>
     public string? PresenceStatus { get; init; }
 
@@ -88,6 +93,8 @@ public sealed record PrizeDrawSummary(
             WinnerGroup = draw.WinnerGroup,
             AlternateNames = draw.AlternateNames,
             FromAlternate = draw.FromAlternate,
+            WinnerTickets = draw.WinnerTickets,
+            PoolTickets = draw.PoolTickets,
             PresenceStatus = draw.PresenceStatus,
             PresenceNote = draw.PresenceNote,
             PresenceResolvedAt = draw.PresenceResolvedAt,

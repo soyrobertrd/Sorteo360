@@ -14,6 +14,7 @@ import { ErrorNote } from '@/components/ui/Feedback'
 import { Field, TextArea } from '@/components/ui/Field'
 import { descargarBlob } from '@/lib/download'
 import { useGuardado } from '@/lib/useGuardado'
+import { EscenarioSorteo } from './EscenarioSorteo'
 import { nombresDeArchivo } from './nombresDeArchivo'
 import { ctaPrimario } from './SitioLayout'
 
@@ -40,23 +41,6 @@ function resultadoGuardado(): QuickRaffleResult | null {
   }
 }
 
-/** Los nombres pasando mientras sale el siguiente premio. Solo adorno: el ganador ya está elegido. */
-function Girando({ premio, nombres }: { premio: string; nombres: string[] }) {
-  const [i, setI] = useState(0)
-  useEffect(() => {
-    const t = setInterval(() => setI((n) => n + 1), 80)
-    return () => clearInterval(t)
-  }, [])
-  return (
-    <div aria-hidden className="rounded-lg border border-dashed border-brand p-4">
-      <p className="text-xs font-semibold text-muted-foreground">{premio}</p>
-      <p className="mt-1 truncate text-xl font-black text-muted-foreground">
-        {nombres[i % nombres.length]}
-      </p>
-    </div>
-  )
-}
-
 /** La herramienta de sorteo sin registro de `/sorteo-gratis`. */
 export function SorteoRapido() {
   const qc = useQueryClient()
@@ -64,9 +48,8 @@ export function SorteoRapido() {
   const [premiosTxt, setPremiosTxt] = useGuardado('sorteo360.sorteo-gratis.premios', '')
   const [website, setWebsite] = useState('') // trampa para bots
   const [resultado, setResultado] = useState(resultadoGuardado)
-  const [reveladas, setReveladas] = useState(() => resultado?.winners.length ?? 0)
+  const [escenario, setEscenario] = useState(false)
   const titulo = useRef<HTMLHeadingElement>(null)
-  const panel = useRef<HTMLDivElement>(null)
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null)
 
   const estado = useQuery({
@@ -87,7 +70,7 @@ export function SorteoRapido() {
       } catch {
         // Sin almacenamiento (modo privado lleno) el resultado solo vive en la pantalla.
       }
-      setReveladas(reducirMovimiento() ? r.winners.length : 0)
+      setEscenario(!reducirMovimiento())
       void qc.invalidateQueries({ queryKey: ['quick-raffle-status'] })
     },
     onError: (e) => {
@@ -97,17 +80,10 @@ export function SorteoRapido() {
     },
   })
 
-  // Los premios salen de uno en uno, para que el sorteo se sienta.
-  useEffect(() => {
-    if (!resultado || reveladas >= resultado.winners.length) return
-    const t = setTimeout(() => setReveladas((n) => n + 1), 1200)
-    return () => clearTimeout(t)
-  }, [resultado, reveladas])
-
   // El formulario desaparece al sortear: el foco pasa al resultado, no se pierde.
   useEffect(() => {
-    if (sortear.isSuccess) titulo.current?.focus()
-  }, [sortear.isSuccess])
+    if (sortear.isSuccess && !escenario) titulo.current?.focus()
+  }, [sortear.isSuccess, escenario])
 
   const personas = lineas(personasTxt)
   const premios = lineas(premiosTxt)
@@ -165,7 +141,6 @@ export function SorteoRapido() {
     const nuevos = nombresDeArchivo(await archivo.arrayBuffer(), archivo.name)
     setPersonasTxt([...personas, nuevos].filter(Boolean).join('\n'))
   }
-  const completo = resultado !== null && reveladas >= resultado.winners.length
   const ejemplo = () => {
     setPersonasTxt('Ana Pérez\nLuis Gómez\nMarta Díaz\nJosé Núñez\nCarla Reyes')
     setPremiosTxt('Una cena para dos\nUn bono de regalo')
@@ -244,10 +219,7 @@ export function SorteoRapido() {
             />
           </Field>
         </div>
-        <div
-          ref={panel}
-          className="space-y-3 md:col-span-2 lg:col-span-1 [&:fullscreen]:overflow-auto [&:fullscreen]:bg-background [&:fullscreen]:p-10 [&:fullscreen]:text-foreground"
-        >
+        <div className="space-y-3 md:col-span-2 lg:col-span-1">
           {resultado ? (
             <>
               <h2
@@ -258,72 +230,55 @@ export function SorteoRapido() {
                 Resultado del sorteo
               </h2>
               <ol aria-live="polite" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                {resultado.winners.slice(0, reveladas).map((w, i) => (
+                {resultado.winners.map((w, i) => (
                   <li key={i} className="rounded-lg border border-brand/30 bg-card p-4">
                     <p className="text-xs font-semibold text-muted-foreground">{w.prize}</p>
                     <p className="mt-1 text-xl font-black break-words">{w.winner}</p>
                   </li>
                 ))}
               </ol>
-              {!completo && (
-                <>
-                  <Girando
-                    key={reveladas}
-                    premio={resultado.winners[reveladas].prize}
-                    nombres={personas.length ? personas : resultado.winners.map((w) => w.winner)}
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setReveladas(resultado.winners.length)}
-                  >
-                    Mostrar todos
-                  </Button>
-                </>
-              )}
-              {completo && (
-                <div className="flex flex-wrap gap-2">
-                  <CopyButton value={textoResultado} label="Copiar resultado" />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      descargarBlob(
-                        new Blob([textoResultado], { type: 'text/plain;charset=utf-8' }),
-                        'resultado-sorteo.txt',
-                      )
-                    }
-                  >
-                    Descargar
-                  </Button>
-                  {'share' in navigator && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      // Cerrar la hoja de compartir rechaza la promesa: no es un error.
-                      onClick={() => void navigator.share({ text: textoResultado }).catch(() => {})}
-                    >
-                      Compartir
-                    </Button>
-                  )}
-                </div>
-              )}
-              {document.fullscreenEnabled && (
+              <div className="flex flex-wrap gap-2">
+                <CopyButton value={textoResultado} label="Copiar resultado" />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() =>
-                    void (document.fullscreenElement
-                      ? document.exitFullscreen()
-                      : panel.current?.requestFullscreen())
+                    descargarBlob(
+                      new Blob([textoResultado], { type: 'text/plain;charset=utf-8' }),
+                      'resultado-sorteo.txt',
+                    )
                   }
                 >
-                  Pantalla completa
+                  Descargar
                 </Button>
+                {'share' in navigator && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    // Cerrar la hoja de compartir rechaza la promesa: no es un error.
+                    onClick={() => void navigator.share({ text: textoResultado }).catch(() => {})}
+                  >
+                    Compartir
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEscenario(true)}
+                >
+                  Ver animación
+                </Button>
+              </div>
+              {escenario && (
+                <EscenarioSorteo
+                  titulo="Sorteo de premios"
+                  pasos={resultado.winners.map((w) => ({ etiqueta: w.prize, valores: [w.winner] }))}
+                  nombres={personas.length ? personas : resultado.winners.map((w) => w.winner)}
+                  onClose={() => setEscenario(false)}
+                />
               )}
             </>
           ) : (
@@ -338,26 +293,24 @@ export function SorteoRapido() {
       </div>
 
       {resultado ? (
-        completo && (
-          <>
-            <p className="text-sm text-muted-foreground">Sorteado el {sorteadoEl}.</p>
-            <div className="rounded-lg border border-border bg-card p-5">
-              <p className="font-bold">¿Quieres sortear sin límite en tu evento?</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Sorteo360 agrega lista de participantes, entrada con QR, sorteo en pantalla grande y
-                acta notarial en PDF.
-              </p>
-              <Link to="/?demo=1" className={`${ctaPrimario} mt-4`}>
-                Solicitar una demo
-              </Link>
-            </div>
-            {hasta && (
-              <p className="text-sm text-muted-foreground">
-                Podrás hacer otro sorteo gratis desde {hasta}.
-              </p>
-            )}
-          </>
-        )
+        <>
+          <p className="text-sm text-muted-foreground">Sorteado el {sorteadoEl}.</p>
+          <div className="rounded-lg border border-border bg-card p-5">
+            <p className="font-bold">¿Quieres sortear sin límite en tu evento?</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Sorteo360 agrega lista de participantes, entrada con QR, sorteo en pantalla grande y
+              acta notarial en PDF.
+            </p>
+            <Link to="/?demo=1" className={`${ctaPrimario} mt-4`}>
+              Solicitar una demo
+            </Link>
+          </div>
+          {hasta && (
+            <p className="text-sm text-muted-foreground">
+              Podrás hacer otro sorteo gratis desde {hasta}.
+            </p>
+          )}
+        </>
       ) : (
         <>
           {/* Trampa para bots: fuera de la vista y del foco. */}

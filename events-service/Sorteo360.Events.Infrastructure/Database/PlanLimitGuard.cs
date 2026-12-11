@@ -2,6 +2,7 @@ using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Sorteo360.Events.Core.Accounts;
+using Sorteo360.Events.Core.FeatureSwitches;
 using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Platform.Database;
 using Sorteo360.Platform.Errors;
@@ -149,6 +150,24 @@ public sealed class PlanLimitGuard : IPlanLimitGuard
         var remaining = Math.Max(0, limit - currentCount);
         return Result.Success<PlanParticipantLimitCheck, BaseError>(
             new PlanParticipantLimitCheck(resultingTotal <= limit, limit, remaining));
+    }
+
+    // shortcut: apagar el interruptor frena las cargas nuevas, no borra boletos ya cargados;
+    // si hay que anular la ponderación en caliente, comprobarlo también al congelar.
+    public async Task<UnitResult<BaseError>> EnsureWeightedTicketsAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        var enabled = await _context.FeatureSwitches.AsNoTracking()
+            .AnyAsync(s => s.Key == FeatureSwitchSetting.WeightedTicketsKey && s.Enabled, cancellationToken);
+        if (!enabled)
+            return UnitResult.Failure(AccountErrors.WeightedTicketsDisabled());
+
+        var accountResult = await LoadAccountByEventAsync(eventId, cancellationToken);
+        if (accountResult.IsFailure)
+            return UnitResult.Failure(accountResult.Error);
+
+        return PlanCatalog.GetOrFree(accountResult.Value.Plan).WeightedTicketsEnabled
+            ? UnitResult.Success<BaseError>()
+            : UnitResult.Failure(AccountErrors.FeatureNotIncluded("sorteo ponderado"));
     }
 
     public async Task<UnitResult<BaseError>> EnsureFeatureEnabledAsync(

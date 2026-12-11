@@ -68,6 +68,8 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<RaffleParticipantData> RaffleParticipants { get; set; } = null!;
 
+    internal DbSet<RaffleTicketChangeData> RaffleTicketChanges { get; set; } = null!;
+
     internal DbSet<BrandingSettingData> BrandingSettings { get; set; } = null!;
 
     internal DbSet<FeatureSwitchData> FeatureSwitches { get; set; } = null!;

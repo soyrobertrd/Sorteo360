@@ -17,7 +17,7 @@ public static class PrizeDrawing
     /// <c>RAFFLE_POOL_EXHAUSTED</c> si no queda nadie.
     /// </summary>
     /// <param name="pick">
-    /// Dado el tamaño del bombo, el índice del ganador. En producción es
+    /// Dado el total de boletos de los candidatos (o la cantidad de grupos), un índice. En producción es
     /// <c>RandomNumberGenerator.GetInt32</c>; un test pasa uno fijo.
     /// </param>
     /// <param name="segment">
@@ -79,7 +79,7 @@ public static class PrizeDrawing
         }
         else if (groupField is null)
         {
-            winner = candidates[pick(candidates.Count)];
+            winner = PickByTickets(candidates, pick);
             sameGroup = candidates;
         }
         else
@@ -91,7 +91,7 @@ public static class PrizeDrawing
                 .Select(g => (IReadOnlyList<RaffleAttendee>)g.ToList())
                 .ToList();
             sameGroup = groups[pick(groups.Count)];
-            winner = sameGroup[pick(sameGroup.Count)];
+            winner = PickByTickets(sameGroup, pick);
         }
 
         var alternates = fromAlternate
@@ -122,7 +122,23 @@ public static class PrizeDrawing
             AlternateAttendeeIds = alternates.Select(a => a.Id).ToList(),
             AlternateNames = alternates.Select(a => a.DisplayName).ToList(),
             FromAlternate = fromAlternate,
+            WinnerTickets = winner.Tickets,
+            PoolTickets = pool.Tickets,
         };
+    }
+
+    /// <summary>Un boleto al azar de todos los de <paramref name="from"/>; gana su dueño.</summary>
+    private static RaffleAttendee PickByTickets(IReadOnlyList<RaffleAttendee> from, Func<int, int> pick)
+    {
+        var ticket = pick(from.Sum(a => a.Tickets));
+        foreach (var attendee in from)
+        {
+            ticket -= attendee.Tickets;
+            if (ticket < 0)
+                return attendee;
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(pick), "El índice sorteado excede el total de boletos.");
     }
 
     private static bool SameGroup(RaffleAttendee a, RaffleAttendee b, string field) =>
@@ -170,9 +186,9 @@ public static class PrizeDrawing
         var picked = new List<RaffleAttendee>(count);
         while (picked.Count < count && remaining.Count > 0)
         {
-            var index = pick(remaining.Count);
-            picked.Add(remaining[index]);
-            remaining.RemoveAt(index);
+            var next = PickByTickets(remaining, pick);
+            picked.Add(next);
+            remaining.Remove(next);
         }
 
         return picked;

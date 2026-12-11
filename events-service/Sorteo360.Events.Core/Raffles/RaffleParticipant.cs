@@ -23,6 +23,11 @@ public sealed record RaffleParticipant
     public string? Phone { get; init; }
     public string QrCode { get; init; }
     public string TicketNumber { get; init; }
+
+    public const int MaxTickets = 10_000;
+
+    /// <summary>Cuántos boletos tiene en el bombo: su peso al sortear. De 1 a <see cref="MaxTickets"/>.</summary>
+    public int Tickets { get; init; } = 1;
     public bool CheckedIn { get; init; }
     public DateTimeOffset? CheckedInAt { get; init; }
 

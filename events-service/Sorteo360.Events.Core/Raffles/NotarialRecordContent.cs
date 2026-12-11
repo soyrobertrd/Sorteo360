@@ -241,6 +241,8 @@ public sealed record NotarialRecordContent(
                 {
                     WinnerGroup = draw.WinnerGroup,
                     FromAlternate = draw.FromAlternate,
+                    WinnerTickets = draw.WinnerTickets,
+                    PoolTickets = draw.PoolTickets,
                     Unconfirmed = draw.IsLive && draw.PresenceStatus == PrizeDrawPresence.Unconfirmed,
                     PresenceNote = draw.PresenceNote,
                 };
@@ -253,7 +255,7 @@ public sealed record NotarialRecordContent(
         .OrderBy(a => a.LastName, NameOrder)
         .ThenBy(a => a.FirstName, NameOrder)
         .ThenBy(a => a.Id)
-        .Select((a, index) => new NotarialRecordParticipant(index + 1, a.DisplayName, a.Company))
+        .Select((a, index) => new NotarialRecordParticipant(index + 1, a.DisplayName, a.Company) { Tickets = a.Tickets })
         .ToList();
 }
 
@@ -344,6 +346,13 @@ public sealed record NotarialRecordDrawLine(
     /// <summary>Si el ganador era el suplente de un sorteo anulado del premio (no salió de un giro).</summary>
     public bool FromAlternate { get; init; }
 
+    public int WinnerTickets { get; init; } = 1;
+
+    public int PoolTickets { get; init; }
+
+    /// <summary>Si alguien del bombo tenía más de un boleto.</summary>
+    public bool Weighted => PoolTickets > EligiblePoolSize;
+
     /// <summary>Si el ganador quedó sin confirmar su presencia (vivo, no anulado).</summary>
     public bool Unconfirmed { get; init; }
 
@@ -351,7 +360,10 @@ public sealed record NotarialRecordDrawLine(
 }
 
 /// <summary>Una persona del bombo en el anexo, numerada, con nombre y empresa y sin correo.</summary>
-public sealed record NotarialRecordParticipant(int Number, string Name, string? Company);
+public sealed record NotarialRecordParticipant(int Number, string Name, string? Company)
+{
+    public int Tickets { get; init; } = 1;
+}
 
 /// <summary>Un participante anulado que fue reactivado para volver al bombo del sorteo.</summary>
 public sealed record NotarialRecordReinstatement(

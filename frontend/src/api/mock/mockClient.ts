@@ -68,6 +68,7 @@ import {
   type SetPrizeDrawPresenceRequest,
   type ImportRaffleParticipantsRequest,
   type ImportRaffleParticipantsResponse,
+  type RaffleTicketChange,
   type BulkExcludeAttendeesRequest,
   type BulkExcludeAttendeesResponse,
   type RaffleParticipantImportRejection,
@@ -155,7 +156,7 @@ import { MOCK_IDENTITIES } from '@/auth/mockIdentity'
 import { currentMockIdentity } from '@/auth/mockIdentity'
 import { leerReparto, sortearReparto } from './quickSplit'
 import { leerCuentaActiva } from '@/auth/cuentaActiva'
-import { getPlanDefinition, isPaidPlan } from '@/features/cuenta/planes'
+import { getPlanDefinition, isPaidPlan, planPorClave } from '@/features/cuenta/planes'
 import { ROLES, type FunctionRole } from '@/auth/roles'
 import type {
   CheckInResponse,
@@ -390,12 +391,20 @@ function companyKey(company: string | null | undefined): string | null {
 /** Como el servicio, el sorteo guarda los suplentes por id; la respuesta solo lleva sus nombres. */
 type MockDraw = PrizeDrawSummary & { alternateAttendeeIds?: string[] }
 
+/** Un boleto al azar de todos; gana su dueño, como PickByTickets del servicio. */
+function porBoletos<T extends { tickets?: number }>(from: T[]): T {
+  let boleto = Math.floor(Math.random() * from.reduce((n, a) => n + (a.tickets ?? 1), 0))
+  return from.find((a) => (boleto -= a.tickets ?? 1) < 0)!
+}
+
 /** Toma `count` al azar sin repetir, como PickAlternates del servicio. */
-function tomarAlAzar<T>(from: T[], count: number): T[] {
+function tomarAlAzar<T extends { tickets?: number }>(from: T[], count: number): T[] {
   const restantes = [...from]
   const elegidos: T[] = []
   while (elegidos.length < count && restantes.length > 0) {
-    elegidos.push(restantes.splice(Math.floor(Math.random() * restantes.length), 1)[0])
+    const elegido = porBoletos(restantes)
+    restantes.splice(restantes.indexOf(elegido), 1)
+    elegidos.push(elegido)
   }
   return elegidos
 }
@@ -450,6 +459,7 @@ function classifyDoorEntry(
   return {
     email: correoDeClave(entry.identityKey),
     identityKey: entry.identityKey,
+    tickets: entry.tickets ?? 1,
     firstName: entry.firstName,
     lastName: entry.lastName,
     company: entry.company,
@@ -552,6 +562,7 @@ export class MockApiClient implements ApiClient {
   /** Las afiliaciones empresa↔contacto, con las terminadas como historial. */
   private affiliations: MockAffiliation[] = structuredClone(seedAffiliations)
   /** Una fila por clave que alguien cambió; la que no tiene fila está encendida. */
+  private ticketChanges: Record<string, RaffleTicketChange[]> = {}
   private featureSwitches: FeatureSwitchResponse[] = structuredClone(seedFeatureSwitches)
   /** Registros sin activar, por token, y los correos ya activados (§9.3). */
   private pendingSignups: Record<string, SignupRequest & { expiresAt: number }> = {}
@@ -668,6 +679,7 @@ export class MockApiClient implements ApiClient {
         pendingSignups: Record<string, SignupRequest & { expiresAt: number }>
         activatedEmails: string[]
         raffleParticipants: Record<string, RaffleParticipantItem[]>
+        ticketChanges: Record<string, RaffleTicketChange[]>
         puertas: Record<string, EventDoor[]>
         conexiones: Record<string, EventConnector[]>
         proveedores: MockApiClient['proveedores']
@@ -692,6 +704,7 @@ export class MockApiClient implements ApiClient {
       if (saved.pendingSignups) this.pendingSignups = saved.pendingSignups
       if (Array.isArray(saved.activatedEmails)) this.activatedEmails = saved.activatedEmails
       if (saved.raffleParticipants) this.raffleParticipants = saved.raffleParticipants
+      if (saved.ticketChanges) this.ticketChanges = saved.ticketChanges
       if (saved.puertas) this.puertas = saved.puertas
       if (saved.conexiones) this.conexiones = saved.conexiones
       if (saved.proveedores) this.proveedores = saved.proveedores
@@ -723,6 +736,7 @@ export class MockApiClient implements ApiClient {
           pendingSignups: this.pendingSignups,
           activatedEmails: this.activatedEmails,
           raffleParticipants: this.raffleParticipants,
+          ticketChanges: this.ticketChanges,
           puertas: this.puertas,
           conexiones: this.conexiones,
           proveedores: this.proveedores,
@@ -4554,6 +4568,7 @@ export class MockApiClient implements ApiClient {
       const [firstName, ...rest] = p.fullName.trim().split(/\s+/)
       byEmail.set(p.identityKey, {
         identityKey: p.identityKey,
+        tickets: p.tickets ?? 1,
         firstName: firstName || p.fullName,
         lastName: rest.join(' '),
         // Como RuleGroup del servicio: la regla de un premio por grupo agrupa por departamento.
@@ -5306,6 +5321,7 @@ export class MockApiClient implements ApiClient {
     }
     return {
       count: members.length,
+      tickets: members.reduce((n, a) => n + (a.tickets ?? 1), 0),
       participants: muestra.map((a) => ({
         attendeeId: mockAttendeeId(a),
         displayName: `${a.firstName} ${a.lastName}`,
@@ -5398,9 +5414,9 @@ export class MockApiClient implements ApiClient {
       const grupos = [...new Set(candidates.map(claveDe))]
       const clave = grupos[Math.floor(Math.random() * grupos.length)]
       mismoGrupo = candidates.filter((c) => claveDe(c) === clave)
-      winner = mismoGrupo[Math.floor(Math.random() * mismoGrupo.length)]
+      winner = porBoletos(mismoGrupo)
     } else {
-      winner = candidates[Math.floor(Math.random() * candidates.length)]
+      winner = porBoletos(candidates)
     }
     if (groupField && promovidos.length > 0) {
       mismoGrupo = candidates.filter((c) => claveDe(c) === claveDe(winner))
@@ -5429,6 +5445,8 @@ export class MockApiClient implements ApiClient {
       drawnAt: this.now(),
       drawnByName: currentMockIdentity().nombre,
       eligiblePoolSize: members.length,
+      winnerTickets: winner.tickets ?? 1,
+      poolTickets: members.reduce((n, a) => n + (a.tickets ?? 1), 0),
       onePrizePerPerson: true,
       onePrizePerCompany: raffle.onePrizePerCompany,
       redemptionCode: mockRedemptionCode(),
@@ -5753,7 +5771,31 @@ export class MockApiClient implements ApiClient {
         )
       }
     }
+    if (body.participants.some((x) => (x.tickets ?? 1) > 1)) {
+      if (!this.featureSwitches.some((r) => r.key === 'sorteo.weighted-tickets' && r.enabled)) {
+        throw new ApiError(
+          'El sorteo ponderado por boletos todavía no está activado.',
+          403,
+          undefined,
+          'FEATURE_DISABLED',
+        )
+      }
+      if (!planPorClave(account.plan).sorteoPonderado) {
+        throw new ApiError(
+          "Tu plan actual no incluye la función 'sorteo ponderado'.",
+          403,
+          undefined,
+          'PLAN_FEATURE_NOT_INCLUDED',
+        )
+      }
+    }
     return this.importarPadron(eventId, body)
+  }
+
+  async listRaffleTicketHistory(eventId: string): Promise<RaffleTicketChange[]> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    return structuredClone(this.ticketChanges[this.padronDe(eventId)] ?? [])
   }
 
   /** La importación sin el control de rol: la usa también el registro en la puerta. */
@@ -5782,6 +5824,24 @@ export class MockApiClient implements ApiClient {
     const decisionDe = new Map(overrides.map((o) => [o.identityKey, o.decision]))
     const rejected: RaffleParticipantImportRejection[] = []
     let fila = 0
+    const boletosAntes = new Map(
+      (this.raffleParticipants[this.padronDe(eventId)] ?? []).map((x) => [
+        x.identityKey,
+        x.tickets ?? 1,
+      ]),
+    )
+    const cambios: RaffleTicketChange[] = []
+    const anotar = (x: RaffleParticipantItem, antes: number) => {
+      if ((x.tickets ?? 1) === antes) return
+      cambios.push({
+        fullName: x.fullName,
+        previousTickets: antes,
+        newTickets: x.tickets ?? 1,
+        changedByName: currentMockIdentity().nombre,
+        source,
+        changedAt: this.now(),
+      })
+    }
 
     for (const raw of body.participants) {
       fila++
@@ -5792,6 +5852,14 @@ export class MockApiClient implements ApiClient {
       // Como events-service: sin correo ni ID no hay cómo reconocer a la persona.
       if (!correoDado && !cleanCode) {
         rejected.push({ row: fila, reason: 'missing_email_and_id' })
+        continue
+      }
+      const boletosDados = raw.tickets
+      if (
+        boletosDados != null &&
+        !(Number.isInteger(boletosDados) && boletosDados >= 1 && boletosDados <= 10_000)
+      ) {
+        rejected.push({ row: fila, reason: 'invalid_tickets' })
         continue
       }
       // Manda el código; el correo solo une si no contradice el código.
@@ -5823,6 +5891,9 @@ export class MockApiClient implements ApiClient {
         if (raw.lastName !== undefined) existing.lastName = raw.lastName?.trim() || null
         if (cleanCode) existing.employeeCode = cleanCode
         if (raw.phone !== undefined) existing.phone = raw.phone?.trim() || null
+        const antes = existing.tickets ?? 1
+        if (raw.tickets != null) existing.tickets = raw.tickets
+        anotar(existing, antes)
         if (raw.qrCode?.trim()) existing.qrCode = raw.qrCode.trim()
         if (body.markCheckedIn !== undefined || raw.checkedIn !== undefined) {
           existing.checkedIn = checkedIn
@@ -5862,6 +5933,7 @@ export class MockApiClient implements ApiClient {
         const item: RaffleParticipantItem = {
           id,
           ticketNumber,
+          tickets: raw.tickets ?? 1,
           fullName,
           email,
           identityKey,
@@ -5880,6 +5952,7 @@ export class MockApiClient implements ApiClient {
           override: ov,
         }
         current.push(item)
+        anotar(item, body.replaceExisting ? (boletosAntes.get(identityKey) ?? 1) : 1)
         if (email) porEmail.set(email, item)
         if (cleanCode) porCodigo.set(cleanCode.toLowerCase(), item)
         porQr.set(qrCode.toLowerCase(), item)
@@ -5894,6 +5967,10 @@ export class MockApiClient implements ApiClient {
     }
 
     this.raffleParticipants[this.padronDe(eventId)] = current
+    if (cambios.length > 0) {
+      const padron = this.padronDe(eventId)
+      this.ticketChanges[padron] = [...cambios, ...(this.ticketChanges[padron] ?? [])].slice(0, 200)
+    }
     this.persistState()
     const list = await this.listRaffleParticipants(eventId)
     return { imported, updated, total: list.length, participants: list, rejected }

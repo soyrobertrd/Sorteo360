@@ -20,6 +20,7 @@ export interface Plan {
   proyector: boolean
   apiWebhook: boolean
   marcaPropia: boolean
+  sorteoPonderado: boolean
   /** Precio mensual en RD$; `null` mientras Robert no lo fije (§9.8). */
   precioMensual: number | null
   destacado?: boolean
@@ -41,6 +42,7 @@ export const PLANES: readonly Plan[] = [
     proyector: false,
     apiWebhook: false,
     marcaPropia: false,
+    sorteoPonderado: false,
     precioMensual: 0,
   },
   {
@@ -55,6 +57,7 @@ export const PLANES: readonly Plan[] = [
     proyector: true,
     apiWebhook: false,
     marcaPropia: true,
+    sorteoPonderado: false,
     precioMensual: null,
   },
   {
@@ -69,6 +72,7 @@ export const PLANES: readonly Plan[] = [
     proyector: true,
     apiWebhook: true,
     marcaPropia: true,
+    sorteoPonderado: true,
     precioMensual: null,
     destacado: true,
   },
@@ -84,6 +88,7 @@ export const PLANES: readonly Plan[] = [
     proyector: true,
     apiWebhook: true,
     marcaPropia: true,
+    sorteoPonderado: true,
     precioMensual: null,
   },
 ]

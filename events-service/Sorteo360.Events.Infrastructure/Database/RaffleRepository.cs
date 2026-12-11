@@ -1853,6 +1853,7 @@ public sealed class RaffleRepository : IRaffleRepository
             {
                 Department = rp == null ? null : rp.Department,
                 Location = rp == null ? null : rp.Location,
+                Tickets = a.Tickets,
             })
             .ToListAsync(cancellationToken);
 
@@ -2083,6 +2084,8 @@ public sealed class RaffleRepository : IRaffleRepository
         AlternateAttendeeIds = draw.AlternateAttendeeIds.ToList(),
         AlternateNames = draw.AlternateNames.ToList(),
         FromAlternate = draw.FromAlternate,
+        WinnerTickets = draw.WinnerTickets,
+        PoolTickets = draw.PoolTickets,
         PresenceStatus = draw.PresenceStatus,
         PresenceNote = draw.PresenceNote,
         PresenceResolvedAt = draw.PresenceResolvedAt,
@@ -2114,6 +2117,8 @@ public sealed class RaffleRepository : IRaffleRepository
         AlternateAttendeeIds = data.AlternateAttendeeIds,
         AlternateNames = data.AlternateNames,
         FromAlternate = data.FromAlternate,
+        WinnerTickets = data.WinnerTickets,
+        PoolTickets = data.PoolTickets,
         PresenceStatus = data.PresenceStatus,
         PresenceNote = data.PresenceNote,
         PresenceResolvedAt = data.PresenceResolvedAt,
@@ -2156,6 +2161,7 @@ public sealed class RaffleRepository : IRaffleRepository
         FirstName = attendee.FirstName,
         LastName = attendee.LastName,
         Company = attendee.Company,
+        Tickets = attendee.Tickets,
         CheckedInAt = attendee.CheckedInAt,
         Qualified = attendee.Qualified,
         ExclusionReason = attendee.ExclusionReason,

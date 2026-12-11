@@ -167,6 +167,28 @@ public sealed class MigraDocNotarialRecordRendererTests
     }
 
     [Fact]
+    public void Render_ReturnsTheTicketsAndOdds_WhenTheDrawWasWeighted()
+    {
+        var sample = NotarialRecordSamples.Content();
+        var content = sample with
+        {
+            DrawLog =
+            [
+                new NotarialRecordDrawLine(NotarialRecordSamples.StartedAt, 1, "Ronda", "Bolsa", "Ana Álvarez", null, 2, true, false, null, null, null)
+                {
+                    WinnerTickets = 5,
+                    PoolTickets = 20,
+                },
+            ],
+        };
+
+        var text = TextOf(new MigraDocNotarialRecordRenderer().Render(content));
+
+        text.ShouldContain("ponderado");
+        text.ShouldContain("25");
+    }
+
+    [Fact]
     public void Render_ReturnsSeveralPagesNumberedOnEveryOne_WhenTheAnnexHas400People()
     {
         var bytes = new MigraDocNotarialRecordRenderer().Render(NotarialRecordSamples.Content(participants: 400));

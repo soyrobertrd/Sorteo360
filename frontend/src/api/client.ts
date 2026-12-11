@@ -58,6 +58,7 @@ import type {
   RaffleParticipantItem,
   ImportRaffleParticipantsRequest,
   ImportRaffleParticipantsResponse,
+  RaffleTicketChange,
   RecipientSelectionResponse,
   RecipientUploadResponse,
   SelectRecipientsRequest,
@@ -576,6 +577,7 @@ export interface ApiClient {
 
   /** Participantes vinculados al sorteo (convocatoria + Excel/CSV/TXT + API/Webhook + manuales). */
   listRaffleParticipants(eventId: string): Promise<RaffleParticipantItem[]>
+  listRaffleTicketHistory(eventId: string): Promise<RaffleTicketChange[]>
   importRaffleParticipants(
     eventId: string,
     body: ImportRaffleParticipantsRequest,

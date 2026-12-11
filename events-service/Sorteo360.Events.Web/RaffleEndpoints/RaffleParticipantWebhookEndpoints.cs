@@ -45,6 +45,15 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             .WithSummary(RaffleParticipantEndpointsDescriptions.ListSummary)
             .Produces<IReadOnlyList<RaffleParticipantDto>>();
 
+        group.MapGet("participants/ticket-history", ListTicketHistory)
+            .MapToApiVersion(1)
+            .WithName("ListRaffleTicketHistory")
+            .WithSummary("Quién cambió los boletos del padrón, de cuántos a cuántos y cuándo")
+            .RequireAuthorization(AuthorizationPolicies.RafflesWrite)
+            .Produces<IReadOnlyList<RaffleTicketChange>>()
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         group.MapPost("participants/import", ImportParticipants)
             .MapToApiVersion(1)
             .WithName("ImportRaffleParticipants")
@@ -165,7 +174,17 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         return Results.Ok(listResult.Value.Select(p => MapToDto(p, context)).ToList());
     }
 
+    private static async Task<IResult> ListTicketHistory(
+        [FromRoute] Guid eventId,
+        [FromServices] IRaffleParticipantRepository participants,
+        CancellationToken cancellationToken)
+    {
+        var result = await participants.ListTicketChangesAsync(eventId, cancellationToken);
+        return result.IsFailure ? result.Error.ToProblem() : Results.Ok(result.Value);
+    }
+
     private static async Task<IResult> ImportParticipants(
+        HttpContext httpContext,
         [FromRoute] Guid eventId,
         [FromBody] ImportRaffleParticipantsHttpRequest request,
         [FromServices] IRaffleParticipantRepository participants,
@@ -188,7 +207,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
                 p.CheckedIn,
                 p.FirstName,
                 p.LastName,
-                p.Location))
+                p.Location,
+                p.Tickets))
             .ToList();
 
         var capError = await EnforceParticipantPlanLimitAsync(
@@ -196,6 +216,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (capError is not null)
             return capError;
 
+        var (actorId, actorName) = FeatureSwitchEndpoints.FeatureSwitchEndpoints.ResolveActor(httpContext.User);
         var importResult = await participants.ImportAsync(
             eventId,
             inputs,
@@ -203,7 +224,9 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             markCheckedIn: request.MarkCheckedIn ?? false,
             source: request.Source ?? "manual",
             now: clock.GetUtcNow(),
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            changedById: actorId,
+            changedByName: actorName);
 
         if (importResult.IsFailure)
             return importResult.Error.ToProblem();
@@ -719,6 +742,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             Phone = participant.Phone,
             QrCode = participant.QrCode,
             TicketNumber = string.IsNullOrWhiteSpace(participant.TicketNumber) ? null : participant.TicketNumber,
+            Tickets = participant.Tickets,
             CheckedIn = participant.CheckedIn,
             CheckedInAt = participant.CheckedInAt?.ToString("O"),
             CheckedInDoorName = participant.CheckedInDoorName,
@@ -807,6 +831,14 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         var validIncoming = incoming.Where(p => !string.IsNullOrWhiteSpace(p.FullName)).ToList();
         if (validIncoming.Count == 0)
             return null;
+
+        // Todas las cargas con boletos pasan por aquí; 1 boleto o ninguno es el sorteo de siempre.
+        if (validIncoming.Any(p => p.Tickets is > 1))
+        {
+            var weighted = await planLimits.EnsureWeightedTicketsAsync(eventId, cancellationToken);
+            if (weighted.IsFailure)
+                return weighted.Error.ToProblem();
+        }
 
         var existingResult = await participants.ListByEventIdAsync(eventId, cancellationToken, bypassAccountFilter);
         if (existingResult.IsFailure)
@@ -922,7 +954,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             CheckedIn: ReadBool(obj, "checkedIn", "asistencia", "presente"),
             FirstName: firstName,
             LastName: lastName,
-            Location: ReadString(obj, "location", "ubicacion", "sucursal", "localidad", "oficina"));
+            Location: ReadString(obj, "location", "ubicacion", "sucursal", "localidad", "oficina"),
+            Tickets: ReadTickets(obj, "tickets", "boletos"));
     }
 
     private static bool TryGetPropertyIgnoreCase(JsonElement obj, string name, out JsonElement value)
@@ -950,6 +983,21 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
                     return str.Trim();
             }
         }
+        return null;
+    }
+
+    /// <summary>Nulo si no viene; 0 si viene pero no es un entero, para que la fila se rechace.</summary>
+    private static int? ReadTickets(JsonElement obj, params string[] candidates)
+    {
+        foreach (var candidate in candidates)
+        {
+            if (!TryGetPropertyIgnoreCase(obj, candidate, out var prop) || prop.ValueKind == JsonValueKind.Null)
+                continue;
+            if (prop.ValueKind == JsonValueKind.Number)
+                return prop.TryGetInt32(out var number) ? number : 0;
+            return prop.ValueKind == JsonValueKind.String && int.TryParse(prop.GetString(), out var parsed) ? parsed : 0;
+        }
+
         return null;
     }
 
@@ -981,7 +1029,8 @@ public sealed record RaffleParticipantInputDto(
     bool? CheckedIn = null,
     string? FirstName = null,
     string? LastName = null,
-    string? Location = null);
+    string? Location = null,
+    int? Tickets = null);
 
 public sealed record ImportRaffleParticipantsHttpRequest(
     IReadOnlyList<RaffleParticipantInputDto>? Participants,
@@ -1006,6 +1055,7 @@ public sealed record RemoveRaffleParticipantHttpRequest(string Email);
 public sealed class RaffleParticipantDto
 {
     public required string Id { get; init; }
+    public int Tickets { get; init; }
     public required string FullName { get; init; }
     public string? FirstName { get; init; }
     public string? LastName { get; init; }

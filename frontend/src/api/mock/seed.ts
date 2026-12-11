@@ -2386,6 +2386,7 @@ export const seedRaffleQualifiedCounts: Record<string, number> = { 'raffle-0002'
  * manuales. El mock no califica (Decisión 3): solo aplica encima los ajustes a mano.
  */
 export interface MockDoorEntry {
+  tickets?: number
   identityKey: string
   firstName: string
   lastName: string
