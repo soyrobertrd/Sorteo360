@@ -1,5 +1,6 @@
 import type { Plugin } from 'vite'
 import { PREGUNTAS } from './src/features/landing/preguntas'
+import { HERRAMIENTAS_GRATIS, rutaGratis } from './src/features/sorteos/herramientasGratis'
 import { PAGINAS_SORTEO, rutaSorteo } from './src/features/sorteos/sorteosData'
 import { OG_IMAGE } from './src/lib/mediaSeo'
 
@@ -34,7 +35,11 @@ const escapar = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 function paginas(signupEnabled: boolean): { path: string; nombre: string; descripcion: string }[] {
   return [
     { path: '/', nombre: 'Inicio', descripcion: RESUMEN },
-    { path: '/sorteo-gratis', nombre: 'Sorteo gratis online', descripcion: GRATIS },
+    ...HERRAMIENTAS_GRATIS.map((h) => ({
+      path: rutaGratis(h),
+      nombre: h.slug ? h.titulo : 'Sorteo gratis online',
+      descripcion: h.slug ? h.descripcion : GRATIS,
+    })),
     {
       path: '/sorteos',
       nombre: 'Sorteos por tipo de evento y formato',

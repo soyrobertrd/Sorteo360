@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildSeoFiles } from '../../seoPlugin'
+import { HERRAMIENTAS_GRATIS, rutaGratis } from '@/features/sorteos/herramientasGratis'
 import { PAGINAS_SORTEO } from '@/features/sorteos/sorteosData'
 
 const SITIO = 'https://sorteo.example'
@@ -10,7 +11,7 @@ describe('robots, sitemap y llms', () => {
   it('el sitemap y llms.txt traen la herramienta, el índice y cada página programática', () => {
     for (const path of [
       '/',
-      '/sorteo-gratis',
+      ...HERRAMIENTAS_GRATIS.map(rutaGratis),
       '/sorteos',
       ...PAGINAS_SORTEO.map((p) => `/sorteos/${p.slug}`),
     ]) {
@@ -29,6 +30,7 @@ describe('robots, sitemap y llms', () => {
     for (const path of [
       '/',
       '/sorteo-gratis',
+      '/sorteo-gratis/amigo-secreto',
       '/sorteos',
       '/sorteos/congresos',
       '/terminos',

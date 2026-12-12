@@ -8,6 +8,7 @@ describe('rutas públicas', () => {
     expect(isAnonymousPath('/proveedores/abc123')).toBe(true)
     expect(isAnonymousPath('/terminos')).toBe(true)
     expect(isAnonymousPath('/sorteo-gratis')).toBe(true)
+    expect(isAnonymousPath('/sorteo-gratis/ruleta')).toBe(true)
     expect(isAnonymousPath('/sorteos')).toBe(true)
     expect(isAnonymousPath('/sorteos/congresos')).toBe(true)
   })

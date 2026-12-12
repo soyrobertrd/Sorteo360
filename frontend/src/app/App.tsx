@@ -206,6 +206,7 @@ const router = createBrowserRouter([
       { path: '/terminos', element: TerminosPage() },
       // Captación: la herramienta gratuita y las páginas por tipo de evento y formato (SEO).
       { path: '/sorteo-gratis', element: SorteoGratisPage() },
+      { path: '/sorteo-gratis/:herramienta', element: SorteoGratisPage() },
       { path: '/sorteos', element: SorteosIndexPage() },
       { path: '/sorteos/:slug', element: SorteoPaginaPage() },
       // El formulario público de inscripción a las sesiones de un evento: sin sesión.

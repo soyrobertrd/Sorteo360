@@ -79,7 +79,7 @@ test('amigo secreto, equipos y temas: uno al día y con enlace', async ({ page, 
   await page.goto('/sorteo-gratis')
   const copiado = () => page.evaluate(() => navigator.clipboard.readText())
 
-  await page.getByRole('tab', { name: 'Equipos' }).click()
+  await page.getByRole('link', { name: /^Equipos/ }).click()
   await page.getByLabel(/^Participantes/).fill('Ana\nLuis\nMarta\nJosé')
   const armar = page.getByRole('button', { name: 'Armar equipos' })
   await armar.click()
@@ -90,14 +90,14 @@ test('amigo secreto, equipos y temas: uno al día y con enlace', async ({ page, 
   await page.getByRole('button', { name: 'Copiar enlace del resultado' }).click()
   const equipos = await copiado()
 
-  await page.getByRole('tab', { name: 'Repartir temas' }).click()
+  await page.getByRole('link', { name: /^Repartir temas/ }).click()
   await page.getByLabel(/^Capítulos o temas/).fill('Capítulo 1\nCapítulo 2')
   await page.getByRole('button', { name: 'Repartir', exact: true }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Copiar resultado' })).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Amigo secreto' }).click()
+  await page.getByRole('link', { name: /^Amigo secreto/ }).click()
   await page.getByRole('button', { name: 'Sortear amigo secreto' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
