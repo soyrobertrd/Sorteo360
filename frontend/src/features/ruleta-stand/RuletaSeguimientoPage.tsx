@@ -117,6 +117,8 @@ export function RuletaSeguimientoPage() {
   )
 
   const lowStock = prizeSegments.filter(isLowStock)
+  const quedan = (c: string) =>
+    prizeSegments.filter((s) => s.category === c).reduce((n, s) => n + s.remainingStock, 0)
   const pendingDeliveries = spins.filter(
     (s) => (s.category === 'strong' || s.category === 'promo') && !s.delivered,
   )
@@ -228,6 +230,9 @@ export function RuletaSeguimientoPage() {
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="px-5 py-3 border-b border-slate-200">
             <h2 className="text-sm font-semibold text-slate-900">Inventario de premios</h2>
+            <p className="text-xs text-slate-600">
+              Quedan {quedan('strong')} premios fuertes y {quedan('promo')} promocionales
+            </p>
           </div>
           <div className="divide-y divide-slate-100">
             {prizeSegments.map((seg) => {

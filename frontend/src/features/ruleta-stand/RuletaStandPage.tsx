@@ -273,6 +273,12 @@ export function RuletaStandPage() {
           alt="Sorteo360"
           className="h-9 w-auto"
         />
+        <span className="text-sm font-semibold text-slate-200" data-testid="stand-fuertes">
+          Premios fuertes disponibles:{' '}
+          {wheel.segments
+            .filter((s) => s.category === 'strong')
+            .reduce((n, s) => n + s.remainingStock, 0)}
+        </span>
         <span
           className={`inline-flex items-center gap-2 text-sm font-semibold ${
             wheel.isOpen ? 'text-brand-accent' : 'text-slate-300'

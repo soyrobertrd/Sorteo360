@@ -13,6 +13,7 @@ import { Field, TextArea, TextInput } from '@/components/ui/Field'
 import { descargarBlob } from '@/lib/download'
 import { useGuardado } from '@/lib/useGuardado'
 import { EscenarioSorteo } from './EscenarioSorteo'
+import { compartirImagen, imagenResultado } from './imagenResultado'
 
 const MAX_TEXTO = 80
 
@@ -63,8 +64,11 @@ function Bloques({ vista }: { vista: QuickSplitView }) {
   return (
     <ul aria-live="polite" className="grid gap-3 sm:grid-cols-2">
       {vista.groups.map((g, i) => (
-        <li key={i} className="rounded-lg border border-brand/30 bg-card p-4">
-          <p className="text-xs font-semibold break-words text-muted-foreground">
+        <li
+          key={i}
+          className="rounded-lg border border-l-4 border-brand/30 border-l-brand-accent bg-card p-4"
+        >
+          <p className="text-xs font-bold tracking-wide break-words text-muted-foreground uppercase">
             {titulo(vista, i)}
           </p>
           {enlaces ? (
@@ -74,11 +78,20 @@ function Bloques({ vista }: { vista: QuickSplitView }) {
               className="mt-2"
             />
           ) : (
-            g.items.map((item, j) => (
-              <p key={j} className="mt-1 font-bold break-words">
-                {item}
-              </p>
-            ))
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {g.items.map((item, j) => (
+                <span
+                  key={j}
+                  className={
+                    g.items.length === 1
+                      ? 'text-xl font-black break-words'
+                      : 'rounded-full bg-brand/10 px-2.5 py-0.5 text-sm font-bold break-words'
+                  }
+                >
+                  {item}
+                </span>
+              ))}
+            </div>
           )}
         </li>
       ))}
@@ -92,6 +105,25 @@ function Acciones({ vista }: { vista: QuickSplitView }) {
     <div className="flex flex-wrap gap-2">
       <CopyButton value={texto} label="Copiar resultado" />
       <CopyButton value={enlace('reparto', vista.shareId!)} label="Copiar enlace del resultado" />
+      {vista.mode !== 'secret_friend' && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={async () => {
+            const img = await imagenResultado(
+              'Resultado del sorteo',
+              vista.groups.map((g, i) => ({
+                etiqueta: titulo(vista, i),
+                valor: g.items.join(', '),
+              })),
+            )
+            if (img) await compartirImagen(img, 'resultado.png', descargarBlob)
+          }}
+        >
+          Imagen para compartir
+        </Button>
+      )}
       <Button
         type="button"
         variant="outline"

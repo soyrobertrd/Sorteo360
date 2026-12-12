@@ -122,12 +122,13 @@ export function ProyectorPage() {
   const premio = estado.tipo === 'presencia' ? null : estado.premio
   const mostrarPremio =
     estado.tipo === 'ganador' || (estado.tipo !== 'presencia' && estado.mostrarPremio)
-  const enEspera = estado.tipo === 'espera' && !(premio && mostrarPremio)
+  const empezado = premios.some((p) => p.state !== 'undrawn')
+  // La portadilla se queda hasta que se sortee el primer premio.
+  const enEspera = estado.tipo === 'espera' && (!empezado || !(premio && mostrarPremio))
   const ronda =
     estado.tipo === 'ganador'
       ? sorteo?.rounds.find((r) => r.id === estado.premio.roundId)?.name
       : undefined
-  const empezado = premios.some((p) => p.state !== 'undrawn')
   const cifras = [
     { valor: premios.length, etiqueta: premios.length === 1 ? 'premio' : 'premios' },
     tombola

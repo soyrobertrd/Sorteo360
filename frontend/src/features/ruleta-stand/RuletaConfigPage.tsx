@@ -389,7 +389,8 @@ function RuletaConfigForm({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-slate-900">Dosificación por tanda</h2>
               <span className="text-xs font-medium text-slate-600">
-                Total por tanda: {totalBatch} giros
+                Premios fuertes: {strongStockTotal} · Promocionales: {promoStockTotal}
+                {' · '}Total por tanda: {totalBatch} giros
                 {estimatedBatches !== null &&
                   ` · El inventario alcanza para ${estimatedBatches} ${
                     estimatedBatches === 1 ? 'tanda' : 'tandas'

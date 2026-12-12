@@ -4,6 +4,8 @@ import { Animate } from '@/components/ui/Animate'
 import { Button } from '@/components/ui/Button'
 import { useDialogFocus } from '@/components/ui/useDialogFocus'
 import { fireBurst } from '@/features/sorteo/confetti'
+import { useGuardado } from '@/lib/useGuardado'
+import { sonidoGanador, sonidoTic } from './sonido'
 
 export type Paso = { etiqueta: string; valores: string[] }
 
@@ -11,17 +13,38 @@ export type Paso = { etiqueta: string; valores: string[] }
 const MAX_TANDAS = 20
 
 function Tarjeta({ paso, solo }: { paso: Paso; solo?: boolean }) {
+  // Un valor: premio → ganador (o turno → persona). Varios: equipo con sus integrantes.
+  const uno = paso.valores.length === 1
   return (
-    <li className="min-w-0 grow basis-64 rounded-2xl border-3 border-brand-accent bg-white/10 p-4">
+    <li className="min-w-0 grow basis-64 rounded-2xl border-3 border-brand-accent bg-white/10 p-5 shadow-lg">
       {/* Sola, la etiqueta ya está de título arriba. */}
-      <p className={solo ? 'sr-only' : 'text-sm font-semibold break-words text-white/70'}>
+      <p
+        className={
+          solo
+            ? 'sr-only'
+            : 'text-xs font-bold tracking-widest break-words text-brand-accent uppercase sm:text-sm'
+        }
+      >
         {paso.etiqueta}
       </p>
-      {paso.valores.map((v, i) => (
-        <p key={i} className="mt-1 text-2xl font-black break-words sm:text-3xl">
-          {v}
+      {uno ? (
+        <p
+          className={`mt-2 font-black break-words ${solo ? 'text-4xl sm:text-6xl' : 'text-3xl sm:text-4xl'}`}
+        >
+          {paso.valores[0]}
         </p>
-      ))}
+      ) : (
+        <ul className="mt-3 flex flex-wrap justify-center gap-2">
+          {paso.valores.map((v, i) => (
+            <li
+              key={i}
+              className="rounded-full bg-white/15 px-3 py-1 text-lg font-bold break-words"
+            >
+              {v}
+            </li>
+          ))}
+        </ul>
+      )}
     </li>
   )
 }
@@ -48,7 +71,12 @@ export function EscenarioSorteo({
   const total = tandas.length
   const [i, setI] = useState(0)
   const [fijo, setFijo] = useState(false)
+  // Cada premio espera su clic: nada se sortea solo.
+  const [espera, setEspera] = useState(true)
   const [giro, setGiro] = useState(0)
+  const [mudo, setMudo] = useGuardado('sorteo360.escenario.mudo', false)
+  const mudoRef = useRef(mudo)
+  mudoRef.current = mudo
   const fin = i >= total
   const panel = useRef<HTMLDivElement>(null)
   useDialogFocus(panel, true)
@@ -78,14 +106,7 @@ export function EscenarioSorteo({
   }, [onClose])
 
   useEffect(() => {
-    if (fin) return
-    if (fijo) {
-      const t = setTimeout(() => {
-        setFijo(false)
-        setI((n) => n + 1)
-      }, 1600)
-      return () => clearTimeout(t)
-    }
+    if (fin || fijo || espera) return
     // La ruleta frena hasta caer en el ganador.
     const duracion = total > 8 ? 900 : 2400
     const inicio = Date.now()
@@ -95,14 +116,16 @@ export function EscenarioSorteo({
       if (avance >= 1) {
         setFijo(true)
         fireBurst()
+        if (!mudoRef.current) sonidoGanador()
         return
       }
       setGiro((n) => n + 1)
+      if (!mudoRef.current) sonidoTic()
       t = setTimeout(girar, 60 + 240 * avance * avance)
     }
     t = setTimeout(girar, 60)
     return () => clearTimeout(t)
-  }, [i, fijo, fin, total])
+  }, [i, fijo, fin, total, espera])
 
   const tanda = fin ? [] : tandas[i]
   const nombre = (k: number) => nombres[(giro + k) % nombres.length]
@@ -116,6 +139,14 @@ export function EscenarioSorteo({
       className="fixed inset-0 z-[90] flex h-dvh flex-col overflow-y-auto overscroll-contain bg-brand-night p-4 text-center text-white sm:p-8"
     >
       <h2 className="text-lg font-black tracking-tight sm:text-3xl">{titulo}</h2>
+      <button
+        type="button"
+        onClick={() => setMudo(!mudo)}
+        aria-pressed={mudo}
+        className="absolute top-4 right-4 rounded-full border border-white/30 px-3 py-1 text-sm font-semibold text-white/80 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+      >
+        {mudo ? '🔇 Sin sonido' : '🔊 Sonido'}
+      </button>
       <div className="m-auto w-full max-w-5xl py-6">
         {fin ? (
           <ul className="flex flex-wrap justify-center gap-3">
@@ -155,6 +186,23 @@ export function EscenarioSorteo({
         {fin ? (
           <Button type="button" size="lg" variant="outline" autoFocus onClick={onClose}>
             Ver resultado
+          </Button>
+        ) : espera ? (
+          <Button type="button" size="lg" autoFocus onClick={() => setEspera(false)}>
+            Sortear
+          </Button>
+        ) : fijo ? (
+          <Button
+            type="button"
+            size="lg"
+            autoFocus
+            onClick={() => {
+              setFijo(false)
+              if (i + 1 >= total) setI(total)
+              else setI(i + 1)
+            }}
+          >
+            {i + 1 >= total ? 'Ver resultado' : 'Sortear siguiente'}
           </Button>
         ) : (
           <Button type="button" size="lg" variant="outline" onClick={() => setI(total)}>
