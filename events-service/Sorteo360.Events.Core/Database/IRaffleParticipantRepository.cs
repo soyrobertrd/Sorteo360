@@ -26,6 +26,18 @@ public interface IRaffleParticipantRepository
         CancellationToken cancellationToken,
         bool bypassAccountFilter = false);
 
+    /// <summary>Cuenta en SQL los participantes del padrón sin traer filas a memoria.</summary>
+    async Task<Result<int, BaseError>> CountByEventIdAsync(
+        Guid eventId,
+        CancellationToken cancellationToken,
+        bool bypassAccountFilter = false)
+    {
+        var list = await ListByEventIdAsync(eventId, cancellationToken, bypassAccountFilter);
+        return list.IsFailure
+            ? Result.Failure<int, BaseError>(list.Error)
+            : Result.Success<int, BaseError>(list.Value.Count);
+    }
+
     /// <summary>Comprueba en SQL si un correo normalizado ya está en el padrón del evento sin cargar toda la lista.</summary>
     async Task<Result<bool, BaseError>> ExistsByEmailAsync(
         Guid eventId,

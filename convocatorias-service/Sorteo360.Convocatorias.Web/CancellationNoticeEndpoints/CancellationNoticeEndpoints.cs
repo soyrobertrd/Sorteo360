@@ -1,5 +1,7 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
+using Sorteo360.Convocatorias.Core.Contacts;
+using Sorteo360.Convocatorias.Core.Events;
 using Sorteo360.Convocatorias.Core.Registrations;
 using Sorteo360.Convocatorias.Web.Auth;
 using Sorteo360.Convocatorias.Web.Routing;
@@ -56,8 +58,25 @@ public sealed class CancellationNoticeEndpoints : IEndpoint
     /// </summary>
     private static async Task<IResult> NotifyCancellation(
         [FromRoute] Guid eventId,
-        [FromServices] ICancellationNoticeService notices)
+        [FromServices] ICancellationNoticeService notices,
+        [FromServices] IEventDirectory events,
+        [FromServices] ICurrentAccount currentAccount)
     {
+        if (!currentAccount.BypassAccountFilter)
+        {
+            if (currentAccount.AccountId is not { } callerAccountId)
+                return new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
+
+            var ev = await events.GetEventAsync(eventId, CancellationToken.None);
+            if (ev.IsFailure)
+                return ev.Error.ToProblem();
+            if (ev.Value.HasNoValue
+                || (ev.Value.Value.AccountId is { } ownerAccountId && ownerAccountId != callerAccountId))
+            {
+                return new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
+            }
+        }
+
         var result = await notices.NotifyAsync(eventId, CancellationToken.None);
 
         return result.IsFailure

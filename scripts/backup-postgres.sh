@@ -45,5 +45,20 @@ fi
 echo "Eliminando respaldos con más de ${RETENTION_DAYS} días..."
 find "$BACKUP_DIR" -name 'sorteo360-pg-*.sql.gz' -type f -mtime +"$RETENTION_DAYS" -delete
 
+# Respaldo opcional de volúmenes de archivos y llaves DataProtection si existen en el host Docker.
+BACKUP_VOLUMES="${BACKUP_VOLUMES:-true}"
+if [[ "$BACKUP_VOLUMES" == "true" ]]; then
+  for vol in events-files events-dataprotection; do
+    VOL_FULL="$(docker volume ls --format '{{.Name}}' | grep -E "(^|_)${vol}$" | head -n 1 || true)"
+    if [[ -n "$VOL_FULL" ]]; then
+      VOL_OUT="${BACKUP_DIR}/sorteo360-${vol}-${TIMESTAMP}.tar.gz"
+      echo "Respaldando volumen ${VOL_FULL} en ${VOL_OUT}..."
+      docker run --rm -v "${VOL_FULL}:/data:ro" -v "${BACKUP_DIR}:/backup" alpine \
+        tar -czf "/backup/$(basename "$VOL_OUT")" -C /data .
+      find "$BACKUP_DIR" -name "sorteo360-${vol}-*.tar.gz" -type f -mtime +"$RETENTION_DAYS" -delete
+    fi
+  done
+fi
+
 echo "Respaldo completado: ${OUT_FILE}"
 

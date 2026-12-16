@@ -837,39 +837,91 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
                 return weighted.Error.ToProblem();
         }
 
-        var existingResult = await participants.ListByEventIdAsync(eventId, cancellationToken, bypassAccountFilter);
-        if (existingResult.IsFailure)
-            return existingResult.Error.ToProblem();
+        int existingCount;
+        int netNew;
 
-        var existing = replaceExisting ? [] : existingResult.Value;
-        var existingCodes = existing
-            .Where(p => !string.IsNullOrWhiteSpace(p.EmployeeCode))
-            .Select(p => p.EmployeeCode!.Trim())
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var existingEmails = existing
-            .Where(p => p.Email is not null)
-            .Select(p => p.Email!)
-            .ToHashSet(StringComparer.Ordinal);
-
-        var netNew = 0;
-        foreach (var item in validIncoming)
+        if (replaceExisting)
         {
-            var code = string.IsNullOrWhiteSpace(item.EmployeeCode) ? null : item.EmployeeCode.Trim();
-            var email = string.IsNullOrWhiteSpace(item.Email) ? null : item.Email.Trim().ToLowerInvariant();
-            var isExisting = (code is not null && existingCodes.Contains(code))
-                || (email is not null && existingEmails.Contains(email));
-            if (!isExisting)
+            // Al reemplazar el padrón no hace falta leer las filas existentes: solo contar
+            // identidades únicas entrantes.
+            existingCount = 0;
+            var seenCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var seenEmails = new HashSet<string>(StringComparer.Ordinal);
+            netNew = 0;
+            foreach (var item in validIncoming)
             {
-                netNew++;
-                if (code is not null)
-                    existingCodes.Add(code);
-                if (email is not null)
-                    existingEmails.Add(email);
+                var code = string.IsNullOrWhiteSpace(item.EmployeeCode) ? null : item.EmployeeCode.Trim();
+                var email = string.IsNullOrWhiteSpace(item.Email) ? null : item.Email.Trim().ToLowerInvariant();
+                var isDuplicate = (code is not null && seenCodes.Contains(code))
+                    || (email is not null && seenEmails.Contains(email));
+                if (!isDuplicate)
+                {
+                    netNew++;
+                    if (code is not null) seenCodes.Add(code);
+                    if (email is not null) seenEmails.Add(email);
+                }
+            }
+        }
+        else if (validIncoming.Count == 1)
+        {
+            // Camino caliente (webhooks y registro público QR): COUNT(*) + búsqueda puntual en SQL
+            // en vez de cargar todo el padrón en memoria.
+            var countRes = await participants.CountByEventIdAsync(eventId, cancellationToken, bypassAccountFilter);
+            if (countRes.IsFailure)
+                return countRes.Error.ToProblem();
+            existingCount = countRes.Value;
+
+            var single = validIncoming[0];
+            var lookupKey = !string.IsNullOrWhiteSpace(single.EmployeeCode)
+                ? single.EmployeeCode.Trim()
+                : single.Email?.Trim().ToLowerInvariant();
+            var alreadyExists = false;
+            if (!string.IsNullOrWhiteSpace(lookupKey))
+            {
+                var found = await participants.FindByLookupAsync(eventId, lookupKey, cancellationToken, bypassAccountFilter);
+                if (found.IsFailure)
+                    return found.Error.ToProblem();
+                alreadyExists = found.Value.HasValue;
+            }
+            netNew = alreadyExists ? 0 : 1;
+        }
+        else
+        {
+            var existingResult = await participants.ListByEventIdAsync(eventId, cancellationToken, bypassAccountFilter);
+            if (existingResult.IsFailure)
+                return existingResult.Error.ToProblem();
+
+            var existing = existingResult.Value;
+            existingCount = existing.Count;
+            var existingCodes = existing
+                .Where(p => !string.IsNullOrWhiteSpace(p.EmployeeCode))
+                .Select(p => p.EmployeeCode!.Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var existingEmails = existing
+                .Where(p => p.Email is not null)
+                .Select(p => p.Email!)
+                .ToHashSet(StringComparer.Ordinal);
+
+            netNew = 0;
+            foreach (var item in validIncoming)
+            {
+                var code = string.IsNullOrWhiteSpace(item.EmployeeCode) ? null : item.EmployeeCode.Trim();
+                var email = string.IsNullOrWhiteSpace(item.Email) ? null : item.Email.Trim().ToLowerInvariant();
+                var isExisting = (code is not null && existingCodes.Contains(code))
+                    || (email is not null && existingEmails.Contains(email));
+                if (!isExisting)
+                {
+                    netNew++;
+                    if (code is not null)
+                        existingCodes.Add(code);
+                    if (email is not null)
+                        existingEmails.Add(email);
+                }
             }
         }
 
-        var resultingTotal = existing.Count + netNew;
-        var check = await planLimits.CheckParticipantLimitAsync(eventId, resultingTotal, existing.Count, cancellationToken);
+        var resultingTotal = existingCount + netNew;
+        var check = await planLimits.CheckParticipantLimitAsync(eventId, resultingTotal, existingCount, cancellationToken);
         if (check.IsFailure)
             return check.Error.ToProblem();
 

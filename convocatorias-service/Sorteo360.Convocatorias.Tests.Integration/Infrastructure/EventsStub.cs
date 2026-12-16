@@ -217,6 +217,7 @@ public sealed class EventsStub : NeighbourStub
     private static object ToItem(StubEvent singleEvent, bool withDetailFields) => new
     {
         id = singleEvent.Id,
+        accountId = Sorteo360.Convocatorias.Core.Contacts.ICurrentAccount.DefaultAccountId,
         name = singleEvent.Name,
         visibility = singleEvent.Visibility,
         language = singleEvent.Language,

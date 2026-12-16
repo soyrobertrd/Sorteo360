@@ -599,6 +599,21 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
     }
 
     /// <inheritdoc />
+    public Task<Result<int, BaseError>> CountByEventIdAsync(
+        Guid eventId,
+        CancellationToken cancellationToken,
+        bool bypassAccountFilter = false) =>
+        DbResult.TryAsync(_logger, "contar los participantes del sorteo", async () =>
+        {
+            if (await RosterOfAsync(eventId, bypassAccountFilter, cancellationToken) is not { } rosterId)
+                return 0;
+
+            return await _context.RaffleParticipants
+                .AsNoTracking()
+                .CountAsync(p => p.EventId == rosterId, cancellationToken);
+        });
+
+    /// <inheritdoc />
     public Task<Result<int, BaseError>> AddTicketsAsync(
         Guid eventId,
         string normalizedEmail,
