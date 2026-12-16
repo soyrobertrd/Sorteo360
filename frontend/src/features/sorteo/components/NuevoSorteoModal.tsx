@@ -26,6 +26,8 @@ interface NuevoSorteoModalProps {
   onCreated: (eventId: string) => void
   /** El evento al que pertenecerá el sorteo; si viene desde su ficha queda fijo en ese evento. */
   eventoPadreId?: string
+  /** Variedad preseleccionada al abrir desde `/app`. */
+  tipoInicial?: RaffleKind
 }
 
 /** El diseño de pantallas de la empresa, para que el sorteo nuevo arranque con él; sin plantilla, vacío. */
@@ -37,7 +39,12 @@ async function plantillaDeLaEmpresa(): Promise<Record<string, unknown>> {
   }
 }
 
-export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSorteoModalProps) {
+export function NuevoSorteoModal({
+  onClose,
+  onCreated,
+  eventoPadreId,
+  tipoInicial,
+}: NuevoSorteoModalProps) {
   const queryClient = useQueryClient()
   const globalBrand = useBranding()
   // Vincular un sorteo a un evento existente solo tiene sentido con Eventos encendido.
@@ -61,7 +68,7 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
   const vincularConEvento = vincularConEventoElegido ?? estadoPadre !== 'ninguno'
   const tipoPadre = eventoPadre?.type
   const sugeridos = padreId ? tipoDeEvento(tipoPadre).sorteos : (['registered'] as RaffleKind[])
-  const [kindElegido, setKind] = useState<RaffleKind | null>(null)
+  const [kindElegido, setKind] = useState<RaffleKind | null>(tipoInicial ?? null)
   const kind = kindElegido ?? sugeridos[0]
   const ajustesDelTipo = { kind, ...(tipoDeSorteo(kind)?.ajustes ?? {}) }
   // El formato de la pantalla se elige al crear y queda guardado en el sorteo.

@@ -1,29 +1,76 @@
 import { Link, Navigate } from 'react-router-dom'
-import { FileText, ArrowRight, Lock, Settings2 } from 'lucide-react'
-import { IconoParticipantes, IconoRuleta } from '@/components/icons/sorteo360'
+import {
+  ArrowRight,
+  BarChart3,
+  CalendarClock,
+  FileText,
+  Layers,
+  ListChecks,
+  Lock,
+  Settings2,
+  Trophy,
+  UserCheck,
+  Zap,
+} from 'lucide-react'
+import { IconoEvento, IconoParticipantes, IconoRuleta } from '@/components/icons/sorteo360'
 import { Card } from '@/components/ui/Card'
 import { useAuth } from '@/auth/AuthProvider'
-import { ADMIN_ROLES, landsOnScanner } from '@/auth/roles'
+import { ADMIN_ROLES, landsOnScanner, ROLES } from '@/auth/roles'
+import { useFeatureSwitches } from '@/features/admin/hooks'
+import { TIPOS_DE_SORTEO } from '@/features/sorteo/tiposDeSorteo'
+import type { RaffleKind } from '@/api/types'
 import { useModulosVisibles } from './modulosVisibles'
 import { useBranding } from '@/lib/branding'
+
+type ColorScheme =
+  | 'blue'
+  | 'emerald'
+  | 'purple'
+  | 'amber'
+  | 'rose'
+  | 'cyan'
+  | 'orange'
+  | 'teal'
+  | 'indigo'
+  | 'slate'
 
 interface ModuleCardProps {
   title: string
   description: string
   icon: React.ElementType
-  colorScheme:
-    | 'blue'
-    | 'emerald'
-    | 'purple'
-    | 'amber'
-    | 'rose'
-    | 'cyan'
-    | 'orange'
-    | 'teal'
-    | 'indigo'
-    | 'slate'
+  colorScheme: ColorScheme
   to: string
+  ctaLabel?: string
+  badge?: string
   comingSoon?: boolean
+}
+
+const COLOR_STYLES: Record<ColorScheme, string> = {
+  blue: 'border-blue-200/80 bg-blue-50/60 text-blue-600 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-400',
+  emerald:
+    'border-emerald-200/80 bg-emerald-50/60 text-emerald-600 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-400',
+  purple:
+    'border-purple-200/80 bg-purple-50/60 text-purple-600 dark:border-purple-900/50 dark:bg-purple-950/30 dark:text-purple-400',
+  amber:
+    'border-amber-200/80 bg-amber-50/60 text-amber-600 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-400',
+  rose: 'border-rose-200/80 bg-rose-50/60 text-rose-600 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400',
+  cyan: 'border-cyan-200/80 bg-cyan-50/60 text-cyan-600 dark:border-cyan-900/50 dark:bg-cyan-950/30 dark:text-cyan-400',
+  orange:
+    'border-orange-200/80 bg-orange-50/60 text-orange-600 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-400',
+  teal: 'border-teal-200/80 bg-teal-50/60 text-teal-600 dark:border-teal-900/50 dark:bg-teal-950/30 dark:text-teal-400',
+  indigo:
+    'border-indigo-200/80 bg-indigo-50/60 text-indigo-600 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-400',
+  slate:
+    'border-slate-200/80 bg-slate-50/60 text-brand-deep dark:border-slate-700 dark:bg-slate-800/40 dark:text-blue-300',
+}
+
+const VARIEDAD_VISUAL: Record<RaffleKind, { icon: React.ElementType; colorScheme: ColorScheme }> = {
+  attendees: { icon: UserCheck, colorScheme: 'emerald' },
+  registered: { icon: ListChecks, colorScheme: 'blue' },
+  grand_prize: { icon: Trophy, colorScheme: 'amber' },
+  rounds: { icon: Layers, colorScheme: 'purple' },
+  session: { icon: CalendarClock, colorScheme: 'indigo' },
+  quick: { icon: Zap, colorScheme: 'rose' },
 }
 
 function ModuleCard({
@@ -32,27 +79,10 @@ function ModuleCard({
   icon: Icon,
   colorScheme,
   to,
+  ctaLabel = 'Acceder',
+  badge,
   comingSoon,
 }: ModuleCardProps) {
-  const colorStyles = {
-    blue: 'border-blue-200/80 bg-blue-50/60 text-blue-600 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-400',
-    emerald:
-      'border-emerald-200/80 bg-emerald-50/60 text-emerald-600 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-400',
-    purple:
-      'border-purple-200/80 bg-purple-50/60 text-purple-600 dark:border-purple-900/50 dark:bg-purple-950/30 dark:text-purple-400',
-    amber:
-      'border-amber-200/80 bg-amber-50/60 text-amber-600 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-400',
-    rose: 'border-rose-200/80 bg-rose-50/60 text-rose-600 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400',
-    cyan: 'border-cyan-200/80 bg-cyan-50/60 text-cyan-600 dark:border-cyan-900/50 dark:bg-cyan-950/30 dark:text-cyan-400',
-    orange:
-      'border-orange-200/80 bg-orange-50/60 text-orange-600 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-400',
-    teal: 'border-teal-200/80 bg-teal-50/60 text-teal-600 dark:border-teal-900/50 dark:bg-teal-950/30 dark:text-teal-400',
-    indigo:
-      'border-indigo-200/80 bg-indigo-50/60 text-indigo-600 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-400',
-    slate:
-      'border-slate-200/80 bg-slate-50/60 text-brand-deep dark:border-slate-700 dark:bg-slate-800/40 dark:text-blue-300',
-  }
-
   return (
     <Card
       className={`group relative flex flex-col justify-between overflow-hidden p-5 lg:p-6 transition duration-200 hover:border-brand/40 hover:shadow-lg dark:hover:border-brand/40 ${comingSoon ? 'opacity-80' : ''}`}
@@ -62,26 +92,27 @@ function ModuleCard({
           Próximamente
         </span>
       )}
+      {!comingSoon && badge && (
+        <span className="absolute top-3.5 right-3.5 rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+          {badge}
+        </span>
+      )}
       <div>
-        {/* Contenedor del ícono */}
         <div
-          className={`mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border ${colorStyles[colorScheme]} duration-200 sm:h-14 sm:w-14`}
+          className={`mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border ${COLOR_STYLES[colorScheme]} duration-200 sm:h-14 sm:w-14`}
         >
           <Icon size={26} className="stroke-[1.8]" />
         </div>
 
-        {/* Título del módulo */}
         <h2 className="mb-2 font-sans text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
           {title}
         </h2>
 
-        {/* Descripción funcional */}
         <p className="mb-4 font-body text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400">
           {description}
         </p>
       </div>
 
-      {/* Acción: un botón bajo una línea divisoria */}
       <div className="border-t border-slate-100 pt-4 dark:border-slate-800/80">
         {comingSoon ? (
           <span className="inline-flex items-center gap-2 font-sans text-xs font-bold text-slate-400 sm:text-sm cursor-not-allowed">
@@ -92,8 +123,8 @@ function ModuleCard({
             to={to}
             className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2 font-sans text-xs font-semibold text-(--brand-primary-contrast) shadow-sm transition hover:bg-brand-deep hover:shadow sm:text-sm"
           >
-            <span>Acceder</span>
-            <ArrowRight size={15} className="stroke-[2.5] duration-200 " />
+            <span>{ctaLabel}</span>
+            <ArrowRight size={15} className="stroke-[2.5] duration-200" />
           </Link>
         )}
       </div>
@@ -104,55 +135,101 @@ function ModuleCard({
 export function PortalPage() {
   const { hasRole, user } = useAuth()
   const { modulos, listo } = useModulosVisibles()
+  const { isEnabled } = useFeatureSwitches()
   const isLoading = !listo
   const branding = useBranding()
   if (user && landsOnScanner(user.roles)) return <Navigate to="/scanner" replace />
 
-  const allModules = [
-    {
+  const tieneSorteo = modulos.includes('sorteo')
+  const tieneConvocatorias = modulos.includes('convocatorias')
+  const tieneContactos = modulos.includes('contactos')
+  const puedeCrearSorteo = tieneSorteo && isEnabled('sorteo.raffles') && hasRole(ROLES.rafflesWrite)
+
+  const spaceCards: ModuleCardProps[] = []
+
+  if (tieneSorteo && isEnabled('sorteo.raffles')) {
+    spaceCards.push({
       title: 'Rifas en vivo',
       description:
-        'Arma la tómbola con tu padrón, recibe a los invitados con QR y gira cada premio en pantalla grande, con acta y entrega firmada.',
+        'Arma la tómbola con tu padrón, gira cada premio en pantalla grande, controla suplentes y genera el acta firmada.',
       icon: IconoRuleta,
-      colorScheme: 'amber' as const,
+      colorScheme: 'amber',
+      to: '/sorteo/sorteos',
+    })
+  } else if (tieneSorteo) {
+    spaceCards.push({
+      title: 'Rifas en vivo',
+      description: 'Resumen operativo de tus sorteos y eventos en curso.',
+      icon: IconoRuleta,
+      colorScheme: 'amber',
       to: '/sorteo',
-      module: 'sorteo' as const,
-      comingSoon: false,
-    },
-    {
+    })
+  }
+
+  if (tieneSorteo && isEnabled('sorteo.events')) {
+    spaceCards.push({
+      title: 'Eventos y padrón',
+      description:
+        'Organiza tus eventos, sesiones, puertas de acceso QR, proveedores y listas de participantes.',
+      icon: IconoEvento,
+      colorScheme: 'blue',
+      to: '/eventos',
+    })
+  }
+
+  if (tieneSorteo && isEnabled('sorteo.winners-history')) {
+    spaceCards.push({
+      title: 'Historial de ganadores',
+      description:
+        'Consulta ganadores históricos, actas, entregas de premios y métricas de tus sorteos.',
+      icon: BarChart3,
+      colorScheme: 'emerald',
+      to: '/sorteo/historial',
+    })
+  }
+
+  if (tieneConvocatorias) {
+    spaceCards.push({
       title: 'Invitaciones',
       description:
         'Envía la invitación por correo, recibe las confirmaciones en un formulario y sigue quién viene.',
       icon: FileText,
-      colorScheme: 'purple' as const,
+      colorScheme: 'purple',
       to: '/convocatorias',
-      module: 'convocatorias' as const,
-      comingSoon: false,
-    },
-    {
+    })
+  }
+
+  if (tieneContactos) {
+    spaceCards.push({
       title: 'Contactos',
       description:
         'Las personas a las que invitas: impórtalas de Excel o tráelas de eventos anteriores.',
       icon: IconoParticipantes,
-      colorScheme: 'amber' as const,
+      colorScheme: 'cyan',
       to: '/contactos',
-      module: 'contactos' as const,
-      comingSoon: false,
-    },
-  ]
+    })
+  }
 
-  // Filtra los módulos únicamente a los que el usuario tiene acceso y que no están apagados.
-  const visibleModules = allModules.filter((mod) => modulos.includes(mod.module))
-  // Con un solo módulo a la vista se entra directo a él: el portal sería un clic de más.
-  if (listo && visibleModules.length === 1) {
-    const unico = visibleModules[0]
-    return <Navigate to={unico.module === 'sorteo' ? '/sorteo/sorteos' : unico.to} replace />
+  if (ADMIN_ROLES.some((role) => hasRole(role))) {
+    spaceCards.push({
+      title: 'Marca y ajustes',
+      description: 'Tus colores y logos, y qué módulos ve tu equipo en la plataforma.',
+      icon: Settings2,
+      colorScheme: 'slate',
+      to: '/admin',
+    })
+  }
+
+  // Si solo hay una tarjeta en todo el portal (por ejemplo, un rol limitado únicamente a Contactos),
+  // entra directo en vez de mostrar una página con una sola opción.
+  if (listo && spaceCards.length === 1 && !puedeCrearSorteo) {
+    return <Navigate to={spaceCards[0].to} replace />
   }
 
   return (
-    <div className="relative py-4 sm:py-6 lg:py-8">
+    <div className="relative space-y-10 py-4 sm:py-6 lg:py-8">
       {/* Sección Hero / Título Principal */}
-      <div className="mb-6 sm:mb-8 lg:mb-10 -mt-2">
+      <div className="-mt-2">
         {branding.organizationName.trim() && (
           <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/8 px-3 py-1 text-xs font-semibold text-brand-deep dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent">
             <span className="h-1.5 w-1.5 rounded-full bg-brand dark:bg-brand-accent" />
@@ -167,41 +244,63 @@ export function PortalPage() {
         </p>
       </div>
 
-      {/* Grid de tarjetas filtradas por acceso del usuario */}
-      {visibleModules.length > 0 || isLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-          {visibleModules.map((mod) => (
-            <ModuleCard
-              key={mod.title}
-              title={mod.title}
-              description={mod.description}
-              icon={mod.icon}
-              colorScheme={mod.colorScheme}
-              to={mod.to}
-              comingSoon={mod.comingSoon}
-            />
-          ))}
-          {/* Administración: con cualquiera de los roles de sus herramientas */}
-          {ADMIN_ROLES.some((role) => hasRole(role)) && (
-            <ModuleCard
-              title="Marca y ajustes"
-              description="Tus colores y logos, y qué módulos ve tu equipo en la plataforma."
-              icon={Settings2}
-              colorScheme="slate"
-              to="/admin"
-            />
-          )}
-        </div>
+      {/* Espacios y funciones principales */}
+      {spaceCards.length > 0 || isLoading ? (
+        <section className="space-y-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-sans text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Espacios de trabajo
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            {spaceCards.map((card) => (
+              <ModuleCard key={card.title} {...card} />
+            ))}
+          </div>
+        </section>
       ) : (
         <Card className="p-8 text-center">
           <Lock size={36} className="mx-auto mb-3 text-slate-400" />
           <h3 className="text-lg font-bold text-slate-800 dark:text-slate-200">
             Sin acceso a módulos
           </h3>
-          <p className="mt-1 text-sm text-slate-500">
-            Tu cuenta no tiene permisos asignados para acceder a ningún módulo en este momento.
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Tu cuenta no tiene permisos asignados para acceder a los módulos operativos. Contacta al
+            administrador de la plataforma.
           </p>
         </Card>
+      )}
+
+      {/* Variedades de sorteos: acceso directo para crear cada modalidad */}
+      {puedeCrearSorteo && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="font-sans text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Variedades de sorteos
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+              Elige una modalidad para arrancar el sorteo con sus reglas listas; podrás ajustar
+              cualquier detalle después.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            {TIPOS_DE_SORTEO.map((tipo) => {
+              const visual = VARIEDAD_VISUAL[tipo.kind]
+              return (
+                <ModuleCard
+                  key={tipo.kind}
+                  title={tipo.nombre}
+                  description={tipo.descripcion}
+                  icon={visual.icon}
+                  colorScheme={visual.colorScheme}
+                  badge={tipo.participan}
+                  ctaLabel="Crear sorteo"
+                  to={`/sorteo/sorteos?nuevo=1&tipo=${encodeURIComponent(tipo.kind)}`}
+                />
+              )
+            })}
+          </div>
+        </section>
       )}
     </div>
   )

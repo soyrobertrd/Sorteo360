@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Tabs } from '@/components/ui/Tabs'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Building2, CalendarDays, Plus, Trash2, Eye } from 'lucide-react'
 import { IconoEnVivo, IconoRuleta } from '@/components/icons/sorteo360'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
@@ -27,6 +27,7 @@ import { AccionSorteoModal } from './components/AccionSorteoModal'
 import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { NuevoSorteoModal } from './components/NuevoSorteoModal'
 import { useEventosConSorteos } from './eventosPadre'
+import { tipoDeSorteo } from './tiposDeSorteo'
 
 export function SorteosListPage() {
   const navigate = useNavigate()
@@ -37,6 +38,17 @@ export function SorteosListPage() {
   const [search, setSearch] = useState('')
   const [estadoFilter, setEstadoFilter] = useState<string>('todos')
   const [showNuevoModal, abrirNuevo, cerrarNuevo] = useAbiertoPorParametro('nuevo')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tipoInicial = tipoDeSorteo(searchParams.get('tipo'))?.kind
+  const cerrarNuevoYLimpiaTipo = () => {
+    cerrarNuevo()
+    if (searchParams.has('tipo')) {
+      const next = new URLSearchParams(searchParams)
+      next.delete('tipo')
+      next.delete('nuevo')
+      setSearchParams(next, { replace: true })
+    }
+  }
   const [sorteoABorrar, setSorteoABorrar] = useState<RaffleListItem | null>(null)
 
   const sorteos = useMemo(() => data?.items ?? [], [data])
@@ -405,7 +417,8 @@ export function SorteosListPage() {
       {/* Modal Nuevo Sorteo */}
       {showNuevoModal && (
         <NuevoSorteoModal
-          onClose={cerrarNuevo}
+          tipoInicial={tipoInicial}
+          onClose={cerrarNuevoYLimpiaTipo}
           onCreated={(eventId) => navigate(`/sorteo/sorteos/${eventId}`)}
         />
       )}
