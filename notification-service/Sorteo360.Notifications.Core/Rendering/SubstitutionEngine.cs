@@ -28,7 +28,7 @@ public sealed class SubstitutionEngine : ISubstitutionEngine
         // El asunto es una cabecera y no lo lee ningún parser de HTML: escaparlo mostraría
         // "Feria &amp; Turismo" en la bandeja de entrada. Lo único que se le quita son los saltos
         // de línea, que no pertenecen a un asunto y sí sirven para colar otra cabecera.
-        var renderedSubject = PlaceholderScanner.Substitute(subject, values, StripLineBreaks);
+        var renderedSubject = StripLineBreaks(PlaceholderScanner.Substitute(subject, values, StripLineBreaks));
 
         return new RenderedEmail(renderedSubject, body, ToPlainText(body));
     }

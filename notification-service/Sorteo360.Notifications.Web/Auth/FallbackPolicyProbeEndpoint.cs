@@ -30,6 +30,10 @@ public sealed class FallbackPolicyProbeEndpoint : IEndpoint
     /// <inheritdoc />
     public static void DefineEndpoints(IEndpointRouteBuilder app)
     {
+        var env = app.ServiceProvider.GetService<IHostEnvironment>();
+        if (env?.IsProduction() == true)
+            return;
+
         // Sin .RequireAuthorization y sin .AllowAnonymous: exactamente el caso que la
         // fallback policy tiene que cerrar. Cambiar cualquiera de las dos cosas invalida
         // la prueba.

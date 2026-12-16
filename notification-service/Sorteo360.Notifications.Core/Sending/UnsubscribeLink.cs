@@ -26,8 +26,20 @@ public static class UnsubscribeLink
     {
         ArgumentNullException.ThrowIfNull(values);
 
-        return values.TryGetValue(DataKey, out var url) && !string.IsNullOrWhiteSpace(url)
-            ? url.Trim()
-            : null;
+        if (!values.TryGetValue(DataKey, out var url) || string.IsNullOrWhiteSpace(url))
+            return null;
+
+        var trimmed = url.Trim();
+
+        if (trimmed.IndexOfAny(['\r', '\n', '<', '>']) >= 0)
+            return null;
+
+        if (!Uri.TryCreate(trimmed, UriKind.Absolute, out var uri)
+            || uri.Scheme is not ("https" or "http" or "mailto"))
+        {
+            return null;
+        }
+
+        return trimmed;
     }
 }

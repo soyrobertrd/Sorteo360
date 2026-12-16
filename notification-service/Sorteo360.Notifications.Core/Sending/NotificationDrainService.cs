@@ -48,6 +48,24 @@ public sealed class NotificationDrainService : INotificationDrainService
         async Task<ISmtpSession> OpenSessionAsync(CancellationToken token) =>
             session ??= await _sessionFactory.OpenAsync(token);
 
+        async ValueTask ResetSessionAsync()
+        {
+            if (session is null)
+                return;
+
+            var broken = session;
+            session = null;
+
+            try
+            {
+                await broken.DisposeAsync();
+            }
+            catch
+            {
+                // Descartar errores al cerrar una sesión SMTP ya rota.
+            }
+        }
+
         try
         {
             // Se drena hasta vaciar. No hay tope por vuelta: el apagado ordenado ya sale por el
@@ -55,7 +73,7 @@ public sealed class NotificationDrainService : INotificationDrainService
             while (!cancellationToken.IsCancellationRequested)
             {
                 var claimed = await _queue.TryDrainNextAsync(
-                    (pending, token) => AttemptAsync(OpenSessionAsync, pending, token),
+                    (pending, token) => AttemptAsync(OpenSessionAsync, ResetSessionAsync, pending, token),
                     cancellationToken);
 
                 if (claimed.IsFailure)
@@ -95,6 +113,7 @@ public sealed class NotificationDrainService : INotificationDrainService
     /// </summary>
     private async Task<SendOutcome> AttemptAsync(
         Func<CancellationToken, Task<ISmtpSession>> openSession,
+        Func<ValueTask> resetSession,
         PendingSend pending,
         CancellationToken cancellationToken)
     {
@@ -172,10 +191,15 @@ public sealed class NotificationDrainService : INotificationDrainService
         }
         catch (SmtpDeliveryException ex)
         {
+            if (ex.StatusCode is null)
+                await resetSession();
+
             return Classify(ex.StatusCode, ex.Message, ex, pending, now);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            await resetSession();
+
             // Un fallo que no viene del servidor SMTP es un error nuestro, y aun así la fila tiene
             // que avanzar: dejarla intacta la devolvería a la cabeza de la cola en cada vuelta,
             // tapando a todas las demás durante una hora entera. Se trata como transitorio, que le

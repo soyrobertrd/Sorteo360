@@ -28,23 +28,33 @@ public sealed class SendQueue : ISendQueue
     /// <c>deferred</c> lo escribe el proveedor por su webhook y lo reintenta él, no nosotros.
     /// </para>
     /// </summary>
+    /// <summary>
+    /// Duración del lease sobre una fila reclamada mientras se ejecuta el I/O SMTP fuera de
+    /// transacción. Si el proceso cae a mitad del envío, la fila vuelve a quedar elegible al vencer.
+    /// </summary>
+    private static readonly TimeSpan ClaimLeaseDuration = TimeSpan.FromMinutes(2);
+
     private const string ClaimSql = """
         WITH claimed AS (
-            SELECT r.id
-            FROM notifications.notification_recipient r
-            WHERE r.delivery_status = @queued
-              AND (r.next_attempt_at IS NULL OR r.next_attempt_at <= @now)
-            ORDER BY r.queued_at, r.id
-            FOR UPDATE SKIP LOCKED
-            LIMIT 1
+            UPDATE notifications.notification_recipient
+            SET next_attempt_at = @leaseUntil
+            WHERE id = (
+                SELECT r.id
+                FROM notifications.notification_recipient r
+                WHERE r.delivery_status = @queued
+                  AND (r.next_attempt_at IS NULL OR r.next_attempt_at <= @now)
+                ORDER BY r.queued_at, r.id
+                FOR UPDATE SKIP LOCKED
+                LIMIT 1
+            )
+            RETURNING id, email, name, attempt_count, queued_at, batch_id
         )
-        SELECT r.id, r.email, r.name, r.attempt_count, r.queued_at, r.batch_id,
+        SELECT c.id, c.email, c.name, c.attempt_count, c.queued_at, c.batch_id,
                b.from_address, b.from_name, b.subject, b.body,
                p.render_values
         FROM claimed c
-        JOIN notifications.notification_recipient r ON r.id = c.id
-        JOIN notifications.notification_batch b ON b.id = r.batch_id
-        LEFT JOIN notifications.notification_payload p ON p.recipient_id = r.id
+        JOIN notifications.notification_batch b ON b.id = c.batch_id
+        LEFT JOIN notifications.notification_payload p ON p.recipient_id = c.id
         """;
 
     /// <summary>
@@ -54,11 +64,11 @@ public sealed class SendQueue : ISendQueue
     /// </summary>
     private const string SettleSql = """
         UPDATE notifications.notification_recipient
-        SET delivery_status = @status,
+        SET delivery_status = CASE WHEN delivery_status = 'queued' THEN @status ELSE delivery_status END,
             attempt_count   = attempt_count + @attemptIncrement,
-            next_attempt_at = @nextAttemptAt,
+            next_attempt_at = CASE WHEN delivery_status = 'queued' THEN @nextAttemptAt ELSE NULL END,
             sent_at         = COALESCE(@sentAt, sent_at),
-            last_error      = @lastError,
+            last_error      = CASE WHEN delivery_status = 'queued' THEN @lastError ELSE last_error END,
             smtp_queued_as  = COALESCE(@smtpQueuedAs, smtp_queued_as)
         WHERE id = @id
         """;
@@ -98,16 +108,21 @@ public sealed class SendQueue : ISendQueue
         return DbResult.TryResultAsync(_logger, "drenar la cola de envíos", async () =>
         {
             var now = _timeProvider.GetUtcNow();
+            PendingSend? pending;
 
-            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
-
-            var pending = await ClaimAsync(transaction, now, cancellationToken);
-
-            if (pending is null)
+            // Transacción corta 1: reclamar con lease (next_attempt_at) y liberar la conexión
+            // de PostgreSQL antes de hacer I/O de red hacia el servidor SMTP.
+            await using (var claimTx = await _context.Database.BeginTransactionAsync(cancellationToken))
             {
-                await transaction.RollbackAsync(cancellationToken);
+                pending = await ClaimAsync(claimTx, now, cancellationToken);
 
-                return Result.Success<bool, BaseError>(false);
+                if (pending is null)
+                {
+                    await claimTx.RollbackAsync(cancellationToken);
+                    return Result.Success<bool, BaseError>(false);
+                }
+
+                await claimTx.CommitAsync(cancellationToken);
             }
 
             // Lo que devuelva es lo que se escribe, incluido un fallo que no supo clasificar:
@@ -115,8 +130,12 @@ public sealed class SendQueue : ISendQueue
             // avanzar. Acá no hay nada que decidir.
             var outcome = await send(pending, cancellationToken);
 
-            await SettleAsync(transaction, pending, outcome, _timeProvider.GetUtcNow(), cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
+            // Transacción corta 2: persistir el resultado del intento y borrar el payload si es terminal.
+            await using (var settleTx = await _context.Database.BeginTransactionAsync(cancellationToken))
+            {
+                await SettleAsync(settleTx, pending, outcome, _timeProvider.GetUtcNow(), cancellationToken);
+                await settleTx.CommitAsync(cancellationToken);
+            }
 
             return Result.Success<bool, BaseError>(true);
         });
@@ -132,6 +151,7 @@ public sealed class SendQueue : ISendQueue
 
         command.Parameters.AddWithValue("queued", DeliveryStatus.Queued);
         TransactionCommands.AddTimestamp(command, "now", now);
+        TransactionCommands.AddTimestamp(command, "leaseUntil", now + ClaimLeaseDuration);
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
