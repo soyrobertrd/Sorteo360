@@ -47,6 +47,13 @@ public record UpdateRaffleRequest
     public string? EligibilityMode { get; init; }
     public IReadOnlyList<Guid>? EligibilityIds { get; init; }
 
+    /// <summary>
+    /// Puntualidad: off, only (solo puntuales) o double (boletos dobles); omitido conserva lo guardado.
+    /// Con only y double, <see cref="EarlyBirdUntil"/> es la hora de corte. Solo en borrador.
+    /// </summary>
+    public string? EarlyBirdMode { get; init; }
+    public DateTimeOffset? EarlyBirdUntil { get; init; }
+
     /// <summary>Opción: premios grupales. Omitido conserva el valor guardado (apagado por omisión).</summary>
     public bool? GroupPrizes { get; init; }
     public string? BoardTitle { get; init; }

@@ -99,6 +99,7 @@ public sealed class SessionEndpoints : IEndpoint
             .MapToApiVersion(1)
             .WithName("PublicRegisterInEventSessions")
             .WithSummary("El formulario público: la persona se identifica con su correo o ID y elige sesiones.")
+            .WithDescription("Sin sesiones (registro por QR) pide nombre y solo funciona con walk_ins; si no, SESSION_REGISTRATION_CLOSED.")
             .Produces<IReadOnlyList<SessionResponse>>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);

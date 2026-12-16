@@ -78,7 +78,10 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<BrandingSettingData> BrandingSettings { get; set; } = null!;
 
+    internal DbSet<AccountScreenTemplateData> AccountScreenTemplates { get; set; } = null!;
+
     internal DbSet<FeatureSwitchData> FeatureSwitches { get; set; } = null!;
+    internal DbSet<ModalityStateData> ModalityStates { get; set; } = null!;
 
     internal DbSet<AccountData> Accounts { get; set; } = null!;
 
@@ -93,6 +96,10 @@ public sealed class EventsDbContext : DbContext
     internal DbSet<PrizeHandoverData> PrizeHandovers { get; set; } = null!;
 
     internal DbSet<NotarialRecordData> NotarialRecords { get; set; } = null!;
+
+    internal DbSet<InvoicePromoData> InvoicePromos { get; set; } = null!;
+
+    internal DbSet<InvoiceSubmissionData> InvoiceSubmissions { get; set; } = null!;
 
     internal DbSet<PrizeWheelData> PrizeWheels { get; set; } = null!;
 

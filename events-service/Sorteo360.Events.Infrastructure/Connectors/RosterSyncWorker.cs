@@ -26,18 +26,39 @@ public sealed class RosterSyncWorker : BackgroundService
         {
             try
             {
-                await using var scope = _scopes.CreateAsyncScope();
-                var repository = scope.ServiceProvider.GetRequiredService<IConnectorRepository>();
-                var service = scope.ServiceProvider.GetRequiredService<ConnectorService>();
-                var due = await repository.DueRosterSyncsAsync(_clock.GetUtcNow(), stoppingToken);
-                if (due.IsFailure)
-                    continue;
-                foreach (var connector in due.Value)
-                    await service.SyncRosterAsync(connector, anonymous: true, stoppingToken);
+                await SyncDueAsync(stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 _logger.LogWarning(ex, "Falló la sincronización de listas por enlace.");
+            }
+        }
+    }
+
+    /// <summary>Una vuelta: cada conexión en su propio ámbito, para que el fallo de una no frene a las demás.</summary>
+    internal async Task SyncDueAsync(CancellationToken stoppingToken)
+    {
+        await using var scope = _scopes.CreateAsyncScope();
+        var due = await scope.ServiceProvider.GetRequiredService<IConnectorRepository>()
+            .DueRosterSyncsAsync(_clock.GetUtcNow(), stoppingToken);
+        if (due.IsFailure)
+            return;
+
+        foreach (var connector in due.Value)
+        {
+            try
+            {
+                await using var own = _scopes.CreateAsyncScope();
+                await own.ServiceProvider.GetRequiredService<ConnectorService>()
+                    .SyncRosterAsync(connector, anonymous: true, stoppingToken);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogWarning(ex, "Falló la sincronización de la conexión {ConnectorId}.", connector.Id);
+                // Se anota para que espere su intervalo en vez de volver cada minuto.
+                await using var mark = _scopes.CreateAsyncScope();
+                await mark.ServiceProvider.GetRequiredService<IConnectorRepository>()
+                    .MarkSyncAsync(connector.Id, _clock.GetUtcNow(), "Falló: error al sincronizar.", stoppingToken);
             }
         }
     }

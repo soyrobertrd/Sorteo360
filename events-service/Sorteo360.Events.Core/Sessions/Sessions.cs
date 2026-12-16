@@ -41,6 +41,7 @@ public static class SessionErrors
 {
     public static BaseError Invalid(string message) => new(message, "SESSION_INVALID", ErrorKind.Invalid);
     public static BaseError NotFound() => new("La sesión no existe.", "SESSION_NOT_FOUND", ErrorKind.NotFound);
+    public static BaseError RegistrationClosed() => new("Este evento no tiene registro abierto.", "SESSION_REGISTRATION_CLOSED", ErrorKind.Invalid);
     public static BaseError PersonNotFound() => new("La persona no está en la lista del evento.", "SESSION_PERSON_NOT_FOUND", ErrorKind.NotFound);
 
     public static BaseError Full(string session) => new(
@@ -189,6 +190,7 @@ public sealed class SessionService
     /// no pasa corta todo y no se inscribe en ninguna. Con <paramref name="anonymous"/> (formulario
     /// público) solo valen sesiones abiertas a inscripción. La lista es cerrada, igual que en la
     /// puerta: quien no está solo se agrega si el evento tiene <c>walk_ins</c> y trae nombre.
+    /// El formulario público admite además cero sesiones (registro por QR): solo con <c>walk_ins</c>.
     /// </summary>
     public async Task<Result<IReadOnlyList<EventSession>, BaseError>> RegisterAsync(
         Guid eventId,
@@ -199,9 +201,14 @@ public sealed class SessionService
         bool anonymous,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(idOrEmail) || sessionIds.Count is 0 or > 20)
+        var onlyRoster = anonymous && sessionIds.Count == 0;
+        // Sin sesiones el nombre es obligatorio para todos: la respuesta no revela quién está en la lista.
+        if (string.IsNullOrWhiteSpace(idOrEmail) || sessionIds.Count > 20
+            || (sessionIds.Count == 0 && (!onlyRoster || string.IsNullOrWhiteSpace(fullName))))
             return Result.Failure<IReadOnlyList<EventSession>, BaseError>(
-                SessionErrors.Invalid("Indica tu correo o ID y entre 1 y 20 sesiones."));
+                SessionErrors.Invalid(onlyRoster
+                    ? "Indica tu nombre y tu correo o ID."
+                    : "Indica tu correo o ID y entre 1 y 20 sesiones."));
 
         var roster = await RosterAsync(eventId, anonymous, cancellationToken);
         if (roster.IsFailure)
@@ -227,13 +234,15 @@ public sealed class SessionService
         var known = person.Value.HasValue;
         if (!known && (!anonymous || string.IsNullOrWhiteSpace(fullName)))
             return Result.Failure<IReadOnlyList<EventSession>, BaseError>(SessionErrors.PersonNotFound());
-        if (!known)
+        if (!known || onlyRoster)
         {
             var modules = await _repository.ModulesOfAsync(roster.Value, cancellationToken);
             if (modules.IsFailure)
                 return Result.Failure<IReadOnlyList<EventSession>, BaseError>(modules.Error);
             if (modules.Value?.Contains(Events.EventModule.WalkIns) != true)
-                return Result.Failure<IReadOnlyList<EventSession>, BaseError>(SessionErrors.PersonNotFound());
+                return Result.Failure<IReadOnlyList<EventSession>, BaseError>(onlyRoster
+                    ? SessionErrors.RegistrationClosed()
+                    : SessionErrors.PersonNotFound());
         }
 
         IReadOnlyList<EventSession> current = [];

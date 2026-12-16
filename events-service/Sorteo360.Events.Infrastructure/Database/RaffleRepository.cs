@@ -2038,6 +2038,8 @@ public sealed class RaffleRepository : IRaffleRepository
         data.EligibilityMode = raffle.EligibilityMode;
         data.EligibilityIds = raffle.EligibilityIds.ToList();
         data.GroupPrizes = raffle.GroupPrizes;
+        data.EarlyBirdMode = raffle.EarlyBirdMode;
+        data.EarlyBirdUntil = raffle.EarlyBirdUntil;
         data.BoardTitle = raffle.BoardTitle;
         data.BoardSubtitle = raffle.BoardSubtitle;
         data.BoardIdentifier = raffle.BoardIdentifier;
@@ -2221,6 +2223,8 @@ public sealed class RaffleRepository : IRaffleRepository
         EligibilityMode = data.EligibilityMode,
         EligibilityIds = data.EligibilityIds,
         GroupPrizes = data.GroupPrizes,
+        EarlyBirdMode = data.EarlyBirdMode,
+        EarlyBirdUntil = data.EarlyBirdUntil,
         BoardTitle = data.BoardTitle,
         BoardSubtitle = data.BoardSubtitle,
         BoardIdentifier = data.BoardIdentifier,

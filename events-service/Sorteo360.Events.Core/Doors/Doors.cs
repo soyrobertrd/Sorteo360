@@ -187,7 +187,8 @@ public interface IDoorRepository
 /// </summary>
 public interface IDoorLookup
 {
-    Task<Result<bool, BaseError>> ImportByCodeAsync(Guid rosterId, string code, CancellationToken cancellationToken);
+    Task<Result<bool, BaseError>> ImportByCodeAsync(
+        Guid rosterId, string code, CancellationToken cancellationToken, bool allowOverPlanLimit = false);
 }
 
 public sealed class DoorService
@@ -249,7 +250,7 @@ public sealed class DoorService
             var added = await _participants.ImportAsync(
                 roster.Value, [new RaffleParticipantInput(name, Email: mail, EmployeeCode: id)],
                 replaceExisting: false, markCheckedIn: false, source: "door", now: _clock.GetUtcNow(),
-                cancellationToken: cancellationToken);
+                cancellationToken: cancellationToken, allowOverPlanLimit: authorizeOverLimit);
             if (added.IsFailure)
                 return Result.Failure<DoorCheckInResult, BaseError>(added.Error);
             found = await _repository.FindByCodeAsync(roster.Value, id, cancellationToken);
@@ -262,7 +263,7 @@ public sealed class DoorService
             eventId, null, found.Value[0].Id, doorId, CheckInMethod.Manual, byId, byName, cancellationToken);
     }
 
-    // shortcut: contar y agregar no es atómico, dos puertas a la vez pueden pasarse por una persona.
+    // Aviso temprano con el código de la puerta; el tope firme lo cuida ImportAsync bajo candado.
     private async Task<UnitResult<BaseError>> RoomForOneMoreAsync(Guid rosterId, CancellationToken cancellationToken)
     {
         if (_planLimits is null)
@@ -394,7 +395,8 @@ public sealed class DoorService
                 if (room.IsFailure)
                     return Result.Failure<DoorCheckInResult, BaseError>(room.Error);
             }
-            var imported = await _lookup.ImportByCodeAsync(roster.Value, code!.Trim(), cancellationToken);
+            var imported = await _lookup.ImportByCodeAsync(
+                roster.Value, code!.Trim(), cancellationToken, allowOverPlanLimit: authorizeOverLimit);
             if (imported.IsFailure)
                 return new DoorCheckInResult(DoorCheckInStatus.NotFound, null, null, [], "No se pudo verificar en el sistema del cliente.");
             if (imported.Value)

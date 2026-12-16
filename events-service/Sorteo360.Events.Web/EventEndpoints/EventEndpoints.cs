@@ -380,6 +380,7 @@ public sealed class EventEndpoints : IEndpoint
         {
             Id          = e.Id,
             ParentEventId = e.ParentEventId,
+            AccountId   = e.AccountId,
             Type        = e.Type,
             Name        = e.Name,
             StartDate   = e.StartDate,

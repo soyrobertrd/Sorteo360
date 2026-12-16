@@ -101,6 +101,26 @@ account key (`api_key`, ADR-0038): it must belong to the event's account and the
 with that key's secret. Anything else is compared with the event's own `webhook_secret`. There is no
 global key. Account keys are managed at `/v1/account/api-keys` (`users:manage`, plans with API).
 
+## Invoice portal (S4)
+
+Abuse limits: at most 1,000 unreviewed invoices per event (`INVOICE_QUEUE_FULL`); rejecting deletes the
+photo. The cédula is typed by the sender, so approving for a roster person whose name or email differ
+needs `confirmHolder: true` (`INVOICE_HOLDER_MISMATCH`, queue flag `holder_mismatch`).
+
+Public: `GET /v1/invoice-promos/{eventId}`, `POST …/submissions` (multipart: `file`, `ncf`, `amount`,
+`fullName`, `cedula`, `phone`, `email`, `consentAccepted`; JPG/PNG/WEBP/PDF up to 8 MB) and
+`GET …/submissions/{trackingCode}`. 10 writes per minute per IP, 20 per cedula per day. Needs the
+switches `sorteo.invoices` and `sorteo.weighted-tickets` (born off) and a Pro or Advanced plan.
+
+Console (`raffles:write`): `invoice-promo` (window, terms, alert thresholds), `invoices?status=`
+(`pending`, `approved`, `rejected`, `suspicious`), `invoices/{id}/file`, `…/approve`, `…/reject`.
+
+- Nothing counts until a person approves it. Approval writes a `raffle_entry` with `reference = NCF`
+  through the same code as the API (below), in one transaction, so `entry-rule` sets the ticket
+  value and caps, and the cedula is the person's ID in the roster.
+- One NCF per event; a rejected one can be sent again.
+- The tracking code returns that invoice only, without personal data.
+
 ## Purchase entries (invoices and points)
 
 `POST /v1/events/{eventId}/entries`, `entries/batch` and `entries/void` are anonymous at the ASP level
@@ -168,3 +188,10 @@ stored `true` enables it) and a Pro or Advanced plan; otherwise the whole load i
 (`FEATURE_DISABLED` / `PLAN_FEATURE_NOT_INCLUDED`). Turning the switch off stops new loads and keeps
 the tickets already stored. Every change is recorded in `raffle_ticket_change` (who, from, to, when;
 it survives a roster replacement) and read at `GET …/raffle/participants/ticket-history` (last 200).
+
+## Puntualidad (early bird)
+
+`PATCH /v1/events/{eventId}/raffle` con `earlyBirdMode` (`off`, `only`, `double`) y `earlyBirdUntil`
+(hora de corte). Puntual es quien tiene check-in hasta ese instante. `only` deja en el bombo solo a
+los puntuales; `double` les duplica los boletos (tope 10,000). Solo en borrador, porque la lista se
+congela al iniciar. Encender o cambiar la regla pide el interruptor `sorteo.early-bird` (nace apagado).

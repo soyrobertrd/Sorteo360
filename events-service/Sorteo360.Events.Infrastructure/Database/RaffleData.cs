@@ -24,6 +24,8 @@ internal sealed class RaffleData
     public string? EligibilityMode { get; set; }
     public List<Guid> EligibilityIds { get; set; } = [];
     public bool GroupPrizes { get; set; }
+    public string? EarlyBirdMode { get; set; }
+    public DateTimeOffset? EarlyBirdUntil { get; set; }
     public string? BoardTitle { get; set; }
     public string? BoardSubtitle { get; set; }
     public string? BoardIdentifier { get; set; }

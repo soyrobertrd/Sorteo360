@@ -17,6 +17,9 @@ public interface IPlanLimitGuard
         Guid eventId, int resultingTotal, int currentCount, CancellationToken cancellationToken);
     Task<UnitResult<BaseError>> EnsureFeatureEnabledAsync(Guid accountId, string featureKey, CancellationToken cancellationToken);
 
+    /// <summary>Exige el interruptor de la regla de puntualidad.</summary>
+    Task<UnitResult<BaseError>> EnsureEarlyBirdAsync(CancellationToken cancellationToken);
+
     /// <summary>Exige el interruptor encendido y un plan con sorteo ponderado para cargar boletos.</summary>
     Task<UnitResult<BaseError>> EnsureWeightedTicketsAsync(Guid eventId, CancellationToken cancellationToken);
 
@@ -24,6 +27,9 @@ public interface IPlanLimitGuard
     Task<UnitResult<BaseError>> EnsureEntriesAsync(Guid accountId, CancellationToken cancellationToken);
 
     /// <summary>Ruleta de premios en stand: interruptor encendido y plan Pro o Avanzado.</summary>
+    /// <summary>Interruptores de facturas y ponderado encendidos, cuenta activa y plan con sorteo ponderado.</summary>
+    Task<UnitResult<BaseError>> EnsureInvoicePortalAsync(Guid accountId, CancellationToken cancellationToken);
+
     Task<UnitResult<BaseError>> EnsurePrizeWheelAsync(Guid accountId, CancellationToken cancellationToken);
 }
 

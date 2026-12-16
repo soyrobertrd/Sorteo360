@@ -83,6 +83,9 @@ public sealed record Event
     /// </summary>
     public Guid? ParentEventId { get; init; }
 
+    /// <summary>La cuenta dueña del evento; nula solo en construcciones de dominio sin fila en BD.</summary>
+    public Guid? AccountId { get; init; }
+
     public Event(
         Guid id,
         string type,

@@ -1,6 +1,7 @@
 using System.Net;
 using CSharpFunctionalExtensions;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Shouldly;
 using Sorteo360.Events.Core.Connectors;
@@ -103,6 +104,25 @@ public sealed class ConnectorTests
         var result = await sut.CheckInAsync(eventId, "77", null, null, "qr", Guid.NewGuid(), null, CancellationToken.None);
 
         result.Value.Status.ShouldBe(DoorCheckInStatus.Entered);
+    }
+
+    private sealed class CutResponse : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new IOException("la respuesta terminó antes de tiempo");
+    }
+
+    [Fact]
+    public async Task ConnectorHttp_ReportsUnavailable_WhenTheResponseIsCutShort()
+    {
+        using var client = new HttpClient(new CutResponse());
+        var sut = new ConnectorHttp(client, NullLogger<ConnectorHttp>.Instance);
+
+        var result = await sut.GetAsync(
+            "https://cliente.example/lista", ConnectorAuth.None, null, null, TimeSpan.FromSeconds(5), CancellationToken.None);
+
+        result.IsFailure.ShouldBeTrue();
+        result.Error.Code.ShouldBe(ConnectorErrors.Unavailable("x").Code);
     }
 
     [Fact]

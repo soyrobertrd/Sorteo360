@@ -557,7 +557,9 @@ public sealed class RaffleEndpoints : IEndpoint
             DisplaySettings: request.DisplaySettings?.GetRawText(),
             EligibilityMode: request.EligibilityMode,
             EligibilityIds: request.EligibilityIds,
-            Kind: request.Kind);
+            Kind: request.Kind,
+            EarlyBirdMode: request.EarlyBirdMode,
+            EarlyBirdUntil: request.EarlyBirdUntil);
     }
 }
 

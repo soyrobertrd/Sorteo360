@@ -81,6 +81,15 @@ public sealed record Raffle
     public IReadOnlyList<Guid> EligibilityIds { get; init; } = [];
 
     /// <summary>
+    /// Regla de puntualidad (<see cref="RaffleEarlyBird.Only"/> o <see cref="RaffleEarlyBird.Double"/>);
+    /// nulo, sin regla. Solo editable en borrador: la lista se congela al iniciar.
+    /// </summary>
+    public string? EarlyBirdMode { get; init; }
+
+    /// <summary>La hora de corte: puntual es quien hizo check-in hasta este instante.</summary>
+    public DateTimeOffset? EarlyBirdUntil { get; init; }
+
+    /// <summary>
     /// Opción: un premio puede ser grupal, y entonces se sortea un grupo (departamento, ubicación o
     /// empresa) y dentro de él quien lo recibe en su nombre. Apagada por omisión.
     /// </summary>
@@ -219,6 +228,13 @@ public sealed record Raffle
         if (dto.RequiresCheckIn.HasValue && dto.RequiresCheckIn.Value != RequiresCheckIn && State != RaffleState.Draft)
             return Result.Failure<Raffle, BaseError>(RaffleErrors.NotDraft());
 
+        var earlyMode = dto.EarlyBirdMode is null ? EarlyBirdMode
+            : dto.EarlyBirdMode == RaffleEarlyBird.Off ? null : dto.EarlyBirdMode;
+        var earlyUntil = earlyMode is null ? null
+            : dto.EarlyBirdMode is null ? EarlyBirdUntil : dto.EarlyBirdUntil?.ToUniversalTime();
+        if ((earlyMode != EarlyBirdMode || earlyUntil != EarlyBirdUntil) && State != RaffleState.Draft)
+            return Result.Failure<Raffle, BaseError>(RaffleErrors.NotDraft());
+
         return this with
         {
             VisualStyle = dto.VisualStyle,
@@ -240,6 +256,8 @@ public sealed record Raffle
             EligibilityIds = dto.EligibilityMode is null ? EligibilityIds
                 : dto.EligibilityMode == RaffleEligibility.Event ? [] : dto.EligibilityIds ?? [],
             GroupPrizes = dto.GroupPrizes ?? GroupPrizes,
+            EarlyBirdMode = earlyMode,
+            EarlyBirdUntil = earlyUntil,
             LinkedEventId = dto.LinkedEventId,
             BoardTitle = dto.BoardTitle ?? BoardTitle,
             BoardSubtitle = dto.BoardSubtitle ?? BoardSubtitle,

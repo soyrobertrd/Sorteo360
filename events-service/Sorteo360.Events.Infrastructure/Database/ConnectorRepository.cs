@@ -95,6 +95,9 @@ public sealed class ConnectorRepository : IConnectorRepository
             (await _context.Connectors.AsNoTracking()
                 .Where(c => c.Kind == ConnectorKind.RosterUrl && c.IntervalMinutes != null
                     && (c.LastSyncAt == null || c.LastSyncAt < now.AddMinutes(-c.IntervalMinutes!.Value)))
+                // Las nunca traídas y las más atrasadas primero: nadie acapara las 20 de cada vuelta.
+                .OrderBy(c => c.LastSyncAt != null)
+                .ThenBy(c => c.LastSyncAt)
                 .Take(20)
                 .ToListAsync(cancellationToken))
             .Select(Map).ToList());

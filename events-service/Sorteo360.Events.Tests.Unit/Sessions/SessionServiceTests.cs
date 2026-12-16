@@ -129,6 +129,25 @@ public sealed class SessionServiceTests
         result.IsSuccess.ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData("walk_ins", "Nuevo", null)]
+    [InlineData("sessions", "Nuevo", "SESSION_REGISTRATION_CLOSED")]
+    [InlineData("walk_ins", null, "SESSION_INVALID")]
+    public async Task PublicRegister_WithoutSessions_AddsToTheRosterOnlyWithWalkIns(string module, string? name, string? code)
+    {
+        SetupSessions();
+        SetupModules(module);
+        _repository.FindPersonAsync(Event, "nuevo@x.do", Arg.Any<CancellationToken>())
+            .Returns(Result.Success<Maybe<Guid>, BaseError>(Maybe<Guid>.None));
+        _repository.AddPersonAsync(default, default!, default, default, default, default)
+            .ReturnsForAnyArgs(Result.Success<Guid, BaseError>(Person));
+
+        var result = await _sut.RegisterAsync(Event, "nuevo@x.do", name, [], "public_form", anonymous: true, CancellationToken.None);
+
+        (result.IsSuccess ? null : result.Error.Code).ShouldBe(code);
+        await _repository.ReceivedWithAnyArgs(code is null ? 1 : 0).AddPersonAsync(default, default!, default, default, default, default);
+    }
+
     private void SetupModules(string? module) =>
         _repository.ModulesOfAsync(Event, Arg.Any<CancellationToken>())
             .Returns(Result.Success<IReadOnlyList<string>?, BaseError>(module is null ? null : [module]));

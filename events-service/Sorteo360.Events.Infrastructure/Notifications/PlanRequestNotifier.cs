@@ -186,7 +186,7 @@ public sealed class PlanRequestNotifier : IPlanRequestNotifier
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "No se pudo enviar el correo {NotificationType} a {Email}", type, toEmail);
+            _logger.LogWarning(ex, "No se pudo enviar el correo {NotificationType} para la solicitud {EntityId}", type, entityId);
         }
     }
 }

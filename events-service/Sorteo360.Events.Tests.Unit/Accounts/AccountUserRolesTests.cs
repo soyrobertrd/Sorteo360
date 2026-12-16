@@ -9,10 +9,12 @@ namespace Sorteo360.Events.Tests.Unit.Accounts;
 /// </summary>
 public sealed class AccountUserRolesTests
 {
-    // Roles efectivos del compuesto account_admin (realm JSON): sin convocatorias ni check-in.
+    // Roles efectivos del compuesto account_admin (realm JSON): incluye convocatorias y check-in.
     private static readonly string[] AccountAdmin =
         ["account_admin", "events:write", "events:start", "events:cancel", "events:close",
-         "raffles:write", "raffles:draw", "users:manage", "events:delete", "platform:staff"];
+         "raffles:write", "raffles:draw", "users:manage", "events:delete",
+         "campaigns:write", "campaigns:launch", "convocatorias:read",
+         "check-in:write", "check-in:read", "platform:staff"];
 
     private static readonly string[] CentralAdmin =
         ["central_admin", "campaigns:write", "campaigns:launch", "convocatorias:read",
@@ -21,10 +23,10 @@ public sealed class AccountUserRolesTests
     private static Func<string, bool> Has(string[] roles) => roles.Contains;
 
     [Fact]
-    public void AssignableBy_ReturnsOnlyAdminAndProjector_ForAnAccountAdmin()
+    public void AssignableBy_ReturnsAllAccountJobsExceptCentralAdmin_ForAnAccountAdmin()
     {
         AccountUserRoles.AssignableBy(Has(AccountAdmin))
-            .ShouldBe(["account_admin", "proyector"]);
+            .ShouldBe(["account_admin", "opt_director", "opt_coordinator", "proyector", "event_staff"]);
     }
 
     [Fact]
@@ -36,8 +38,9 @@ public sealed class AccountUserRolesTests
 
     [Theory]
     [InlineData("central_admin", false)]
-    [InlineData("opt_director", false)]
-    [InlineData("event_staff", false)]
+    [InlineData("opt_director", true)]
+    [InlineData("opt_coordinator", true)]
+    [InlineData("event_staff", true)]
     [InlineData("account_admin", true)]
     [InlineData("proyector", true)]
     [InlineData(null, true)]

@@ -61,6 +61,16 @@ public sealed class UpdateRaffleRequestValidator : AbstractValidator<UpdateRaffl
             .WithMessage("Elige entre 1 y 50 sesiones o puertas.")
             .When(x => x.EligibilityMode is not null && x.EligibilityMode != RaffleEligibility.Event);
 
+        RuleFor(x => x.EarlyBirdMode)
+            .Must(m => RaffleEarlyBird.All.Contains(m!))
+            .WithMessage("La puntualidad debe ser off, only o double.")
+            .When(x => x.EarlyBirdMode is not null);
+
+        RuleFor(x => x.EarlyBirdUntil)
+            .NotNull()
+            .WithMessage("Indica la hora de corte.")
+            .When(x => x.EarlyBirdMode is RaffleEarlyBird.Only or RaffleEarlyBird.Double);
+
         RuleFor(x => x.Kind)
             .Must(k => RaffleKind.All.Contains(k!))
             .WithMessage($"El tipo de sorteo es uno de: {string.Join(", ", RaffleKind.All)}.")

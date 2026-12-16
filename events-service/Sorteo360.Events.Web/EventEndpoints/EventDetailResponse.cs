@@ -8,6 +8,9 @@ public record EventDetailResponse
 
     /// <summary>El evento al que pertenece este sorteo; nulo en un evento o un sorteo suelto.</summary>
     public Guid? ParentEventId { get; init; }
+
+    /// <summary>La cuenta dueña del evento (para aislar servicios vecinos como convocatorias).</summary>
+    public Guid? AccountId { get; init; }
     public string Type { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public DateOnly StartDate { get; init; }

@@ -152,6 +152,12 @@ public sealed class PlanLimitGuard : IPlanLimitGuard
             new PlanParticipantLimitCheck(resultingTotal <= limit, limit, remaining));
     }
 
+    public async Task<UnitResult<BaseError>> EnsureEarlyBirdAsync(CancellationToken cancellationToken) =>
+        await _context.FeatureSwitches.AsNoTracking()
+            .AnyAsync(s => s.Key == FeatureSwitchSetting.EarlyBirdKey && s.Enabled, cancellationToken)
+            ? UnitResult.Success<BaseError>()
+            : UnitResult.Failure(AccountErrors.EarlyBirdDisabled());
+
     // shortcut: apagar el interruptor frena las cargas nuevas, no borra boletos ya cargados;
     // si hay que anular la ponderación en caliente, comprobarlo también al congelar.
     public async Task<UnitResult<BaseError>> EnsureWeightedTicketsAsync(Guid eventId, CancellationToken cancellationToken)
@@ -193,6 +199,26 @@ public sealed class PlanLimitGuard : IPlanLimitGuard
         return PlanCatalog.GetOrFree(account.Value.Plan).WeightedTicketsEnabled
             ? UnitResult.Success<BaseError>()
             : UnitResult.Failure(AccountErrors.FeatureNotIncluded("sorteo ponderado"));
+    }
+
+    public async Task<UnitResult<BaseError>> EnsureInvoicePortalAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        var on = await _context.FeatureSwitches.AsNoTracking()
+            .Where(s => s.Enabled
+                && (s.Key == FeatureSwitchSetting.InvoicePortalKey || s.Key == FeatureSwitchSetting.WeightedTicketsKey))
+            .CountAsync(cancellationToken);
+        if (on < 2)
+            return UnitResult.Failure(AccountErrors.InvoicePortalDisabled());
+
+        var account = await LoadAccountAsync(accountId, cancellationToken);
+        if (account.IsFailure)
+            return UnitResult.Failure(account.Error);
+        if (account.Value.Status != AccountStatus.Active)
+            return UnitResult.Failure(AccountErrors.AccountNotActive());
+
+        return PlanCatalog.GetOrFree(account.Value.Plan).WeightedTicketsEnabled
+            ? UnitResult.Success<BaseError>()
+            : UnitResult.Failure(AccountErrors.FeatureNotIncluded("sorteo por facturas"));
     }
 
     public async Task<UnitResult<BaseError>> EnsurePrizeWheelAsync(Guid accountId, CancellationToken cancellationToken)

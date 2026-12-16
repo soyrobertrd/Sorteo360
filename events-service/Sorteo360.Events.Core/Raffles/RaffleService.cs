@@ -511,7 +511,17 @@ public sealed class RaffleService : IRaffleService
         if (updateResult.IsFailure)
             return UnitResult.Failure(updateResult.Error);
 
-        return await _repository.UpdateAsync(updateResult.Value, cancellationToken);
+        // El interruptor frena encender o cambiar la regla, no quitarla ni guardar lo demás.
+        var next = updateResult.Value;
+        if (_planLimits is not null && next.EarlyBirdMode is not null
+            && (next.EarlyBirdMode != loadResult.Value.EarlyBirdMode || next.EarlyBirdUntil != loadResult.Value.EarlyBirdUntil))
+        {
+            var enabled = await _planLimits.EnsureEarlyBirdAsync(cancellationToken);
+            if (enabled.IsFailure)
+                return enabled;
+        }
+
+        return await _repository.UpdateAsync(next, cancellationToken);
     }
 
     /// <summary>

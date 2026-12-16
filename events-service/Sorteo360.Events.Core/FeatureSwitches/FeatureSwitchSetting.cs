@@ -24,6 +24,15 @@ public sealed record FeatureSwitchSetting(
     /// <summary>La ruleta de premios en stand nace apagada: solo una fila en <c>true</c> la enciende.</summary>
     public const string PrizeWheelKey = "sorteo.prize-wheel";
 
+    /// <summary>El portal público de facturas (S4) nace apagado.</summary>
+    public const string InvoicePortalKey = "sorteo.invoices";
+
+    /// <summary>La regla de puntualidad (S6) nace apagada.</summary>
+    public const string EarlyBirdKey = "sorteo.early-bird";
+
+    /// <summary>Las dinámicas (bingo, jackpot, talonario…) nacen encendidas: solo una fila en <c>false</c> (global o de la cuenta) las apaga.</summary>
+    public const string DinamicasKey = "sorteo.dinamicas";
+
     private static readonly Regex ValidKeyPattern = new(
         @"^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)?$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);

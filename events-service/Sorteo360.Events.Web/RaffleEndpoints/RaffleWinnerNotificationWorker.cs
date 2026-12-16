@@ -14,7 +14,13 @@ namespace Sorteo360.Events.Web.RaffleEndpoints;
 /// </summary>
 public sealed class RaffleWinnerNotificationWorker : BackgroundService
 {
-    private readonly Channel<(Guid EventId, Guid AccountId)> _queue = Channel.CreateUnbounded<(Guid, Guid)>();
+    private readonly Channel<(Guid EventId, Guid AccountId)> _queue = Channel.CreateBounded<(Guid, Guid)>(
+        new BoundedChannelOptions(1024)
+        {
+            SingleReader = true,
+            SingleWriter = false,
+            FullMode = BoundedChannelFullMode.DropWrite,
+        });
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<RaffleWinnerNotificationWorker> _logger;
 
@@ -30,7 +36,13 @@ public sealed class RaffleWinnerNotificationWorker : BackgroundService
     /// Encola los correos del sorteo del evento. Lleva la cuenta de quien completó: fuera de la
     /// petición no hay usuario y el filtro de cuenta escondería el evento.
     /// </summary>
-    public void Enqueue(Guid eventId, Guid accountId) => _queue.Writer.TryWrite((eventId, accountId));
+    public void Enqueue(Guid eventId, Guid accountId)
+    {
+        if (!_queue.Writer.TryWrite((eventId, accountId)))
+        {
+            _logger.LogWarning("Cola de notificación de ganadores llena; se omitió el evento {EventId}.", eventId);
+        }
+    }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

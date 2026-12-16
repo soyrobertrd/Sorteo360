@@ -10,6 +10,8 @@ public static class RaffleVisualStyle
     public const string Roulette        = "roulette";
     public const string SequentialNames = "sequential_names";
     public const string WinnerBoard     = "winner_board";
+    public const string Elimination     = "elimination";
+    public const string MysteryBoxes    = "mystery_boxes";
 
     /// <summary>Valor heredado de tómbola retirado en Sorteo360 (se migra a <see cref="Roulette"/> al leer y escribir).</summary>
     public const string BallTombola     = "ball_tombola";
@@ -19,6 +21,6 @@ public static class RaffleVisualStyle
     /// </summary>
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
-        Roulette, SequentialNames, WinnerBoard
+        Roulette, SequentialNames, WinnerBoard, Elimination, MysteryBoxes
     };
 }

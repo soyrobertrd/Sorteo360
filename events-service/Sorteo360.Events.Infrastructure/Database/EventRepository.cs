@@ -564,6 +564,7 @@ public sealed class EventRepository : IEventRepository
             deletedAt:           data.DeletedAt)
         {
             ParentEventId = data.ParentEventId,
+            AccountId = data.AccountId,
             StartTime = data.StartTime,
             EndTime = data.EndTime,
             Modules = data.Modules,

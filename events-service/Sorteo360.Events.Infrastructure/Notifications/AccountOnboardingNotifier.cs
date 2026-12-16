@@ -67,7 +67,7 @@ public sealed class AccountOnboardingNotifier : IAccountOnboardingNotifier
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _logger.LogWarning(ex, "No se pudo enviar el correo de activación a {Email}", email);
+            _logger.LogWarning(ex, "No se pudo enviar el correo de activación para {Company}", companyName);
         }
     }
 }

@@ -26,6 +26,43 @@ public interface IRaffleParticipantRepository
         CancellationToken cancellationToken,
         bool bypassAccountFilter = false);
 
+    /// <summary>Comprueba en SQL si un correo normalizado ya está en el padrón del evento sin cargar toda la lista.</summary>
+    async Task<Result<bool, BaseError>> ExistsByEmailAsync(
+        Guid eventId,
+        string normalizedEmail,
+        CancellationToken cancellationToken,
+        bool bypassAccountFilter = false)
+    {
+        var list = await ListByEventIdAsync(eventId, cancellationToken, bypassAccountFilter);
+        return list.IsFailure
+            ? Result.Failure<bool, BaseError>(list.Error)
+            : Result.Success<bool, BaseError>(list.Value.Any(p => string.Equals(p.Email, normalizedEmail, StringComparison.Ordinal)));
+    }
+
+    /// <summary>Busca un único participante en SQL por código QR, ID, código de empleado o correo.</summary>
+    async Task<Result<Maybe<RaffleParticipant>, BaseError>> FindByLookupAsync(
+        Guid eventId,
+        string lookupCode,
+        CancellationToken cancellationToken,
+        bool bypassAccountFilter = false)
+    {
+        var list = await ListByEventIdAsync(eventId, cancellationToken, bypassAccountFilter);
+        if (list.IsFailure)
+            return Result.Failure<Maybe<RaffleParticipant>, BaseError>(list.Error);
+
+        var norm = lookupCode.Trim();
+        var lower = norm.ToLowerInvariant();
+        var match = list.Value.FirstOrDefault(p =>
+            string.Equals(p.QrCode, norm, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(p.Id.ToString(), norm, StringComparison.OrdinalIgnoreCase)
+            || (!string.IsNullOrWhiteSpace(p.EmployeeCode)
+                && string.Equals(p.EmployeeCode.Trim(), norm, StringComparison.OrdinalIgnoreCase))
+            || string.Equals(p.Email, lower, StringComparison.Ordinal));
+
+        return Result.Success<Maybe<RaffleParticipant>, BaseError>(
+            match is null ? Maybe<RaffleParticipant>.None : Maybe.From(match));
+    }
+
     /// <summary>
     /// Quienes participan en el sorteo del evento: con su modo de participación (sesiones o puertas),
     /// los que lo cumplen; sin modo, todo el padrón o solo quien entró (<paramref name="requiresCheckIn"/>).
@@ -52,7 +89,46 @@ public interface IRaffleParticipantRepository
         CancellationToken cancellationToken,
         bool bypassAccountFilter = false,
         Guid? changedById = null,
-        string? changedByName = null);
+        string? changedByName = null,
+        bool allowOverPlanLimit = false);
+
+    /// <summary>
+    /// Suma boletos de forma atómica bajo el bloqueo del padrón (sin carrera leer-sumar-escribir).
+    /// Si la persona aún no está en el padrón la inserta con <paramref name="deltaTickets"/> boletos;
+    /// devuelve el total de boletos resultante.
+    /// </summary>
+    async Task<Result<int, BaseError>> AddTicketsAsync(
+        Guid eventId,
+        string normalizedEmail,
+        string fullName,
+        string department,
+        int deltaTickets,
+        string source,
+        DateTimeOffset now,
+        CancellationToken cancellationToken,
+        bool bypassAccountFilter = false,
+        bool allowOverPlanLimit = false)
+    {
+        var existing = await FindByLookupAsync(eventId, normalizedEmail, cancellationToken, bypassAccountFilter);
+        if (existing.IsFailure)
+            return Result.Failure<int, BaseError>(existing.Error);
+
+        var current = existing.Value.HasValue ? existing.Value.Value.Tickets : 0;
+        var next = Math.Min(current + deltaTickets, RaffleParticipant.MaxTickets);
+        var imported = await ImportAsync(
+            eventId,
+            [new RaffleParticipantInput(FullName: fullName.Trim(), Email: normalizedEmail, Department: department, Tickets: next)],
+            replaceExisting: false,
+            markCheckedIn: true,
+            source: source,
+            now: now,
+            cancellationToken: cancellationToken,
+            bypassAccountFilter: bypassAccountFilter,
+            allowOverPlanLimit: allowOverPlanLimit);
+        return imported.IsFailure
+            ? Result.Failure<int, BaseError>(imported.Error)
+            : Result.Success<int, BaseError>(next);
+    }
 
     /// <summary>
     /// Marca o revierte el check-in de un participante identificado por ID, token QR, correo o código de empleado.

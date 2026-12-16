@@ -32,4 +32,6 @@ public record UpdateRaffleDto(
     string? DisplaySettings = null,
     string? EligibilityMode = null,
     IReadOnlyList<Guid>? EligibilityIds = null,
-    string? Kind = null);
+    string? Kind = null,
+    string? EarlyBirdMode = null,
+    DateTimeOffset? EarlyBirdUntil = null);

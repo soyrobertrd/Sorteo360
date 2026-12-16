@@ -39,6 +39,8 @@ public record RaffleResponse
     public IReadOnlyList<Guid> EligibilityIds { get; init; } = [];
 
     /// <summary>Opción: premios que gana un grupo (departamento, ubicación o empresa).</summary>
+    public string? EarlyBirdMode { get; init; }
+    public DateTimeOffset? EarlyBirdUntil { get; init; }
     public bool GroupPrizes { get; init; }
     public string? BoardTitle { get; init; }
     public string? BoardSubtitle { get; init; }
@@ -194,6 +196,8 @@ public record RaffleResponse
         PresenceSeconds = raffle.PresenceSeconds,
         EligibilityMode = raffle.EligibilityMode,
         EligibilityIds = raffle.EligibilityIds,
+        EarlyBirdMode = raffle.EarlyBirdMode,
+        EarlyBirdUntil = raffle.EarlyBirdUntil,
         DisplaySettings = raffle.DisplaySettings is null
             ? null
             : System.Text.Json.JsonDocument.Parse(raffle.DisplaySettings).RootElement.Clone(),

@@ -70,6 +70,7 @@ public static class DomainServicesConfiguration
         // El sorteo de un evento y su padrón de participantes.
         services.AddScoped<IBrandingRepository, BrandingRepository>();
         services.AddScoped<IFeatureSwitchRepository, FeatureSwitchRepository>();
+        services.AddScoped<Sorteo360.Events.Core.Modalities.IModalityStateStore, ModalityStateStore>();
         services.AddScoped<Sorteo360.Events.Core.Identity.ICurrentAccount, Sorteo360.Events.Web.Auth.CurrentAccountAccessor>();
         services.AddScoped<Sorteo360.Events.Core.Identity.EventReadScope>();
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
@@ -81,6 +82,7 @@ public static class DomainServicesConfiguration
         services.AddScoped<IPlatformAccountRepository, PlatformAccountRepository>();
         services.AddScoped<IPlatformAccountService, PlatformAccountService>();
         services.AddScoped<Sorteo360.Events.Core.Branding.IAccountAssetRepository, AccountAssetRepository>();
+        services.AddScoped<Sorteo360.Events.Core.Branding.IScreenTemplateRepository, ScreenTemplateRepository>();
         services.AddScoped<Sorteo360.Events.Core.Branding.AccountAssetService>();
         services.AddScoped<Sorteo360.Events.Core.Doors.IDoorRepository, DoorRepository>();
         services.AddScoped<Sorteo360.Events.Core.Doors.DoorService>();
@@ -113,6 +115,8 @@ public static class DomainServicesConfiguration
         services.AddScoped<IRaffleParticipantRepository, RaffleParticipantRepository>();
         services.AddScoped<Sorteo360.Events.Core.Raffles.IRaffleEntryRepository, RaffleParticipantRepository>();
         services.AddScoped<IRaffleService, RaffleService>();
+        services.AddScoped<Sorteo360.Events.Core.Invoices.IInvoiceRepository, RaffleParticipantRepository>();
+        services.AddScoped<Sorteo360.Events.Core.Invoices.InvoiceSubmissionService>();
         services.AddScoped<Sorteo360.Events.Core.PrizeWheels.IPrizeWheelRepository, PrizeWheelRepository>();
         services.AddScoped<Sorteo360.Events.Core.PrizeWheels.PrizeWheelService>();
         services.AddSingleton<Sorteo360.Events.Web.RaffleEndpoints.RaffleWinnerNotificationWorker>();

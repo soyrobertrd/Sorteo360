@@ -63,140 +63,157 @@ public sealed partial class RaffleParticipantRepository : IRaffleEntryRepository
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
             await _context.AcquireRosterLockAsync(rosterId, cancellationToken);
 
-            var started = await AllRafflesStartedAsync(rosterId, cancellationToken);
-            var ruleRow = await _context.EntryRules.AsNoTracking()
-                .FirstOrDefaultAsync(r => r.EventId == rosterId, cancellationToken);
-            var rule = ruleRow is null ? null : ToRule(ruleRow);
-
-            // Se cargan una vez y solo si hay que crear a alguien.
-            HashSet<string>? ticketNumbers = null;
-            HashSet<string>? qrCodes = null;
-            var rosterCount = 0;
-
-            var outcomes = new List<EntryOutcome>(entries.Count);
-            for (var index = 0; index < entries.Count; index++)
-            {
-                var input = entries[index];
-                EntryOutcome Reject(string code) =>
-                    new(index, input.Reference?.Trim(), EntryOutcome.Rejected, Code: code);
-
-                var errors = EntryMath.Validate(input);
-                if (errors.Count > 0)
-                {
-                    outcomes.Add(Reject(EntryErrors.Invalid) with { Errors = errors });
-                    continue;
-                }
-
-                var reference = input.Reference!.Trim();
-                var person = input.Participant!;
-                var email = NormalizeNullable(person.Email)?.ToLowerInvariant();
-                var code = NormalizeNullable(person.EmployeeCode);
-                var identityKey = PersonIdentity.KeyFor(email, code)!;
-
-                // Antes que nada: reenviar una factura ya registrada responde igual aunque el sorteo haya iniciado.
-                var previous = await _context.RaffleEntries.AsNoTracking()
-                    .FirstOrDefaultAsync(e => e.EventId == rosterId && e.Reference == reference, cancellationToken);
-                if (previous is not null)
-                {
-                    var same = previous.Amount == input.Amount
-                        && previous.Points == input.Points
-                        && previous.IdentityKey == identityKey;
-                    outcomes.Add(previous.VoidedAt is not null ? Reject(EntryErrors.Voided)
-                        : !same ? Reject(EntryErrors.ReferenceConflict)
-                        : new(index, reference, EntryOutcome.Duplicate, previous.Tickets, previous.Capped));
-                    continue;
-                }
-
-                if (started)
-                {
-                    outcomes.Add(Reject(EntryErrors.RaffleStarted));
-                    continue;
-                }
-
-                if (rule is null || EntryMath.Requested(rule, input.Amount, input.Points) is not { } requested)
-                {
-                    outcomes.Add(Reject(EntryErrors.RuleMissing));
-                    continue;
-                }
-
-                var participant = await FindPersonAsync(rosterId, email, code, cancellationToken);
-                var (granted, capped) = EntryMath.Grant(rule, requested, participant?.Tickets ?? 0);
-
-                if (participant is null && granted > 0)
-                {
-                    if (ticketNumbers is null)
-                    {
-                        var used = await _context.RaffleParticipants.AsNoTracking()
-                            .Where(p => p.EventId == rosterId)
-                            .Select(p => new { p.TicketNumber, p.QrCode })
-                            .ToListAsync(cancellationToken);
-                        ticketNumbers = used.Select(p => p.TicketNumber).ToHashSet(StringComparer.Ordinal);
-                        qrCodes = used.Select(p => p.QrCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
-                        rosterCount = used.Count;
-                    }
-
-                    if (maxParticipants is { } limit && rosterCount >= limit)
-                    {
-                        outcomes.Add(Reject(EntryErrors.ParticipantLimit));
-                        continue;
-                    }
-
-                    // El correo ya usado por otra persona (con otro ID) no se repite: manda el ID.
-                    var emailTaken = email is not null && await _context.RaffleParticipants
-                        .AnyAsync(p => p.EventId == rosterId && p.EmailNormalized == email, cancellationToken);
-                    var finalEmail = emailTaken ? null : email;
-                    participant = new RaffleParticipantData
-                    {
-                        Id = Guid.NewGuid(),
-                        EventId = rosterId,
-                        FullName = person.FullName!.Trim(),
-                        EmailNormalized = finalEmail,
-                        IdentityKey = PersonIdentity.KeyFor(finalEmail, code)!,
-                        EmployeeCode = code,
-                        Phone = NormalizeNullable(person.Phone),
-                        QrCode = ResolveUniqueQrCode(null, qrCodes!),
-                        TicketNumber = TicketNumberGenerator.NextUnique(ticketNumbers),
-                        Tickets = granted,
-                        Source = EntrySource,
-                        CreatedAt = now,
-                        UpdatedAt = now,
-                    };
-                    _context.RaffleParticipants.Add(participant);
-                    ticketNumbers.Add(participant.TicketNumber);
-                    qrCodes!.Add(participant.QrCode);
-                    rosterCount++;
-                    AddTicketChange(participant, 0, apiKeyName, EntrySource, now);
-                }
-                else if (participant is not null && granted > 0)
-                {
-                    var before = participant.Tickets;
-                    participant.Tickets += granted;
-                    participant.UpdatedAt = now;
-                    AddTicketChange(participant, before, apiKeyName, EntrySource, now);
-                }
-
-                _context.RaffleEntries.Add(new RaffleEntryData
-                {
-                    Id = Guid.NewGuid(),
-                    EventId = rosterId,
-                    ParticipantId = participant?.Id,
-                    Reference = reference,
-                    IdentityKey = identityKey,
-                    Amount = input.Amount,
-                    Points = input.Points,
-                    Tickets = granted,
-                    Capped = capped,
-                    ApiKeyId = apiKeyId,
-                    CreatedAt = now,
-                });
-                // Fila por fila: la siguiente tiene que ver a esta persona y a esta referencia.
-                await _context.SaveChangesAsync(cancellationToken);
-                outcomes.Add(new(index, reference, EntryOutcome.Accepted, granted, capped));
-            }
+            var outcomes = await ApplyLockedAsync(
+                rosterId, apiKeyId, $"API: {apiKeyName}", EntrySource, entries, maxParticipants, now, cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
             return outcomes;
         });
+
+    /// <summary>Suma las entradas dentro de la transacción y el bloqueo del padrón que abre quien llama.</summary>
+    private async Task<List<EntryOutcome>> ApplyLockedAsync(
+        Guid rosterId,
+        Guid apiKeyId,
+        string changedBy,
+        string source,
+        IReadOnlyList<EntryInput> entries,
+        int? maxParticipants,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var started = await AllRafflesStartedAsync(rosterId, cancellationToken);
+        var ruleRow = await _context.EntryRules.AsNoTracking()
+            .FirstOrDefaultAsync(r => r.EventId == rosterId, cancellationToken);
+        var rule = ruleRow is null ? null : ToRule(ruleRow);
+
+        // Se cargan una vez y solo si hay que crear a alguien.
+        HashSet<string>? ticketNumbers = null;
+        HashSet<string>? qrCodes = null;
+        var rosterCount = 0;
+
+        var outcomes = new List<EntryOutcome>(entries.Count);
+        for (var index = 0; index < entries.Count; index++)
+        {
+            var input = entries[index];
+            EntryOutcome Reject(string code) =>
+                new(index, input.Reference?.Trim(), EntryOutcome.Rejected, Code: code);
+
+            var errors = EntryMath.Validate(input);
+            if (errors.Count > 0)
+            {
+                outcomes.Add(Reject(EntryErrors.Invalid) with { Errors = errors });
+                continue;
+            }
+
+            var reference = input.Reference!.Trim();
+            var person = input.Participant!;
+            var email = NormalizeNullable(person.Email)?.ToLowerInvariant();
+            var code = NormalizeNullable(person.EmployeeCode);
+            var identityKey = PersonIdentity.KeyFor(email, code)!;
+
+            // Antes que nada: reenviar una factura ya registrada responde igual aunque el sorteo haya iniciado.
+            var previous = await _context.RaffleEntries.AsNoTracking()
+                .FirstOrDefaultAsync(e => e.EventId == rosterId && e.Reference == reference, cancellationToken);
+            if (previous is not null)
+            {
+                var same = previous.Amount == input.Amount
+                    && previous.Points == input.Points
+                    && previous.IdentityKey == identityKey;
+                outcomes.Add(previous.VoidedAt is not null ? Reject(EntryErrors.Voided)
+                    : !same ? Reject(EntryErrors.ReferenceConflict)
+                    : new(index, reference, EntryOutcome.Duplicate, previous.Tickets, previous.Capped));
+                continue;
+            }
+
+            if (started)
+            {
+                outcomes.Add(Reject(EntryErrors.RaffleStarted));
+                continue;
+            }
+
+            if (rule is null || EntryMath.Requested(rule, input.Amount, input.Points) is not { } requested)
+            {
+                outcomes.Add(Reject(EntryErrors.RuleMissing));
+                continue;
+            }
+
+            var participant = await FindPersonAsync(rosterId, email, code, cancellationToken);
+            var (granted, capped) = EntryMath.Grant(rule, requested, participant?.Tickets ?? 0);
+
+            if (participant is null && granted > 0)
+            {
+                if (ticketNumbers is null)
+                {
+                    var used = await _context.RaffleParticipants.AsNoTracking()
+                        .Where(p => p.EventId == rosterId)
+                        .Select(p => new { p.TicketNumber, p.QrCode })
+                        .ToListAsync(cancellationToken);
+                    ticketNumbers = used.Select(p => p.TicketNumber).ToHashSet(StringComparer.Ordinal);
+                    qrCodes = used.Select(p => p.QrCode).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    rosterCount = used.Count;
+                }
+
+                if (maxParticipants is { } limit && rosterCount >= limit)
+                {
+                    outcomes.Add(Reject(EntryErrors.ParticipantLimit));
+                    continue;
+                }
+
+                // El correo ya usado por otra persona (con otro ID) no se repite: manda el ID.
+                var emailTaken = email is not null && await _context.RaffleParticipants
+                    .AnyAsync(p => p.EventId == rosterId && p.EmailNormalized == email, cancellationToken);
+                var finalEmail = emailTaken ? null : email;
+                participant = new RaffleParticipantData
+                {
+                    Id = Guid.NewGuid(),
+                    EventId = rosterId,
+                    FullName = person.FullName!.Trim(),
+                    EmailNormalized = finalEmail,
+                    IdentityKey = PersonIdentity.KeyFor(finalEmail, code)!,
+                    EmployeeCode = code,
+                    Phone = NormalizeNullable(person.Phone),
+                    QrCode = ResolveUniqueQrCode(null, qrCodes!),
+                    TicketNumber = TicketNumberGenerator.NextUnique(ticketNumbers),
+                    Tickets = granted,
+                    Source = source,
+                    CreatedAt = now,
+                    UpdatedAt = now,
+                };
+                _context.RaffleParticipants.Add(participant);
+                ticketNumbers.Add(participant.TicketNumber);
+                qrCodes!.Add(participant.QrCode);
+                rosterCount++;
+                AddTicketChange(participant, 0, changedBy, source, now);
+            }
+            else if (participant is not null && granted > 0)
+            {
+                var before = participant.Tickets;
+                participant.Tickets += granted;
+                participant.UpdatedAt = now;
+                AddTicketChange(participant, before, changedBy, source, now);
+            }
+
+            _context.RaffleEntries.Add(new RaffleEntryData
+            {
+                Id = Guid.NewGuid(),
+                EventId = rosterId,
+                ParticipantId = participant?.Id,
+                Reference = reference,
+                IdentityKey = identityKey,
+                Amount = input.Amount,
+                Points = input.Points,
+                Tickets = granted,
+                Capped = capped,
+                ApiKeyId = apiKeyId,
+                CreatedAt = now,
+            });
+            // Fila por fila: la siguiente tiene que ver a esta persona y a esta referencia.
+            await _context.SaveChangesAsync(cancellationToken);
+            outcomes.Add(new(index, reference, EntryOutcome.Accepted, granted, capped));
+        }
+
+        return outcomes;
+    }
 
     public Task<Result<int, BaseError>> VoidAsync(
         Guid rosterId, string apiKeyName, string reference, string? reason, DateTimeOffset now, CancellationToken cancellationToken) =>
@@ -223,7 +240,7 @@ public sealed partial class RaffleParticipantRepository : IRaffleEntryRepository
                 var left = Math.Max(0, before - entry.Tickets);
                 participant.Tickets = left;
                 participant.UpdatedAt = now;
-                AddTicketChange(participant, before, apiKeyName, "api_void", now);
+                AddTicketChange(participant, before, $"API: {apiKeyName}", "api_void", now);
                 // Sin boletos la persona solo estaba por sus facturas: sale del padrón.
                 if (left == 0)
                     _context.RaffleParticipants.Remove(participant);
@@ -300,7 +317,7 @@ public sealed partial class RaffleParticipantRepository : IRaffleEntryRepository
             FullName = row.FullName,
             PreviousTickets = previous,
             NewTickets = row.Tickets,
-            ChangedByName = $"API: {changedBy}",
+            ChangedByName = changedBy,
             Source = source,
             ChangedAt = now,
         });

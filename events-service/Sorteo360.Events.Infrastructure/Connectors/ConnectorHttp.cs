@@ -121,7 +121,8 @@ public sealed class ConnectorHttp : IConnectorHttp
         {
             return Result.Failure<(int, string, string?), BaseError>(ConnectorErrors.Unavailable("El sistema del cliente no respondió a tiempo."));
         }
-        catch (HttpRequestException ex)
+        // IOException: la respuesta se corta a medias (menos bytes que su Content-Length).
+        catch (Exception ex) when (ex is HttpRequestException or IOException)
         {
             _logger.LogWarning(ex, "Falló la llamada a la conexión {Host}", uri.Host);
             return Result.Failure<(int, string, string?), BaseError>(ConnectorErrors.Unavailable($"No se pudo conectar: {ex.Message}"));

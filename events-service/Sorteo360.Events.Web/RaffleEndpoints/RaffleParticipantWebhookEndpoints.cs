@@ -10,6 +10,7 @@ using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Events.Infrastructure.Connectors;
 using Sorteo360.Events.Web.Auth;
+using Sorteo360.Events.Web.Configuration;
 using Sorteo360.Platform.Errors;
 using Sorteo360.Platform.GlobalEndpoints;
 
@@ -144,6 +145,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             .WithSummary(RaffleParticipantEndpointsDescriptions.WebhookImportSummary)
             .WithDescription(RaffleParticipantEndpointsDescriptions.WebhookImportDescription)
             .AllowAnonymous()
+            .RequireRateLimiting(PublicRateLimits.ApiEntries)
             .Produces<WebhookImportHttpResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -155,6 +157,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             .WithSummary(RaffleParticipantEndpointsDescriptions.WebhookCheckInSummary)
             .WithDescription(RaffleParticipantEndpointsDescriptions.WebhookCheckInDescription)
             .AllowAnonymous()
+            .RequireRateLimiting(PublicRateLimits.ApiEntries)
             .Produces<WebhookCheckInHttpResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -255,13 +258,13 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (string.IsNullOrEmpty(email) || string.IsNullOrWhiteSpace(guest.FullName))
             return new BaseError("Faltan el nombre o el correo.", "INVITATION_GUEST_INCOMPLETE", ErrorKind.Invalid).ToProblem();
 
-        // La cuenta de servicio no tiene cuenta propia: se lee sin el filtro.
-        var roster = await participants.ListByEventIdAsync(eventId, cancellationToken, bypassAccountFilter: true);
-        if (roster.IsFailure)
-            return roster.Error.ToProblem();
+        // La cuenta de servicio no tiene cuenta propia: se consulta en SQL sin cargar todo el padrón.
+        var existsResult = await participants.ExistsByEmailAsync(eventId, email, cancellationToken, bypassAccountFilter: true);
+        if (existsResult.IsFailure)
+            return existsResult.Error.ToProblem();
 
         // Quien ya está no se toca: el formulario es público y no puede reescribir el padrón.
-        if (roster.Value.Any(p => string.Equals(p.Email, email, StringComparison.Ordinal)))
+        if (existsResult.Value)
             return Results.NoContent();
 
         List<RaffleParticipantInput> inputs =
@@ -292,7 +295,6 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         [FromRoute] Guid eventId,
         [FromBody] CheckInRaffleParticipantHttpRequest request,
         [FromServices] IRaffleParticipantRepository participants,
-        [FromServices] IRaffleRepository raffles,
         [FromServices] TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -363,21 +365,14 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         [FromServices] IRaffleBadgeRenderer renderer,
         CancellationToken cancellationToken)
     {
-        var listResult = await participants.ListByEventIdAsync(eventId, cancellationToken);
-        if (listResult.IsFailure)
-            return listResult.Error.ToProblem();
+        var foundResult = await participants.FindByLookupAsync(eventId, code, cancellationToken);
+        if (foundResult.IsFailure)
+            return foundResult.Error.ToProblem();
 
-        var norm = code.Trim();
-        var match = listResult.Value.FirstOrDefault(p =>
-            string.Equals(p.QrCode, norm, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(p.Id.ToString(), norm, StringComparison.OrdinalIgnoreCase)
-            || (!string.IsNullOrWhiteSpace(p.EmployeeCode)
-                && string.Equals(p.EmployeeCode.Trim(), norm, StringComparison.OrdinalIgnoreCase))
-            || string.Equals(p.Email, norm.ToLowerInvariant(), StringComparison.Ordinal));
-
-        if (match is null)
+        if (foundResult.Value.HasNoValue)
             return new BaseError("Participante no encontrado.", "REGISTRATION_NOT_FOUND", ErrorKind.NotFound).ToProblem();
 
+        var match = foundResult.Value.Value;
         var pngBytes = renderer.RenderQrPng(match.QrCode);
         return Results.File(pngBytes, "image/png", $"{match.QrCode}.png");
     }

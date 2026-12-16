@@ -145,9 +145,13 @@ public sealed class EntryEndpoints : IEndpoint
         if (roster.Value.HasNoValue)
             return EventNotFound();
 
+        // La regla la usan la API (S2) y el portal de facturas (S4): basta con tener uno de los dos.
         var feature = await planLimits.EnsureEntriesAsync(account.AccountId, cancellationToken);
-        if (feature.IsFailure)
+        if (feature.IsFailure
+            && (await planLimits.EnsureInvoicePortalAsync(account.AccountId, cancellationToken)).IsFailure)
+        {
             return feature.Error.ToProblem();
+        }
 
         var saved = await entries.SaveRuleAsync(roster.Value.Value, rule, currentUser.Id, clock.GetUtcNow(), cancellationToken);
         return saved.IsFailure ? saved.Error.ToProblem() : Results.Ok(saved.Value);

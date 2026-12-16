@@ -202,7 +202,7 @@ public sealed class KeycloakAccountProvisioner : IKeycloakAccountProvisioner
             if (doc.RootElement.TryGetProperty("errorMessage", out var msg) && msg.ValueKind == JsonValueKind.String)
                 return msg.GetString() ?? string.Empty;
         }
-        catch
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Ignorar errores de parseo del mensaje de error de Keycloak.
         }

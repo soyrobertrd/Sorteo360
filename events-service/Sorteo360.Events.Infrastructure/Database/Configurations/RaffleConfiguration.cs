@@ -24,9 +24,9 @@ internal sealed class RaffleConfiguration : IEntityTypeConfiguration<RaffleData>
             t.HasCheckConstraint("ck_raffle_state",
                 "state IN ('draft', 'in_progress', 'completed')");
 
-            // Tres estilos válidos: ruleta, lista secuencial y tablero de ganadores (A33).
+            // Cinco estilos válidos: ruleta, lista secuencial, tablero de ganadores (A33), eliminatorio (S7) y cajas misteriosas (S8).
             t.HasCheckConstraint("ck_raffle_visual_style",
-                "visual_style IN ('roulette', 'sequential_names', 'winner_board')");
+                "visual_style IN ('roulette', 'sequential_names', 'winner_board', 'elimination', 'mystery_boxes')");
 
             t.HasCheckConstraint("ck_raffle_board_identifier",
                 "board_identifier IS NULL OR board_identifier IN ('employee_code', 'ticket')");
@@ -134,6 +134,13 @@ internal sealed class RaffleConfiguration : IEntityTypeConfiguration<RaffleData>
             .HasColumnName("eligibility_ids")
             .HasDefaultValueSql("'{}'::uuid[]")
             .IsRequired();
+
+        builder.Property(r => r.EarlyBirdMode)
+            .HasColumnName("early_bird_mode")
+            .HasMaxLength(10);
+
+        builder.Property(r => r.EarlyBirdUntil)
+            .HasColumnName("early_bird_until");
 
         builder.Property(r => r.GroupPrizes)
             .HasColumnName("group_prizes")

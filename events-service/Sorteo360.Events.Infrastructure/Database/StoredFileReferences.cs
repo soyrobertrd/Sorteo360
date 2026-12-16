@@ -22,6 +22,7 @@ internal static class StoredFileReferences
         "prize",
         "account_asset",
         "vendor_staff",
-        "vendor_document"
+        "vendor_document",
+        "invoice_submission"
     ];
 }

@@ -32,6 +32,9 @@ public static class PublicRateLimits
     /// <summary>Registro público de la ruleta de premios en stand (ferias).</summary>
     public const string PrizeWheel = "prize-wheel-public";
 
+    /// <summary>Portal público de facturas: envío con foto y consulta por código.</summary>
+    public const string Invoices = "invoices-public";
+
     public static IServiceCollection AddPublicRateLimits(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
         {
@@ -43,6 +46,7 @@ public static class PublicRateLimits
             Add(options, QuickRaffle, reads: 30, writes: 10);
             Add(options, QuickSplit, reads: 300, writes: 10);
             Add(options, ApiEntries, reads: 600, writes: 600);
+            Add(options, Invoices, reads: 300, writes: 10);
             Add(options, PrizeWheel, reads: 300, writes: 30);
         });
 

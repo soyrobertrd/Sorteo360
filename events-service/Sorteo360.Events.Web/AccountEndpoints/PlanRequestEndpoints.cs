@@ -32,6 +32,7 @@ public sealed class PlanRequestEndpoints : IEndpoint
         var accountGroup = app.MapGroup("v{version:apiVersion}/account/plan-requests")
             .WithApiVersionSet(versionSet)
             .WithTags("Account Plans")
+            .RequireAuthorization(AuthorizationPolicies.UsersManage)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 

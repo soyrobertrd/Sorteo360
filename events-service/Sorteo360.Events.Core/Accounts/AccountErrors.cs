@@ -77,6 +77,16 @@ public static class AccountErrors
         "FEATURE_DISABLED",
         ErrorKind.Forbidden);
 
+    public static BaseError EarlyBirdDisabled() => new(
+        "La regla de puntualidad todavía no está activada.",
+        "FEATURE_DISABLED",
+        ErrorKind.Forbidden);
+
+    public static BaseError InvoicePortalDisabled() => new(
+        "El sorteo por facturas todavía no está activado.",
+        "FEATURE_DISABLED",
+        ErrorKind.Forbidden);
+
     public static BaseError ApiEntriesDisabled() => new(
         "La API de facturas y puntos todavía no está activada.",
         "FEATURE_DISABLED",

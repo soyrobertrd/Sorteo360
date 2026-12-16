@@ -35,7 +35,10 @@ public sealed class RaffleTests
     public void VisualStyleCatalog_ExcludesBallTombola_WhenChecked()
     {
         RaffleVisualStyle.All.ShouldBe(
-            [RaffleVisualStyle.Roulette, RaffleVisualStyle.SequentialNames, RaffleVisualStyle.WinnerBoard],
+            [
+                RaffleVisualStyle.Roulette, RaffleVisualStyle.SequentialNames, RaffleVisualStyle.WinnerBoard,
+                RaffleVisualStyle.Elimination, RaffleVisualStyle.MysteryBoxes,
+            ],
             ignoreOrder: true);
         RaffleVisualStyle.All.ShouldNotContain(RaffleVisualStyle.BallTombola);
     }

@@ -168,7 +168,8 @@ public sealed class ConnectorService : Sorteo360.Events.Core.Doors.IDoorLookup
         }
     }
 
-    public async Task<Result<bool, BaseError>> ImportByCodeAsync(Guid rosterId, string code, CancellationToken ct)
+    public async Task<Result<bool, BaseError>> ImportByCodeAsync(
+        Guid rosterId, string code, CancellationToken ct, bool allowOverPlanLimit = false)
     {
         var found = await LookupAsync(rosterId, code, ct);
         if (found.IsFailure)
@@ -178,7 +179,8 @@ public sealed class ConnectorService : Sorteo360.Events.Core.Doors.IDoorLookup
         // Sin ID en el mapeo, se guarda el código leído para que la próxima lectura lo encuentre.
         var withCode = string.IsNullOrWhiteSpace(person.EmployeeCode) && !code.Contains('@') ? person with { EmployeeCode = code.Trim() } : person;
         var imported = await _participants.ImportAsync(
-            rosterId, [withCode], replaceExisting: false, markCheckedIn: false, source: "api", _clock.GetUtcNow(), ct);
+            rosterId, [withCode], replaceExisting: false, markCheckedIn: false, source: "api", _clock.GetUtcNow(), ct,
+            allowOverPlanLimit: allowOverPlanLimit);
         return imported.IsFailure ? Result.Failure<bool, BaseError>(imported.Error) : true;
     }
 

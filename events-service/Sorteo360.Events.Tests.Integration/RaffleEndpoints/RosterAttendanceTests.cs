@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using Sorteo360.Events.Core.FeatureSwitches;
 using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Events.Tests.Integration.Infrastructure;
+using Sorteo360.Events.Web.FeatureSwitchEndpoints;
 using Sorteo360.Events.Web.RaffleEndpoints;
 using Shouldly;
 
@@ -207,6 +209,46 @@ public sealed class RosterAttendanceTests : IClassFixture<EventsApiDbFactory>
         var groupDraw = (await second.Content.ReadFromJsonAsync<PrizeResponse>())!.Draws.ShouldHaveSingleItem();
         groupDraw.WinnerGroup.ShouldBe("Tecnología");
         groupDraw.AlternateNames.ShouldHaveSingleItem().ShouldNotStartWith(groupDraw.WinnerName);
+    }
+
+    [Fact]
+    public async Task EarlyBird_NeedsItsSwitch_ThenKeepsOnlyOrDoublesThePunctual()
+    {
+        var eventId = await _api.CreateEventWithRaffleAsync();
+        await ImportAsync(eventId, Person("ana@banreservas.example", checkedIn: true), Person("luis@banreservas.example", checkedIn: false));
+        var update = RaffleTestApi.ReadyToCompleteUpdate() with
+        {
+            RequiresCheckIn = false,
+            EarlyBirdMode = RaffleEarlyBird.Only,
+            EarlyBirdUntil = DateTimeOffset.UtcNow.AddHours(1),
+        };
+
+        var off = await _client.PatchAsJsonAsync(RaffleTestApi.RaffleUrl(eventId), update);
+        await RaffleTestApi.ShouldBeProblemAsync(off, HttpStatusCode.Forbidden, "FEATURE_DISABLED");
+        (await _client.PutAsJsonAsync(
+            $"/v1/feature-switches/{FeatureSwitchSetting.EarlyBirdKey}", new SetFeatureSwitchHttpRequest(true)))
+            .StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await _api.PatchRaffleAsync(eventId, update);
+        (await _api.GetAttendeesAsync(eventId)).Qualified.ShouldBe(1);
+
+        await _api.PatchRaffleAsync(eventId, update with { EarlyBirdUntil = DateTimeOffset.UtcNow.AddHours(-1) });
+        // Iniciar lee la puerta en vivo (la vista previa del borrador puede ir 30 s atrás).
+        await RaffleTestApi.ShouldBeProblemAsync(await _api.StartAsync(eventId), HttpStatusCode.Conflict, "RAFFLE_NO_PARTICIPANTS");
+
+        await _api.PatchRaffleAsync(eventId, update with { EarlyBirdMode = RaffleEarlyBird.Double });
+        var prize = (await _api.CreatePrizesAsync(eventId, await _api.CreateRoundAsync(eventId)))[0].Id;
+        (await _api.StartAsync(eventId)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        var draw = await _api.DrawAsync(eventId, prize);
+
+        draw.StatusCode.ShouldBe(HttpStatusCode.OK, await draw.Content.ReadAsStringAsync());
+        var result = (await draw.Content.ReadFromJsonAsync<PrizeResponse>())!.Draws.ShouldHaveSingleItem();
+        result.EligiblePoolSize.ShouldBe(2);
+        result.PoolTickets.ShouldBe(3);
+
+        // Con la lista congelada, la regla ya no se cambia.
+        var late = await _client.PatchAsJsonAsync(RaffleTestApi.RaffleUrl(eventId), update);
+        await RaffleTestApi.ShouldBeProblemAsync(late, HttpStatusCode.Conflict, "RAFFLE_NOT_DRAFT");
     }
 
     private static RaffleParticipantInputDto Person(string email, bool checkedIn, string department = "Operaciones") =>

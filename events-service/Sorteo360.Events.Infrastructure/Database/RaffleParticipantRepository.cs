@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using CSharpFunctionalExtensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Sorteo360.Events.Core.Accounts;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Events.Core.Errors;
@@ -19,10 +20,15 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
     private readonly EventsDbContext _context;
     private readonly ILogger<RaffleParticipantRepository> _logger;
 
-    public RaffleParticipantRepository(EventsDbContext context, ILogger<RaffleParticipantRepository> logger)
+    private readonly IPlanLimitGuard _planLimits;
+
+    public RaffleParticipantRepository(
+        EventsDbContext context, IPlanLimitGuard planLimits, ILogger<RaffleParticipantRepository> logger)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(planLimits);
         ArgumentNullException.ThrowIfNull(logger);
+        _planLimits = planLimits;
         _context = context;
         _logger = logger;
     }
@@ -69,6 +75,47 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
         });
     }
 
+    public Task<Result<bool, BaseError>> ExistsByEmailAsync(
+        Guid eventId,
+        string normalizedEmail,
+        CancellationToken cancellationToken,
+        bool bypassAccountFilter = false)
+    {
+        return DbResult.TryResultAsync<bool>(_logger, "comprobar si el participante ya existe en el sorteo", async () =>
+        {
+            if (await RosterOfAsync(eventId, bypassAccountFilter, cancellationToken) is not { } rosterId)
+                return Result.Failure<bool, BaseError>(EventImageErrors.EventNotFound());
+
+            var exists = await _context.RaffleParticipants
+                .AsNoTracking()
+                .AnyAsync(p => p.EventId == rosterId && p.EmailNormalized == normalizedEmail, cancellationToken);
+
+            return Result.Success<bool, BaseError>(exists);
+        });
+    }
+
+    public Task<Result<Maybe<RaffleParticipant>, BaseError>> FindByLookupAsync(
+        Guid eventId,
+        string lookupCode,
+        CancellationToken cancellationToken,
+        bool bypassAccountFilter = false)
+    {
+        return DbResult.TryResultAsync<Maybe<RaffleParticipant>>(_logger, "buscar participante del sorteo", async () =>
+        {
+            if (await RosterOfAsync(eventId, bypassAccountFilter, cancellationToken) is not { } rosterId)
+                return Result.Failure<Maybe<RaffleParticipant>, BaseError>(EventImageErrors.EventNotFound());
+
+            var norm = lookupCode.Trim();
+            if (string.IsNullOrEmpty(norm))
+                return Result.Success<Maybe<RaffleParticipant>, BaseError>(Maybe<RaffleParticipant>.None);
+
+            var row = await FindByLookupAsync(rosterId, norm, cancellationToken);
+
+            return Result.Success<Maybe<RaffleParticipant>, BaseError>(
+                row is null ? Maybe<RaffleParticipant>.None : Maybe.From(MapToDomain(row)));
+        });
+    }
+
     public Task<Result<IReadOnlyList<RaffleParticipant>, BaseError>> ListEligibleAsync(
         Guid eventId,
         bool requiresCheckIn,
@@ -81,7 +128,7 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
 
             var rule = await _context.Raffles.AsNoTracking()
                 .Where(r => r.EventId == eventId)
-                .Select(r => new { r.EligibilityMode, r.EligibilityIds })
+                .Select(r => new { r.EligibilityMode, r.EligibilityIds, r.EarlyBirdMode, r.EarlyBirdUntil })
                 .FirstOrDefaultAsync(cancellationToken);
             var ids = rule?.EligibilityIds ?? [];
 
@@ -97,7 +144,15 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
                 _ => requiresCheckIn ? rows.Where(p => p.CheckedIn) : rows,
             };
 
+            // Puntual: entró por la puerta hasta la hora de corte.
+            var until = rule?.EarlyBirdUntil;
+            if (rule?.EarlyBirdMode == RaffleEarlyBird.Only)
+                rows = rows.Where(p => p.CheckedIn && p.CheckedInAt <= until);
+
             var list = await rows.OrderBy(p => p.FullName).ThenBy(p => p.IdentityKey).ToListAsync(cancellationToken);
+            if (rule?.EarlyBirdMode == RaffleEarlyBird.Double)
+                foreach (var row in list.Where(p => p.CheckedIn && p.CheckedInAt <= until))
+                    row.Tickets = Math.Min(row.Tickets * 2, RaffleParticipant.MaxTickets); // sin rastreo: no se guarda
             return Result.Success<IReadOnlyList<RaffleParticipant>, BaseError>(list.Select(MapToDomain).ToList());
         });
     }
@@ -136,7 +191,8 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
         CancellationToken cancellationToken,
         bool bypassAccountFilter = false,
         Guid? changedById = null,
-        string? changedByName = null)
+        string? changedByName = null,
+        bool allowOverPlanLimit = false)
     {
         ArgumentNullException.ThrowIfNull(participants);
 
@@ -391,6 +447,19 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
                 _context.ChangeTracker.AutoDetectChangesEnabled = previousAutoDetect;
             }
 
+            // El cupo del plan se cuenta bajo el candado del padrón. Actualizar a quien ya está no suma.
+            // Sin confirmar, la transacción deshace lo escrito.
+            if (!allowOverPlanLimit && imported > 0)
+            {
+                var room = await _planLimits.CheckParticipantLimitAsync(
+                    rosterId, existing.Count, existing.Count - imported, cancellationToken);
+                if (room.IsFailure)
+                    return Result.Failure<RaffleParticipantImportResult, BaseError>(room.Error);
+                if (!room.Value.Allowed && room.Value.Limit is { } limit)
+                    return Result.Failure<RaffleParticipantImportResult, BaseError>(
+                        AccountErrors.PlanParticipantLimit(limit, room.Value.Remaining ?? 0));
+            }
+
             await transaction.CommitAsync(cancellationToken);
 
             var domainList = existing
@@ -528,6 +597,83 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
             .FirstOrDefaultAsync(cancellationToken);
         return found is null ? null : found.ParentEventId ?? eventId;
     }
+
+    /// <inheritdoc />
+    public Task<Result<int, BaseError>> AddTicketsAsync(
+        Guid eventId,
+        string normalizedEmail,
+        string fullName,
+        string department,
+        int deltaTickets,
+        string source,
+        DateTimeOffset now,
+        CancellationToken cancellationToken,
+        bool bypassAccountFilter = false,
+        bool allowOverPlanLimit = false) =>
+        DbResult.TryResultAsync(_logger, "sumar boletos al participante", async () =>
+        {
+            if (deltaTickets < 1)
+                return Result.Failure<int, BaseError>(new BaseError("La cantidad de boletos a sumar debe ser positiva.", "TICKETS_INVALID", ErrorKind.Invalid));
+
+            if (await RosterOfAsync(eventId, bypassAccountFilter, cancellationToken) is not { } rosterId)
+                return Result.Failure<int, BaseError>(EventImageErrors.EventNotFound());
+
+            var cleanEmail = normalizedEmail.Trim().ToLowerInvariant();
+
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            await _context.AcquireRosterLockAsync(rosterId, cancellationToken);
+
+            var existing = await _context.RaffleParticipants
+                .FirstOrDefaultAsync(p => p.EventId == rosterId && p.EmailNormalized == cleanEmail, cancellationToken);
+
+            if (existing is not null)
+            {
+                var hasLiveEntries = await _context.RaffleEntries.AsNoTracking()
+                    .AnyAsync(e => e.EventId == rosterId && e.ParticipantId == existing.Id && e.VoidedAt == null && e.Tickets > 0, cancellationToken);
+                if (hasLiveEntries)
+                    return Result.Failure<int, BaseError>(EntryErrors.RosterHasEntries());
+
+                var previous = existing.Tickets;
+                var next = Math.Min(previous + deltaTickets, RaffleParticipant.MaxTickets);
+                if (next != previous)
+                {
+                    existing.Tickets = next;
+                    existing.UpdatedAt = now;
+                    _context.RaffleTicketChanges.Add(new RaffleTicketChangeData
+                    {
+                        Id = Guid.NewGuid(),
+                        EventId = existing.EventId,
+                        IdentityKey = existing.IdentityKey,
+                        FullName = existing.FullName,
+                        PreviousTickets = previous,
+                        NewTickets = next,
+                        Source = string.IsNullOrWhiteSpace(source) ? "manual" : source.Trim().ToLowerInvariant(),
+                        ChangedAt = now,
+                    });
+                    await _context.SaveChangesAsync(cancellationToken);
+                }
+
+                await transaction.CommitAsync(cancellationToken);
+                return Result.Success<int, BaseError>(next);
+            }
+
+            await transaction.RollbackAsync(cancellationToken);
+
+            var initialTickets = Math.Min(deltaTickets, RaffleParticipant.MaxTickets);
+            var imported = await ImportAsync(
+                rosterId,
+                [new RaffleParticipantInput(FullName: fullName.Trim(), Email: cleanEmail, Department: department, Tickets: initialTickets)],
+                replaceExisting: false,
+                markCheckedIn: true,
+                source: source,
+                now: now,
+                cancellationToken: cancellationToken,
+                bypassAccountFilter: bypassAccountFilter,
+                allowOverPlanLimit: allowOverPlanLimit);
+            return imported.IsFailure
+                ? Result.Failure<int, BaseError>(imported.Error)
+                : Result.Success<int, BaseError>(initialTickets);
+        });
 
     /// <summary>Busca por identificador, código QR, código de empleado o correo normalizado.</summary>
     private async Task<RaffleParticipantData?> FindByLookupAsync(
