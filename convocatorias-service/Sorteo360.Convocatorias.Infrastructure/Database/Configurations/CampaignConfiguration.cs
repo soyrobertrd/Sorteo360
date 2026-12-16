@@ -61,6 +61,11 @@ internal sealed class CampaignConfiguration : IEntityTypeConfiguration<CampaignD
             .HasColumnName("id")
             .ValueGeneratedNever();
 
+        builder.Property(c => c.AccountId)
+            .HasColumnName("account_id")
+            .HasDefaultValue(Core.Contacts.ICurrentAccount.DefaultAccountId)
+            .IsRequired();
+
         builder.Property(c => c.EventId)
             .HasColumnName("event_id");
 
@@ -121,6 +126,7 @@ internal sealed class CampaignConfiguration : IEntityTypeConfiguration<CampaignD
 
         // Los dos filtros del listado de la spec 03 §7, y el par que usa el resumen por evento
         // de la 07.
+        builder.HasIndex(c => c.AccountId, "ix_campaign_account_id");
         builder.HasIndex(c => c.EventId, "ix_campaign_event_id");
         builder.HasIndex(c => c.State, "ix_campaign_state");
 

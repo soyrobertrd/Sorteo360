@@ -16,6 +16,13 @@ internal sealed class RegistrationWindowConfiguration : IEntityTypeConfiguration
             .HasColumnName("event_id")
             .ValueGeneratedNever();
 
+        builder.Property(w => w.AccountId)
+            .HasColumnName("account_id")
+            .HasDefaultValue(Core.Contacts.ICurrentAccount.DefaultAccountId)
+            .IsRequired();
+
+        builder.HasIndex(w => w.AccountId, "ix_registration_window_account_id");
+
         builder.Property(w => w.RegistrationsClosedAt)
             .HasColumnName("registrations_closed_at");
 

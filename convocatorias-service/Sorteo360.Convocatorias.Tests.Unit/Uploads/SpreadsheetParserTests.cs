@@ -141,6 +141,27 @@ public sealed class SpreadsheetParserTests
     }
 
     /// <summary>
+    /// Regresión de la auditoría run-3: MiniExcel también lee la hoja con estos nombres, y la
+    /// medida de ancho la saltaba.
+    /// </summary>
+    [Theory]
+    [InlineData("/xl/worksheets/sheet1.xml")]
+    [InlineData("xl/worksheets/sheet1.bin")]
+    public async Task Parse_ReturnsTooManyColumns_WhenTheWideSheetHasAnUnusualEntryName(string entryName)
+    {
+        using var file = SampleFiles.WideXlsx("XFD", ["Ana", "Pérez", "ana@acme.com", null, null]);
+        SampleFiles.RenameEntry(file, "xl/worksheets/sheet1.xml", entryName);
+
+        var parsed = await Parser.ParseAsync(
+            file,
+            new SpreadsheetFormat(SpreadsheetKind.Xlsx, SpreadsheetFormat.Utf8),
+            CancellationToken.None);
+
+        parsed.IsFailure.ShouldBeTrue();
+        parsed.Error.Code.ShouldBe("UPLOAD_TOO_MANY_COLUMNS");
+    }
+
+    /// <summary>
     /// Regresión de la auditoría run-2 (F1): una celda en la fila 1.048.576 hacía que MiniExcel
     /// inventara un millón de filas vacías (35 s). Las vacías cuentan para el tope.
     /// </summary>

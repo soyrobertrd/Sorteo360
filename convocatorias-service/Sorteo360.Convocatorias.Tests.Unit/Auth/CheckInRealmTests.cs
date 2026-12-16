@@ -74,10 +74,9 @@ public sealed class CheckInRealmTests
             .Select(role => role.GetProperty("name").GetString())
             .ToList();
 
-        // `account_admin` no lleva la puerta: convocatorias no separa cuentas (auditoría 2026-11,
-        // pendiente 1), así que el administrador de una cuenta no recibe sus roles.
+        // `account_admin` incluye la puerta ahora que convocatorias separa cuentas.
         holders.ShouldBe(
-            ["opt_coordinator", "opt_director", "central_admin", "event_staff"],
+            ["opt_coordinator", "opt_director", "central_admin", "event_staff", "account_admin"],
             ignoreOrder: true);
     }
 

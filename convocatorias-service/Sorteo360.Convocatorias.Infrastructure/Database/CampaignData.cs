@@ -13,6 +13,8 @@ internal sealed class CampaignData
 {
     public Guid Id { get; set; }
 
+    public Guid AccountId { get; set; }
+
     /// <summary>Nulo en un mensaje directo, que no convoca a nada.</summary>
     public Guid? EventId { get; set; }
 

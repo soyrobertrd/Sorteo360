@@ -64,6 +64,24 @@ internal static class SampleFiles
         return stream;
     }
 
+    /// <summary>Cambia el nombre de una entrada del zip sin tocar su contenido.</summary>
+    public static void RenameEntry(MemoryStream stream, string from, string to)
+    {
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            var entry = archive.GetEntry(from)!;
+            using var content = new MemoryStream();
+            using (var source = entry.Open())
+                source.CopyTo(content);
+
+            entry.Delete();
+            using var target = archive.CreateEntry(to).Open();
+            target.Write(content.ToArray());
+        }
+
+        stream.Position = 0;
+    }
+
     /// <summary>
     /// Un libro con los encabezados en la fila 1 y una sola fila de datos en <paramref name="rowIndex"/>,
     /// así que entre las dos queda un salto. La hoja se escribe a mano para controlar los índices.

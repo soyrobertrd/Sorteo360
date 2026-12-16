@@ -40,7 +40,8 @@ public sealed record EventItemResponse(
     string? Description,
     OptRefResponse? Opt,
     List<EventCityResponse>? Cities,
-    DateTimeOffset? UpdatedAt = null);
+    DateTimeOffset? UpdatedAt = null,
+    Guid? AccountId = null);
 
 /// <summary>
 /// La referencia a la OPT del evento: el id que events-service guarda y el nombre que el CRM

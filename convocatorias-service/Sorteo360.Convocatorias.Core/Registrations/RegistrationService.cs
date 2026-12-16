@@ -186,6 +186,8 @@ public sealed class RegistrationService : IRegistrationService
             dto,
             invitation.HasValue ? invitation.Value.RecipientId : null,
             crmSync,
+            singleUseInvitation: invitation.HasValue && !summary.IsPublic,
+            eventAccountId: summary.AccountId,
             cancellationToken);
 
         return created.IsFailure

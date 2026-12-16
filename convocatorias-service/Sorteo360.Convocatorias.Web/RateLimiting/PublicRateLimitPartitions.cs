@@ -53,15 +53,13 @@ public static class PublicRateLimitPartitions
 
         return app.Use(async (context, next) =>
         {
-            if (!await ReadPartitionKeysAsync(context))
+            // Un cuerpo que no se puede leer para la clave caería por IP y dejaría esquivar el eje
+            // por correo (auditoría run-2, F2, y run-3).
+            var refusal = await ReadPartitionKeysAsync(context);
+
+            if (refusal is not null)
             {
-                // Un cuerpo que no se puede leer para la clave caería por IP y dejaría esquivar el eje
-                // por correo (auditoría run-2, F2). Ningún formulario público pasa de 8 KiB.
-                await Results.Problem(
-                        statusCode: StatusCodes.Status413PayloadTooLarge,
-                        title: "El cuerpo de la petición es demasiado grande.",
-                        extensions: new Dictionary<string, object?> { ["code"] = "PUBLIC_BODY_TOO_LARGE" })
-                    .ExecuteAsync(context);
+                await refusal.ExecuteAsync(context);
                 return;
             }
 
@@ -70,12 +68,12 @@ public static class PublicRateLimitPartitions
     }
 
     /// <summary>
-    /// Lee las dos claves del cuerpo, si el cuerpo es un JSON de un tamaño razonable. Un tropiezo
-    /// de forma —no es JSON, está mal formado, no trae esas propiedades— deja las claves sin
-    /// poner, y entonces el eje reparte por IP: eso lo contesta el validador después. Devuelve
-    /// <c>false</c> solo cuando el cuerpo JSON pasa de <see cref="MaxPartitionBodyBytes"/>.
+    /// Lee las dos claves del cuerpo. Un JSON sin esas propiedades deja las claves sin poner, y
+    /// entonces el eje reparte por IP: eso lo contesta el validador después. Devuelve la respuesta
+    /// de rechazo cuando el cuerpo pasa de <see cref="MaxPartitionBodyBytes"/> (413) o no es JSON
+    /// en UTF-8 sin BOM (400): el binder sí aceptaría un BOM o UTF-16 y se saltaría el eje.
     /// </summary>
-    private static async Task<bool> ReadPartitionKeysAsync(HttpContext context)
+    private static async Task<IResult?> ReadPartitionKeysAsync(HttpContext context)
     {
         var request = context.Request;
 
@@ -83,11 +81,11 @@ public static class PublicRateLimitPartitions
             || !ApiRoutes.IsPublicPath(request.Path)
             || !request.HasJsonContentType())
         {
-            return true;
+            return null;
         }
 
         if (request.ContentLength > MaxPartitionBodyBytes)
-            return false;
+            return TooLarge();
 
         // El cuerpo se lee una vez y se rebobina: detrás viene el binder del endpoint, que
         // espera encontrarlo entero y desde el principio.
@@ -101,12 +99,28 @@ public static class PublicRateLimitPartitions
             var body = await ReadCappedAsync(request.Body, context.RequestAborted);
 
             if (body is null)
-                return false;
+                return TooLarge();
+
+            // Sin cuerpo no hay a quién inscribir: lo contesta el endpoint.
+            if (body.Length == 0)
+                return null;
 
             using var document = JsonDocument.Parse(body);
 
             if (document.RootElement.ValueKind is not JsonValueKind.Object)
-                return true;
+                return null;
+
+            // `AllowDuplicateProperties = false` en System.Text.Json es sensible a mayúsculas,
+            // mientras que el binder de Minimal APIs no lo es. Rechazar propiedades duplicadas
+            // sin distinguir mayúsculas evita que un payload como `{"email":"a","Email":"b"}`
+            // burle el eje de rate limiting.
+            if (HasCaseInsensitiveDuplicateProperties(document.RootElement))
+            {
+                return Results.Problem(
+                    statusCode: StatusCodes.Status400BadRequest,
+                    title: "El cuerpo de la petición contiene propiedades duplicadas.",
+                    extensions: new Dictionary<string, object?> { ["code"] = "PUBLIC_BODY_INVALID" });
+            }
 
             CapturePartitionKey(
                 context,
@@ -124,15 +138,23 @@ public static class PublicRateLimitPartitions
         }
         catch (JsonException)
         {
-            // Un cuerpo mal formado no es asunto de acá: lo contesta el binder con su 400.
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "El cuerpo de la petición no es JSON válido en UTF-8.",
+                extensions: new Dictionary<string, object?> { ["code"] = "PUBLIC_BODY_INVALID" });
         }
         finally
         {
             request.Body.Position = 0;
         }
 
-        return true;
+        return null;
     }
+
+    private static IResult TooLarge() => Results.Problem(
+        statusCode: StatusCodes.Status413PayloadTooLarge,
+        title: "El cuerpo de la petición es demasiado grande.",
+        extensions: new Dictionary<string, object?> { ["code"] = "PUBLIC_BODY_TOO_LARGE" });
 
     /// <summary>
     /// Hasta <see cref="MaxPartitionBodyBytes"/> del cuerpo, o <c>null</c> si hay más (la petición
@@ -184,5 +206,18 @@ public static class PublicRateLimitPartitions
     /// mayúsculas</b> y tiene que seguir haciéndolo: dos tokens que solo se diferencien en una
     /// son dos tokens distintos.
     /// </summary>
+    private static bool HasCaseInsensitiveDuplicateProperties(JsonElement body)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var property in body.EnumerateObject())
+        {
+            if (!seen.Add(property.Name))
+                return true;
+        }
+
+        return false;
+    }
+
     private static string NormalizeToken(string value) => value.Trim();
 }

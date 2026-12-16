@@ -206,6 +206,33 @@ public sealed class PublicRateLimitingTests : IClassFixture<ConvocatoriasApiFact
     }
 
     /// <summary>
+    /// Regresión de la auditoría run-3: con BOM o en UTF-16 el limitador no leía el correo y el
+    /// binder sí, así que el eje caía por IP.
+    /// </summary>
+    [Theory]
+    [InlineData("utf-8")]
+    [InlineData("utf-16")]
+    public async Task Register_Returns400_WhenTheBodyIsNotPlainUtf8(string charset)
+    {
+        var client = _factory.CreateClient();
+        var encoding = charset == "utf-8" ? System.Text.Encoding.UTF8 : System.Text.Encoding.Unicode;
+        var json = $$"""{"eventId":"{{Guid.NewGuid()}}","firstName":"Ana","lastName":"Reyes","email":"victima@acme.com"}""";
+        // Con UTF-8 va el BOM delante; con UTF-16 los bytes solos bastan.
+        byte[] body = charset == "utf-8" ? [.. encoding.GetPreamble(), .. encoding.GetBytes(json)] : encoding.GetBytes(json);
+        var request = new HttpRequestMessage(HttpMethod.Post, "/v1/public/registrations")
+        {
+            Content = new ByteArrayContent(body),
+        };
+        request.Content.Headers.ContentType = new("application/json") { CharSet = charset };
+        request.Headers.Add("X-Forwarded-For", $"203.0.113.48, {ProxyHop}");
+
+        var response = await client.SendAsync(request);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).ShouldContain("PUBLIC_BODY_INVALID");
+    }
+
+    /// <summary>
     /// El eje por token, sobre <c>resolve</c>: la enumeración de tokens que rota de IP y que el
     /// eje global no ve. Reparte por el token y no por quien llama.
     /// </summary>

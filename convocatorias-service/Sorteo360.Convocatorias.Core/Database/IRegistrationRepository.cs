@@ -126,6 +126,33 @@ public interface IRegistrationRepository
         Guid? campaignRecipientId,
         CrmSyncOutcome crmSync,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Igual que <see cref="CreateAsync(RegisterDto, Guid?, CrmSyncOutcome, CancellationToken)"/>,
+    /// pero cuando <paramref name="singleUseInvitation"/> es verdadero serializa el alta por
+    /// <paramref name="campaignRecipientId"/> en la base de datos para impedir que dos peticiones
+    /// concurrentes con distintos correos consuman el mismo token privado.
+    /// </summary>
+    Task<Result<CreatedRegistration, BaseError>> CreateAsync(
+        RegisterDto dto,
+        Guid? campaignRecipientId,
+        CrmSyncOutcome crmSync,
+        bool singleUseInvitation,
+        CancellationToken cancellationToken) =>
+        CreateAsync(dto, campaignRecipientId, crmSync, cancellationToken);
+
+    /// <summary>
+    /// Igual que la sobrecarga anterior, pero recibe la cuenta dueña del evento (<paramref name="eventAccountId"/>)
+    /// informada por events-service para atribuir inscripciones públicas sin token aunque aún no existan campañas.
+    /// </summary>
+    Task<Result<CreatedRegistration, BaseError>> CreateAsync(
+        RegisterDto dto,
+        Guid? campaignRecipientId,
+        CrmSyncOutcome crmSync,
+        bool singleUseInvitation,
+        Guid? eventAccountId,
+        CancellationToken cancellationToken) =>
+        CreateAsync(dto, campaignRecipientId, crmSync, singleUseInvitation, cancellationToken);
 }
 
 /// <summary>La inscripción escrita, y si esta petición fue la que la creó.</summary>

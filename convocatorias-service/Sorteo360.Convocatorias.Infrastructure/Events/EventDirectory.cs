@@ -102,6 +102,7 @@ public sealed class EventDirectory : IEventDirectory
     private static EventSummary ToSummary(EventItemResponse response) => new()
     {
         Id          = response.Id,
+        AccountId   = response.AccountId,
         Name        = response.Name,
         Type        = response.Type,
         Status      = response.Status,

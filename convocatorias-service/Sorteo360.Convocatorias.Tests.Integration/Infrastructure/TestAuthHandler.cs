@@ -34,6 +34,7 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
     public const string RolesHeader = "X-Test-Roles";
     public const string SubHeader = "X-Test-Sub";
     public const string AccountHeader = "X-Test-Account";
+    public const string NoAccountHeader = "X-Test-No-Account";
     public const string OptCodeHeader = "X-Test-Opt-Code";
     public const string NameHeader = "X-Test-Name";
     public const string NoUsernameHeader = "X-Test-No-Username";
@@ -77,6 +78,8 @@ public sealed class TestAuthHandler : AuthenticationHandler<AuthenticationScheme
 
         if (Request.Headers.TryGetValue(AccountHeader, out var accountValues))
             claims.Add(new Claim("account_id", accountValues.ToString()));
+        else if (!Request.Headers.ContainsKey(NoAccountHeader))
+            claims.Add(new Claim("account_id", Core.Contacts.ICurrentAccount.DefaultAccountId.ToString()));
 
         if (Request.Headers.TryGetValue(NameHeader, out var nameValues))
             claims.Add(new Claim("name", nameValues.ToString()));

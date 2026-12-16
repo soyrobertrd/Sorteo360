@@ -16,6 +16,8 @@ namespace Sorteo360.Convocatorias.Core.Events;
 public sealed record EventSummary
 {
     public required Guid Id { get; init; }
+    /// <summary>La cuenta dueña del evento en events-service, si la informó.</summary>
+    public Guid? AccountId { get; init; }
     public required string Name { get; init; }
     public required string Type { get; init; }
     public required string Status { get; init; }

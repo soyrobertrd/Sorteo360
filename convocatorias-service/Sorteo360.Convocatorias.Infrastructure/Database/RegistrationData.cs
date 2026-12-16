@@ -13,6 +13,8 @@ internal sealed class RegistrationData
 {
     public Guid Id { get; set; }
 
+    public Guid AccountId { get; set; }
+
     public Guid EventId { get; set; }
 
     /// <summary>Nula en quien llegó desde la cartelera sin ninguna invitación (§1.1).</summary>

@@ -25,8 +25,13 @@ internal static class WorksheetWidth
 
             foreach (var entry in archive.Entries)
             {
-                if (!entry.FullName.StartsWith("xl/worksheets/", StringComparison.OrdinalIgnoreCase)
-                    || !entry.FullName.EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+                // MiniExcel también lee "/xl/worksheets/sheet1.xml" o "sheet1.bin": se mira todo lo que
+                // haya en la carpeta, con el nombre normalizado y sin fiarse de la extensión.
+                var name = entry.FullName.Replace('\\', '/').TrimStart('/');
+
+                if (!name.StartsWith("xl/worksheets/", StringComparison.OrdinalIgnoreCase)
+                    || name.StartsWith("xl/worksheets/_rels/", StringComparison.OrdinalIgnoreCase)
+                    || name.EndsWith('/'))
                 {
                     continue;
                 }

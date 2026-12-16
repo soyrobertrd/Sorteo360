@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sorteo360.Convocatorias.Core.Contacts;
 using Sorteo360.Convocatorias.Core.Registrations;
 
 namespace Sorteo360.Convocatorias.Infrastructure.Database;
@@ -11,6 +12,11 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database;
 /// </summary>
 public sealed class ConvocatoriasDbContext : DbContext
 {
+    private readonly ICurrentAccount? _currentAccount;
+
+    public Guid CurrentAccountId => _currentAccount?.AccountId ?? Guid.Empty;
+
+    public bool BypassAccountFilter => _currentAccount?.BypassAccountFilter ?? true;
     /// <summary>
     /// Esquema propio del servicio. Cada configuración de entidad lo nombra
     /// explícitamente —<c>ToTable("&lt;tabla&gt;", SchemaName)</c>—, igual que en los
@@ -58,14 +64,43 @@ public sealed class ConvocatoriasDbContext : DbContext
 
     internal DbSet<ContactData> Contacts => Set<ContactData>();
 
-    public ConvocatoriasDbContext(DbContextOptions<ConvocatoriasDbContext> options)
+    public ConvocatoriasDbContext(
+        DbContextOptions<ConvocatoriasDbContext> options,
+        ICurrentAccount? currentAccount = null)
         : base(options)
     {
+        _currentAccount = currentAccount;
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ConvocatoriasDbContext).Assembly);
+
+        // Aislamiento por cuenta: campañas, inscripciones, ventanas y contactos de otra cuenta
+        // quedan ocultos para usuarios autenticados (fail-closed si el token no trae account_id).
+        modelBuilder.Entity<CampaignData>()
+            .HasQueryFilter(c => BypassAccountFilter || c.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<CampaignRecipientData>()
+            .HasQueryFilter(r => BypassAccountFilter || Campaigns.Any(c => c.Id == r.CampaignId));
+
+        modelBuilder.Entity<CampaignExclusionData>()
+            .HasQueryFilter(e => BypassAccountFilter || Campaigns.Any(c => c.Id == e.CampaignId));
+
+        modelBuilder.Entity<CampaignUploadBatchData>()
+            .HasQueryFilter(b => BypassAccountFilter || Campaigns.Any(c => c.Id == b.CampaignId));
+
+        modelBuilder.Entity<CampaignUploadRowData>()
+            .HasQueryFilter(r => BypassAccountFilter || CampaignUploadBatches.Any(b => b.Id == r.BatchId));
+
+        modelBuilder.Entity<RegistrationData>()
+            .HasQueryFilter(r => BypassAccountFilter || r.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<RegistrationWindowData>()
+            .HasQueryFilter(w => BypassAccountFilter || w.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<ContactData>()
+            .HasQueryFilter(c => BypassAccountFilter || c.AccountId == CurrentAccountId);
 
         // De dónde sale el número de `reference` (spec 06 §2.3). Se declara acá y no en una
         // configuración de entidad porque una secuencia no cuelga de ninguna tabla: la usa el
@@ -74,5 +109,30 @@ public sealed class ConvocatoriasDbContext : DbContext
         modelBuilder.HasSequence<long>(RegistrationCodes.SequenceName, SchemaName)
             .StartsAt(1)
             .IncrementsBy(1);
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var stampAccountId = _currentAccount?.AccountId ?? ICurrentAccount.DefaultAccountId;
+
+        foreach (var entry in ChangeTracker.Entries<CampaignData>())
+        {
+            if (entry.State == EntityState.Added && entry.Entity.AccountId == Guid.Empty)
+                entry.Entity.AccountId = stampAccountId;
+        }
+
+        foreach (var entry in ChangeTracker.Entries<RegistrationData>())
+        {
+            if (entry.State == EntityState.Added && entry.Entity.AccountId == Guid.Empty)
+                entry.Entity.AccountId = stampAccountId;
+        }
+
+        foreach (var entry in ChangeTracker.Entries<RegistrationWindowData>())
+        {
+            if (entry.State == EntityState.Added && entry.Entity.AccountId == Guid.Empty)
+                entry.Entity.AccountId = stampAccountId;
+        }
+
+        return base.SaveChangesAsync(cancellationToken);
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Sorteo360.Convocatorias.Core.DTOs;
 using Sorteo360.Convocatorias.Core.Database;
+using Sorteo360.Convocatorias.Core.Errors;
 using Sorteo360.Convocatorias.Core.Registrations;
 using Sorteo360.Convocatorias.Core.Shared;
 using Sorteo360.Platform.Database;
@@ -86,6 +87,7 @@ public sealed class RegistrationRepository : IRegistrationRepository
         DbResult.TryAsync(_logger, "buscar la inscripción", async () =>
         {
             var row = await _context.Registrations
+                .IgnoreQueryFilters()
                 .AsNoTracking()
                 .FirstOrDefaultAsync(SamePerson(eventId, emailNormalized), cancellationToken);
 
@@ -98,6 +100,7 @@ public sealed class RegistrationRepository : IRegistrationRepository
         CancellationToken cancellationToken) =>
         DbResult.TryAsync(_logger, "comprobar si la invitación ya se usó", () =>
             _context.Registrations
+                .IgnoreQueryFilters()
                 .AsNoTracking()
                 .AnyAsync(
                     registration => registration.CampaignRecipientId == campaignRecipientId,
@@ -224,6 +227,25 @@ public sealed class RegistrationRepository : IRegistrationRepository
         RegisterDto dto,
         Guid? campaignRecipientId,
         CrmSyncOutcome crmSync,
+        CancellationToken cancellationToken) =>
+        CreateAsync(dto, campaignRecipientId, crmSync, singleUseInvitation: false, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<Result<CreatedRegistration, BaseError>> CreateAsync(
+        RegisterDto dto,
+        Guid? campaignRecipientId,
+        CrmSyncOutcome crmSync,
+        bool singleUseInvitation,
+        CancellationToken cancellationToken) =>
+        CreateAsync(dto, campaignRecipientId, crmSync, singleUseInvitation, eventAccountId: null, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<Result<CreatedRegistration, BaseError>> CreateAsync(
+        RegisterDto dto,
+        Guid? campaignRecipientId,
+        CrmSyncOutcome crmSync,
+        bool singleUseInvitation,
+        Guid? eventAccountId,
         CancellationToken cancellationToken)
     {
         // Fuera del `TryAsync`: un argumento nulo es un fallo de programación de quien llama, y
@@ -232,8 +254,71 @@ public sealed class RegistrationRepository : IRegistrationRepository
         ArgumentNullException.ThrowIfNull(dto);
         ArgumentNullException.ThrowIfNull(crmSync);
 
-        return DbResult.TryAsync(_logger, "crear la inscripción", async () =>
+        if (singleUseInvitation && campaignRecipientId is { } recipientId)
+            return await CreateWithSingleUseInvitationLockAsync(dto, recipientId, crmSync, eventAccountId, cancellationToken);
+
+        return await DbResult.TryAsync(_logger, "crear la inscripción", async () =>
         {
+            return await InsertRegistrationCoreAsync(dto, campaignRecipientId, crmSync, eventAccountId, cancellationToken);
+        });
+    }
+
+    private async Task<Result<CreatedRegistration, BaseError>> CreateWithSingleUseInvitationLockAsync(
+        RegisterDto dto,
+        Guid recipientId,
+        CrmSyncOutcome crmSync,
+        Guid? eventAccountId,
+        CancellationToken cancellationToken)
+    {
+        var result = await DbResult.TryAsync(_logger, "crear la inscripción con invitación privada", async () =>
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+            // Lock transaccional por destinatario: serializa envíos concurrentes del mismo token
+            // privado para evitar la condición de carrera TOCTOU entre `IsInvitationSpentAsync`
+            // y el `INSERT`.
+            var lockKey = BitConverter.ToInt64(recipientId.ToByteArray(), 0);
+            await _context.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock({lockKey})",
+                cancellationToken);
+
+            var existingForRecipient = await _context.Registrations
+                .IgnoreQueryFilters()
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    registration => registration.CampaignRecipientId == recipientId,
+                    cancellationToken);
+
+            if (existingForRecipient is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+
+                var emailNormalized = EmailAddressShape.Normalize(dto.Email);
+                return string.Equals(existingForRecipient.EmailNormalized, emailNormalized, StringComparison.Ordinal)
+                    ? new CreatedRegistration(ToRegistration(existingForRecipient), IsNew: false)
+                    : null;
+            }
+
+            var created = await InsertRegistrationCoreAsync(dto, recipientId, crmSync, eventAccountId, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return created;
+        });
+
+        if (result.IsFailure)
+            return Result.Failure<CreatedRegistration, BaseError>(result.Error);
+
+        return result.Value is null
+            ? Result.Failure<CreatedRegistration, BaseError>(new PublicRegistrationNotFoundError())
+            : Result.Success<CreatedRegistration, BaseError>(result.Value);
+    }
+
+    private async Task<CreatedRegistration> InsertRegistrationCoreAsync(
+        RegisterDto dto,
+        Guid? campaignRecipientId,
+        CrmSyncOutcome crmSync,
+        Guid? eventAccountId,
+        CancellationToken cancellationToken)
+    {
             var emailNormalized = EmailAddressShape.Normalize(dto.Email);
             var now = _clock.GetUtcNow();
 
@@ -262,6 +347,48 @@ public sealed class RegistrationRepository : IRegistrationRepository
 
             var data = ToData(registration);
 
+            if (eventAccountId is { } ownerAccountId && ownerAccountId != Guid.Empty)
+                data.AccountId = ownerAccountId;
+
+            if (data.AccountId == Guid.Empty && campaignRecipientId is { } recipientIdForAccount)
+            {
+                var campaignAccountId = await _context.CampaignRecipients
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                    .Where(r => r.Id == recipientIdForAccount)
+                    .Select(r => r.Campaign!.AccountId)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (campaignAccountId != Guid.Empty)
+                    data.AccountId = campaignAccountId;
+            }
+
+            if (data.AccountId == Guid.Empty)
+            {
+                // Registro público sin token: hereda la cuenta del evento ignorando filtros de cuenta
+                // (un operador autenticado de la cuenta A puede abrir el portal público de la cuenta B).
+                var fallbackAccountId = await _context.Campaigns
+                    .IgnoreQueryFilters()
+                    .AsNoTracking()
+                    .Where(c => c.EventId == dto.EventId && c.AccountId != Guid.Empty)
+                    .OrderBy(c => c.Id)
+                    .Select(c => c.AccountId)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (fallbackAccountId == Guid.Empty)
+                {
+                    fallbackAccountId = await _context.RegistrationWindows
+                        .IgnoreQueryFilters()
+                        .AsNoTracking()
+                        .Where(w => w.EventId == dto.EventId && w.AccountId != Guid.Empty)
+                        .Select(w => w.AccountId)
+                        .FirstOrDefaultAsync(cancellationToken);
+                }
+
+                if (fallbackAccountId != Guid.Empty)
+                    data.AccountId = fallbackAccountId;
+            }
+
             _context.Registrations.Add(data);
 
             try
@@ -277,6 +404,7 @@ public sealed class RegistrationRepository : IRegistrationRepository
                 _context.Entry(data).State = EntityState.Detached;
 
                 var winner = await _context.Registrations
+                    .IgnoreQueryFilters()
                     .AsNoTracking()
                     .FirstAsync(SamePerson(dto.EventId, emailNormalized), cancellationToken);
 
@@ -284,7 +412,6 @@ public sealed class RegistrationRepository : IRegistrationRepository
             }
 
             return new CreatedRegistration(registration, IsNew: true);
-        });
     }
 
     /// <summary>

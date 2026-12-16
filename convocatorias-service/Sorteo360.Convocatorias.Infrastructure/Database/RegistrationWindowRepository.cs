@@ -64,17 +64,21 @@ public sealed class RegistrationWindowRepository : IRegistrationWindowRepository
         DbResult.TryAsync(_logger, "cerrar la ventana de inscripción", async () =>
         {
             var now = _clock.GetUtcNow();
+            var accountId = _context.CurrentAccountId == Guid.Empty
+                ? Core.Contacts.ICurrentAccount.DefaultAccountId
+                : _context.CurrentAccountId;
 
-            // La fila nace con el primer cierre. Si ya existe, solo se sella cuando está abierta:
-            // cerrar lo cerrado no toca ni la hora ni quién.
+            // La fila nace con el primer cierre. Si ya existe, solo se sella cuando está abierta
+            // y pertenece a la misma cuenta: cerrar lo cerrado no toca ni la hora ni quién.
             await _context.Database.ExecuteSqlAsync($"""
                 INSERT INTO convocatorias.registration_window
-                    (event_id, registrations_closed_at, registrations_closed_by_id)
-                VALUES ({eventId}, {now}, {userId})
+                    (event_id, account_id, registrations_closed_at, registrations_closed_by_id)
+                VALUES ({eventId}, {accountId}, {now}, {userId})
                 ON CONFLICT (event_id) DO UPDATE
                 SET registrations_closed_at = EXCLUDED.registrations_closed_at,
                     registrations_closed_by_id = EXCLUDED.registrations_closed_by_id
                 WHERE registration_window.registrations_closed_at IS NULL
+                  AND registration_window.account_id = EXCLUDED.account_id
                 """, cancellationToken);
 
             return await ReadAsync(eventId, cancellationToken);

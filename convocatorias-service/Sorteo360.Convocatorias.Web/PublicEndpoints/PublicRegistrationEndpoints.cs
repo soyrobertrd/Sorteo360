@@ -219,7 +219,7 @@ public sealed class PublicRegistrationEndpoints : IEndpoint
                     sent.Error.Message);
             }
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
             logger.LogError(
                 exception,

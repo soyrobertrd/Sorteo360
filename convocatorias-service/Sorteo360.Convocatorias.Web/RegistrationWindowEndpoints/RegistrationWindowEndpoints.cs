@@ -1,6 +1,8 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
+using Sorteo360.Convocatorias.Core.Contacts;
 using Sorteo360.Convocatorias.Core.Database;
+using Sorteo360.Convocatorias.Core.Events;
 using Sorteo360.Convocatorias.Core.Identity;
 using Sorteo360.Convocatorias.Core.Registrations;
 using Sorteo360.Convocatorias.Web.Auth;
@@ -66,9 +68,14 @@ public sealed class RegistrationWindowEndpoints : IEndpoint
     private static async Task<IResult> CloseRegistrations(
         [FromRoute] Guid eventId,
         [FromServices] IRegistrationWindowRepository windows,
+        [FromServices] IEventDirectory events,
+        [FromServices] ICurrentAccount currentAccount,
         [FromServices] ICurrentUser currentUser,
         CancellationToken cancellationToken)
     {
+        if (await VerifyEventOwnershipAsync(eventId, events, currentAccount, cancellationToken) is { } denied)
+            return denied;
+
         var result = await windows.CloseRegistrationsAsync(eventId, currentUser.Id, cancellationToken);
 
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(ToResponse(result.Value));
@@ -77,12 +84,40 @@ public sealed class RegistrationWindowEndpoints : IEndpoint
     private static async Task<IResult> ReopenRegistrations(
         [FromRoute] Guid eventId,
         [FromServices] IRegistrationWindowRepository windows,
+        [FromServices] IEventDirectory events,
+        [FromServices] ICurrentAccount currentAccount,
         [FromServices] ICurrentUser currentUser,
         CancellationToken cancellationToken)
     {
+        if (await VerifyEventOwnershipAsync(eventId, events, currentAccount, cancellationToken) is { } denied)
+            return denied;
+
         var result = await windows.ReopenRegistrationsAsync(eventId, currentUser.Id, cancellationToken);
 
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(ToResponse(result.Value));
+    }
+
+    private static async Task<IResult?> VerifyEventOwnershipAsync(
+        Guid eventId,
+        IEventDirectory events,
+        ICurrentAccount currentAccount,
+        CancellationToken cancellationToken)
+    {
+        if (currentAccount.BypassAccountFilter)
+            return null;
+
+        if (currentAccount.AccountId is not { } callerAccountId)
+            return new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
+
+        var found = await events.GetEventAsync(eventId, cancellationToken);
+        if (found.IsFailure)
+            return found.Error.ToProblem();
+        if (found.Value.HasNoValue
+            || (found.Value.Value.AccountId is { } ownerAccountId && ownerAccountId != callerAccountId))
+        {
+            return new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
+        }
+        return null;
     }
 
     private static RegistrationWindowResponse ToResponse(RegistrationWindow window) => new()

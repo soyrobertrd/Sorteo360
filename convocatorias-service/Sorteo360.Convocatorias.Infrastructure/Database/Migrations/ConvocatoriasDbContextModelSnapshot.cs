@@ -30,6 +30,12 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid>("AccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000001"))
+                        .HasColumnName("account_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -102,6 +108,8 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .HasColumnName("updated_by_id");
 
                     b.HasKey("Id");
+
+                    b.HasIndex(new[] { "AccountId" }, "ix_campaign_account_id");
 
                     b.HasIndex(new[] { "EventId" }, "ix_campaign_event_id");
 
@@ -481,6 +489,12 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid>("AccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000001"))
+                        .HasColumnName("account_id");
+
                     b.Property<Guid?>("CampaignRecipientId")
                         .HasColumnType("uuid")
                         .HasColumnName("campaign_recipient_id");
@@ -594,6 +608,8 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                     b.HasAlternateKey("EventId", "EmailNormalized")
                         .HasName("ux_registration_event_email");
 
+                    b.HasIndex(new[] { "AccountId" }, "ix_registration_account_id");
+
                     b.HasIndex(new[] { "CampaignRecipientId" }, "ix_registration_campaign_recipient");
 
                     b.HasIndex(new[] { "CrmContactId" }, "ix_registration_contact_checked_in")
@@ -614,6 +630,12 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("event_id");
 
+                    b.Property<Guid>("AccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000001"))
+                        .HasColumnName("account_id");
+
                     b.Property<DateTimeOffset?>("RegistrationsClosedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("registrations_closed_at");
@@ -631,6 +653,8 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .HasColumnName("reopened_by_id");
 
                     b.HasKey("EventId");
+
+                    b.HasIndex(new[] { "AccountId" }, "ix_registration_window_account_id");
 
                     b.ToTable("registration_window", "convocatorias");
                 });

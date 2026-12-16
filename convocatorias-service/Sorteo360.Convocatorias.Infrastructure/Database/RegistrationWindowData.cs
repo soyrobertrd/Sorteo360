@@ -13,6 +13,8 @@ internal sealed class RegistrationWindowData
     /// <summary>Clave primaria, y el mismo grano que <c>registration</c>.</summary>
     public Guid EventId { get; set; }
 
+    public Guid AccountId { get; set; }
+
     /// <summary>Nula significa abierta. Es el estado entero.</summary>
     public DateTimeOffset? RegistrationsClosedAt { get; set; }
 

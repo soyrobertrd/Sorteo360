@@ -5,6 +5,41 @@ namespace Sorteo360.Convocatorias.Web.Auth;
 
 public sealed class CurrentAccountAccessor(IHttpContextAccessor http) : ICurrentAccount
 {
-    public Guid? AccountId =>
-        Guid.TryParse(http.HttpContext?.User.FindFirstValue("account_id"), out var id) && id != Guid.Empty ? id : null;
+    public const string ActAsHeader = "X-Account-Id";
+    private const string PlatformAdminRole = "platform-admin";
+
+    public Guid? AccountId
+    {
+        get
+        {
+            var context = http.HttpContext;
+            if (context is null)
+                return null;
+
+            if (context.Request.Headers.TryGetValue(ActAsHeader, out var values)
+                && context.User.IsInRole(PlatformAdminRole)
+                && Guid.TryParse(values.ToString(), out var actingAs)
+                && actingAs != Guid.Empty)
+            {
+                return actingAs;
+            }
+
+            return Guid.TryParse(context.User.FindFirstValue("account_id"), out var id) && id != Guid.Empty
+                ? id
+                : null;
+        }
+    }
+
+    public bool BypassAccountFilter
+    {
+        get
+        {
+            var context = http.HttpContext;
+            if (context is null)
+                return true;
+            if (context.User.Identity?.IsAuthenticated != true)
+                return true;
+            return context.User.IsInRole(AuthorizationPolicies.PlatformService);
+        }
+    }
 }

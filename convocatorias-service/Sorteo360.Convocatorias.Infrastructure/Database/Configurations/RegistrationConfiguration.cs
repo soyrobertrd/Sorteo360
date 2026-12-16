@@ -20,6 +20,13 @@ internal sealed class RegistrationConfiguration : IEntityTypeConfiguration<Regis
             .HasColumnName("id")
             .ValueGeneratedNever();
 
+        builder.Property(r => r.AccountId)
+            .HasColumnName("account_id")
+            .HasDefaultValue(Core.Contacts.ICurrentAccount.DefaultAccountId)
+            .IsRequired();
+
+        builder.HasIndex(r => r.AccountId, "ix_registration_account_id");
+
         builder.Property(r => r.EventId)
             .HasColumnName("event_id")
             .IsRequired();

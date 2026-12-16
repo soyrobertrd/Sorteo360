@@ -2,9 +2,11 @@ using Asp.Versioning;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Convocatorias.Core.Campaigns;
+using Sorteo360.Convocatorias.Core.Contacts;
 using Sorteo360.Convocatorias.Core.Crm;
 using Sorteo360.Convocatorias.Core.DTOs;
 using Sorteo360.Convocatorias.Core.Database;
+using Sorteo360.Convocatorias.Core.Events;
 using Sorteo360.Convocatorias.Core.Identity;
 using Sorteo360.Convocatorias.Web.Auth;
 using Sorteo360.Convocatorias.Web.Routing;
@@ -204,9 +206,26 @@ public sealed class CampaignEndpoints : IEndpoint
         HttpContext httpContext,
         [FromBody] CreateCampaignRequest request,
         [FromServices] ICampaignRepository repository,
+        [FromServices] IEventDirectory events,
+        [FromServices] ICurrentAccount currentAccount,
         [FromServices] ICurrentUser currentUser,
         CancellationToken cancellationToken)
     {
+        if (!currentAccount.BypassAccountFilter && request.EventId is { } eventId)
+        {
+            if (currentAccount.AccountId is not { } callerAccountId)
+                return new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
+
+            var ev = await events.GetEventAsync(eventId, cancellationToken);
+            if (ev.IsFailure)
+                return ev.Error.ToProblem();
+            if (ev.Value.HasNoValue
+                || (ev.Value.Value.AccountId is { } ownerAccountId && ownerAccountId != callerAccountId))
+            {
+                return new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
+            }
+        }
+
         var created = await repository.CreateAsync(
             new CreateCampaignDto(
                 request.EventId,

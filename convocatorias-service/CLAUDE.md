@@ -71,7 +71,7 @@ dotnet test  convocatorias-service/Sorteo360.Convocatorias.slnx
 - Without `Services:Crm:BaseUrl`, `Infrastructure/Crm/ContactBook` is both the `/v1/convocatorias/contacts` module and the `ICrmContactsClient` campaigns read; the CRM rules above then apply to it.
 - Every read and write is scoped to the `account_id` claim and fails closed without one; only the opt-out (by contact id, from the anonymous portal) is not. Public registrations therefore do not add contacts.
 - An import upserts by email and never clears `opted_out_at` or `do_not_invite`; an opted-out contact cannot be deleted.
-- Campaigns themselves are not account-scoped yet.
+- Campaigns, recipients, exclusions, uploads, registrations and registration windows are account-scoped via EF Core query filters on `ConvocatoriasDbContext` (bypassed only for background workers, anonymous `/v1/public/*` routes, and `platform:service` calls).
 
 ## Recipient uploads
 
