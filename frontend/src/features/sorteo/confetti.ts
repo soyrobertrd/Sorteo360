@@ -3,6 +3,7 @@
  * Usa canvas-confetti y Web Audio API (100% nativo, sin dependencias externas de audio ni archivos).
  */
 import confetti from 'canvas-confetti'
+import { createAudioContext } from '@/lib/audio'
 import { getBrandPalette } from '@/lib/branding'
 
 /** Generador de efectos de audio para celebración y fanfarria triunfal */
@@ -10,14 +11,8 @@ class CelebrationAudio {
   private ctx: AudioContext | null = null
 
   private getContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null
     if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-      if (AudioCtx) {
-        this.ctx = new AudioCtx()
-      }
+      this.ctx = createAudioContext()
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {})

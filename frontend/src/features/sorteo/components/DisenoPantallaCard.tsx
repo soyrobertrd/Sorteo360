@@ -38,7 +38,7 @@ export function DisenoPantallaCard({
   title,
   onSave,
 }: {
-  sorteo: RaffleResponse
+  sorteo: Pick<RaffleResponse, 'displaySettings' | 'visualStyle'>
   canEdit: boolean
   title?: string
   onSave: (changes: RaffleChanges) => void

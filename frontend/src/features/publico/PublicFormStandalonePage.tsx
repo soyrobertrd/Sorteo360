@@ -3,8 +3,7 @@ import { useState, useId, FormEvent } from 'react'
 import { CargoSelect } from '@/components/ui/CargoSelect'
 import { useParams, Link } from 'react-router-dom'
 import { useMutation } from '@tanstack/react-query'
-import { Calendar, MapPin, CheckCircle2, ShieldCheck, Download, QrCode } from 'lucide-react'
-import jsPDF from 'jspdf'
+import { Calendar, MapPin, CheckCircle2, ShieldCheck, Download, QrCode, Lock } from 'lucide-react'
 import { usePublicEvento } from './hooks'
 import { formatDateRange } from '@/lib/format'
 import { fieldError, portalErrorMessage } from './portal/portal'
@@ -67,7 +66,8 @@ export function PublicFormStandalonePage() {
     mutation.mutate()
   }
 
-  const handleDownloadPDF = () => {
+  const handleDownloadPDF = async () => {
+    const { default: jsPDF } = await import('jspdf')
     const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a5' })
     const primary: [number, number, number] = [4, 17, 77]
     const gold: [number, number, number] = [202, 138, 4]
@@ -130,7 +130,7 @@ export function PublicFormStandalonePage() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-dvh items-center justify-center bg-background">
         <Spinner />
       </div>
     )
@@ -339,8 +339,9 @@ export function PublicFormStandalonePage() {
               )}
 
               <div className="pt-4 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3">
-                <p className="text-[11px] text-muted-foreground">
-                  🔒 Sus datos se usan solo para gestionar su registro al evento.
+                <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Lock className="size-3.5 shrink-0" aria-hidden />
+                  Sus datos se usan solo para gestionar su registro al evento.
                 </p>
                 <button
                   type="submit"
@@ -354,7 +355,7 @@ export function PublicFormStandalonePage() {
           </div>
         ) : (
           /* Confirmación y Pase Generado */
-          <div className="bg-card border border-border p-8 rounded-2xl shadow-2xl space-y-6 text-center animate-in zoom-in-95 duration-200">
+          <div className="bg-card border border-border p-8 rounded-2xl shadow-md space-y-6 text-center animate-in zoom-in-95 duration-200">
             <div className="w-16 h-16 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-2xl flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>

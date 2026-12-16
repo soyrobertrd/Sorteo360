@@ -1,6 +1,8 @@
 # Dependencias y salidas de build (se regeneran dentro de la imagen).
 node_modules/
 dist/
+test-results/
+playwright-report/
 
 # Config local — el modo de datos de la imagen viene de los build args.
 .env

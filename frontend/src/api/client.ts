@@ -58,6 +58,8 @@ import type {
   RaffleParticipantItem,
   ImportRaffleParticipantsRequest,
   ImportRaffleParticipantsResponse,
+  ImportYouTubeCommentsRequest,
+  ImportYouTubeCommentsResponse,
   RaffleTicketChange,
   RecipientSelectionResponse,
   RecipientUploadResponse,
@@ -80,6 +82,12 @@ import type {
   ApiKey,
   EntryHistoryItem,
   EntryRule,
+  InvoicePromo,
+  InvoicePromoInfo,
+  InvoiceQueue,
+  InvoiceQueueFilter,
+  InvoiceStatusView,
+  SubmitInvoiceRequest,
   CreateApiKeyRequest,
   CreatedApiKey,
   CreateAccountUserRequest,
@@ -130,6 +138,7 @@ import type {
   SessionRequest,
 } from './types'
 import type { BrandingResponse, UpdateBrandingRequest, UpdateEventBrandingRequest } from './types'
+import type { ScreenTemplateResponse } from './types'
 import type { FeatureSwitchResponse, SetFeatureSwitchRequest } from './types'
 import type {
   ActivateAccountRequest,
@@ -334,6 +343,27 @@ export interface ApiClient {
   listAccountAssets(): Promise<AccountAsset[]>
   uploadAccountAsset(kind: AccountAsset['kind'], name: string, file: File): Promise<AccountAsset>
   deleteAccountAsset(id: string): Promise<void>
+
+  // Plantilla de pantallas de la empresa: el diseño con el que arranca cada sorteo nuevo.
+  getScreenTemplate(): Promise<ScreenTemplateResponse>
+  saveScreenTemplate(template: Record<string, unknown>): Promise<ScreenTemplateResponse>
+  /** Personal de la plataforma: la plantilla de un cliente y su pantalla a la medida (`pantallaPropia`). */
+  getAccountScreenTemplate(accountId: string): Promise<ScreenTemplateResponse>
+  saveAccountScreenTemplate(
+    accountId: string,
+    template: Record<string, unknown>,
+  ): Promise<ScreenTemplateResponse>
+
+  /** Personal de la plataforma: interruptores efectivos y sobreescrituras por cuenta (`platform-admin`). */
+  listAccountFeatureSwitches(
+    accountId: string,
+  ): Promise<{ key: string; enabled: boolean; scope: 'global' | 'account' }[]>
+  setAccountFeatureSwitch(
+    accountId: string,
+    key: string,
+    enabled: boolean,
+  ): Promise<{ key: string; enabled: boolean; scope: 'global' | 'account' }>
+  clearAccountFeatureSwitch(accountId: string, key: string): Promise<void>
 
   /** Borra el evento con su sorteo, en cualquier estado (`events:delete`, soft-delete). */
   deleteEvento(eventId: string): Promise<void>
@@ -602,6 +632,10 @@ export interface ApiClient {
     eventId: string,
     body: ImportRaffleParticipantsRequest,
   ): Promise<ImportRaffleParticipantsResponse>
+  importYouTubeComments(
+    eventId: string,
+    body: ImportYouTubeCommentsRequest,
+  ): Promise<ImportYouTubeCommentsResponse>
   setRaffleParticipantCheckIn(
     eventId: string,
     registrationIdOrCode: string,
@@ -626,6 +660,19 @@ export interface ApiClient {
   rejectPlanRequest(id: string, body: RejectPlanRequestInput): Promise<PlanRequest>
 
   // ---------- Ruleta de premios instantáneos en stand (S14) ----------
+  getInvoicePromoInfo(eventId: string): Promise<InvoicePromoInfo>
+  submitInvoice(eventId: string, body: SubmitInvoiceRequest): Promise<{ trackingCode: string }>
+  getInvoiceStatus(eventId: string, trackingCode: string): Promise<InvoiceStatusView>
+  getInvoicePromo(eventId: string): Promise<InvoicePromo>
+  saveInvoicePromo(eventId: string, promo: InvoicePromo): Promise<InvoicePromo>
+  listInvoices(eventId: string, filter: InvoiceQueueFilter): Promise<InvoiceQueue>
+  getInvoiceFile(eventId: string, invoiceId: string): Promise<Blob>
+  approveInvoice(
+    eventId: string,
+    invoiceId: string,
+    body: { ncf: string; amount: number; confirmHolder?: boolean },
+  ): Promise<{ tickets: number }>
+  rejectInvoice(eventId: string, invoiceId: string, reason: string): Promise<void>
   listEventPrizeWheels(eventId: string): Promise<PrizeWheel[]>
   createPrizeWheel(eventId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel>
   getPrizeWheel(wheelId: string): Promise<PrizeWheel>

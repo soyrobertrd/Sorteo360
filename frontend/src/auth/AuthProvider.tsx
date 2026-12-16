@@ -42,8 +42,8 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue>({
   user: null,
-  hasRole: () => true,
-  canAccessModule: () => true,
+  hasRole: () => false,
+  canAccessModule: () => false,
   logout: () => {},
 })
 
@@ -147,6 +147,7 @@ function KeycloakProvider({ children }: { children: ReactNode }) {
             await keycloak.updateToken(30)
           } catch {
             await keycloak.login()
+            return null
           }
           return keycloak.token ?? null
         })
@@ -225,7 +226,7 @@ function KeycloakProvider({ children }: { children: ReactNode }) {
 
 function FullScreen({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-100">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-slate-100">
       <p className="text-lg font-bold text-primary-800">Sorteo360</p>
       {children}
     </div>

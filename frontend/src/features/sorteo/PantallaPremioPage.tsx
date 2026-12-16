@@ -2,7 +2,9 @@ import { type CSSProperties } from 'react'
 import { useParams } from 'react-router-dom'
 import { useBranding, useServerBranding } from '@/lib/branding'
 import { FotoPremio } from './components/FotoPremio'
-import { useTipografia } from './diseno'
+import { Suspense } from 'react'
+import { moduloVisible, textoDePantalla, useTipografia } from './diseno'
+import { pantallaPropiaDe, type DatosPantallaPropia } from './pantallasEmpresa/registro'
 import { useCanalEnVivo } from './remoto'
 import { etiquetaDeRonda, FONDO_BLANCO, LETRAS_VERDE } from './tablero'
 
@@ -18,6 +20,37 @@ export function PantallaPremioPage() {
   const estado = useCanalEnVivo(eventId)
   const t = estado?.tablero
   const familia = useTipografia(t?.tipografia)
+  const ve = (id: string) => moduloVisible(t, 'premio', id)
+  const propia = pantallaPropiaDe(t?.pantallaPropia)?.Premio
+  if (t && propia) {
+    const datos: DatosPantallaPropia = {
+      tipo: 'premio',
+      fase: t.filas.length > 0 ? 'ganador' : 'premio',
+      empresa: branding.companyName,
+      logoUrl: branding.logoUrl ?? null,
+      logoOscuroUrl: branding.logoDarkUrl ?? null,
+      evento: null,
+      premio: {
+        nombre: t.premioNombre ?? '',
+        imagen: t.premioImagen ?? null,
+        patrocinador: t.premioPatrocinador ?? null,
+      },
+      ronda: t.ronda != null ? etiquetaDeRonda(t.ronda, t.rondaNombre) : null,
+      ganador: null,
+      cifras: [],
+      registro: null,
+      girando: null,
+      tablero: t,
+      visible: ve,
+      texto: (id) => textoDePantalla(t, 'premio', id),
+    }
+    const Pantalla = propia
+    return (
+      <Suspense fallback={<div className="fixed inset-0 bg-brand-night" />}>
+        <Pantalla datos={datos} />
+      </Suspense>
+    )
+  }
 
   return (
     <div
@@ -31,7 +64,7 @@ export function PantallaPremioPage() {
         } as CSSProperties
       }
     >
-      {branding.logoUrl && (
+      {ve('logo') && branding.logoUrl && (
         <img
           src={t ? branding.logoUrl : branding.logoDarkUrl}
           alt={branding.companyName}
@@ -39,15 +72,15 @@ export function PantallaPremioPage() {
         />
       )}
       {!t ? (
-        <p className="text-[3vmin] opacity-80">Esperando a la consola del sorteo…</p>
+        <p className="text-[3vmin] opacity-80">{textoDePantalla(t, 'premio', 'espera')}</p>
       ) : (
         <>
-          {t.ronda != null && (
+          {ve('ronda') && t.ronda != null && (
             <p className="text-[3.2vmin] font-semibold opacity-80">
               {etiquetaDeRonda(t.ronda, t.rondaNombre)}
             </p>
           )}
-          {t.premioImagen && (
+          {ve('fotoPremio') && t.premioImagen && (
             <FotoPremio
               src={t.premioImagen}
               alt=""
@@ -55,15 +88,17 @@ export function PantallaPremioPage() {
             />
           )}
           <h1 className="text-[7vmin] font-black leading-tight">{t.premioNombre}</h1>
-          {t.premioPatrocinador && (
+          {ve('patrocinador') && t.premioPatrocinador && (
             <p className="mt-[1vmin] text-[2.6vmin] opacity-80">
               Cortesía de {t.premioPatrocinador}
             </p>
           )}
-          <p className="mt-[1.5vmin] text-[2.4vmin] opacity-70">
-            {t.total - t.quedan} de {t.total} entregados
-          </p>
-          {t.filas.length > 0 && (
+          {ve('avance') && (
+            <p className="mt-[1.5vmin] text-[2.4vmin] opacity-70">
+              {t.total - t.quedan} de {t.total} entregados
+            </p>
+          )}
+          {ve('ganadores') && t.filas.length > 0 && (
             <ul
               aria-label="Ganadores"
               className={`mt-[3vmin] grid w-full max-w-[90vw] gap-[1.2vmin] ${t.filas.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}

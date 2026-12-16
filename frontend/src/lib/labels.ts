@@ -333,6 +333,7 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
     'El servidor no tiene la clave para guardar credenciales (Connectors__SecretKey).',
   SESSION_INVALID: 'Revisa la sesión: nombre, horario (fin después del inicio) y cupo.',
   SESSION_NOT_FOUND: 'Esa sesión no existe o no está abierta a inscripción.',
+  SESSION_REGISTRATION_CLOSED: 'Este evento no tiene registro abierto.',
   SESSION_PERSON_NOT_FOUND: 'No encontramos a esa persona en la lista del evento.',
   DOOR_NOT_FOUND: 'Esa puerta no existe.',
   DOOR_NAME_TAKEN: 'Ya hay una puerta con ese nombre.',

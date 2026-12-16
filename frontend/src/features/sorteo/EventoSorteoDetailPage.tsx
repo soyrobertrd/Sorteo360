@@ -16,7 +16,11 @@ import { EstadoSorteoBadge } from './components/EstadoSorteoBadge'
 import { EventoModal } from './components/EventoModal'
 import { NuevoSorteoModal } from './components/NuevoSorteoModal'
 import { useFeatureSwitches } from '@/features/admin/hooks'
-import { estiloClasicoActivo, RULETA_PREMIOS_KEY } from '@/features/admin/featureSwitches'
+import {
+  estiloClasicoActivo,
+  FACTURAS_KEY,
+  RULETA_PREMIOS_KEY,
+} from '@/features/admin/featureSwitches'
 import { ConexionesCard } from './components/ConexionesCard'
 import { PuertasCard } from './components/PuertasCard'
 import { ProveedoresCard } from './components/ProveedoresCard'
@@ -123,6 +127,14 @@ export function EventoSorteoDetailPage() {
             <Button type="button" onClick={() => setNuevoSorteo(true)}>
               <Plus className="mr-1.5 h-4 w-4" /> Nuevo sorteo
             </Button>
+          )}
+          {estiloClasicoActivo(storedSwitches, FACTURAS_KEY) && (
+            <Link
+              to={`/eventos/${evento.id}/facturas`}
+              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Facturas
+            </Link>
           )}
           {ruletaHabilitada && (
             <Link

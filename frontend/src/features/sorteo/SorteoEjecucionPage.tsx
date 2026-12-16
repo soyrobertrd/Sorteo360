@@ -393,7 +393,7 @@ function SorteoEjecucionClasica() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center">
+      <div className="min-h-dvh bg-slate-900 text-white flex items-center justify-center">
         <Spinner />
       </div>
     )
@@ -401,7 +401,7 @@ function SorteoEjecucionClasica() {
 
   if (!sorteo) {
     return (
-      <div className="min-h-screen bg-slate-900 text-white flex flex-col items-center justify-center p-4">
+      <div className="min-h-dvh bg-slate-900 text-white flex flex-col items-center justify-center p-4">
         <p className="text-lg font-bold">Sorteo no encontrado</p>
         <Button
           onClick={() => navigate('/sorteo/sorteos')}
@@ -440,7 +440,7 @@ function SorteoEjecucionClasica() {
       {/* Fondo de pantalla de Playa / Hotel RD con Overlay Azul Institucional Claro */}
       {bgUrl && (
         <div
-          className="fixed inset-0 pointer-events-none z-0 bg-cover bg-center bg-no-repeat transition-all duration-700"
+          className="fixed inset-0 pointer-events-none z-0 bg-cover bg-center bg-no-repeat transition-[transform,opacity] duration-700"
           style={{ backgroundImage: cssUrl(bgUrl) }}
         />
       )}
@@ -776,7 +776,7 @@ function SorteoEjecucionClasica() {
                       handleSelectBg(preset.url)
                       setShowBgModal(false)
                     }}
-                    className={`relative rounded-xl overflow-hidden border-2 p-2 text-left transition-all cursor-pointer flex flex-col justify-between ${
+                    className={`relative rounded-xl overflow-hidden border-2 p-2 text-left transition-[transform,opacity] cursor-pointer flex flex-col justify-between ${
                       isSelected
                         ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40'
                         : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'

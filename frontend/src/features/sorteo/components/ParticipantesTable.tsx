@@ -72,6 +72,7 @@ import { useEtiquetasPadron } from '../etiquetasPadron'
 import { RowActionMenu } from '@/components/ui/RowActionMenu'
 import { AttendeeOverrideModal } from './AttendeeOverrideModal'
 import { CargarParticipantesModal } from './CargarParticipantesModal'
+import { ImportarYouTubeModal } from './ImportarYouTubeModal'
 import { ConexionApiWebhookModal } from './ConexionApiWebhookModal'
 import { DoorListStatus } from './DoorListStatus'
 import { HistorialBoletosModal } from './HistorialBoletosModal'
@@ -286,6 +287,7 @@ export function ParticipantesTable({
   const [actionError, setActionError] = useState<unknown>(null)
 
   const [showImportModal, setShowImportModal] = useState(false)
+  const [showYouTubeModal, setShowYouTubeModal] = useState(false)
   const [showTicketHistory, setShowTicketHistory] = useState(false)
   const ponderado = useSorteoPonderado()
   const [showIntegrationModal, setShowIntegrationModal] = useState(false)
@@ -581,6 +583,17 @@ export function ParticipantesTable({
               >
                 <IconoImportar className="mr-1.5 h-3.5 w-3.5" />
                 Cargar padrón
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowYouTubeModal(true)}
+                disabled={!editableList}
+                title={actionDisabledReason}
+                className="text-xs font-semibold"
+              >
+                YouTube
               </Button>
               <Button
                 type="button"
@@ -983,6 +996,19 @@ export function ParticipantesTable({
 
       {showTicketHistory && (
         <HistorialBoletosModal eventId={eventId} onClose={() => setShowTicketHistory(false)} />
+      )}
+
+      {showYouTubeModal && (
+        <ImportarYouTubeModal
+          eventId={eventId}
+          onClose={() => setShowYouTubeModal(false)}
+          onImported={(summary) => {
+            setFeedback(
+              `YouTube (${summary.videoId}): ${summary.totalCommentsRead} comentarios leídos, ${summary.qualifiedParticipants} calificados (${summary.importedCount} nuevos, ${summary.updatedCount} actualizados).`,
+            )
+            setShowYouTubeModal(false)
+          }}
+        />
       )}
 
       {/* Modal: Importación Excel / CSV / TXT */}

@@ -20,6 +20,7 @@ import {
   API_ENTRADAS_KEY,
   PONDERADO_KEY,
   RULETA_PREMIOS_KEY,
+  FACTURAS_KEY,
   sidebarPreview,
 } from './featureSwitches'
 import { useFeatureSwitches, useSetFeatureSwitch } from './hooks'
@@ -239,6 +240,18 @@ export function FeatureSwitchesPage() {
                 className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
               />
               Ruleta de premios en stand
+            </label>
+            <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-slate-100">
+              <input
+                type="checkbox"
+                checked={estiloClasicoActivo(stored, FACTURAS_KEY)}
+                disabled={setSwitch.isPending(FACTURAS_KEY)}
+                onChange={() =>
+                  setSwitch.set(FACTURAS_KEY, !estiloClasicoActivo(stored, FACTURAS_KEY))
+                }
+                className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
+              />
+              Sorteo por facturas (requiere el sorteo ponderado)
             </label>
           </Card>
 

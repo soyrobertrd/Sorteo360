@@ -1,12 +1,11 @@
+import { createAudioContext } from '../../lib/audio'
+
 // Sonidos del escenario con Web Audio: sin archivos que cargar. Sin soporte, no suenan.
 let ctx: AudioContext | null = null
 
 function tono(freq: number, dur: number, inicio = 0, vol = 0.08, tipo: OscillatorType = 'square') {
-  const AC =
-    window.AudioContext ??
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-  if (!AC) return
-  ctx ??= new AC()
+  ctx ??= createAudioContext()
+  if (!ctx) return
   if (ctx.state === 'suspended') void ctx.resume()
   const t0 = ctx.currentTime + inicio
   const osc = ctx.createOscillator()

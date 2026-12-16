@@ -44,14 +44,14 @@ export function RuletaControlMovilPage() {
 
   if (isLoading || !wheel) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center p-6">
+      <div className="min-h-dvh bg-slate-950 text-white flex items-center justify-center p-6">
         Cargando control móvil...
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-between p-6 max-w-md mx-auto">
+    <div className="min-h-dvh bg-slate-950 text-white flex flex-col items-center justify-between p-6 max-w-md mx-auto">
       <div className="w-full text-center space-y-1 pt-4">
         <div className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-accent">
           <Smartphone className="w-4 h-4" />

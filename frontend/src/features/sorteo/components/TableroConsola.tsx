@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
 import { Field, Select } from '@/components/ui/Field'
 import { camposDe } from '../camposVisibles'
-import { useDrawPrizes, useRaffle, useUpdateRaffle } from '../hooks'
+import { useDrawPrizes, useRaffle, useScreenTemplate, useUpdateRaffle } from '../hooks'
 import { conDiseno, disenoDe } from '../diseno'
 import { useBranding } from '@/lib/branding'
 import { useEvento } from '@/features/eventos/hooks'
@@ -67,6 +67,7 @@ export function TableroConsola({ eventId }: { eventId: string }) {
   const branding = useBranding(eventId)
   const { data: evento } = useEvento(eventId)
   const diseno = disenoDe(sorteo)
+  const { data: plantilla } = useScreenTemplate()
   // Al leer el sorteo, mandan los ajustes guardados en él (los de cualquier laptop).
   const ajustesGuardados = JSON.stringify(diseno.tablero ?? null)
   useEffect(() => {
@@ -133,6 +134,8 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     cifrasDoradas: ajustes.cifrasDoradas,
     principalSolo: ajustes.principalSolo,
     tipografia: diseno.tipografia ?? null,
+    modulos: diseno.modulos,
+    pantallaPropia: diseno.usarPantallaPropia ? (diseno.pantallaPropia ?? plantilla?.customScreen ?? null) : null,
     marcoUrl: diseno.marco?.url ?? null,
     formato: esFormatoAnimado(diseno.formato) ? diseno.formato : null,
     presenciaHasta: ajustes.presenciaEnPantalla ? presenciaHasta : null,

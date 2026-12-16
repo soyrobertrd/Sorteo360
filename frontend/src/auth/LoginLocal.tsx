@@ -25,7 +25,7 @@ export function LoginLocal() {
     'h-[3.25rem] w-full rounded-xl border border-slate-300 bg-white pl-11 pr-4 text-base text-slate-900 outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/20'
 
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-[1fr_1.05fr]">
+    <div className="grid min-h-dvh bg-white lg:grid-cols-[1fr_1.05fr]">
       <div className="mx-auto flex w-full max-w-[34rem] flex-col px-6 py-10 sm:px-10">
         <img src={branding.logoUrl} alt={branding.appName} className="h-11 w-auto self-start" />
 

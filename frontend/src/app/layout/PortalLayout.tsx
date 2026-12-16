@@ -8,7 +8,7 @@ export function PortalLayout() {
   const barra = useBarraEventos()
   return (
     <div
-      className={`flex min-h-screen flex-col bg-background text-foreground transition-colors lg:h-screen dark:bg-card dark:text-foreground ${barra ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}
+      className={`flex min-h-dvh flex-col bg-background text-foreground transition-colors lg:h-dvh dark:bg-card dark:text-foreground ${barra ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0' : ''}`}
     >
       <PortalHeader />
       <main className="flex flex-1 flex-col justify-center py-4">

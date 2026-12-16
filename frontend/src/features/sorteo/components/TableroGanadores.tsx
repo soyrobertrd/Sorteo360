@@ -75,7 +75,7 @@ function PremioPrincipal({
         className={cn(
           // Alto fijo (dos líneas de nombre y una de área): la foto y el contador no se mueven
           // al salir un nombre corto o largo. Un área de dos líneas sobra por abajo.
-          'mt-[1.2cqw] h-[calc(12.65cqw*var(--k,1)+0.5cqw)] w-full transition-all duration-700',
+          'mt-[1.2cqw] h-[calc(12.65cqw*var(--k,1)+0.5cqw)] w-full transition-[transform,opacity] duration-700',
           // Sin la columna de la ronda, el nombre no llega a los adornos de los lados.
           centrado && 'max-w-[calc(68cqw*var(--k,1))]',
           fila && visible ? 'translate-y-0 opacity-100' : 'translate-y-[1cqw] opacity-0',
@@ -359,7 +359,7 @@ function FilaClasica({ fila, orden, lote }: { fila: FilaTablero; orden: number; 
       <ContadorId tamano="fila" valor={fila.numero} detieneEn={detieneEn} lote={lote} />
       <div
         className={cn(
-          'min-w-0 font-banco transition-all duration-500',
+          'min-w-0 font-banco transition-[transform,opacity] duration-500',
           visible ? 'translate-x-0 opacity-100' : '-translate-x-[1cqw] opacity-0',
         )}
       >

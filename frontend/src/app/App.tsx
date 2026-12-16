@@ -67,6 +67,12 @@ const PublicEventoDetailPage = () =>
   lazyPage(() => import('@/features/publico/PublicEventoDetailPage'), 'PublicEventoDetailPage')
 const PublicCalendarioPage = () =>
   lazyPage(() => import('@/features/publico/PublicCalendarioPage'), 'PublicCalendarioPage')
+const DinamicasPublicPage = () =>
+  lazyPage(() => import('@/features/publico/DinamicasPublicPage'), 'DinamicasPublicPage')
+const AngelitoRevealPage = () =>
+  lazyPage(() => import('@/features/publico/DinamicasPublicPage'), 'AngelitoRevealPage')
+const VerificarSorteoPage = () =>
+  lazyPage(() => import('@/features/publico/DinamicasPublicPage'), 'VerificarSorteoPage')
 const ConvocatoriasDashboardPage = () =>
   lazyPage(
     () => import('@/features/convocatorias/ConvocatoriasDashboardPage'),
@@ -141,6 +147,10 @@ const HistorialGanadoresPage = () =>
   lazyPage(() => import('@/features/sorteo/HistorialGanadoresPage'), 'HistorialGanadoresPage')
 const ProyectorPage = () =>
   lazyPage(() => import('@/features/sorteo/ProyectorPage'), 'ProyectorPage')
+const FacturasPublicaPage = () =>
+  lazyPage(() => import('@/features/facturas/FacturasPublicaPage'), 'FacturasPublicaPage')
+const FacturasConsolaPage = () =>
+  lazyPage(() => import('@/features/facturas/FacturasConsolaPage'), 'FacturasConsolaPage')
 const RuletaConfigPage = () =>
   lazyPage(() => import('@/features/ruleta-stand/RuletaConfigPage'), 'RuletaConfigPage')
 const RuletaStandPage = () =>
@@ -211,6 +221,12 @@ const router = createBrowserRouter([
       { path: '/sorteos/:slug', element: SorteoPaginaPage() },
       // El formulario público de inscripción a las sesiones de un evento: sin sesión.
       { path: '/inscripcion/:eventId', element: InscripcionPublicaPage() },
+      // Portal público de facturas: sin sesión.
+      { path: '/facturas/:eventId', element: FacturasPublicaPage() },
+      // Portal público de dinámicas interactivas, revelación de Angelito y verificador SHA-256: sin sesión.
+      { path: '/dinamicas/:eventId', element: DinamicasPublicPage() },
+      { path: '/angelito/:token', element: AngelitoRevealPage() },
+      { path: '/verificar', element: VerificarSorteoPage() },
       // Registro público de feria para la ruleta de premios en stand: sin sesión.
       { path: '/ruleta/:wheelId/registro', element: RuletaRegistroPublicoPage() },
       // El portal del proveedor: el enlace con su token es la credencial, sin sesión.
@@ -240,6 +256,7 @@ const router = createBrowserRouter([
           { path: '/ruleta/:wheelId', element: RuletaStandPage() },
           { path: '/ruleta/:wheelId/control', element: RuletaControlMovilPage() },
           { path: '/eventos/:eventId/ruleta', element: RuletaConfigPage() },
+          { path: '/eventos/:eventId/facturas', element: FacturasConsolaPage() },
           {
             path: '/eventos/:eventId/ruleta/:wheelId/seguimiento',
             element: RuletaSeguimientoPage(),

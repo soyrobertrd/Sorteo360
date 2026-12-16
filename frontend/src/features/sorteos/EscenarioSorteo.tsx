@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Volume2, VolumeX } from 'lucide-react'
 import { Animate } from '@/components/ui/Animate'
 import { Button } from '@/components/ui/Button'
 import { useDialogFocus } from '@/components/ui/useDialogFocus'
@@ -143,9 +144,17 @@ export function EscenarioSorteo({
         type="button"
         onClick={() => setMudo(!mudo)}
         aria-pressed={mudo}
-        className="absolute top-4 right-4 rounded-full border border-white/30 px-3 py-1 text-sm font-semibold text-white/80 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+        className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 px-3 py-1 text-sm font-semibold text-white/80 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
       >
-        {mudo ? '🔇 Sin sonido' : '🔊 Sonido'}
+        {mudo ? (
+          <>
+            <VolumeX className="size-4" aria-hidden /> Sin sonido
+          </>
+        ) : (
+          <>
+            <Volume2 className="size-4" aria-hidden /> Sonido
+          </>
+        )}
       </button>
       <div className="m-auto w-full max-w-5xl py-6">
         {fin ? (

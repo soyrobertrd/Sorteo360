@@ -9,7 +9,7 @@ import {
   ChevronRight,
   ListOrdered,
 } from 'lucide-react'
-import { IconoGirar, IconoRuleta } from '@/components/icons/sorteo360'
+import { IconoGirar, IconoPremio, IconoRuleta } from '@/components/icons/sorteo360'
 import { Button } from '@/components/ui/Button'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
 import { Modal } from '@/components/ui/Modal'
@@ -43,11 +43,16 @@ const PASOS: StepperModalStep[] = [
 ]
 
 /** Los formatos que se ofrecen. La tómbola existe en el contrato pero no se usa aquí. */
-type FormatoOfrecido = Extract<RaffleVisualStyle, 'roulette' | 'sequential_names'>
+type FormatoOfrecido = Extract<
+  RaffleVisualStyle,
+  'roulette' | 'sequential_names' | 'elimination' | 'mystery_boxes'
+>
 
 /** Un sorteo guardado con un formato que ya no se ofrece se muestra como ruleta. */
 function formatoOfrecido(style: RaffleVisualStyle): FormatoOfrecido {
-  return style === 'sequential_names' ? 'sequential_names' : 'roulette'
+  if (style === 'sequential_names' || style === 'elimination' || style === 'mystery_boxes')
+    return style
+  return 'roulette'
 }
 
 const DURACIONES = [5, 10, 15, 20, 25, 30]
@@ -233,6 +238,22 @@ function IniciarSorteoForm({
                     texto="Los nombres pasan a alta velocidad hasta detenerse en el ganador."
                   />
                 )}
+                <Opcion
+                  activa={formato === 'elimination'}
+                  disabled={!editable}
+                  onClick={() => setFormato('elimination')}
+                  icono={<Shuffle className="h-5 w-5" />}
+                  titulo="Eliminatorio"
+                  texto="Descarte en vivo (20 → 10 → 5 → 1) hasta quedar el ganador."
+                />
+                <Opcion
+                  activa={formato === 'mystery_boxes'}
+                  disabled={!editable}
+                  onClick={() => setFormato('mystery_boxes')}
+                  icono={<IconoPremio className="h-5 w-5" />}
+                  titulo="Cajas misteriosas"
+                  texto="Nueve cajas cerradas en pantalla hasta abrir la ganadora."
+                />
                 <Opcion
                   activa={formato === 'tablero'}
                   disabled={!editable}

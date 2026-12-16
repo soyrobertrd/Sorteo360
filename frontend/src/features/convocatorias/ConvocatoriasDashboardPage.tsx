@@ -168,10 +168,10 @@ export function ConvocatoriasDashboardPage() {
         header: 'Campañas',
         align: 'center',
         cell: (f) => (
-          <div>
+          <div className="tabular-nums">
             <span className="font-bold text-slate-800 dark:text-slate-200">{f.campanas}</span>
             {f.campanas > 0 && (
-              <span className="block text-[10px] text-slate-500">{f.lanzadas} lanzadas</span>
+              <span className="block text-xs text-slate-500">{f.lanzadas} lanzadas</span>
             )}
           </div>
         ),
@@ -181,7 +181,7 @@ export function ConvocatoriasDashboardPage() {
         header: 'Invitados',
         align: 'center',
         cell: (f) => (
-          <span className="font-bold text-slate-800 dark:text-slate-200">
+          <span className="font-bold tabular-nums text-slate-800 dark:text-slate-200">
             {cifra(f.tracking?.people.invited)}
           </span>
         ),
@@ -191,7 +191,7 @@ export function ConvocatoriasDashboardPage() {
         header: 'Inscritos',
         align: 'center',
         cell: (f) => (
-          <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
+          <span className="font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
             {cifra(f.tracking?.registrations.total)}
           </span>
         ),
@@ -201,7 +201,7 @@ export function ConvocatoriasDashboardPage() {
         header: 'Sin inscribirse',
         align: 'center',
         cell: (f) => (
-          <span className="font-semibold text-blue-600 dark:text-blue-400">
+          <span className="font-semibold tabular-nums text-blue-600 dark:text-blue-400">
             {cifra(f.tracking?.notRegistered)}
           </span>
         ),

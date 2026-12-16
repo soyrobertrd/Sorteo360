@@ -510,7 +510,7 @@ export function DatePicker({
             ref={popoverRef}
             style={{ top: `${coords.top}px`, left: `${coords.left}px` }}
             className={cn(
-              'fixed z-9999 w-72 rounded-xl border border-slate-200/80 bg-white p-4 shadow-xl transition-opacity duration-150 dark:border-slate-800 dark:bg-slate-900 dark:shadow-slate-950/50 animate-in fade-in-0 zoom-in-95 origin-top-left',
+              'fixed z-50 w-72 rounded-xl border border-slate-200/80 bg-white p-4 shadow-md transition-opacity duration-150 dark:border-slate-800 dark:bg-slate-900 dark:shadow-slate-950/50 animate-in fade-in-0 zoom-in-95 origin-top-left',
               popoverClassName,
             )}
           >

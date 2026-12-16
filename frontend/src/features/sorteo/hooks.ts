@@ -43,8 +43,28 @@ export const raffleKeys = {
   participants: (eventId: string) => ['raffles', 'participants', eventId] as const,
 }
 
-export function useRaffle(eventId: string) {
+export const screenTemplateKey = ['screen-template'] as const
+
+/** El diseño de pantallas de la empresa (y su pantalla a la medida, si la plataforma le asignó una). */
+export function useScreenTemplate() {
   return useQuery({
+    queryKey: screenTemplateKey,
+    queryFn: () => api.getScreenTemplate(),
+    staleTime: 60_000,
+  })
+}
+
+export function useSaveScreenTemplate() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (template: Record<string, unknown>) => api.saveScreenTemplate(template),
+    onSuccess: (respuesta) => queryClient.setQueryData(screenTemplateKey, respuesta),
+  })
+}
+
+export function useRaffle(eventId: string, refetchInterval: number | false = false) {
+  return useQuery({
+    refetchInterval,
     queryKey: raffleKeys.detail(eventId),
     queryFn: () => api.getRaffle(eventId),
     enabled: Boolean(eventId),
@@ -87,8 +107,10 @@ export function usePrizeEligible(
   prizeId: string | undefined,
   paused = false,
   limit?: number,
+  refetchInterval: number | false = false,
 ) {
   return useQuery({
+    refetchInterval,
     queryKey: raffleKeys.eligible(eventId, prizeId ?? '', limit),
     queryFn: () => api.getPrizeEligible(eventId, prizeId ?? '', limit),
     enabled: Boolean(eventId && prizeId) && !paused,
@@ -542,8 +564,9 @@ export function useReversePrizeHandover(eventId: string) {
   })
 }
 
-export function useRaffleParticipants(eventId: string) {
+export function useRaffleParticipants(eventId: string, refetchInterval: number | false = false) {
   return useQuery({
+    refetchInterval,
     queryKey: raffleKeys.participants(eventId),
     queryFn: () => api.listRaffleParticipants(eventId),
     enabled: Boolean(eventId),

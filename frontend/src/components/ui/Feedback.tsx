@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { Info, Loader2 } from 'lucide-react'
+import { Info, Loader2, X } from 'lucide-react'
 import { errorMessage } from '@/lib/errorMessage'
 import { Callout } from './Callout'
 
@@ -70,7 +70,7 @@ export function ToastNotification({
   return (
     <div className="fixed bottom-6 right-6 z-50 max-w-md animate-in fade-in slide-in-from-bottom-5 duration-300">
       <div
-        className={`flex items-start gap-3 rounded-2xl border p-4 shadow-xl backdrop-blur-md text-xs font-semibold ${toneStyles}`}
+        className={`flex items-start gap-3 rounded-xl border p-4 shadow-md text-xs font-semibold ${toneStyles}`}
       >
         <Info size={18} className="mt-0.5 shrink-0 text-amber-400" />
         <div className="flex-1 leading-relaxed">{children}</div>
@@ -78,9 +78,10 @@ export function ToastNotification({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Cerrar aviso"
             className="shrink-0 text-amber-300 hover:text-white transition-colors cursor-pointer"
           >
-            ✕
+            <X className="size-4" aria-hidden />
           </button>
         )}
       </div>

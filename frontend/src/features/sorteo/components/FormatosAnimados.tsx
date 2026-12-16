@@ -171,7 +171,7 @@ function EsferaGanadora({
   return (
     <div
       className={cn(
-        'flex items-center gap-[1cqw] transition-all duration-500',
+        'flex items-center gap-[1cqw] transition-[transform,opacity] duration-500',
         visto ? 'translate-y-0 opacity-100' : '-translate-y-[3cqw] opacity-0',
       )}
     >
@@ -316,7 +316,7 @@ function Sobre({ fila, i, estado }: { fila: FilaTablero; i: number; estado: Esta
     <div className={cn('relative', uno ? 'h-[26cqw] w-[46cqw]' : 'h-[6.6cqw] w-full')}>
       <div
         className={cn(
-          'absolute inset-x-[4%] z-10 flex items-center rounded-[0.8cqw] bg-white px-[1.2cqw] shadow-lg transition-all duration-700',
+          'absolute inset-x-[4%] z-10 flex items-center rounded-[0.8cqw] bg-white px-[1.2cqw] shadow-lg transition-[transform,opacity] duration-700',
           uno ? 'h-[16cqw]' : 'h-[4.4cqw]',
           visto ? 'top-0 opacity-100' : 'top-[40%] opacity-0',
         )}

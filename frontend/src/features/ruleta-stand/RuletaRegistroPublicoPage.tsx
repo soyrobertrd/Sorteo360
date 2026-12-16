@@ -38,7 +38,7 @@ export function RuletaRegistroPublicoPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-sm text-slate-600">
+      <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-6 text-sm text-slate-600">
         Cargando registro...
       </div>
     )
@@ -46,7 +46,7 @@ export function RuletaRegistroPublicoPage() {
 
   if (error || !info) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
           <h1 className="text-lg font-semibold text-slate-900">Ruleta no disponible</h1>
           <p className="text-sm text-slate-600">
@@ -59,7 +59,7 @@ export function RuletaRegistroPublicoPage() {
 
   if (registered) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-6">
         <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-5 shadow-sm">
           <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
           <div>
@@ -90,7 +90,7 @@ export function RuletaRegistroPublicoPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+    <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-6">
       <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-sm">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-brand">

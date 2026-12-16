@@ -13,7 +13,7 @@ import { setRaffleBranding, useBranding } from '@/lib/branding'
 import { formatDate } from '@/lib/format'
 import { raffleKeys, useAllRaffles, useCreateRaffle, useRaffleList } from '../hooks'
 import { useEventosConSorteos } from '../eventosPadre'
-import { FORMATOS, type FormatoPantalla } from '../diseno'
+import { disenoDePlantilla, FORMATOS, type FormatoPantalla } from '../diseno'
 import { EmpresaAnfitriona } from './EmpresaAnfitriona'
 import { estadoVinculoEvento } from './ReglaGanadoresEventoCard'
 import type { RaffleKind } from '@/api/types'
@@ -26,6 +26,15 @@ interface NuevoSorteoModalProps {
   onCreated: (eventId: string) => void
   /** El evento al que pertenecerá el sorteo; si viene desde su ficha queda fijo en ese evento. */
   eventoPadreId?: string
+}
+
+/** El diseño de pantallas de la empresa, para que el sorteo nuevo arranque con él; sin plantilla, vacío. */
+async function plantillaDeLaEmpresa(): Promise<Record<string, unknown>> {
+  try {
+    return disenoDePlantilla((await api.getScreenTemplate()).template) as Record<string, unknown>
+  } catch {
+    return {}
+  }
 }
 
 export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSorteoModalProps) {
@@ -110,6 +119,7 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
           eventoId,
           toUpdateRaffleRequest(creado, {
             ...ajustesDelTipo,
+            displaySettings: await plantillaDeLaEmpresa(),
             ...(vincularCon ? { linkedEventId: vincularCon } : {}),
           }),
         )
@@ -157,7 +167,7 @@ export function NuevoSorteoModal({ onClose, onCreated, eventoPadreId }: NuevoSor
         toUpdateRaffleRequest(creado, {
           requiresCheckIn: false,
           ...ajustesDelTipo,
-          displaySettings: { formato },
+          displaySettings: { ...(await plantillaDeLaEmpresa()), formato },
           ...(formato === 'roulette' || formato === 'sequential_names'
             ? { visualStyle: formato }
             : {}),

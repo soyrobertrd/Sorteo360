@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { Download, Plus, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
-import * as XLSX from 'xlsx'
 import { api } from '@/api'
 import type { VendorDocument, VendorStaffInput } from '@/api/types'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -117,7 +116,8 @@ export function PortalProveedorPage() {
           : f,
       ),
     )
-  const plantilla = () => {
+  const plantilla = async () => {
+    const XLSX = await import('xlsx')
     const libro = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(libro, XLSX.utils.aoa_to_sheet([[...COLUMNAS]]), 'Personal')
     XLSX.writeFile(libro, 'plantilla-personal.xlsx')
@@ -130,6 +130,7 @@ export function PortalProveedorPage() {
       toast.error('El archivo pasa de 2 MB.')
       return
     }
+    const XLSX = await import('xlsx')
     const libro = XLSX.read(await archivo.arrayBuffer())
     const hoja = libro.Sheets[libro.SheetNames[0]]
     const nuevas = filasDeHoja(XLSX.utils.sheet_to_json<Record<string, unknown>>(hoja))
@@ -340,7 +341,11 @@ export function PortalProveedorPage() {
         </p>
         <DocumentosProveedor
           documentos={docs}
-          abrir={(d) => window.open(d.url, '_blank', 'noopener')}
+          abrir={(d) => {
+            if (d.url && (/^https?:\/\//i.test(d.url) || d.url.startsWith('/'))) {
+              window.open(d.url, '_blank', 'noopener,noreferrer')
+            }
+          }}
           onSubir={(body) => subirDoc.mutate(body)}
           onBorrar={setDocABorrar}
           subiendo={subirDoc.isPending}

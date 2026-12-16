@@ -74,10 +74,11 @@ export function PublicCalendarioPage() {
     )
   }
 
-  const monthEvents = filteredEventos.filter((e) => {
-    const eDate = new Date(e.startDate)
-    return eDate.getFullYear() === currentYear && eDate.getMonth() === currentMonth
-  })
+  const monthStart = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-01`
+  const monthEnd = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`
+  const monthEvents = filteredEventos.filter(
+    (e) => e.startDate <= monthEnd && (e.endDate || e.startDate) >= monthStart,
+  )
 
   return (
     <div className="space-y-6 pb-8">

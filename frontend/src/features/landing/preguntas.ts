@@ -22,6 +22,14 @@ export const PREGUNTAS = [
     'Sí. Puede recibir la lista y las entradas por webhook, consultar tu sistema cuando alguien no está en la lista o traer la lista completa desde un enlace.',
   ],
   [
+    '¿Puedo usar mi propio diseño?',
+    'Sí. Fijas una plantilla con tus colores, tu tipografía y tu logo, eliges qué muestra cada pantalla y cada sorteo nuevo arranca con ella. Si quieres algo único, diseñamos una pantalla solo para tu empresa.',
+  ],
+  [
+    '¿Solo sirve para rifas?',
+    'No. Además del sorteo clásico hay bingo, trivia en vivo, pasaporte de estaciones, álbum de piezas, pozo acumulado, pronósticos, encuesta con entrada y amigo secreto.',
+  ],
+  [
     '¿Cómo empiezo?',
     'Solicita una demo. Te mostramos la plataforma con tu tipo de evento y, si sigues, te creamos la cuenta con el acceso para tu equipo.',
   ],

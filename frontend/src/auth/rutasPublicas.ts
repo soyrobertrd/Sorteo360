@@ -1,8 +1,8 @@
 /**
  * Las rutas que se abren sin login: el landing (`/`), los textos legales (`/terminos`,
  * `/privacidad`), la captación (`/sorteo-gratis`, `/sorteo-gratis/:herramienta`, `/sorteos`, `/sorteos/:slug`), el registro `/crear-cuenta` y su activación `/activar/:token`, la inscripción
- * pública a las sesiones `/inscripcion/:eventId`, el portal del proveedor `/proveedores/:token`,
- * todo `/publico/*`, el formulario suelto `/registro/:id` y `/viatico/completar/:token`.
+ * pública a las sesiones `/inscripcion/:eventId`, el portal del proveedor `/proveedores/:token`, el portal de facturas `/facturas/:eventId`,
+ * todo `/publico/*` y el formulario suelto `/registro/:id`.
  * Una ruta pública nueva en `App.tsx` tiene que estar aquí, o en producción pide login.
  */
 export function isAnonymousPath(pathname: string): boolean {
@@ -19,6 +19,9 @@ export function isAnonymousPath(pathname: string): boolean {
     /^\/publico(\/|$)/.test(pathname) ||
     /^\/registro\/[^/]+\/?$/.test(pathname) ||
     /^\/ruleta\/[^/]+\/registro\/?$/.test(pathname) ||
-    /^\/viatico\/completar\/[^/]+\/?$/.test(pathname)
+    /^\/facturas\/[^/]+\/?$/.test(pathname) ||
+    /^\/dinamicas\/[^/]+\/?$/.test(pathname) ||
+    /^\/angelito\/[^/]+\/?$/.test(pathname) ||
+    /^\/verificar\/?$/.test(pathname)
   )
 }

@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import type { EligibleParticipantResponse, RaffleVisualStyle } from '@/api/types'
 import { getBrandColors, getBrandPalette, mixHex } from '@/lib/branding'
+import { createAudioContext } from '@/lib/audio'
 
 /**
  * La animación no elige a nadie: el ganador lo sortea el servicio, y la ruleta, el bombo o la
@@ -55,14 +56,8 @@ class SoundEffects {
   }
 
   private getContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null
     if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-      if (AudioCtx) {
-        this.ctx = new AudioCtx()
-      }
+      this.ctx = createAudioContext()
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {})
@@ -137,11 +132,17 @@ export function RuletaAnimacion({
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   // Solo ruleta y nombres pasando: un sorteo guardado con la tómbola (que ya no se ofrece) gira
   // como ruleta.
-  const modo = estilo === 'sequential_names' ? 'sequential_names' : 'roulette'
+  const modo =
+    estilo === 'sequential_names' || estilo === 'elimination' || estilo === 'mystery_boxes'
+      ? estilo
+      : 'roulette'
 
   const soundEnabled = true
   const [activeHighlight, setActiveHighlight] = useState<EligibleParticipantResponse | null>(null)
   const [needleBounce, setNeedleBounce] = useState(false)
+  const [eliminatedIds, setEliminatedIds] = useState<ReadonlySet<string>>(() => new Set())
+  const [activeBox, setActiveBox] = useState<number>(-1)
+  const [openedBox, setOpenedBox] = useState<number>(-1)
 
   const animationFrameRef = useRef<number>(0)
   const currentAngleRef = useRef<number>(0)
@@ -152,6 +153,8 @@ export function RuletaAnimacion({
   const participantes = useMemo(() => withWinner(pool, winner), [pool, winner])
   // Lista para la ruleta
   const displayedItems = useMemo(() => withWinner(pool.slice(0, 36), winner), [pool, winner])
+  // Candidatos del modo eliminatorio (hasta 20, siempre incluye al ganador)
+  const eliminationItems = useMemo(() => withWinner(pool.slice(0, 20), winner), [pool, winner])
 
   // Dibujar ruleta en Canvas con alta resolución
   const drawWheel = useCallback(
@@ -385,10 +388,101 @@ export function RuletaAnimacion({
     animationFrameRef.current = requestAnimationFrame(animateSequential)
   }, [winner, participantes, soundEnabled, onComplete, duracionSec])
 
+  // Modo eliminatorio (20 → 10 → 5 → 2 → 1): descarte determinista hacia el ganador del servidor
+  const startEliminationSpin = useCallback(() => {
+    if (!winner || eliminationItems.length === 0) return
+
+    isSpinningRef.current = true
+    setEliminatedIds(new Set())
+
+    const losers = eliminationItems
+      .filter((p) => p.attendeeId !== winner.attendeeId)
+      .sort((a, b) => deterministicRank(a.attendeeId) - deterministicRank(b.attendeeId))
+
+    if (losers.length === 0) {
+      isSpinningRef.current = false
+      if (soundEnabled) sfx.playWin()
+      setTimeout(onComplete, 400)
+      return
+    }
+
+    const totalCount = eliminationItems.length
+    const milestones = [10, 5, 2, 1].filter((m) => m < totalCount)
+    if (milestones[milestones.length - 1] !== 1) milestones.push(1)
+
+    const totalDuration = Math.max(3, duracionSec) * 1000
+    const stepMs = totalDuration / milestones.length
+    const timers: number[] = []
+
+    milestones.forEach((survivorsTarget, idx) => {
+      const toEliminate = totalCount - survivorsTarget
+      const timer = window.setTimeout(() => {
+        setEliminatedIds(new Set(losers.slice(0, toEliminate).map((p) => p.attendeeId)))
+        if (survivorsTarget === 1) {
+          isSpinningRef.current = false
+          if (soundEnabled) sfx.playWin()
+          window.setTimeout(onComplete, 500)
+        } else if (soundEnabled) {
+          sfx.playTick(0.9 + idx * 0.15)
+        }
+      }, Math.round(stepMs * (idx + 1)))
+      timers.push(timer)
+    })
+
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t))
+    }
+  }, [winner, eliminationItems, soundEnabled, onComplete, duracionSec])
+
+  // Modo cajas misteriosas (S8): 9 cajas cerradas; el foco recorre y desacelera hasta abrir la ganadora.
+  const startMysteryBoxesSpin = useCallback(() => {
+    if (!winner) return
+
+    const boxCount = 9
+    const winningBox = deterministicRank(winner.attendeeId) % boxCount
+    isSpinningRef.current = true
+    setOpenedBox(-1)
+    setActiveBox(0)
+
+    const totalSteps = boxCount * 3 + winningBox
+    const totalDuration = Math.max(3, duracionSec) * 1000
+    const startTime = performance.now()
+    let lastStep = -1
+
+    const animateBoxes = (now: number) => {
+      const elapsed = now - startTime
+      const progress = Math.min(elapsed / totalDuration, 1)
+      const easeOut = 1 - Math.pow(1 - progress, 3)
+      const step = Math.min(totalSteps, Math.floor(easeOut * totalSteps))
+
+      if (step !== lastStep) {
+        lastStep = step
+        setActiveBox(step % boxCount)
+        if (soundEnabled) sfx.playTick(0.85 + progress * 0.4)
+      }
+
+      if (progress < 1) {
+        animationFrameRef.current = requestAnimationFrame(animateBoxes)
+      } else {
+        isSpinningRef.current = false
+        setActiveBox(winningBox)
+        setOpenedBox(winningBox)
+        if (soundEnabled) sfx.playWin()
+        setTimeout(onComplete, 700)
+      }
+    }
+
+    animationFrameRef.current = requestAnimationFrame(animateBoxes)
+  }, [winner, soundEnabled, onComplete, duracionSec])
+
   useEffect(() => {
     if (running && !isSpinningRef.current) {
       if (modo === 'roulette') {
         startSpin()
+      } else if (modo === 'elimination') {
+        return startEliminationSpin()
+      } else if (modo === 'mystery_boxes') {
+        startMysteryBoxesSpin()
       } else {
         startNombresSecuencialesSpin()
       }
@@ -431,11 +525,103 @@ export function RuletaAnimacion({
             <canvas ref={canvasRef} className="rounded-full block" />
           </div>
         </div>
+      ) : modo === 'elimination' ? (
+        /* Vista Eliminatorio en Vivo (20 → 10 → 5 → 1) */
+        <div className="w-full max-w-5xl px-4 py-4 flex flex-col items-center gap-5">
+          <div className="flex items-center gap-3 rounded-full bg-white/10 px-5 py-2 text-lg font-extrabold tracking-wide text-white backdrop-blur-sm">
+            <span className="tabular-nums">
+              {eliminationItems.length - eliminatedIds.size} de {eliminationItems.length} en juego
+            </span>
+          </div>
+          <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
+            {eliminationItems.map((p) => {
+              const eliminado = eliminatedIds.has(p.attendeeId)
+              const ultimo =
+                !eliminado && eliminationItems.length - eliminatedIds.size === 1
+              return (
+                <div
+                  key={p.attendeeId}
+                  className={`rounded-2xl border px-3 py-3 text-center transition-all duration-500 ${
+                    ultimo
+                      ? 'scale-105 border-amber-300 bg-white text-slate-900 shadow-2xl ring-4 ring-amber-300/60'
+                      : eliminado
+                        ? 'scale-95 border-white/10 bg-white/5 text-white/30 line-through opacity-40'
+                        : 'border-white/25 bg-white/15 text-white shadow-md backdrop-blur-sm'
+                  }`}
+                >
+                  <p className="truncate text-sm sm:text-base font-bold">{p.displayName}</p>
+                  {p.company && (
+                    <p
+                      className={`truncate text-xs mt-0.5 ${
+                        ultimo ? 'text-slate-600' : 'text-white/70'
+                      }`}
+                    >
+                      {p.company}
+                    </p>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      ) : modo === 'mystery_boxes' ? (
+        /* Vista Cajas Misteriosas (S8) */
+        <div className="w-full max-w-4xl px-4 py-4 flex flex-col items-center gap-6">
+          <div className="rounded-full bg-white/10 px-5 py-2 text-lg font-extrabold tracking-wide text-white backdrop-blur-sm">
+            {openedBox >= 0 ? `¡Caja #${openedBox + 1} abierta!` : 'Eligiendo caja misteriosa…'}
+          </div>
+          <div className="grid w-full grid-cols-3 gap-4 sm:gap-5">
+            {Array.from({ length: 9 }, (_, idx) => {
+              const isFocused = activeBox === idx
+              const isOpened = openedBox === idx
+              const isDimmed = openedBox >= 0 && !isOpened
+              return (
+                <div
+                  key={idx}
+                  className={`flex min-h-28 sm:min-h-36 flex-col items-center justify-center rounded-3xl border-2 px-4 py-5 text-center transition-all duration-300 ${
+                    isOpened
+                      ? 'scale-105 border-amber-300 bg-white text-slate-900 shadow-2xl ring-4 ring-amber-300/60'
+                      : isFocused
+                        ? 'scale-105 border-amber-300 bg-amber-400/25 text-white shadow-xl ring-2 ring-amber-300/50'
+                        : isDimmed
+                          ? 'scale-95 border-white/10 bg-white/5 text-white/30 opacity-40'
+                          : 'border-white/20 bg-white/10 text-white backdrop-blur-sm'
+                  }`}
+                >
+                  {isOpened && winner ? (
+                    <>
+                      <span className="text-xs font-extrabold uppercase tracking-widest text-amber-600">
+                        Caja #{idx + 1}
+                      </span>
+                      <p className="mt-1 text-lg sm:text-2xl font-black leading-tight">
+                        {winner.displayName}
+                      </p>
+                      {winner.company && (
+                        <p className="mt-1 text-xs sm:text-sm font-semibold text-slate-600">
+                          {winner.company}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-3xl sm:text-4xl font-black tabular-nums">
+                        #{idx + 1}
+                      </span>
+                      <span className="mt-1 text-xs font-semibold uppercase tracking-widest opacity-80">
+                        Caja misteriosa
+                      </span>
+                    </>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
       ) : (
         /* Vista Nombres Secuenciales Ráfaga */
         <div className="w-full max-w-2xl px-4 py-8 flex flex-col items-center justify-center text-center">
           <div className="min-h-40 flex flex-col items-center justify-center">
-            <p className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)] transition-all leading-tight">
+            <p className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight drop-shadow-[0_4px_16px_rgba(0,0,0,0.8)] transition-[transform,opacity] leading-tight">
               {activeHighlight?.displayName || 'Listo para sortear'}
             </p>
             {activeHighlight?.company ? (
@@ -452,6 +638,15 @@ export function RuletaAnimacion({
       )}
     </div>
   )
+}
+
+function deterministicRank(id: string): number {
+  let h = 2166136261
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
 }
 
 /**

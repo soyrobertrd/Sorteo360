@@ -96,6 +96,7 @@ export type ApiErrorCode =
   | 'CONNECTOR_SECRET_KEY_MISSING'
   | 'SESSION_INVALID'
   | 'SESSION_NOT_FOUND'
+  | 'SESSION_REGISTRATION_CLOSED'
   | 'SESSION_PERSON_NOT_FOUND'
   | 'DOOR_NOT_FOUND'
   | 'DOOR_NAME_TAKEN'
@@ -1695,7 +1696,7 @@ export type RaffleState = 'draft' | 'in_progress' | 'completed'
 export type RaffleGroupField = 'department' | 'location' | 'company'
 
 /** Cómo se muestra en pantalla. No existe `tombola`: el valor heredado se escribe `ball_tombola`. */
-export type RaffleVisualStyle = 'roulette' | 'ball_tombola' | 'sequential_names'
+export type RaffleVisualStyle = 'roulette' | 'ball_tombola' | 'sequential_names' | 'elimination' | 'mystery_boxes'
 
 /** Lo que impide arrancar. Solo en `draft`. */
 export type RaffleBlockingReason =
@@ -1881,6 +1882,8 @@ export interface RaffleResponse {
   /** Quiénes participan; nulo, la regla de siempre (`requiresCheckIn`). */
   eligibilityMode?: RaffleEligibilityMode | null
   eligibilityIds?: string[]
+  earlyBirdMode?: RaffleEarlyBirdMode | null
+  earlyBirdUntil?: string | null
   notaryName: string | null
   notaryIdentityDocument: string | null
   witnessOneName: string | null
@@ -1967,6 +1970,9 @@ export interface UpdateRaffleRequest {
   /** `event` vuelve a la regla de siempre; con sesiones o puertas, `eligibilityIds` dice cuáles. */
   eligibilityMode?: RaffleEligibilityMode
   eligibilityIds?: string[]
+  /** Puntualidad: `off` la quita; con `only` o `double`, `earlyBirdUntil` es la hora de corte. */
+  earlyBirdMode?: RaffleEarlyBirdMode
+  earlyBirdUntil?: string | null
   notaryName: string | null
   notaryIdentityDocument: string | null
   witnessOneName: string | null
@@ -2252,7 +2258,16 @@ export interface ImportRaffleParticipantsRequest {
   participants: RaffleParticipantInput[]
   replaceExisting?: boolean
   markCheckedIn?: boolean
-  source?: 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook' | 'door' | 'invitation'
+  source?:
+    | 'excel'
+    | 'csv'
+    | 'txt'
+    | 'manual'
+    | 'api'
+    | 'webhook'
+    | 'door'
+    | 'invitation'
+    | 'youtube'
 }
 
 export interface RaffleParticipantItem {
@@ -2280,7 +2295,16 @@ export interface RaffleParticipantItem {
   checkedInDoorName?: string | null
   checkedInByName?: string | null
   source:
-    'convocatoria' | 'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook' | 'door' | 'invitation'
+    | 'convocatoria'
+    | 'excel'
+    | 'csv'
+    | 'txt'
+    | 'manual'
+    | 'api'
+    | 'webhook'
+    | 'door'
+    | 'invitation'
+    | 'youtube'
   qualified: boolean
   override: AttendeeOverrideDecision | null
   /** Por qué no entra hoy, calculado por el servicio en cada lectura. Solo se usa `won_in_linked_raffle`. */
@@ -2717,6 +2741,7 @@ export interface SessionRegistrationRequest {
 }
 
 /** Quiénes participan en un sorteo de un evento con sesiones o puertas. */
+export type RaffleEarlyBirdMode = 'off' | 'only' | 'double'
 export type RaffleEligibilityMode =
   'event' | 'sessions_registered' | 'sessions_checked_in' | 'doors'
 
@@ -2741,6 +2766,17 @@ export interface AccountAsset {
   /** `/v1/files/{id}/content`: pide sesión (se baja como blob). */
   url: string
   createdAt: string
+}
+
+/**
+ * `GET /v1/account/screen-template`: el diseño de pantallas de la empresa, con el que arranca cada
+ * sorteo nuevo. `template` es nulo si nunca guardó uno; `customScreen` es la pantalla a la medida
+ * que le asignó la plataforma (la empresa no la cambia).
+ */
+export interface ScreenTemplateResponse {
+  template: Record<string, unknown> | null
+  updatedAt: string | null
+  customScreen: string | null
 }
 
 /** `GET /v1/branding`: la marca global de la cuenta y la propia de cada sorteo (events-service). */
@@ -3079,4 +3115,127 @@ export interface RegisterPrizeWheelPlayerResponse {
   fullName: string
   turnCode: string
   wheelName: string
+}
+
+// Portal de facturas (S4).
+export interface InvoicePromo {
+  startsAt: string
+  endsAt: string
+  termsText: string
+  dailyFlagThreshold: number | null
+  highAmountFlag: number | null
+}
+
+export interface InvoicePromoInfo {
+  eventName: string
+  amountPerTicket: number | null
+  startsAt: string
+  endsAt: string
+  termsText: string
+  isOpen: boolean
+}
+
+export interface SubmitInvoiceRequest {
+  file: File
+  ncf: string
+  amount: number
+  fullName: string
+  cedula: string
+  phone: string
+  email: string
+  consentAccepted: boolean
+}
+
+export type InvoiceStatus = 'pending' | 'approved' | 'rejected'
+export type InvoiceQueueFilter = InvoiceStatus | 'suspicious'
+export type InvoiceFlag = 'high_amount' | 'many_today' | 'repeated_ncf' | 'holder_mismatch'
+
+export interface InvoiceStatusView {
+  trackingCode: string
+  ncf: string
+  amount: number
+  status: InvoiceStatus
+  rejectReason: string | null
+  tickets: number
+  ticketNumber: string | null
+  createdAt: string
+}
+
+export interface InvoiceQueueItem {
+  id: string
+  ncf: string
+  amount: number
+  fullName: string
+  cedula: string
+  phone: string
+  email: string
+  status: InvoiceStatus
+  rejectReason: string | null
+  tickets: number
+  createdAt: string
+  flags: InvoiceFlag[]
+}
+
+export interface InvoiceQueue {
+  pending: number
+  approved: number
+  rejected: number
+  suspicious: number
+  items: InvoiceQueueItem[]
+}
+
+export interface ImportYouTubeCommentsRequest {
+  videoUrl: string
+  keyword?: string | null
+  deduplicateByAuthor?: boolean
+  replaceExisting?: boolean
+  apiKey?: string | null
+}
+
+export interface ImportYouTubeCommentsResponse {
+  videoId: string
+  totalCommentsRead: number
+  qualifiedParticipants: number
+  importedCount: number
+  updatedCount: number
+}
+
+// --- Modalidades empresariales expandidas (2027) ----------------------------
+export interface TenureKpiEntry {
+  fullName: string
+  email?: string | null
+  employeeCode?: string | null
+  department?: string | null
+  yearsOfService: number
+  kpiMultiplier?: number
+  completedCompliance?: boolean
+}
+
+export interface PerkDefinition {
+  id: string
+  name: string
+  quota: number
+  branch?: string | null
+}
+
+export interface BasketAllocation {
+  basketId: string
+  tickets: number
+}
+
+export interface BasketWinner {
+  basketId: string
+  basketName: string
+  winnerKey: string
+  winnerName: string
+  ticketsInBasket: number
+  totalBasketTickets: number
+}
+
+export interface SellerRankItem {
+  sellerCode: string
+  sellerName: string
+  zone: string
+  unitsSold: number
+  ticketsEarned: number
 }

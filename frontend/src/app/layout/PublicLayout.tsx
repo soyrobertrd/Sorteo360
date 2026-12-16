@@ -24,7 +24,7 @@ export function PublicLayout() {
   const isDark = theme === 'dark'
 
   return (
-    <div className="min-h-screen flex flex-col justify-between overflow-x-hidden bg-background text-foreground transition-colors dark:bg-card dark:text-foreground">
+    <div className="min-h-dvh flex flex-col justify-between overflow-x-hidden bg-background text-foreground transition-colors dark:bg-card dark:text-foreground">
       <SaltarAlContenido destino="contenido" />
       {/* Encabezado Marca Blanca */}
       <header className="border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-xs dark:border-slate-800 dark:bg-slate-900/90 sm:px-6">

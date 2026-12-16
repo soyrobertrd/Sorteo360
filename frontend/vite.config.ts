@@ -22,11 +22,17 @@ const proxy = {
   // El portal de registro (anónimo) y todo lo interno de convocatorias. La lista gemela
   // vive en `nginx.conf`; nada las compara, así que una ruta enumerada en una sola cae
   // en events-service.
-  // Los interruptores públicos son de events-service: van antes que el resto de /v1/public/.
+  // Los interruptores públicos y las rutas públicas de dinámicas/sesiones son de events-service:
+  // van antes que el resto de /v1/public/. Gemela en `nginx.conf`.
   '/v1/public/feature-switches': {
     target: process.env.EVENTOS_PROXY_TARGET ?? 'http://localhost:5170',
     changeOrigin: true,
   },
+  '^/v1/public/(raffles/verify/|secret-santa/|events/[^/]+/(baskets|passport|speed-trivia|survey-config|survey-entry|pickem|geofence|referrals|album|promo-pins|sessions|calendar\\.ics))':
+    {
+      target: process.env.EVENTOS_PROXY_TARGET ?? 'http://localhost:5170',
+      changeOrigin: true,
+    },
   '/v1/public/': convocatorias,
   '/v1/convocatorias/': convocatorias,
   // El historial de envíos (ADR-0023): el listado y el detalle de un lote, nada más. Una

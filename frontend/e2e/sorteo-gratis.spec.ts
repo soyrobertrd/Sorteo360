@@ -14,6 +14,8 @@ test('el sorteo gratis sortea, valida los topes y bloquea el segundo del día', 
   await page.getByLabel(/^Premios/).fill('Uno\nDos')
   await sortear.click()
   const escenario = page.getByRole('dialog', { name: 'Sorteo de premios' })
+  // Cada premio espera su clic: nada gira hasta «Sortear».
+  await escenario.getByRole('button', { name: 'Sortear', exact: true }).click()
   await escenario.getByRole('button', { name: 'Saltar' }).click()
   await escenario.getByRole('button', { name: 'Ver resultado' }).click()
   await expect(page.getByRole('heading', { name: 'Resultado del sorteo' })).toBeFocused()
@@ -27,7 +29,7 @@ test('el sorteo gratis sortea, valida los topes y bloquea el segundo del día', 
   // Recargar no pierde a los ganadores.
   await page.reload()
   await expect(page.getByText('Copiar resultado')).toBeVisible()
-  await expect(page.getByText(/Podrás hacer otro sorteo gratis desde/)).toBeVisible()
+  await expect(page.getByText(/Podrás hacer otro sorteo gratis en/)).toBeVisible()
 })
 
 test('una página programática trae título, h1, JSON-LD y enlaces a la herramienta', async ({
@@ -83,6 +85,7 @@ test('amigo secreto, equipos y temas: uno al día y con enlace', async ({ page, 
   await page.getByLabel(/^Participantes/).fill('Ana\nLuis\nMarta\nJosé')
   const armar = page.getByRole('button', { name: 'Armar equipos' })
   await armar.click()
+  await page.getByRole('button', { name: 'Sortear', exact: true }).click()
   await page.getByRole('button', { name: 'Saltar' }).click()
   await page.getByRole('button', { name: 'Ver resultado' }).click()
   await expect(page.getByText('Equipo 2')).toBeVisible()

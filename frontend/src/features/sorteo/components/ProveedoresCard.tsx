@@ -269,11 +269,19 @@ const ARCHIVO = /^\/v1\/files\/([0-9a-f-]{36})\/content$/i
 /** `/v1/files/…` pide sesión: se baja como blob y se abre en otra pestaña. */
 async function abrirArchivo(url: string) {
   const id = ARCHIVO.exec(url)?.[1]
-  const pestana = window.open('', '_blank')
+  if (!id && !/^https?:\/\//i.test(url) && !url.startsWith('/')) {
+    toast.error('URL de archivo no válida')
+    return
+  }
+  const pestana = window.open('', '_blank', 'noopener,noreferrer')
+  if (pestana) pestana.opener = null
   try {
     const destino = id ? await api.getFileContentUrl(id) : url
     if (pestana) pestana.location.href = destino
     else window.location.href = destino
+    if (destino.startsWith('blob:')) {
+      window.setTimeout(() => URL.revokeObjectURL(destino), 60_000)
+    }
   } catch (e) {
     pestana?.close()
     toast.error(errorMessage(e))

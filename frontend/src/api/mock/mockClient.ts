@@ -68,6 +68,8 @@ import {
   type SetPrizeDrawPresenceRequest,
   type ImportRaffleParticipantsRequest,
   type ImportRaffleParticipantsResponse,
+  type ImportYouTubeCommentsRequest,
+  type ImportYouTubeCommentsResponse,
   type RaffleTicketChange,
   type BulkExcludeAttendeesRequest,
   type BulkExcludeAttendeesResponse,
@@ -104,6 +106,7 @@ import {
   type RegisterPrizeWheelPlayerResponse,
 } from '../types'
 import { PrizeWheelMockStore } from './prizeWheelMock'
+import { InvoiceMockStore, samePerson } from './invoiceMock'
 import type { CampaignExclusionRow, ContactListDetailResponse, ContactListResponse } from '../types'
 import type { BrandingResponse } from '../types'
 import type {
@@ -113,6 +116,12 @@ import type {
   ApiKey,
   EntryHistoryItem,
   EntryRule,
+  InvoicePromo,
+  InvoicePromoInfo,
+  InvoiceQueue,
+  InvoiceQueueFilter,
+  InvoiceStatusView,
+  SubmitInvoiceRequest,
   CreateApiKeyRequest,
   CreatedApiKey,
   CreateAccountUserRequest,
@@ -120,6 +129,7 @@ import type {
   CreatedPlatformAccount,
   PlatformAccount,
   AccountAsset,
+  ScreenTemplateResponse,
   DoorCheckInRequest,
   DoorCheckInResponse,
   DoorPeopleResponse,
@@ -1519,7 +1529,10 @@ export class MockApiClient implements ApiClient {
     publico: boolean,
   ): EventSession[] {
     const clave = body.idOrEmail.trim()
-    if (!clave || body.sessionIds.length === 0) throw rechazo('SESSION_INVALID', 400)
+    // Sin sesiones solo el formulario público (registro por QR), con nombre y con `walk_ins`.
+    const soloPadron = publico && body.sessionIds.length === 0
+    if (!clave || (body.sessionIds.length === 0 && (!soloPadron || !body.fullName?.trim())))
+      throw rechazo('SESSION_INVALID', 400)
     const sesiones = this.sesionesDe(eventId)
     const pedidas = [...new Set(body.sessionIds)].map((id) => {
       const s = sesiones.find((x) => x.id === id)
@@ -1528,6 +1541,8 @@ export class MockApiClient implements ApiClient {
       return s
     })
     const roster = this.padronDe(eventId)
+    const abierto = this.findEvento(roster).modules?.includes('walk_ins')
+    if (soloPadron && !abierto) throw rechazo('SESSION_REGISTRATION_CLOSED', 400)
     const padron = (this.raffleParticipants[roster] ??= [])
     const id = MockApiClient.idNormalizado(clave)
     const coinciden = padron.filter(
@@ -1540,7 +1555,6 @@ export class MockApiClient implements ApiClient {
     const nueva = !persona
     if (!persona) {
       // Lista cerrada, como en la puerta: un desconocido solo entra si el evento tiene `walk_ins`.
-      const abierto = this.findEvento(roster).modules?.includes('walk_ins')
       if (!publico || !abierto || !body.fullName?.trim())
         throw rechazo('SESSION_PERSON_NOT_FOUND', 404)
       persona = {
@@ -2570,6 +2584,118 @@ export class MockApiClient implements ApiClient {
 
   // shortcut: la biblioteca del mock vive en memoria y sus archivos como blob del navegador.
   private accountAssets: AccountAsset[] = []
+  /** Plantilla de pantallas por cuenta (en el mock hay una sola cuenta de trabajo y las demás por id). */
+  private screenTemplates = new Map<string, { template: Record<string, unknown>; updatedAt: string }>()
+
+  private screenTemplateOf(accountId: string): ScreenTemplateResponse {
+    const found = this.screenTemplates.get(accountId)
+    if (!found) return { template: null, updatedAt: null, customScreen: null }
+    const key = found.template.pantallaPropia
+    return {
+      template: structuredClone(found.template),
+      updatedAt: found.updatedAt,
+      customScreen: typeof key === 'string' ? key : null,
+    }
+  }
+
+  /** Como `ScreenTemplateRules.Normalize`: objeto de hasta 16 KB y clave de pantalla a la medida válida. */
+  private normalizeScreenTemplate(
+    template: Record<string, unknown>,
+    customScreen: string | null,
+  ): Record<string, unknown> {
+    if (customScreen !== null && !/^[a-z0-9][a-z0-9-]{0,39}$/.test(customScreen))
+      throw new ApiError(
+        'La pantalla a la medida lleva solo minúsculas, números y guiones (hasta 40).',
+        400,
+      )
+    const { pantallaPropia: _quitada, ...resto } = template
+    void _quitada
+    const limpia = customScreen === null ? resto : { ...resto, pantallaPropia: customScreen }
+    if (JSON.stringify(limpia).length > 16 * 1024)
+      throw new ApiError('La plantilla admite hasta 16 KB.', 400)
+    return structuredClone(limpia)
+  }
+
+  async getScreenTemplate(): Promise<ScreenTemplateResponse> {
+    await this.delay()
+    return this.screenTemplateOf(this.currentAccountRecord().id)
+  }
+
+  async saveScreenTemplate(template: Record<string, unknown>): Promise<ScreenTemplateResponse> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const id = this.currentAccountRecord().id
+    // La empresa no cambia su pantalla a la medida: se queda la asignada.
+    const asignada = this.screenTemplateOf(id).customScreen
+    this.screenTemplates.set(id, {
+      template: this.normalizeScreenTemplate(template, asignada),
+      updatedAt: new Date().toISOString(),
+    })
+    return this.screenTemplateOf(id)
+  }
+
+  async getAccountScreenTemplate(accountId: string): Promise<ScreenTemplateResponse> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    return this.screenTemplateOf(accountId)
+  }
+
+  async saveAccountScreenTemplate(
+    accountId: string,
+    template: Record<string, unknown>,
+  ): Promise<ScreenTemplateResponse> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    if (!this.platformAccounts.some((a) => a.id === accountId))
+      throw new ApiError('La cuenta no existe.', 404)
+    const clave = template.pantallaPropia
+    this.screenTemplates.set(accountId, {
+      template: this.normalizeScreenTemplate(template, typeof clave === 'string' ? clave : null),
+      updatedAt: new Date().toISOString(),
+    })
+    return this.screenTemplateOf(accountId)
+  }
+
+  private readonly accountFeatureOverrides = new Map<string, Map<string, boolean>>()
+
+  async listAccountFeatureSwitches(
+    accountId: string,
+  ): Promise<{ key: string; enabled: boolean; scope: 'global' | 'account' }[]> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    const map = new Map<string, { key: string; enabled: boolean; scope: 'global' | 'account' }>()
+    for (const s of this.featureSwitches) {
+      map.set(s.key, { key: s.key, enabled: s.enabled, scope: 'global' })
+    }
+    const overrides = this.accountFeatureOverrides.get(accountId)
+    if (overrides) {
+      for (const [k, v] of overrides.entries()) {
+        map.set(k, { key: k, enabled: v, scope: 'account' })
+      }
+    }
+    return [...map.values()].sort((a, b) => a.key.localeCompare(b.key))
+  }
+
+  async setAccountFeatureSwitch(
+    accountId: string,
+    key: string,
+    enabled: boolean,
+  ): Promise<{ key: string; enabled: boolean; scope: 'global' | 'account' }> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    const clean = key.trim().toLowerCase()
+    if (!isWellFormedSwitchKey(clean)) throw new ApiError('La clave del interruptor no es válida.', 400)
+    const overrides = this.accountFeatureOverrides.get(accountId) ?? new Map<string, boolean>()
+    overrides.set(clean, enabled)
+    this.accountFeatureOverrides.set(accountId, overrides)
+    return { key: clean, enabled, scope: 'account' }
+  }
+
+  async clearAccountFeatureSwitch(accountId: string, key: string): Promise<void> {
+    await this.delay()
+    this.assertPlatformAdmin()
+    this.accountFeatureOverrides.get(accountId)?.delete(key.trim().toLowerCase())
+  }
 
   async listAccountAssets(): Promise<AccountAsset[]> {
     await this.delay()
@@ -4533,8 +4659,34 @@ export class MockApiClient implements ApiClient {
       )
     }
     const linkedEventId = this.resolveLink(raffle, body.linkedEventId ?? null)
+    // Puntualidad, como Raffle.Update: `off` la quita, solo en borrador y con su interruptor.
+    const { earlyBirdMode, earlyBirdUntil, ...resto } = body
+    const modo =
+      earlyBirdMode === undefined
+        ? (raffle.earlyBirdMode ?? null)
+        : earlyBirdMode === 'off'
+          ? null
+          : earlyBirdMode
+    const hasta = !modo
+      ? null
+      : earlyBirdMode === undefined
+        ? (raffle.earlyBirdUntil ?? null)
+        : (earlyBirdUntil ?? null)
+    if (modo !== (raffle.earlyBirdMode ?? null) || hasta !== (raffle.earlyBirdUntil ?? null)) {
+      if (raffle.state !== 'draft') throw rechazo('RAFFLE_NOT_DRAFT', 409)
+      if (modo) {
+        if (!hasta) throw rechazoDeCampo('EarlyBirdUntil', 'Indica la hora de corte.')
+        if (!this.featureSwitches.some((r) => r.key === 'sorteo.early-bird' && r.enabled))
+          throw new ApiError('La regla de puntualidad todavía no está activada.', 403, undefined, 'FEATURE_DISABLED')
+      }
+    }
     // Como el servicio: un premio por persona no se apaga.
-    Object.assign(raffle, body, { onePrizePerPerson: true, linkedEventId })
+    Object.assign(raffle, resto, {
+      onePrizePerPerson: true,
+      linkedEventId,
+      earlyBirdMode: modo,
+      earlyBirdUntil: hasta,
+    })
     this.persistState()
   }
 
@@ -4618,13 +4770,18 @@ export class MockApiClient implements ApiClient {
             ? !!p.checkedInDoorName &&
               this.puertasDe(eventId).some((d) => ids.has(d.id) && d.name === p.checkedInDoorName)
             : !exigeLlegada || p.checkedIn
+    // Puntual: entró por la puerta hasta la hora de corte.
+    const corte = Date.parse(sorteo?.earlyBirdUntil ?? '')
+    const puntual = (p: RaffleParticipantItem) =>
+      p.checkedIn && !!p.checkedInAt && Date.parse(p.checkedInAt) <= corte
     for (const p of this.raffleParticipants[this.padronDe(eventId)] ?? []) {
       const manual = overrides.find((o) => o.identityKey === p.identityKey)
-      if (!cumple(p) && manual?.decision !== 'included') continue
+      const dentro = cumple(p) && (sorteo?.earlyBirdMode !== 'only' || puntual(p))
+      if (!dentro && manual?.decision !== 'included') continue
       const [firstName, ...rest] = p.fullName.trim().split(/\s+/)
       byEmail.set(p.identityKey, {
         identityKey: p.identityKey,
-        tickets: p.tickets ?? 1,
+        tickets: (p.tickets ?? 1) * (sorteo?.earlyBirdMode === 'double' && puntual(p) ? 2 : 1),
         firstName: firstName || p.fullName,
         lastName: rest.join(' '),
         // Como RuleGroup del servicio: la regla de un premio por grupo agrupa por departamento.
@@ -5801,6 +5958,33 @@ export class MockApiClient implements ApiClient {
     )
   }
 
+  async importYouTubeComments(
+    eventId: string,
+    body: ImportYouTubeCommentsRequest,
+  ): Promise<ImportYouTubeCommentsResponse> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    const videoId = body.videoUrl.trim().slice(-11) || 'demo1234567'
+    const sample = [
+      { fullName: 'Ana Pérez (@anaperez)', employeeCode: `yt:${videoId}:1`, department: 'YouTube' },
+      { fullName: 'Luis Gómez (@luisgomez)', employeeCode: `yt:${videoId}:2`, department: 'YouTube' },
+      { fullName: 'María Cruz (@mariacruz)', employeeCode: `yt:${videoId}:3`, department: 'YouTube' },
+    ]
+    const imported = await this.importRaffleParticipants(eventId, {
+      participants: sample,
+      replaceExisting: body.replaceExisting,
+      markCheckedIn: true,
+      source: 'youtube',
+    })
+    return {
+      videoId,
+      totalCommentsRead: sample.length,
+      qualifiedParticipants: sample.length,
+      importedCount: imported.imported,
+      updatedCount: imported.updated,
+    }
+  }
+
   async importRaffleParticipants(
     eventId: string,
     body: ImportRaffleParticipantsRequest,
@@ -5848,13 +6032,143 @@ export class MockApiClient implements ApiClient {
     return this.importarPadron(eventId, body)
   }
 
-  // shortcut: el mock guarda la regla en memoria y no recibe facturas.
-  private entryRules = new Map<string, EntryRule>()
+  private invoiceStore?: InvoiceMockStore
+  private invoices(): InvoiceMockStore {
+    return (this.invoiceStore ??= new InvoiceMockStore())
+  }
+
+  private ensureInvoicePortal(): void {
+    const on = (key: string) => this.featureSwitches.some((r) => r.key === key && r.enabled)
+    if (!on('sorteo.invoices') || !on('sorteo.weighted-tickets'))
+      throw new ApiError(
+        'El sorteo por facturas todavía no está activado.',
+        403,
+        undefined,
+        'FEATURE_DISABLED',
+      )
+  }
+
+  async getInvoicePromoInfo(eventId: string): Promise<InvoicePromoInfo> {
+    await this.delay()
+    this.ensureInvoicePortal()
+    const promo = this.invoices().promo(eventId)
+    const now = new Date()
+    return {
+      eventName: this.eventos.find((e) => e.id === eventId)?.name ?? 'Evento',
+      amountPerTicket: this.invoices().rule(eventId)?.amountPerTicket ?? null,
+      startsAt: promo.startsAt,
+      endsAt: promo.endsAt,
+      termsText: promo.termsText,
+      isOpen: now >= new Date(promo.startsAt) && now <= new Date(promo.endsAt),
+    }
+  }
+
+  async submitInvoice(
+    eventId: string,
+    body: SubmitInvoiceRequest,
+  ): Promise<{ trackingCode: string }> {
+    await this.delay()
+    this.ensureInvoicePortal()
+    return { trackingCode: await this.invoices().submit(eventId, body) }
+  }
+
+  async getInvoiceStatus(eventId: string, trackingCode: string): Promise<InvoiceStatusView> {
+    await this.delay()
+    this.ensureInvoicePortal()
+    return this.invoices().status(eventId, trackingCode)
+  }
+
+  async getInvoicePromo(eventId: string): Promise<InvoicePromo> {
+    await this.delay()
+    return this.invoices().promo(eventId)
+  }
+
+  async saveInvoicePromo(eventId: string, promo: InvoicePromo): Promise<InvoicePromo> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    this.ensureInvoicePortal()
+    return this.invoices().savePromo(eventId, promo)
+  }
+
+  async listInvoices(eventId: string, filter: InvoiceQueueFilter): Promise<InvoiceQueue> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    return this.invoices().list(eventId, filter, (i) =>
+      (this.raffleParticipants[this.padronDe(eventId)] ?? []).find(
+        (p) => p.employeeCode === i.cedula || p.email === i.email,
+      ),
+    )
+  }
+
+  async getInvoiceFile(eventId: string, invoiceId: string): Promise<Blob> {
+    await this.delay()
+    return (await fetch(this.invoices().file(eventId, invoiceId))).blob()
+  }
+
+  async approveInvoice(
+    eventId: string,
+    invoiceId: string,
+    body: { ncf: string; amount: number; confirmHolder?: boolean },
+  ): Promise<{ tickets: number }> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    this.ensureInvoicePortal()
+    const invoice = this.invoices().pendingInvoice(eventId, invoiceId)
+    const rule = this.invoices().rule(eventId)
+    if (!rule?.amountPerTicket)
+      throw new ApiError(
+        'Falta la regla de boletos por monto en este evento.',
+        409,
+        undefined,
+        'ENTRY_RULE_MISSING',
+      )
+    const roster = () => this.raffleParticipants[this.padronDe(eventId)] ?? []
+    const mine = () =>
+      roster().find((p) => p.employeeCode === invoice.cedula || p.email === invoice.email)
+    const holder = mine()
+    if (!body.confirmHolder && holder && !samePerson(holder, invoice))
+      throw new ApiError(
+        `Los boletos irían a ${holder.fullName} (${holder.email}), que ya está en el sorteo con esa cédula o correo y no coincide con quien envió la factura.`,
+        409,
+        undefined,
+        'INVOICE_HOLDER_MISMATCH',
+      )
+    const current = holder?.tickets ?? 0
+    const tickets = Math.max(
+      0,
+      Math.min(
+        Math.floor(body.amount / rule.amountPerTicket),
+        rule.maxTicketsPerEntry ?? 10_000,
+        (rule.maxTicketsPerPerson ?? 10_000) - current,
+      ),
+    )
+    if (tickets > 0)
+      this.importarPadron(eventId, {
+        participants: [
+          {
+            fullName: invoice.fullName,
+            email: invoice.email,
+            employeeCode: invoice.cedula,
+            phone: invoice.phone,
+            tickets: current + tickets,
+          },
+        ],
+        replaceExisting: false,
+      })
+    this.invoices().approve(invoice, body.ncf, body.amount, tickets, mine()?.ticketNumber ?? '')
+    return { tickets }
+  }
+
+  async rejectInvoice(eventId: string, invoiceId: string, reason: string): Promise<void> {
+    await this.delay()
+    this.assertRaffleRole(ROLES.rafflesWrite)
+    this.invoices().reject(eventId, invoiceId, reason)
+  }
 
   async getEntryRule(eventId: string): Promise<EntryRule> {
     await this.delay()
     return structuredClone(
-      this.entryRules.get(eventId) ?? {
+      this.invoices().rule(eventId) ?? {
         amountPerTicket: null,
         pointsPerTicket: null,
         maxTicketsPerEntry: null,
@@ -5868,7 +6182,7 @@ export class MockApiClient implements ApiClient {
     if (rule.amountPerTicket == null && rule.pointsPerTicket == null)
       throw rechazoDeCampo('amountPerTicket', 'Indique el monto o los puntos que valen un boleto.')
     const on = (key: string) => this.featureSwitches.some((r) => r.key === key && r.enabled)
-    if (!on('api.entries') || !on('sorteo.weighted-tickets'))
+    if (!(on('api.entries') || on('sorteo.invoices')) || !on('sorteo.weighted-tickets'))
       throw new ApiError(
         'La API de facturas y puntos todavía no está activada.',
         403,
@@ -5876,9 +6190,12 @@ export class MockApiClient implements ApiClient {
         'FEATURE_DISABLED',
       )
     const plan = this.currentAccountRecord().plan
-    if (!getPlanDefinition(plan).features.api || !planPorClave(plan).sorteoPonderado)
+    if (
+      !(on('sorteo.invoices') || getPlanDefinition(plan).features.api) ||
+      !planPorClave(plan).sorteoPonderado
+    )
       throw rechazo('PLAN_FEATURE_NOT_INCLUDED', 403)
-    this.entryRules.set(eventId, structuredClone(rule))
+    this.invoices().saveRule(eventId, rule)
     return structuredClone(rule)
   }
 
@@ -6182,6 +6499,7 @@ export class MockApiClient implements ApiClient {
 
   async listAccountPlanRequests(): Promise<AccountPlanRequestsResponse> {
     await this.delay()
+    this.assertUsersManage()
     const account = this.currentAccountRecord()
     const period = this.planPeriods[account.id]
     const requests = this.planRequests
@@ -6199,6 +6517,7 @@ export class MockApiClient implements ApiClient {
 
   async createAccountPlanRequest(body: CreatePlanRequestInput): Promise<PlanRequest> {
     await this.delay()
+    this.assertUsersManage()
     if (!isPaidPlan(body.plan)) {
       throw rechazo('PLAN_REQUEST_INVALID_PLAN', 400)
     }
@@ -6233,6 +6552,7 @@ export class MockApiClient implements ApiClient {
 
   async cancelAccountPlanRequest(id: string): Promise<PlanRequest> {
     await this.delay()
+    this.assertUsersManage()
     const account = this.currentAccountRecord()
     const req = this.planRequests.find((r) => r.id === id && r.accountId === account.id)
     if (!req) throw rechazo('PLAN_REQUEST_NOT_FOUND', 404)

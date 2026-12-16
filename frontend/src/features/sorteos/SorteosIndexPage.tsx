@@ -41,7 +41,7 @@ export function SorteosIndexPage() {
                     to={rutaSorteo(p.slug)}
                     className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition hover:border-brand/40 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   >
-                    <span aria-hidden className="h-20 bg-linear-to-br from-brand-night to-brand" />
+                    <span aria-hidden className="h-20 bg-brand-deep" />
                     <span className="flex flex-1 flex-col p-5">
                       <span className="text-lg font-black tracking-tight">{p.titulo}</span>
                       <span className="mt-2 flex-1 text-sm text-muted-foreground">

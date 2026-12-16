@@ -1,4 +1,4 @@
-import type { ArchivoDiseno } from './diseno'
+import type { ArchivoDiseno, DisenoPantalla } from './diseno'
 import type {
   PrizeDrawSummary,
   PrizeResponse,
@@ -250,6 +250,10 @@ export interface EstadoTablero {
   rondaNombre?: string | null
   /** La tipografía del diseño del sorteo; sin ella, la de la marca. */
   tipografia?: ArchivoDiseno | null
+  /** Los módulos y textos de la empresa para cada pantalla; sin ellos, todo encendido. */
+  modulos?: DisenoPantalla['modulos']
+  /** La pantalla a la medida de la empresa, si el sorteo la usa (la clave sale de su plantilla). */
+  pantallaPropia?: string | null
   /** El marco del diseño del sorteo; sin él, el incluido. */
   marcoUrl?: string | null
   /** Uno de los formatos nuevos; sin él, el tablero (clásica o libreta). */

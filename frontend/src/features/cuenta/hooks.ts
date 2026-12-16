@@ -24,10 +24,11 @@ export function useCurrentAccount(enabled = true) {
   })
 }
 
-export function useAccountPlanRequests() {
+export function useAccountPlanRequests(enabled: boolean) {
   return useQuery({
     queryKey: accountKeys.planRequests,
     queryFn: () => api.listAccountPlanRequests(),
+    enabled,
   })
 }
 

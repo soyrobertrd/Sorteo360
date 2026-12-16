@@ -18,6 +18,8 @@ import {
   useCurrentAccount,
 } from './hooks'
 import { formatDop, PAID_PLANS } from './planes'
+import { useCan } from '@/auth/AuthProvider'
+import { ROLES } from '@/auth/roles'
 
 function statusBadgeVariant(status: string): 'emerald' | 'amber' | 'rose' | 'slate' {
   if (status === 'approved') return 'emerald'
@@ -32,11 +34,12 @@ function limitLabel(value: number | null, suffix: string): string {
 
 export function MiPlanTab() {
   const { data: account, isLoading: loadingAccount, error: accountError } = useCurrentAccount()
+  const canRequest = useCan(ROLES.usersManage).allowed
   const {
     data: planData,
     isLoading: loadingRequests,
     error: requestsError,
-  } = useAccountPlanRequests()
+  } = useAccountPlanRequests(canRequest)
   const createMutation = useCreatePlanRequest()
   const cancelMutation = useCancelPlanRequest()
 
@@ -52,11 +55,12 @@ export function MiPlanTab() {
     return <ErrorNote error={accountError ?? requestsError} />
   }
 
-  if (!account || !planData) return null
+  if (!account || (canRequest && !planData)) return null
 
-  const pendingRequest = planData.requests.find((r) => r.status === 'pending') ?? null
+  const pendingRequest = planData?.requests.find((r) => r.status === 'pending') ?? null
 
   const copyAccountNumber = async () => {
+    if (!planData) return
     try {
       await navigator.clipboard.writeText(planData.bankTransfer.accountNumber)
       toast.success('Número de cuenta copiado')
@@ -165,8 +169,11 @@ export function MiPlanTab() {
         </div>
       </Card>
 
-      {/* Solicitud pendiente o formulario para pedir cambio de plan */}
-      {pendingRequest ? (
+      {!planData ? (
+        <Card className="p-5 text-xs text-slate-600 dark:text-slate-300">
+          Los cambios de plan los pide el administrador de la cuenta.
+        </Card>
+      ) : pendingRequest ? (
         <Card className="p-5 sm:p-6 space-y-4 border-amber-200 dark:border-amber-800/60">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -274,62 +281,64 @@ export function MiPlanTab() {
       )}
 
       {/* Datos para transferencia bancaria */}
-      <Card className="p-5 sm:p-6 space-y-3">
-        <div className="flex items-center gap-2">
-          <Landmark className="h-5 w-5 text-brand-deep dark:text-blue-400" />
-          <h3 className="font-sans text-base font-extrabold text-slate-900 dark:text-white">
-            Datos para transferencia bancaria
-          </h3>
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-          <div>
-            <p className="text-slate-500 dark:text-slate-400">Banco</p>
-            <p className="font-bold text-slate-900 dark:text-white">
-              {planData.bankTransfer.bankName}
-            </p>
+      {planData && (
+        <Card className="p-5 sm:p-6 space-y-3">
+          <div className="flex items-center gap-2">
+            <Landmark className="h-5 w-5 text-brand-deep dark:text-blue-400" />
+            <h3 className="font-sans text-base font-extrabold text-slate-900 dark:text-white">
+              Datos para transferencia bancaria
+            </h3>
           </div>
-          <div>
-            <p className="text-slate-500 dark:text-slate-400">Titular</p>
-            <p className="font-bold text-slate-900 dark:text-white">
-              {planData.bankTransfer.accountHolder}
-            </p>
-          </div>
-          <div>
-            <p className="text-slate-500 dark:text-slate-400">Número de cuenta</p>
-            <div className="mt-0.5 flex items-center gap-2">
-              <code className="rounded bg-slate-100 px-2 py-0.5 font-mono font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
-                {planData.bankTransfer.accountNumber}
-              </code>
-              <Button type="button" variant="outline" size="sm" onClick={copyAccountNumber}>
-                <Copy className="mr-1 h-3.5 w-3.5" />
-                Copiar
-              </Button>
-            </div>
-          </div>
-          <div>
-            <p className="text-slate-500 dark:text-slate-400">Tipo de cuenta</p>
-            <p className="font-bold text-slate-900 dark:text-white">
-              {planData.bankTransfer.accountType}
-            </p>
-          </div>
-          {planData.bankTransfer.taxId && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
             <div>
-              <p className="text-slate-500 dark:text-slate-400">RNC</p>
+              <p className="text-slate-500 dark:text-slate-400">Banco</p>
               <p className="font-bold text-slate-900 dark:text-white">
-                {planData.bankTransfer.taxId}
+                {planData.bankTransfer.bankName}
               </p>
             </div>
+            <div>
+              <p className="text-slate-500 dark:text-slate-400">Titular</p>
+              <p className="font-bold text-slate-900 dark:text-white">
+                {planData.bankTransfer.accountHolder}
+              </p>
+            </div>
+            <div>
+              <p className="text-slate-500 dark:text-slate-400">Número de cuenta</p>
+              <div className="mt-0.5 flex items-center gap-2">
+                <code className="rounded bg-slate-100 px-2 py-0.5 font-mono font-bold text-slate-900 dark:bg-slate-800 dark:text-slate-100">
+                  {planData.bankTransfer.accountNumber}
+                </code>
+                <Button type="button" variant="outline" size="sm" onClick={copyAccountNumber}>
+                  <Copy className="mr-1 h-3.5 w-3.5" />
+                  Copiar
+                </Button>
+              </div>
+            </div>
+            <div>
+              <p className="text-slate-500 dark:text-slate-400">Tipo de cuenta</p>
+              <p className="font-bold text-slate-900 dark:text-white">
+                {planData.bankTransfer.accountType}
+              </p>
+            </div>
+            {planData.bankTransfer.taxId && (
+              <div>
+                <p className="text-slate-500 dark:text-slate-400">RNC</p>
+                <p className="font-bold text-slate-900 dark:text-white">
+                  {planData.bankTransfer.taxId}
+                </p>
+              </div>
+            )}
+          </div>
+          {planData.bankTransfer.instructions && (
+            <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+              {planData.bankTransfer.instructions}
+            </p>
           )}
-        </div>
-        {planData.bankTransfer.instructions && (
-          <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-            {planData.bankTransfer.instructions}
-          </p>
-        )}
-      </Card>
+        </Card>
+      )}
 
       {/* Historial de solicitudes */}
-      {planData.requests.length > 0 && (
+      {planData && planData.requests.length > 0 && (
         <Card className="p-5 sm:p-6 space-y-3">
           <div className="flex items-center gap-2">
             <Building2 className="h-5 w-5 text-slate-500" />

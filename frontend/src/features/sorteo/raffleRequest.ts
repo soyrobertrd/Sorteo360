@@ -39,6 +39,9 @@ export function toUpdateRaffleRequest(
     ...(raffle.eligibilityMode
       ? { eligibilityMode: raffle.eligibilityMode, eligibilityIds: raffle.eligibilityIds ?? [] }
       : {}),
+    ...(raffle.earlyBirdMode
+      ? { earlyBirdMode: raffle.earlyBirdMode, earlyBirdUntil: raffle.earlyBirdUntil }
+      : {}),
     notaryName: raffle.notaryName,
     notaryIdentityDocument: raffle.notaryIdentityDocument,
     witnessOneName: raffle.witnessOneName,

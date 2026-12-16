@@ -61,6 +61,8 @@ import type {
   RaffleParticipantItem,
   ImportRaffleParticipantsRequest,
   ImportRaffleParticipantsResponse,
+  ImportYouTubeCommentsRequest,
+  ImportYouTubeCommentsResponse,
   RaffleTicketChange,
   PagedResponse,
   PublicEvento,
@@ -83,6 +85,12 @@ import type {
   ApiKey,
   EntryHistoryItem,
   EntryRule,
+  InvoicePromo,
+  InvoicePromoInfo,
+  InvoiceQueue,
+  InvoiceQueueFilter,
+  InvoiceStatusView,
+  SubmitInvoiceRequest,
   CreateApiKeyRequest,
   CreatedApiKey,
   CreateAccountUserRequest,
@@ -90,6 +98,7 @@ import type {
   CreatedPlatformAccount,
   PlatformAccount,
   AccountAsset,
+  ScreenTemplateResponse,
   DoorCheckInRequest,
   DoorCheckInResponse,
   DoorPeopleResponse,
@@ -259,7 +268,7 @@ async function fetchWithSession(
   return response
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetchWithSession(path, init, { 'Content-Type': 'application/json' })
 
   if (!response.ok) throw await apiErrorFrom(response)
@@ -348,14 +357,14 @@ export class HttpApiClient implements ApiClient {
   }
 
   setContactDoNotInvite(id: string, doNotInvite: boolean): Promise<void> {
-    return request(`/v1/convocatorias/contacts/${id}`, {
+    return request(`/v1/convocatorias/contacts/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify({ doNotInvite }),
     })
   }
 
   deleteContact(id: string): Promise<void> {
-    return request(`/v1/convocatorias/contacts/${id}`, { method: 'DELETE' })
+    return request(`/v1/convocatorias/contacts/${encodeURIComponent(id)}`, { method: 'DELETE' })
   }
 
   // El directorio propio no tiene clasificaciones ni listas fijas: nada que pedir.
@@ -368,7 +377,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   getContactList(id: string): Promise<ContactListDetailResponse> {
-    return request(`/v1/contact-lists/${id}`)
+    return request(`/v1/contact-lists/${encodeURIComponent(id)}`)
   }
 
   // ---------- Interruptores de funciones (events-service) ----------
@@ -446,7 +455,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   setDemoRequestStatus(id: string, status: DemoRequestStatus): Promise<DemoRequest> {
-    return request(`/v1/admin/demo-requests/${id}/status`, {
+    return request(`/v1/admin/demo-requests/${encodeURIComponent(id)}/status`, {
       method: 'POST',
       body: JSON.stringify({ status }),
     })
@@ -461,14 +470,14 @@ export class HttpApiClient implements ApiClient {
   }
 
   async publishScreenState(eventId: string, state: Record<string, unknown>): Promise<void> {
-    await request(`/v1/events/${eventId}/raffle/screen/state`, {
+    await request(`/v1/events/${encodeURIComponent(eventId)}/raffle/screen/state`, {
       method: 'POST',
       body: JSON.stringify(state),
     })
   }
 
   async sendScreenCommand(eventId: string, command: Record<string, unknown>): Promise<void> {
-    await request(`/v1/events/${eventId}/raffle/screen/command`, {
+    await request(`/v1/events/${encodeURIComponent(eventId)}/raffle/screen/command`, {
       method: 'POST',
       body: JSON.stringify(command),
     })
@@ -478,17 +487,23 @@ export class HttpApiClient implements ApiClient {
     eventId: string,
     onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
   ): () => void {
+    return this.openSseStream(
+      `/v1/events/${encodeURIComponent(eventId)}/raffle/screen/stream`,
+      onEvent,
+    )
+  }
+
+  private openSseStream(
+    path: string,
+    onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
+  ): () => void {
     // EventSource no manda la cabecera Authorization: se lee el stream con fetch.
     const control = new AbortController()
     const conectar = async () => {
       let backoffMs = 2000
       while (!control.signal.aborted) {
         try {
-          const res = await fetchWithSession(
-            `/v1/events/${eventId}/raffle/screen/stream`,
-            { signal: control.signal },
-            {},
-          )
+          const res = await fetchWithSession(path, { signal: control.signal }, {})
           // Errores 4xx definitivos (401/403/404) no se arreglan reintentando.
           if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
             return
@@ -520,10 +535,24 @@ export class HttpApiClient implements ApiClient {
           if (control.signal.aborted) return
           if (err instanceof ApiError && err.status === 401) return
         }
-        // Backoff exponencial con jitter (2s → 4s → 8s → máx 30s).
+        // Backoff exponencial con jitter (2s → 4s → 8s → máx 30s), cancelable al cerrar.
         const espera = backoffMs + Math.floor(Math.random() * 500)
         backoffMs = Math.min(backoffMs * 2, 30_000)
-        await new Promise((r) => setTimeout(r, espera))
+        await new Promise<void>((resolve) => {
+          if (control.signal.aborted) {
+            resolve()
+            return
+          }
+          const onAbort = () => {
+            clearTimeout(timer)
+            resolve()
+          }
+          const timer = setTimeout(() => {
+            control.signal.removeEventListener('abort', onAbort)
+            resolve()
+          }, espera)
+          control.signal.addEventListener('abort', onAbort, { once: true })
+        })
       }
     }
     void conectar()
@@ -531,7 +560,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   listVendors(eventId: string): Promise<EventVendor[]> {
-    return request(`/v1/events/${eventId}/vendors`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors`)
   }
 
   createVendor(
@@ -539,21 +568,21 @@ export class HttpApiClient implements ApiClient {
     body: VendorInput,
     sendEmail = false,
   ): Promise<{ vendor: EventVendor; portalToken: string; emailed: boolean }> {
-    return request(`/v1/events/${eventId}/vendors?sendEmail=${sendEmail}`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors?sendEmail=${encodeURIComponent(sendEmail)}`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   updateVendor(eventId: string, vendorId: string, body: VendorInput): Promise<EventVendor> {
-    return request(`/v1/events/${eventId}/vendors/${vendorId}`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}`, {
       method: 'PUT',
       body: JSON.stringify(body),
     })
   }
 
   async deleteVendor(eventId: string, vendorId: string): Promise<void> {
-    await request(`/v1/events/${eventId}/vendors/${vendorId}`, { method: 'DELETE' })
+    await request(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}`, { method: 'DELETE' })
   }
 
   regenerateVendorLink(
@@ -561,7 +590,7 @@ export class HttpApiClient implements ApiClient {
     vendorId: string,
     sendEmail = false,
   ): Promise<{ portalToken: string; emailed: boolean }> {
-    return request(`/v1/events/${eventId}/vendors/${vendorId}/portal-link?sendEmail=${sendEmail}`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}/portal-link?sendEmail=${encodeURIComponent(sendEmail)}`, {
       method: 'POST',
     })
   }
@@ -571,14 +600,14 @@ export class HttpApiClient implements ApiClient {
     vendorId: string,
     status: 'approved' | 'rejected',
   ): Promise<EventVendor> {
-    return request(`/v1/events/${eventId}/vendors/${vendorId}/decision`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}/decision`, {
       method: 'POST',
       body: JSON.stringify({ status }),
     })
   }
 
   listVendorStaff(eventId: string, vendorId: string): Promise<VendorStaffMember[]> {
-    return request(`/v1/events/${eventId}/vendors/${vendorId}/staff`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}/staff`)
   }
 
   setVendorStaffWindows(
@@ -587,7 +616,7 @@ export class HttpApiClient implements ApiClient {
     staffId: string,
     windowIds: string[],
   ): Promise<VendorStaffMember> {
-    return request(`/v1/events/${eventId}/vendors/${vendorId}/staff/${staffId}/windows`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}/staff/${encodeURIComponent(staffId)}/windows`, {
       method: 'PUT',
       body: JSON.stringify({ windowIds }),
     })
@@ -600,37 +629,37 @@ export class HttpApiClient implements ApiClient {
     status: VendorStaffMember['status'],
     note?: string | null,
   ): Promise<VendorStaffMember> {
-    return request(`/v1/events/${eventId}/vendors/${vendorId}/staff/${staffId}/decision`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}/staff/${encodeURIComponent(staffId)}/decision`, {
       method: 'POST',
       body: JSON.stringify({ status, note: note ?? null }),
     })
   }
 
   listVendorWindows(eventId: string): Promise<VendorWindow[]> {
-    return request(`/v1/events/${eventId}/vendors/windows`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/windows`)
   }
 
   createVendorWindow(eventId: string, body: Omit<VendorWindow, 'id'>): Promise<VendorWindow> {
-    return request(`/v1/events/${eventId}/vendors/windows`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/windows`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   async deleteVendorWindow(eventId: string, windowId: string): Promise<void> {
-    await request(`/v1/events/${eventId}/vendors/windows/${windowId}`, { method: 'DELETE' })
+    await request(`/v1/events/${encodeURIComponent(eventId)}/vendors/windows/${encodeURIComponent(windowId)}`, { method: 'DELETE' })
   }
 
   vendorAccessLog(eventId: string): Promise<VendorAccessEntry[]> {
-    return request(`/v1/events/${eventId}/vendors/access-log`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/access-log`)
   }
 
   vendorsInside(eventId: string): Promise<VendorInsideRow[]> {
-    return request(`/v1/events/${eventId}/vendors/inside`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/inside`)
   }
 
   vendorAccess(eventId: string, body: VendorAccessRequest): Promise<VendorAccessResponse> {
-    return request(`/v1/events/${eventId}/vendor-access`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendor-access`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -665,7 +694,7 @@ export class HttpApiClient implements ApiClient {
   ): Promise<VendorStaffMember> {
     const form = new FormData()
     form.append('file', file)
-    return this.multipart(`/v1/events/${eventId}/vendors/${vendorId}/staff/${staffId}/photo`, form)
+    return this.multipart(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}/staff/${encodeURIComponent(staffId)}/photo`, form)
   }
 
   removeVendorStaffPhoto(
@@ -673,13 +702,13 @@ export class HttpApiClient implements ApiClient {
     vendorId: string,
     staffId: string,
   ): Promise<VendorStaffMember> {
-    return request(`/v1/events/${eventId}/vendors/${vendorId}/staff/${staffId}/photo`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}/staff/${encodeURIComponent(staffId)}/photo`, {
       method: 'DELETE',
     })
   }
 
   listVendorDocuments(eventId: string, vendorId: string): Promise<VendorDocument[]> {
-    return request(`/v1/events/${eventId}/vendors/${vendorId}/documents`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}/documents`)
   }
 
   addVendorDocument(
@@ -688,13 +717,13 @@ export class HttpApiClient implements ApiClient {
     body: { name: string; expiresOn: string | null; file: File },
   ): Promise<VendorDocument> {
     return this.multipart(
-      `/v1/events/${eventId}/vendors/${vendorId}/documents`,
+      `/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}/documents`,
       HttpApiClient.formDocumento(body),
     )
   }
 
   async deleteVendorDocument(eventId: string, vendorId: string, documentId: string) {
-    await request(`/v1/events/${eventId}/vendors/${vendorId}/documents/${documentId}`, {
+    await request(`/v1/events/${encodeURIComponent(eventId)}/vendors/${encodeURIComponent(vendorId)}/documents/${encodeURIComponent(documentId)}`, {
       method: 'DELETE',
     })
   }
@@ -703,7 +732,7 @@ export class HttpApiClient implements ApiClient {
     const form = new FormData()
     form.append('file', file)
     const s = await this.multipart<VendorStaffMember>(
-      `/v1/vendor-portal/${encodeURIComponent(token)}/staff/${staffId}/photo`,
+      `/v1/vendor-portal/${encodeURIComponent(token)}/staff/${encodeURIComponent(staffId)}/photo`,
       form,
     )
     return { ...s, photoUrl: s.photoUrl && urlApi(s.photoUrl) }
@@ -721,7 +750,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   async deleteVendorPortalDocument(token: string, documentId: string) {
-    await request(`/v1/vendor-portal/${encodeURIComponent(token)}/documents/${documentId}`, {
+    await request(`/v1/vendor-portal/${encodeURIComponent(token)}/documents/${encodeURIComponent(documentId)}`, {
       method: 'DELETE',
     })
   }
@@ -740,7 +769,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   listConnectors(eventId: string): Promise<EventConnector[]> {
-    return request(`/v1/events/${eventId}/connectors`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/connectors`)
   }
 
   saveConnector(
@@ -748,14 +777,14 @@ export class HttpApiClient implements ApiClient {
     kind: ConnectorKind,
     body: ConnectorInput,
   ): Promise<EventConnector> {
-    return request(`/v1/events/${eventId}/connectors/${kind}`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/connectors/${encodeURIComponent(kind)}`, {
       method: 'PUT',
       body: JSON.stringify(body),
     })
   }
 
   async deleteConnector(eventId: string, kind: ConnectorKind): Promise<void> {
-    await request(`/v1/events/${eventId}/connectors/${kind}`, { method: 'DELETE' })
+    await request(`/v1/events/${encodeURIComponent(eventId)}/connectors/${encodeURIComponent(kind)}`, { method: 'DELETE' })
   }
 
   testConnector(
@@ -763,18 +792,18 @@ export class HttpApiClient implements ApiClient {
     kind: ConnectorKind,
     sampleCode?: string,
   ): Promise<ConnectorTestResult> {
-    return request(`/v1/events/${eventId}/connectors/${kind}/test`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/connectors/${encodeURIComponent(kind)}/test`, {
       method: 'POST',
       body: JSON.stringify({ sampleCode: sampleCode ?? null }),
     })
   }
 
   syncConnectorRoster(eventId: string): Promise<ConnectorSyncResult> {
-    return request(`/v1/events/${eventId}/connectors/roster_url/sync`, { method: 'POST' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/connectors/roster_url/sync`, { method: 'POST' })
   }
 
   listDoors(eventId: string): Promise<EventDoor[]> {
-    return request(`/v1/events/${eventId}/doors`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/doors`)
   }
 
   createDoor(
@@ -783,7 +812,7 @@ export class HttpApiClient implements ApiClient {
     sessionId?: string | null,
     audience?: DoorAudience,
   ): Promise<EventDoor> {
-    return request(`/v1/events/${eventId}/doors`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/doors`, {
       method: 'POST',
       body: JSON.stringify({ name, sessionId: sessionId ?? null, audience: audience ?? null }),
     })
@@ -796,80 +825,80 @@ export class HttpApiClient implements ApiClient {
     active: boolean,
     audience?: DoorAudience,
   ): Promise<EventDoor> {
-    return request(`/v1/events/${eventId}/doors/${doorId}`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/doors/${encodeURIComponent(doorId)}`, {
       method: 'PUT',
       body: JSON.stringify({ name, active, audience: audience ?? null }),
     })
   }
 
   async deleteDoor(eventId: string, doorId: string): Promise<void> {
-    await request(`/v1/events/${eventId}/doors/${doorId}`, { method: 'DELETE' })
+    await request(`/v1/events/${encodeURIComponent(eventId)}/doors/${encodeURIComponent(doorId)}`, { method: 'DELETE' })
   }
 
   doorCheckIn(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse> {
-    return request(`/v1/events/${eventId}/door/check-in`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/door/check-in`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   async undoDoorCheckIn(eventId: string, checkInId: string): Promise<void> {
-    await request(`/v1/events/${eventId}/door/check-in/${checkInId}/undo`, { method: 'POST' })
+    await request(`/v1/events/${encodeURIComponent(eventId)}/door/check-in/${encodeURIComponent(checkInId)}/undo`, { method: 'POST' })
   }
 
   searchDoorPeople(
     eventId: string,
     params: { q?: string; checkedIn?: boolean; page?: number; pageSize?: number },
   ): Promise<DoorPeopleResponse> {
-    return request(`/v1/events/${eventId}/door/people${query({ ...params })}`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/door/people${query({ ...params })}`)
   }
 
   doorWalkIn(eventId: string, body: DoorWalkInRequest): Promise<DoorCheckInResponse> {
-    return request(`/v1/events/${eventId}/door/walk-in`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/door/walk-in`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   doorSummary(eventId: string): Promise<DoorSummary> {
-    return request(`/v1/events/${eventId}/door/summary`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/door/summary`)
   }
 
   listSessions(eventId: string): Promise<EventSession[]> {
-    return request(`/v1/events/${eventId}/sessions`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/sessions`)
   }
 
   createSession(eventId: string, body: SessionRequest): Promise<EventSession> {
-    return request(`/v1/events/${eventId}/sessions`, { method: 'POST', body: JSON.stringify(body) })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/sessions`, { method: 'POST', body: JSON.stringify(body) })
   }
 
   updateSession(eventId: string, sessionId: string, body: SessionRequest): Promise<EventSession> {
-    return request(`/v1/events/${eventId}/sessions/${sessionId}`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/sessions/${encodeURIComponent(sessionId)}`, {
       method: 'PUT',
       body: JSON.stringify(body),
     })
   }
 
   async cancelSession(eventId: string, sessionId: string): Promise<void> {
-    await request(`/v1/events/${eventId}/sessions/${sessionId}`, { method: 'DELETE' })
+    await request(`/v1/events/${encodeURIComponent(eventId)}/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' })
   }
 
   registerInSessions(eventId: string, body: SessionRegistrationRequest): Promise<EventSession[]> {
-    return request(`/v1/events/${eventId}/sessions/registrations`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/sessions/registrations`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   listPublicSessions(eventId: string): Promise<EventSession[]> {
-    return request(`/v1/event-registration/${eventId}/sessions`)
+    return request(`/v1/event-registration/${encodeURIComponent(eventId)}/sessions`)
   }
 
   publicRegisterInSessions(
     eventId: string,
     body: SessionRegistrationRequest,
   ): Promise<EventSession[]> {
-    return request(`/v1/event-registration/${eventId}`, {
+    return request(`/v1/event-registration/${encodeURIComponent(eventId)}`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -877,6 +906,58 @@ export class HttpApiClient implements ApiClient {
 
   listAccountAssets(): Promise<AccountAsset[]> {
     return request('/v1/account/assets')
+  }
+
+  getScreenTemplate(): Promise<ScreenTemplateResponse> {
+    return request('/v1/account/screen-template')
+  }
+
+  saveScreenTemplate(template: Record<string, unknown>): Promise<ScreenTemplateResponse> {
+    return request('/v1/account/screen-template', {
+      method: 'PUT',
+      body: JSON.stringify({ template }),
+    })
+  }
+
+  getAccountScreenTemplate(accountId: string): Promise<ScreenTemplateResponse> {
+    return request(`/v1/platform/accounts/${encodeURIComponent(accountId)}/screen-template`)
+  }
+
+  saveAccountScreenTemplate(
+    accountId: string,
+    template: Record<string, unknown>,
+  ): Promise<ScreenTemplateResponse> {
+    return request(`/v1/platform/accounts/${encodeURIComponent(accountId)}/screen-template`, {
+      method: 'PUT',
+      body: JSON.stringify({ template }),
+    })
+  }
+
+  listAccountFeatureSwitches(
+    accountId: string,
+  ): Promise<{ key: string; enabled: boolean; scope: 'global' | 'account' }[]> {
+    return request(`/v1/admin/accounts/${encodeURIComponent(accountId)}/feature-switches`)
+  }
+
+  setAccountFeatureSwitch(
+    accountId: string,
+    key: string,
+    enabled: boolean,
+  ): Promise<{ key: string; enabled: boolean; scope: 'global' | 'account' }> {
+    return request(
+      `/v1/admin/accounts/${encodeURIComponent(accountId)}/feature-switches/${encodeURIComponent(key)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ enabled }),
+      },
+    )
+  }
+
+  clearAccountFeatureSwitch(accountId: string, key: string): Promise<void> {
+    return request(
+      `/v1/admin/accounts/${encodeURIComponent(accountId)}/feature-switches/${encodeURIComponent(key)}`,
+      { method: 'DELETE' },
+    )
   }
 
   async uploadAccountAsset(
@@ -962,7 +1043,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   getEvento(id: string): Promise<EventoDetail> {
-    return request(`/v1/events/${id}`)
+    return request(`/v1/events/${encodeURIComponent(id)}`)
   }
 
   async createEvento(body: CreateEventoRequest): Promise<string> {
@@ -977,11 +1058,11 @@ export class HttpApiClient implements ApiClient {
   }
 
   updateEvento(id: string, body: UpdateEventoRequest): Promise<EventoDetail> {
-    return request(`/v1/events/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
+    return request(`/v1/events/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(body) })
   }
 
   iniciarEvento(id: string): Promise<EventoDetail> {
-    return request(`/v1/events/${id}/start`, { method: 'POST' })
+    return request(`/v1/events/${encodeURIComponent(id)}/start`, { method: 'POST' })
   }
 
   // ---------- Cartelera pública (convocatorias-service) ----------
@@ -993,7 +1074,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   getPublicEvento(id: string): Promise<PublicEventoDetail> {
-    return request(`/v1/public/events/${id}`)
+    return request(`/v1/public/events/${encodeURIComponent(id)}`)
   }
 
   // ---------- Portal de registro (convocatorias-service) ----------
@@ -1024,11 +1105,11 @@ export class HttpApiClient implements ApiClient {
   }
 
   cerrarEvento(id: string): Promise<EventoDetail> {
-    return request(`/v1/events/${id}/close`, { method: 'POST' })
+    return request(`/v1/events/${encodeURIComponent(id)}/close`, { method: 'POST' })
   }
 
   cancelarEvento(id: string, razon: string): Promise<EventoDetail> {
-    return request(`/v1/events/${id}/cancel`, {
+    return request(`/v1/events/${encodeURIComponent(id)}/cancel`, {
       method: 'POST',
       body: JSON.stringify({ reason: razon }),
     })
@@ -1042,7 +1123,7 @@ export class HttpApiClient implements ApiClient {
     const formData = new FormData()
     formData.append('file', file)
     formData.append('kind', kind)
-    const path = `/v1/events/${eventId}/images`
+    const path = `/v1/events/${encodeURIComponent(eventId)}/images`
     // Sin Content-Type: el navegador pone el multipart con su boundary.
     const res = await fetchWithSession(path, { method: 'POST', body: formData }, {})
     if (!res.ok) throw await apiErrorFrom(res)
@@ -1051,17 +1132,17 @@ export class HttpApiClient implements ApiClient {
 
   async listEventoImages(eventId: string, kind?: 'Cover' | 'Gallery'): Promise<EventoImage[]> {
     const query = kind ? `?kind=${kind}` : ''
-    return request(`/v1/events/${eventId}/images${query}`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/images${query}`)
   }
 
   async deleteEventoImage(eventId: string, imageId: string): Promise<void> {
-    return request(`/v1/events/${eventId}/images/${imageId}`, { method: 'DELETE' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/images/${encodeURIComponent(imageId)}`, { method: 'DELETE' })
   }
 
   // ---------- Ciudades ----------
 
   updateCiudad(eventoId: string, ciudadId: string, body: CiudadRequest): Promise<CiudadResponse> {
-    return request(`/v1/events/${eventoId}/cities/${ciudadId}`, {
+    return request(`/v1/events/${encodeURIComponent(eventoId)}/cities/${encodeURIComponent(ciudadId)}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     })
@@ -1082,21 +1163,21 @@ export class HttpApiClient implements ApiClient {
   }
 
   checkIn(eventId: string, qrCode: string): Promise<CheckInResponse> {
-    return request(`/v1/convocatorias/events/${eventId}/check-ins`, {
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/check-ins`, {
       method: 'POST',
       body: JSON.stringify({ qrCode }),
     })
   }
 
   checkInByRegistration(eventId: string, registrationId: string): Promise<CheckInResponse> {
-    return request(`/v1/convocatorias/events/${eventId}/check-ins/by-registration`, {
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/check-ins/by-registration`, {
       method: 'POST',
       body: JSON.stringify({ registrationId }),
     })
   }
 
   undoCheckIn(eventId: string, registrationId: string): Promise<void> {
-    return request(`/v1/convocatorias/events/${eventId}/check-ins/${registrationId}`, {
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/check-ins/${encodeURIComponent(registrationId)}`, {
       method: 'DELETE',
     })
   }
@@ -1105,7 +1186,7 @@ export class HttpApiClient implements ApiClient {
     eventId: string,
     params: ListDoorRegistrationsParams,
   ): Promise<DoorListResponse> {
-    return request(`/v1/convocatorias/events/${eventId}/registrations/door${query({ ...params })}`)
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/registrations/door${query({ ...params })}`)
   }
 
   listContactCampaigns(contactIds: string[]): Promise<ContactCampaignResponse[]> {
@@ -1113,7 +1194,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   getCampaign(id: string): Promise<CampaignResponse> {
-    return request(`/v1/convocatorias/campaigns/${id}`)
+    return request(`/v1/convocatorias/campaigns/${encodeURIComponent(id)}`)
   }
 
   createCampaign(body: CreateCampaignRequest): Promise<CampaignResponse> {
@@ -1124,7 +1205,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   updateCampaign(id: string, body: UpdateCampaignRequest): Promise<CampaignResponse> {
-    return request(`/v1/convocatorias/campaigns/${id}`, {
+    return request(`/v1/convocatorias/campaigns/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     })
@@ -1134,31 +1215,31 @@ export class HttpApiClient implements ApiClient {
     id: string,
     body: SelectRecipientsRequest,
   ): Promise<RecipientSelectionResponse> {
-    return request(`/v1/convocatorias/campaigns/${id}/recipients/select`, {
+    return request(`/v1/convocatorias/campaigns/${encodeURIComponent(id)}/recipients/select`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   launchCampaign(id: string, body: LaunchCampaignRequest): Promise<CampaignResponse> {
-    return request(`/v1/convocatorias/campaigns/${id}/launch`, {
+    return request(`/v1/convocatorias/campaigns/${encodeURIComponent(id)}/launch`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   cancelCampaign(id: string): Promise<CampaignResponse> {
-    return request(`/v1/convocatorias/campaigns/${id}/cancel`, { method: 'POST' })
+    return request(`/v1/convocatorias/campaigns/${encodeURIComponent(id)}/cancel`, { method: 'POST' })
   }
 
   retryCampaignFailed(id: string): Promise<CampaignResponse> {
-    return request(`/v1/convocatorias/campaigns/${id}/retry-failed`, { method: 'POST' })
+    return request(`/v1/convocatorias/campaigns/${encodeURIComponent(id)}/retry-failed`, { method: 'POST' })
   }
 
   async stageCampaignRecipientUpload(id: string, file: File): Promise<RecipientUploadResponse> {
     const formData = new FormData()
     formData.append('file', file)
-    const path = `/v1/convocatorias/campaigns/${id}/recipient-uploads`
+    const path = `/v1/convocatorias/campaigns/${encodeURIComponent(id)}/recipient-uploads`
     // Sin Content-Type: el navegador pone el multipart con su boundary.
     const res = await fetchWithSession(path, { method: 'POST', body: formData }, {})
     if (!res.ok) throw await apiErrorFrom(res)
@@ -1166,39 +1247,39 @@ export class HttpApiClient implements ApiClient {
   }
 
   confirmCampaignRecipientUpload(id: string): Promise<RecipientUploadResponse> {
-    return request(`/v1/convocatorias/campaigns/${id}/recipient-uploads/confirm`, {
+    return request(`/v1/convocatorias/campaigns/${encodeURIComponent(id)}/recipient-uploads/confirm`, {
       method: 'POST',
     })
   }
 
   sendCancellationNotice(eventId: string): Promise<CancellationNoticeResponse> {
-    return request(`/v1/convocatorias/events/${eventId}/cancellation-notice`, { method: 'POST' })
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/cancellation-notice`, { method: 'POST' })
   }
 
   getEventTracking(eventId: string): Promise<EventTrackingResponse> {
-    return request(`/v1/convocatorias/events/${eventId}/tracking`)
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/tracking`)
   }
 
   closeEventRegistrations(eventId: string): Promise<RegistrationWindowResponse> {
-    return request(`/v1/convocatorias/events/${eventId}/close-registrations`, { method: 'POST' })
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/close-registrations`, { method: 'POST' })
   }
 
   reopenEventRegistrations(eventId: string): Promise<RegistrationWindowResponse> {
-    return request(`/v1/convocatorias/events/${eventId}/reopen-registrations`, { method: 'POST' })
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/reopen-registrations`, { method: 'POST' })
   }
 
   listEventParticipants(
     eventId: string,
     params: ListParticipantsParams,
   ): Promise<PagedResponse<ParticipantResponse>> {
-    return request(`/v1/convocatorias/events/${eventId}/participants${query({ ...params })}`)
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/participants${query({ ...params })}`)
   }
 
   listCampaignRecipients(
     id: string,
     params: { page?: number; pageSize?: number },
   ): Promise<PagedResponse<ParticipantResponse>> {
-    return request(`/v1/convocatorias/campaigns/${id}/recipients${query({ ...params })}`)
+    return request(`/v1/convocatorias/campaigns/${encodeURIComponent(id)}/recipients${query({ ...params })}`)
   }
 
   async exportEventParticipantsCsv(
@@ -1212,7 +1293,7 @@ export class HttpApiClient implements ApiClient {
     // El CSV ignora la paginación: viajan solo los cinco filtros.
     const { origin, sendStatus, registered, search, campaignId } = params
     const filters = query({ origin, sendStatus, registered, search, campaignId })
-    const path = `/v1/convocatorias/events/${eventId}/participants.csv${filters}`
+    const path = `/v1/convocatorias/events/${encodeURIComponent(eventId)}/participants.csv${encodeURIComponent(filters)}`
     const res = await fetch(`${config.eventosApiUrl}${path}`, { headers }).catch(() => {
       throw new ApiError(
         'No se pudo contactar el servicio. Verifique su conexión e intente nuevamente.',
@@ -1242,11 +1323,11 @@ export class HttpApiClient implements ApiClient {
     id: string,
     params: { page?: number; pageSize?: number },
   ): Promise<PagedResponse<CampaignExclusionRow>> {
-    return request(`/v1/convocatorias/campaigns/${id}/exclusions${query({ ...params })}`)
+    return request(`/v1/convocatorias/campaigns/${encodeURIComponent(id)}/exclusions${query({ ...params })}`)
   }
 
   async getFileContentUrl(storedFileId: string): Promise<string> {
-    const res = await fetchWithSession(`/v1/files/${storedFileId}/content`, undefined, {})
+    const res = await fetchWithSession(`/v1/files/${encodeURIComponent(storedFileId)}/content`, undefined, {})
     if (!res.ok) throw await apiErrorFrom(res)
     const blob = await res.blob()
     return URL.createObjectURL(blob)
@@ -1262,71 +1343,71 @@ export class HttpApiClient implements ApiClient {
   }
 
   getNotificationBatch(batchId: string): Promise<NotificationBatch> {
-    return request(`/v1/notifications/batches/${batchId}`)
+    return request(`/v1/notifications/batches/${encodeURIComponent(batchId)}`)
   }
 
   // ---------- Sorteos ----------
 
   getRaffle(eventId: string): Promise<RaffleResponse> {
-    return request(`/v1/events/${eventId}/raffle`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle`)
   }
 
   createRaffle(eventId: string): Promise<string> {
-    return request(`/v1/events/${eventId}/raffle`, { method: 'POST' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle`, { method: 'POST' })
   }
 
   updateRaffle(eventId: string, body: UpdateRaffleRequest): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle`, { method: 'PATCH', body: JSON.stringify(body) })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle`, { method: 'PATCH', body: JSON.stringify(body) })
   }
 
   deleteRaffle(eventId: string): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle`, { method: 'DELETE' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle`, { method: 'DELETE' })
   }
 
   startRaffle(eventId: string): Promise<RaffleResponse> {
-    return request(`/v1/events/${eventId}/raffle/start`, { method: 'POST' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/start`, { method: 'POST' })
   }
 
   reopenRaffle(eventId: string): Promise<RaffleResponse> {
-    return request(`/v1/events/${eventId}/raffle/reopen`, { method: 'POST' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/reopen`, { method: 'POST' })
   }
 
   resetRaffle(eventId: string, keepExclusions = false): Promise<RaffleResponse> {
     const query = keepExclusions ? '?keepExclusions=true' : ''
-    return request(`/v1/events/${eventId}/raffle/reset${query}`, { method: 'POST' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/reset${query}`, { method: 'POST' })
   }
 
   completeRaffle(eventId: string): Promise<RaffleResponse> {
-    return request(`/v1/events/${eventId}/raffle/complete`, { method: 'POST' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/complete`, { method: 'POST' })
   }
 
   reissueRaffle(eventId: string, body: ReissueRaffleRequest): Promise<RaffleResponse> {
-    return request(`/v1/events/${eventId}/raffle/reissue`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/reissue`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   setRaffleDisplayFields(eventId: string, body: RaffleDisplayFields): Promise<RaffleResponse> {
-    return request(`/v1/events/${eventId}/raffle/display-fields`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/display-fields`, {
       method: 'PUT',
       body: JSON.stringify(body),
     })
   }
 
   setCertificateSigners(eventId: string, body: SetCertificateSignersRequest): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle/certificate-signers`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/certificate-signers`, {
       method: 'PUT',
       body: JSON.stringify(body),
     })
   }
 
   getRaffleAttendees(eventId: string): Promise<RaffleAttendeesResponse> {
-    return request(`/v1/events/${eventId}/raffle/attendees`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/attendees`)
   }
 
   setAttendeeOverride(eventId: string, body: SetAttendeeOverrideRequest): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle/attendees/overrides`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/attendees/overrides`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -1336,39 +1417,39 @@ export class HttpApiClient implements ApiClient {
     eventId: string,
     body: BulkExcludeAttendeesRequest,
   ): Promise<BulkExcludeAttendeesResponse> {
-    return request(`/v1/events/${eventId}/raffle/attendees/overrides/bulk-exclude`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/attendees/overrides/bulk-exclude`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   removeAttendeeOverride(eventId: string, identityKey: string): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle/attendees/overrides`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/attendees/overrides`, {
       method: 'DELETE',
       body: JSON.stringify({ identityKey }),
     })
   }
 
   createRaffleRound(eventId: string, body: RaffleRoundRequest): Promise<string> {
-    return request(`/v1/events/${eventId}/raffle/rounds`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/rounds`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   updateRaffleRound(eventId: string, roundId: string, body: RaffleRoundRequest): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle/rounds/${roundId}`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/rounds/${encodeURIComponent(roundId)}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     })
   }
 
   deleteRaffleRound(eventId: string, roundId: string): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle/rounds/${roundId}`, { method: 'DELETE' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/rounds/${encodeURIComponent(roundId)}`, { method: 'DELETE' })
   }
 
   createPrizes(eventId: string, body: CreatePrizesRequest): Promise<PrizeResponse[]> {
-    return request(`/v1/events/${eventId}/raffle/prizes`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -1384,7 +1465,7 @@ export class HttpApiClient implements ApiClient {
     for (const id of prizeIds) formData.append('prizeIds', id)
     // Sin Content-Type: el navegador pone el multipart con su boundary.
     const res = await fetchWithSession(
-      `/v1/events/${eventId}/raffle/prizes/image`,
+      `/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/image`,
       { method: 'POST', body: formData },
       {},
     )
@@ -1393,48 +1474,48 @@ export class HttpApiClient implements ApiClient {
   }
 
   removePrizeImage(eventId: string, prizeIds: string[]): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle/prizes/image/remove`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/image/remove`, {
       method: 'POST',
       body: JSON.stringify({ prizeIds }),
     })
   }
 
   importPrizes(eventId: string, body: ImportPrizesRequest): Promise<ImportPrizesResponse> {
-    return request(`/v1/events/${eventId}/raffle/prizes/import`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/import`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   updatePrize(eventId: string, prizeId: string, body: UpdatePrizeRequest): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle/prizes/${prizeId}`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/${encodeURIComponent(prizeId)}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     })
   }
 
   deletePrize(eventId: string, prizeId: string): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle/prizes/${prizeId}`, { method: 'DELETE' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/${encodeURIComponent(prizeId)}`, { method: 'DELETE' })
   }
 
   getPrizeEligible(eventId: string, prizeId: string, limit?: number): Promise<EligibleResponse> {
     const query = limit ? `?limit=${limit}` : ''
-    return request(`/v1/events/${eventId}/raffle/prizes/${prizeId}/eligible${query}`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/${encodeURIComponent(prizeId)}/eligible${query}`)
   }
 
   drawPrize(eventId: string, prizeId: string): Promise<PrizeResponse> {
-    return request(`/v1/events/${eventId}/raffle/prizes/${prizeId}/draw`, { method: 'POST' })
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/${encodeURIComponent(prizeId)}/draw`, { method: 'POST' })
   }
 
   drawPrizeBatch(eventId: string, prizeIds: string[]): Promise<PrizeResponse[]> {
-    return request(`/v1/events/${eventId}/raffle/prizes/draw-batch`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/draw-batch`, {
       method: 'POST',
       body: JSON.stringify({ prizeIds }),
     })
   }
 
   reinstateRaffleAttendee(eventId: string, attendeeId: string): Promise<RaffleResponse> {
-    return request(`/v1/events/${eventId}/raffle/attendees/${attendeeId}/reinstate`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/attendees/${encodeURIComponent(attendeeId)}/reinstate`, {
       method: 'POST',
     })
   }
@@ -1444,7 +1525,7 @@ export class HttpApiClient implements ApiClient {
     prizeId: string,
     body: SetPrizeDrawPresenceRequest,
   ): Promise<PrizeResponse> {
-    return request(`/v1/events/${eventId}/raffle/prizes/${prizeId}/presence`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/${encodeURIComponent(prizeId)}/presence`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -1455,7 +1536,7 @@ export class HttpApiClient implements ApiClient {
     prizeId: string,
     body: VoidPrizeDrawRequest,
   ): Promise<PrizeResponse> {
-    return request(`/v1/events/${eventId}/raffle/prizes/${prizeId}/void`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/${encodeURIComponent(prizeId)}/void`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -1473,7 +1554,7 @@ export class HttpApiClient implements ApiClient {
     formData.append('signature', body.signature, 'firma.png')
     // Sin Content-Type: el navegador pone el multipart con su boundary.
     const response = await fetchWithSession(
-      `/v1/events/${eventId}/raffle/prizes/${prizeId}/handover`,
+      `/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/${encodeURIComponent(prizeId)}/handover`,
       { method: 'POST', body: formData },
       {},
     )
@@ -1486,7 +1567,7 @@ export class HttpApiClient implements ApiClient {
     prizeId: string,
     body: ReversePrizeHandoverRequest,
   ): Promise<PrizeResponse> {
-    return request(`/v1/events/${eventId}/raffle/prizes/${prizeId}/handover/reverse`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/prizes/${encodeURIComponent(prizeId)}/handover/reverse`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -1505,33 +1586,43 @@ export class HttpApiClient implements ApiClient {
   }
 
   listRaffleParticipants(eventId: string): Promise<RaffleParticipantItem[]> {
-    return request(`/v1/events/${eventId}/raffle/participants`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/participants`)
   }
 
   getEntryRule(eventId: string): Promise<EntryRule> {
-    return request(`/v1/events/${eventId}/entry-rule`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/entry-rule`)
   }
 
   saveEntryRule(eventId: string, rule: EntryRule): Promise<EntryRule> {
-    return request(`/v1/events/${eventId}/entry-rule`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/entry-rule`, {
       method: 'PUT',
       body: JSON.stringify(rule),
     })
   }
 
   listRaffleEntries(eventId: string): Promise<EntryHistoryItem[]> {
-    return request(`/v1/events/${eventId}/entries`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/entries`)
   }
 
   listRaffleTicketHistory(eventId: string): Promise<RaffleTicketChange[]> {
-    return request(`/v1/events/${eventId}/raffle/participants/ticket-history`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/participants/ticket-history`)
   }
 
   importRaffleParticipants(
     eventId: string,
     body: ImportRaffleParticipantsRequest,
   ): Promise<ImportRaffleParticipantsResponse> {
-    return request(`/v1/events/${eventId}/raffle/participants/import`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/participants/import`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  importYouTubeComments(
+    eventId: string,
+    body: ImportYouTubeCommentsRequest,
+  ): Promise<ImportYouTubeCommentsResponse> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/participants/from-youtube`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -1542,21 +1633,21 @@ export class HttpApiClient implements ApiClient {
     registrationIdOrCode: string,
     checkedIn: boolean,
   ): Promise<RaffleParticipantItem> {
-    return request(`/v1/events/${eventId}/raffle/participants/check-in`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/participants/check-in`, {
       method: 'POST',
       body: JSON.stringify({ code: registrationIdOrCode, checkedIn }),
     })
   }
 
   bulkRaffleCheckIn(eventId: string, checkedIn: boolean): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle/participants/check-in-bulk`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/participants/check-in-bulk`, {
       method: 'POST',
       body: JSON.stringify({ checkedIn }),
     })
   }
 
   removeRaffleParticipant(eventId: string, email: string): Promise<void> {
-    return request(`/v1/events/${eventId}/raffle/participants/remove`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/raffle/participants/remove`, {
       method: 'POST',
       body: JSON.stringify({ email }),
     })
@@ -1578,7 +1669,7 @@ export class HttpApiClient implements ApiClient {
   }
 
   cancelAccountPlanRequest(id: string): Promise<PlanRequest> {
-    return request(`/v1/account/plan-requests/${id}/cancel`, {
+    return request(`/v1/account/plan-requests/${encodeURIComponent(id)}/cancel`, {
       method: 'POST',
     })
   }
@@ -1588,14 +1679,14 @@ export class HttpApiClient implements ApiClient {
   }
 
   approvePlanRequest(id: string, body?: ApprovePlanRequestInput): Promise<PlanRequest> {
-    return request(`/v1/admin/plan-requests/${id}/approve`, {
+    return request(`/v1/admin/plan-requests/${encodeURIComponent(id)}/approve`, {
       method: 'POST',
       body: JSON.stringify(body ?? {}),
     })
   }
 
   rejectPlanRequest(id: string, body: RejectPlanRequestInput): Promise<PlanRequest> {
-    return request(`/v1/admin/plan-requests/${id}/reject`, {
+    return request(`/v1/admin/plan-requests/${encodeURIComponent(id)}/reject`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -1604,44 +1695,44 @@ export class HttpApiClient implements ApiClient {
   // ---------- Ruleta de premios instantáneos en stand (S14) ----------
 
   listEventPrizeWheels(eventId: string): Promise<PrizeWheel[]> {
-    return request(`/v1/events/${eventId}/prize-wheels`)
+    return request(`/v1/events/${encodeURIComponent(eventId)}/prize-wheels`)
   }
 
   createPrizeWheel(eventId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel> {
-    return request(`/v1/events/${eventId}/prize-wheels`, {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/prize-wheels`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
   }
 
   getPrizeWheel(wheelId: string): Promise<PrizeWheel> {
-    return request(`/v1/prize-wheels/${wheelId}`)
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}`)
   }
 
   updatePrizeWheel(wheelId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel> {
-    return request(`/v1/prize-wheels/${wheelId}`, {
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}`, {
       method: 'PUT',
       body: JSON.stringify(body),
     })
   }
 
   openPrizeWheel(wheelId: string): Promise<PrizeWheel> {
-    return request(`/v1/prize-wheels/${wheelId}/open`, { method: 'POST' })
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}/open`, { method: 'POST' })
   }
 
   closePrizeWheel(wheelId: string): Promise<PrizeWheel> {
-    return request(`/v1/prize-wheels/${wheelId}/close`, { method: 'POST' })
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}/close`, { method: 'POST' })
   }
 
   deletePrizeWheel(wheelId: string): Promise<void> {
-    return request(`/v1/prize-wheels/${wheelId}`, { method: 'DELETE' })
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}`, { method: 'DELETE' })
   }
 
   identifyPrizeWheelPerson(
     wheelId: string,
     identifier: string,
   ): Promise<PrizeWheelIdentifiedPerson> {
-    return request(`/v1/prize-wheels/${wheelId}/identify`, {
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}/identify`, {
       method: 'POST',
       body: JSON.stringify({ identifier }),
     })
@@ -1652,25 +1743,25 @@ export class HttpApiClient implements ApiClient {
     requestId: string,
     identifier?: string | null,
   ): Promise<PrizeWheelSpin> {
-    return request(`/v1/prize-wheels/${wheelId}/spin`, {
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}/spin`, {
       method: 'POST',
       body: JSON.stringify({ requestId, identifier: identifier ?? null }),
     })
   }
 
   listPrizeWheelSpins(wheelId: string): Promise<PrizeWheelSpin[]> {
-    return request(`/v1/prize-wheels/${wheelId}/spins`)
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}/spins`)
   }
 
   deliverPrizeWheelSpin(wheelId: string, spinId: string): Promise<PrizeWheelSpin> {
-    return request(`/v1/prize-wheels/${wheelId}/spins/${spinId}/deliver`, {
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}/spins/${encodeURIComponent(spinId)}/deliver`, {
       method: 'POST',
     })
   }
 
   async exportPrizeWheelSpinsCsv(wheelId: string): Promise<string> {
     const res = await fetchWithSession(
-      `/v1/prize-wheels/${wheelId}/spins/export.csv`,
+      `/v1/prize-wheels/${encodeURIComponent(wheelId)}/spins/export.csv`,
       undefined,
       {},
     )
@@ -1678,15 +1769,75 @@ export class HttpApiClient implements ApiClient {
     return res.text()
   }
 
+  getInvoicePromoInfo(eventId: string): Promise<InvoicePromoInfo> {
+    return request(`/v1/invoice-promos/${encodeURIComponent(eventId)}`)
+  }
+
+  submitInvoice(eventId: string, body: SubmitInvoiceRequest): Promise<{ trackingCode: string }> {
+    const form = new FormData()
+    for (const [key, value] of Object.entries(body))
+      form.append(key, value instanceof File ? value : String(value))
+    return this.multipart(`/v1/invoice-promos/${encodeURIComponent(eventId)}/submissions`, form)
+  }
+
+  getInvoiceStatus(eventId: string, trackingCode: string): Promise<InvoiceStatusView> {
+    return request(`/v1/invoice-promos/${encodeURIComponent(eventId)}/submissions/${encodeURIComponent(trackingCode)}`)
+  }
+
+  getInvoicePromo(eventId: string): Promise<InvoicePromo> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/invoice-promo`)
+  }
+
+  saveInvoicePromo(eventId: string, promo: InvoicePromo): Promise<InvoicePromo> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/invoice-promo`, {
+      method: 'PUT',
+      body: JSON.stringify(promo),
+    })
+  }
+
+  listInvoices(eventId: string, filter: InvoiceQueueFilter): Promise<InvoiceQueue> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/invoices?status=${encodeURIComponent(filter)}`)
+  }
+
+  async getInvoiceFile(eventId: string, invoiceId: string): Promise<Blob> {
+    const res = await fetchWithSession(
+      `/v1/events/${encodeURIComponent(eventId)}/invoices/${encodeURIComponent(invoiceId)}/file`,
+      undefined,
+      {},
+    )
+    if (!res.ok) throw await apiErrorFrom(res)
+    return res.blob()
+  }
+
+  approveInvoice(
+    eventId: string,
+    invoiceId: string,
+    body: { ncf: string; amount: number; confirmHolder?: boolean },
+  ): Promise<{ tickets: number }> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/invoices/${encodeURIComponent(invoiceId)}/approve`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  async rejectInvoice(eventId: string, invoiceId: string, reason: string): Promise<void> {
+    const res = await fetchWithSession(
+      `/v1/events/${encodeURIComponent(eventId)}/invoices/${encodeURIComponent(invoiceId)}/reject`,
+      { method: 'POST', body: JSON.stringify({ reason }) },
+      { 'Content-Type': 'application/json' },
+    )
+    if (!res.ok) throw await apiErrorFrom(res)
+  }
+
   getPrizeWheelPublicInfo(wheelId: string): Promise<PrizeWheelPublicInfo> {
-    return request(`/v1/prize-wheels/${wheelId}/public-info`)
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}/public-info`)
   }
 
   registerPrizeWheelPublicPlayer(
     wheelId: string,
     body: RegisterPrizeWheelPlayerRequest,
   ): Promise<RegisterPrizeWheelPlayerResponse> {
-    return request(`/v1/prize-wheels/${wheelId}/register`, {
+    return request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}/register`, {
       method: 'POST',
       body: JSON.stringify(body),
     })
@@ -1696,7 +1847,7 @@ export class HttpApiClient implements ApiClient {
     wheelId: string,
     state: Record<string, unknown>,
   ): Promise<void> {
-    await request(`/v1/prize-wheels/${wheelId}/screen/state`, {
+    await request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}/screen/state`, {
       method: 'POST',
       body: JSON.stringify(state),
     })
@@ -1706,7 +1857,7 @@ export class HttpApiClient implements ApiClient {
     wheelId: string,
     command: Record<string, unknown>,
   ): Promise<void> {
-    await request(`/v1/prize-wheels/${wheelId}/screen/command`, {
+    await request(`/v1/prize-wheels/${encodeURIComponent(wheelId)}/screen/command`, {
       method: 'POST',
       body: JSON.stringify(command),
     })
@@ -1716,58 +1867,9 @@ export class HttpApiClient implements ApiClient {
     wheelId: string,
     onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
   ): () => void {
-    const control = new AbortController()
-    let active = true
-
-    const run = async () => {
-      while (active && !control.signal.aborted) {
-        try {
-          const res = await fetchWithSession(
-            `/v1/prize-wheels/${wheelId}/screen/stream`,
-            { signal: control.signal },
-            {},
-          )
-          if (!res.ok || !res.body) {
-            await new Promise((r) => setTimeout(r, 2000))
-            continue
-          }
-          const reader = res.body.getReader()
-          const decoder = new TextDecoder()
-          let buffer = ''
-          let eventType: 'state' | 'command' = 'state'
-
-          while (active) {
-            const { value, done } = await reader.read()
-            if (done) break
-            buffer += decoder.decode(value, { stream: true })
-            const lines = buffer.split('\n')
-            buffer = lines.pop() ?? ''
-            for (const raw of lines) {
-              const line = raw.trimEnd()
-              if (line.startsWith('event:')) {
-                const t = line.slice(6).trim()
-                if (t === 'state' || t === 'command') eventType = t
-              } else if (line.startsWith('data:')) {
-                try {
-                  const parsed = JSON.parse(line.slice(5).trim()) as Record<string, unknown>
-                  onEvent(eventType, parsed)
-                } catch {
-                  // ignorar línea mal formada
-                }
-              }
-            }
-          }
-        } catch {
-          if (!active || control.signal.aborted) break
-          await new Promise((r) => setTimeout(r, 2000))
-        }
-      }
-    }
-
-    void run()
-    return () => {
-      active = false
-      control.abort()
-    }
+    return this.openSseStream(
+      `/v1/prize-wheels/${encodeURIComponent(wheelId)}/screen/stream`,
+      onEvent,
+    )
   }
 }

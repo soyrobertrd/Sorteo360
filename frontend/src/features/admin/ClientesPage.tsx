@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
-import { Building2, Copy, LogIn, Plus } from 'lucide-react'
+import { Building2, Copy, LayoutPanelTop, LogIn, Plus, SlidersHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/api'
 import type { AccountPlanKey, CreatedPlatformAccount, PlatformAccount } from '@/api/types'
@@ -16,7 +16,9 @@ import { Field, TextInput } from '@/components/ui/Field'
 import { MenuItem } from '@/components/ui/MenuItem'
 import { Modal } from '@/components/ui/Modal'
 import { RowActionMenu } from '@/components/ui/RowActionMenu'
+import { FEATURE_CATALOGUE } from '@/features/admin/featureCatalogue'
 import { PLANES, planPorClave } from '@/features/cuenta/planes'
+import { PANTALLAS_PROPIAS } from '@/features/sorteo/pantallasEmpresa/registro'
 import { formatDate } from '@/lib/format'
 
 const cuentasKey = ['platform-accounts'] as const
@@ -37,6 +39,8 @@ export function ClientesPage() {
   const [creando, setCreando] = useState(false)
   const [creada, setCreada] = useState<CreatedPlatformAccount | null>(null)
   const [suspender, setSuspender] = useState<PlatformAccount | null>(null)
+  const [pantalla, setPantalla] = useState<PlatformAccount | null>(null)
+  const [interruptores, setInterruptores] = useState<PlatformAccount | null>(null)
 
   const cambiarEstado = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
@@ -131,6 +135,12 @@ export function ClientesPage() {
                         <MenuItem disabled={c.status !== 'Active'} onClick={() => entrar(c)}>
                           <LogIn className="h-4 w-4" /> Entrar en esta cuenta
                         </MenuItem>
+                        <MenuItem onClick={() => setPantalla(c)}>
+                          <LayoutPanelTop className="h-4 w-4" /> Pantalla a la medida
+                        </MenuItem>
+                        <MenuItem onClick={() => setInterruptores(c)}>
+                          <SlidersHorizontal className="h-4 w-4" /> Interruptores
+                        </MenuItem>
                         {c.status === 'Active' ? (
                           <MenuItem tone="danger" onClick={() => setSuspender(c)}>
                             Suspender
@@ -178,6 +188,10 @@ export function ClientesPage() {
             entrar(creada.account)
           }}
         />
+      )}
+      {pantalla && <PantallaMedidaModal cuenta={pantalla} onClose={() => setPantalla(null)} />}
+      {interruptores && (
+        <InterruptoresCuentaModal cuenta={interruptores} onClose={() => setInterruptores(null)} />
       )}
       {suspender && (
         <ConfirmDialog
@@ -328,6 +342,192 @@ function ContrasenaTemporalModal({
           </Button>
         </div>
       </div>
+    </Modal>
+  )
+}
+
+/**
+ * Asigna a una cuenta la pantalla diseñada a su medida (`pantallaPropia`). Solo la plataforma la fija:
+ * la empresa la ve, pero no puede cambiarla. Conserva el resto de la plantilla de la cuenta.
+ */
+function PantallaMedidaModal({ cuenta, onClose }: { cuenta: PlatformAccount; onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['platform-account-screen-template', cuenta.id],
+    queryFn: () => api.getAccountScreenTemplate(cuenta.id),
+  })
+  const [clave, setClave] = useState<string | null>(null)
+  const actual = clave ?? data?.customScreen ?? ''
+  const guardar = useMutation({
+    mutationFn: () =>
+      api.saveAccountScreenTemplate(cuenta.id, {
+        ...(data?.template ?? {}),
+        pantallaPropia: actual || null,
+      }),
+    onSuccess: () => {
+      toast.success(actual ? 'Pantalla a la medida asignada.' : 'Pantalla a la medida quitada.')
+      void queryClient.invalidateQueries({ queryKey: ['platform-account-screen-template', cuenta.id] })
+      onClose()
+    },
+  })
+
+  return (
+    <Modal title={`Pantalla a la medida de ${cuenta.name}`} onClose={onClose} width="sm:max-w-md">
+      {isLoading ? (
+        <Spinner />
+      ) : (
+        <div className="space-y-4">
+          {error != null && <ErrorNote error={error} />}
+          <Field
+            label="Pantalla"
+            hint="La empresa la activa en cada sorteo. Una pantalla nueva se programa en el frontend y se agrega al registro."
+          >
+            <select
+              aria-label="Pantalla a la medida"
+              value={actual}
+              onChange={(e) => setClave(e.target.value)}
+              className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            >
+              <option value="">Ninguna (pantallas de siempre)</option>
+              {Object.entries(PANTALLAS_PROPIAS).map(([k, p]) => (
+                <option key={k} value={k}>
+                  {p.etiqueta}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {guardar.error != null && <ErrorNote error={guardar.error} />}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="button" disabled={guardar.isPending} onClick={() => guardar.mutate()}>
+              {guardar.isPending ? 'Guardando…' : 'Guardar'}
+            </Button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+/**
+ * Permite a `platform-admin` activar o desactivar interruptores específicos para una cuenta
+ * (sobreescribiendo el valor global) o restaurar el valor general.
+ */
+function InterruptoresCuentaModal({
+  cuenta,
+  onClose,
+}: {
+  cuenta: PlatformAccount
+  onClose: () => void
+}) {
+  const queryClient = useQueryClient()
+  const queryKey = ['platform-account-feature-switches', cuenta.id] as const
+  const { data, isLoading, error } = useQuery({
+    queryKey,
+    queryFn: () => api.listAccountFeatureSwitches(cuenta.id),
+  })
+
+  const fijar = useMutation({
+    mutationFn: ({ key, enabled }: { key: string; enabled: boolean }) =>
+      api.setAccountFeatureSwitch(cuenta.id, key, enabled),
+    onSuccess: () => {
+      toast.success('Interruptor de la cuenta actualizado.')
+      void queryClient.invalidateQueries({ queryKey })
+    },
+  })
+
+  const limpiar = useMutation({
+    mutationFn: (key: string) => api.clearAccountFeatureSwitch(cuenta.id, key),
+    onSuccess: () => {
+      toast.success('Se restauró el valor global.')
+      void queryClient.invalidateQueries({ queryKey })
+    },
+  })
+
+  const items = (() => {
+    const map = new Map<string, { key: string; enabled: boolean; scope: 'global' | 'account' }>()
+    map.set('sorteo.dinamicas', { key: 'sorteo.dinamicas', enabled: true, scope: 'global' })
+    for (const mod of FEATURE_CATALOGUE) {
+      map.set(mod.key, { key: mod.key, enabled: true, scope: 'global' })
+      for (const feat of mod.features) {
+        map.set(feat.key, { key: feat.key, enabled: true, scope: 'global' })
+      }
+    }
+    for (const item of data ?? []) {
+      map.set(item.key, item)
+    }
+    return [...map.values()].sort((a, b) => a.key.localeCompare(b.key))
+  })()
+
+  return (
+    <Modal title={`Interruptores de ${cuenta.name}`} onClose={onClose} width="sm:max-w-lg">
+      {isLoading ? (
+        <Spinner />
+      ) : (
+        <div className="space-y-4">
+          {error != null && <ErrorNote error={error} />}
+          {fijar.error != null && <ErrorNote error={fijar.error} />}
+          {limpiar.error != null && <ErrorNote error={limpiar.error} />}
+          <p className="text-xs text-slate-500">
+            Los interruptores marcados como <strong>Cuenta</strong> prevalecen sobre la configuración
+            global solo para este cliente.
+          </p>
+          <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
+            {items.map((item) => (
+              <div
+                key={item.key}
+                className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700"
+              >
+                <div className="min-w-0">
+                  <div className="truncate font-mono text-xs font-semibold">{item.key}</div>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <Badge variant={item.enabled ? 'emerald' : 'slate'}>
+                      {item.enabled ? 'Encendido' : 'Apagado'}
+                    </Badge>
+                    <Badge variant={item.scope === 'account' ? 'blue' : 'slate'}>
+                      {item.scope === 'account' ? 'Cuenta' : 'Global'}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={fijar.isPending || limpiar.isPending}
+                    onClick={() => fijar.mutate({ key: item.key, enabled: !item.enabled })}
+                  >
+                    {item.enabled ? 'Apagar' : 'Encender'}
+                  </Button>
+                  {item.scope === 'account' && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={fijar.isPending || limpiar.isPending}
+                      onClick={() => limpiar.mutate(item.key)}
+                    >
+                      Usar global
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+            {data && data.length === 0 && (
+              <p className="py-4 text-center text-xs text-slate-500">
+                No hay interruptores configurados todavía.
+              </p>
+            )}
+          </div>
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cerrar
+            </Button>
+          </div>
+        </div>
+      )}
     </Modal>
   )
 }

@@ -31,8 +31,15 @@ export const API_ENTRADAS_KEY = 'api.entries'
 /** La ruleta de premios instantáneos en stand, apagada de nacimiento. */
 export const RULETA_PREMIOS_KEY = 'sorteo.prize-wheel'
 
+/** El portal público de facturas, apagado de nacimiento; además exige el ponderado. */
+export const FACTURAS_KEY = 'sorteo.invoices'
+
 export type NacidaApagadaKey =
-  EstiloClasicoKey | typeof PONDERADO_KEY | typeof API_ENTRADAS_KEY | typeof RULETA_PREMIOS_KEY
+  | EstiloClasicoKey
+  | typeof PONDERADO_KEY
+  | typeof API_ENTRADAS_KEY
+  | typeof RULETA_PREMIOS_KEY
+  | typeof FACTURAS_KEY
 
 export const estiloClasicoActivo = (stored: StoredSwitches, key: NacidaApagadaKey): boolean =>
   stored.get(key)?.enabled === true

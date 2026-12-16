@@ -15,7 +15,9 @@ export interface GrupoRemoto {
 }
 
 /** Lo que la consola publica: lo que se ve y lo que el control remoto puede pedir. */
-export interface EstadoRemoto {
+// `type` y no `interface`: un alias sí es asignable a `Record<string, unknown>`, que es lo que
+// recibe el predicado `esEstadoRemoto`.
+export type EstadoRemoto = {
   tablero: EstadoTablero
   grupos: GrupoRemoto[]
   grupoActual: string | null
@@ -37,6 +39,18 @@ export function esComando(d: Record<string, unknown>): d is ComandoRemoto {
   )
 }
 
+export function esEstadoRemoto(d: Record<string, unknown>): d is EstadoRemoto {
+  return (
+    typeof d.tablero === 'object' &&
+    d.tablero !== null &&
+    Array.isArray(d.grupos) &&
+    (d.grupoActual === null || typeof d.grupoActual === 'string') &&
+    typeof d.enLote === 'number' &&
+    typeof d.puedeSortear === 'boolean' &&
+    (d.motivo === null || typeof d.motivo === 'string')
+  )
+}
+
 /** Escucha el canal del sorteo. `onComando` solo lo pasa la consola. */
 export function useCanalEnVivo(
   eventId: string,
@@ -50,7 +64,7 @@ export function useCanalEnVivo(
   useEffect(() => {
     if (!eventId) return
     return api.openScreenStream(eventId, (tipo, datos) => {
-      if (tipo === 'state') setEstado(datos as unknown as EstadoRemoto)
+      if (tipo === 'state' && esEstadoRemoto(datos)) setEstado(datos)
       else if (esComando(datos)) comandoRef.current?.(datos)
     })
   }, [eventId])

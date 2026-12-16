@@ -14,6 +14,7 @@ import type {
 } from '@/api/types'
 import { RuletaAnimacion } from '@/features/sorteo/components/RuletaAnimacion'
 import { QrCodeCanvas } from './QrCodeCanvas'
+import { TarjetaRaspaYGana } from './TarjetaRaspaYGana'
 import { categoryCanvasColor, segmentsToWheelItems, usePrizeWheel } from './hooks'
 
 export function RuletaStandPage() {
@@ -36,6 +37,10 @@ export function RuletaStandPage() {
   const spinLockRef = useRef(false)
   const pendingRequestIdRef = useRef<string | null>(null)
   const inputRef = useRef<HTMLInputElement | null>(null)
+
+  const [modoStand, setModoStand] = useState<'ruleta' | 'raspa'>(() =>
+    new URLSearchParams(window.location.search).get('modo') === 'raspa' ? 'raspa' : 'ruleta',
+  )
 
   const wheelItems = useMemo(() => (wheel ? segmentsToWheelItems(wheel.segments) : []), [wheel])
 
@@ -245,7 +250,7 @@ export function RuletaStandPage() {
 
   if (isLoading || !wheel) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center">
+      <div className="min-h-dvh bg-slate-950 text-white flex items-center justify-center">
         Cargando stand de ruleta...
       </div>
     )
@@ -264,7 +269,7 @@ export function RuletaStandPage() {
 
   return (
     <div
-      className="h-screen overflow-hidden text-white flex flex-col select-none"
+      className="h-dvh overflow-hidden text-white flex flex-col select-none"
       style={{ background: STAND_BACKGROUND }}
     >
       <header className="shrink-0 flex items-center justify-between px-10 pt-6">
@@ -323,15 +328,45 @@ export function RuletaStandPage() {
           aria-label="Girar ruleta"
           data-testid="stand-wheel-trigger"
         >
-          <RuletaAnimacion
-            participantes={wheelItems}
-            winner={winnerItem}
-            running={spinning}
-            onComplete={handleAnimationComplete}
-            duracionSec={4}
-            sizePx={standSize}
-            sliceColors={sliceColors}
-          />
+          <div className="flex flex-col items-center gap-4">
+            <div className="flex items-center gap-2 rounded-full bg-white/10 p-1 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setModoStand('ruleta')}
+                className={`rounded-full px-3 py-1 transition ${
+                  modoStand === 'ruleta' ? 'bg-white text-slate-900' : 'text-white/80 hover:text-white'
+                }`}
+              >
+                Ruleta
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoStand('raspa')}
+                className={`rounded-full px-3 py-1 transition ${
+                  modoStand === 'raspa' ? 'bg-white text-slate-900' : 'text-white/80 hover:text-white'
+                }`}
+              >
+                Raspa y gana
+              </button>
+            </div>
+            {modoStand === 'raspa' ? (
+              <TarjetaRaspaYGana
+                winner={winnerItem}
+                active={spinning}
+                onComplete={handleAnimationComplete}
+              />
+            ) : (
+              <RuletaAnimacion
+                participantes={wheelItems}
+                winner={winnerItem}
+                running={spinning}
+                onComplete={handleAnimationComplete}
+                duracionSec={4}
+                sizePx={standSize}
+                sliceColors={sliceColors}
+              />
+            )}
+          </div>
         </div>
 
         <div className="w-full max-w-md space-y-6">

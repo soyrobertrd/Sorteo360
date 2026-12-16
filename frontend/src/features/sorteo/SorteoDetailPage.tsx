@@ -62,6 +62,7 @@ import {
   useReopenRaffle,
   useSaveRaffleRound,
   useUpdateRaffle,
+  useScreenTemplate,
 } from './hooks'
 import type { RaffleChanges } from './raffleRequest'
 import {
@@ -85,9 +86,13 @@ import { ViewModeToggle, type ViewMode } from '@/components/ui/ViewModeToggle'
 import { CamposVisiblesCard } from './components/CamposVisiblesCard'
 import { SorteosVinculadosCard } from './components/SorteosVinculadosCard'
 import { DisenoPantallaCard } from './components/DisenoPantallaCard'
+import { ModulosPantallaCard } from './components/ModulosPantallaCard'
+import { conDiseno, disenoDe, disenoDePlantilla } from './diseno'
+import { pantallaPropiaDe } from './pantallasEmpresa/registro'
 import { ConexionesCard } from './components/ConexionesCard'
 import { PuertasCard } from './components/PuertasCard'
 import { ProveedoresCard } from './components/ProveedoresCard'
+import { PuntualidadCard } from './components/PuntualidadCard'
 import { QuienesParticipanCard } from './components/QuienesParticipanCard'
 import { TipoDeSorteoCard } from './components/TipoDeSorteoCard'
 import { muestraSeccion } from './tiposDeSorteo'
@@ -143,6 +148,11 @@ const RevertirEntregaModal = lazy(() =>
 const VoidDrawModal = lazy(() =>
   import('./components/VoidDrawModal').then((m) => ({ default: m.VoidDrawModal })),
 )
+const DinamicasAvanzadasPanel = lazy(() =>
+  import('./components/DinamicasAvanzadasPanel').then((m) => ({
+    default: m.DinamicasAvanzadasPanel,
+  })),
+)
 import { csvCell } from '../../lib/csvCell'
 
 const menuItemClass =
@@ -150,7 +160,7 @@ const menuItemClass =
 
 type Grupo = 'reglas' | 'pantalla' | 'acta'
 
-const PESTANAS = ['premios', 'participantes', 'proveedores', 'ganadores', 'reglas'] as const
+const PESTANAS = ['premios', 'participantes', 'proveedores', 'ganadores', 'dinamicas', 'reglas'] as const
 
 const GANADORES_POR_PAGINA = 50
 type Pestana = (typeof PESTANAS)[number]
@@ -166,6 +176,11 @@ export function SorteoDetailPage() {
   const { data: sorteo, isLoading, error } = useRaffle(eventId)
   const { data: evento } = useEvento(eventId)
   const canWrite = useCan(ROLES.rafflesWrite)
+  const { data: plantillaEmpresa } = useScreenTemplate()
+  const pantallaPropiaEmpresa = pantallaPropiaDe(
+    disenoDe(sorteo).pantallaPropia ?? plantillaEmpresa?.customScreen,
+  )
+  const esSoporte = useCan(ROLES.platformAdmin).allowed
   const [excluirEnLote, setExcluirEnLote] = useState(false)
   const canDraw = useCan(ROLES.rafflesDraw)
   const updateRaffle = useUpdateRaffle(eventId)
@@ -634,7 +649,7 @@ export function SorteoDetailPage() {
                 <MenuItem
                   onClick={() => {
                     setShowSecondaryMenu(false)
-                    window.open('/scanner', '_blank')
+                    window.open('/scanner', '_blank', 'noopener,noreferrer')
                   }}
                 >
                   <Smartphone className="h-4 w-4" /> Terminal escáner QR
@@ -751,6 +766,7 @@ export function SorteoDetailPage() {
               { key: 'participantes', label: `Participantes (${totalParticipantes})` },
               ...(canWrite.allowed ? [{ key: 'proveedores' as const, label: 'Proveedores' }] : []),
               { key: 'ganadores', label: `Ganadores (${ganadores.length})` },
+              { key: 'dinamicas', label: 'Dinámicas' },
               { key: 'reglas', label: 'Configuración' },
             ]}
           />
@@ -1178,6 +1194,12 @@ export function SorteoDetailPage() {
             </div>
           )}
 
+          {activeTab === 'dinamicas' && (
+            <Suspense fallback={<Spinner />}>
+              <DinamicasAvanzadasPanel eventId={eventId} canEdit={canWrite.allowed} />
+            </Suspense>
+          )}
+
           {/* Tab 4: Reglas & Auditoría */}
           {activeTab === 'reglas' && (
             <div className="flex flex-col gap-4">
@@ -1327,6 +1349,14 @@ export function SorteoDetailPage() {
                   />
 
                   {muestraSeccion(sorteo.kind, 'elegibilidad') && (
+                    <PuntualidadCard
+                      sorteo={sorteo}
+                      canEdit={canWrite.allowed && sorteo.state === 'draft'}
+                      onSave={saveChanges}
+                    />
+                  )}
+
+                  {muestraSeccion(sorteo.kind, 'elegibilidad') && (
                     <QuienesParticipanCard
                       sorteo={sorteo}
                       canEdit={canWrite.allowed && sorteo.state !== 'completed'}
@@ -1339,6 +1369,31 @@ export function SorteoDetailPage() {
                     sorteo={sorteo}
                     canEdit={canWrite.allowed && sorteo.state !== 'completed'}
                     onSave={saveChanges}
+                  />
+                  <ModulosPantallaCard
+                    diseno={disenoDe(sorteo)}
+                    canEdit={canWrite.allowed && sorteo.state !== 'completed'}
+                    onChange={(cambio) => saveChanges({ displaySettings: conDiseno(sorteo, cambio) })}
+                    onAplicarCliente={
+                      esSoporte
+                        ? (displaySettings) => saveChanges({ displaySettings })
+                        : undefined
+                    }
+                    onUsarPlantilla={
+                      plantillaEmpresa
+                        ? () => saveChanges({ displaySettings: disenoDePlantilla(plantillaEmpresa.template) as Record<string, unknown> })
+                        : undefined
+                    }
+                    pantallaPropia={
+                      pantallaPropiaEmpresa
+                        ? {
+                            definicion: pantallaPropiaEmpresa,
+                            activa: Boolean(disenoDe(sorteo).usarPantallaPropia),
+                            onToggle: (activa) =>
+                              saveChanges({ displaySettings: conDiseno(sorteo, { usarPantallaPropia: activa }) }),
+                          }
+                        : undefined
+                    }
                   />
                 </div>
 

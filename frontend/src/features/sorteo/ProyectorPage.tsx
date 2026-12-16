@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { UserCheck } from 'lucide-react'
 import { IconoPremio } from '@/components/icons/sorteo360'
@@ -10,10 +10,13 @@ import { TableroGanadores } from './components/TableroGanadores'
 import { fireBurst, fireConfetti } from './confetti'
 import { textoDeBoletos } from './boleto'
 import { useEvento } from '@/features/eventos/hooks'
-import { usePrizeEligible, useRaffle, useRaffleParticipants } from './hooks'
+import { usePrizeEligible, useRaffle, useRaffleParticipants, useScreenTemplate } from './hooks'
+import { disenoDe, moduloVisible, textoDePantalla } from './diseno'
+import { pantallaPropiaDe, type DatosPantallaPropia } from './pantallasEmpresa/registro'
 import { prizesOf, sinPuerta } from './raffleView'
 import { abrirCanalProyector, type MensajeProyector, type SenalProyector } from './proyeccion'
 import { FotoPremio } from './components/FotoPremio'
+import { QrCodeCanvas } from '@/features/ruleta-stand/QrCodeCanvas'
 
 /**
  * La pantalla del salón: solo lo que ve el público, sin un botón. La maneja la consola del
@@ -33,16 +36,36 @@ export function ProyectorPage() {
   })
   const [presente, setPresente] = useState(false)
   const { data: evento } = useEvento(eventId)
-  const { data: sorteo } = useRaffle(eventId)
+  // El registro por QR es del evento dueño del padrón (el padre, en un sorteo de un evento).
+  const { data: padre } = useEvento(evento?.parentEventId ?? '')
+  const dueno = evento?.parentEventId ? padre : evento
+  // Con el QR a la vista la gente entra desde su teléfono: se relee para que el contador suba.
+  // shortcut: baja el padrón entero cada 10 s; con miles de personas, un endpoint de solo conteo.
+  const [releer, setReleer] = useState<number | false>(false)
+  const { data: sorteo } = useRaffle(eventId, releer)
+  const { data: plantilla } = useScreenTemplate()
+  const diseno = sorteo ? disenoDe(sorteo) : undefined
+  const ve = (id: string) => moduloVisible(diseno, 'proyector', id)
   const premios = sorteo ? prizesOf(sorteo) : []
   const siguiente = premios.find((p) => p.state === 'undrawn')
   // La tómbola existe solo en curso; antes se cuentan quienes ya pueden participar.
-  const { data: tombola } = usePrizeEligible(eventId, siguiente?.id, false, 1)
-  const { data: participantes } = useRaffleParticipants(eventId)
+  const { data: tombola } = usePrizeEligible(eventId, siguiente?.id, false, 1, releer)
+  const { data: participantes } = useRaffleParticipants(eventId, releer)
   const presentes = (participantes ?? []).filter(
     (p) => p.checkedIn || (sorteo && sinPuerta(sorteo)),
   ).length
-  const fondo = (() => {
+  // Solo si quien se registra entra de verdad al bombo: sin exigir check-in y con premios por sortear.
+  const registroAbierto = Boolean(
+    ve('qrRegistro') &&
+    sorteo && sinPuerta(sorteo) && siguiente && dueno?.id && dueno.modules?.includes('walk_ins'),
+  )
+  const intervalo = registroAbierto && estado.tipo === 'espera' ? 10_000 : false
+  useEffect(() => {
+    setReleer(intervalo)
+  }, [intervalo])
+  const en = new URLSearchParams(window.location.search).get('lang') === 'en'
+  const enlaceRegistro = dueno?.id ? `${window.location.origin}/inscripcion/${dueno.id}` : ''
+  const fondo = !ve('fondo') ? '' : (() => {
     try {
       return localStorage.getItem('sorteo360_bg') ?? ''
     } catch {
@@ -84,7 +107,7 @@ export function ProyectorPage() {
 
   if (account && !account.features.projector) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white p-6">
+      <div className="min-h-dvh flex items-center justify-center bg-slate-950 text-white p-6">
         <div className="max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 text-center space-y-4">
           <h1 className="text-xl font-extrabold">Modo proyector no incluido</h1>
           <p className="text-sm text-slate-300">
@@ -140,6 +163,57 @@ export function ProyectorPage() {
     },
   ].filter((c) => c.valor > 0)
 
+  const propia = diseno?.usarPantallaPropia ? pantallaPropiaDe(diseno.pantallaPropia ?? plantilla?.customScreen) : undefined
+  if (propia) {
+    const datos: DatosPantallaPropia = {
+      tipo: 'proyector',
+      fase: enEspera ? 'espera' : estado.tipo === 'presencia' ? 'premio' : estado.tipo,
+      empresa: branding.companyName,
+      logoUrl: branding.logoUrl ?? null,
+      logoOscuroUrl: branding.logoDarkUrl ?? null,
+      evento: evento?.name ?? null,
+      premio: premio
+        ? { nombre: premio.name, imagen: premio.imageUrl ?? null, patrocinador: null }
+        : null,
+      ronda: ronda ?? null,
+      ganador:
+        estado.tipo === 'ganador'
+          ? {
+              nombre: estado.visible?.nombre ?? estado.ganador.winnerName,
+              detalle:
+                (estado.visible ? estado.visible.detalle : estado.ganador.winnerCompany) ?? null,
+              identificador: estado.visible?.identificador ?? null,
+              boletos: textoDeBoletos(estado.ganador) || null,
+              grupo: estado.ganador.winnerGroup ?? null,
+              presente,
+            }
+          : null,
+      cifras: ve('cifras') ? cifras : [],
+      registro:
+        estado.tipo === 'espera' && registroAbierto
+          ? { url: enlaceRegistro, participantes: tombola?.count ?? presentes }
+          : null,
+      girando:
+        estado.tipo === 'girando'
+          ? {
+              participantes: estado.bombo,
+              ganador: estado.ganador,
+              modo: estado.modo,
+              duracionSec: estado.duracionSec,
+            }
+          : null,
+      tablero: null,
+      visible: ve,
+      texto: (id) => textoDePantalla(diseno, 'proyector', id),
+    }
+    const Pantalla = propia.Proyector
+    return (
+      <Suspense fallback={<div className="fixed inset-0 bg-brand-night" />}>
+        <Pantalla datos={datos} />
+      </Suspense>
+    )
+  }
+
   return (
     <div className="fixed inset-0 flex select-none flex-col items-center justify-center overflow-hidden bg-brand-night bg-[radial-gradient(90%_100%_at_50%_40%,var(--color-brand-deep),var(--color-brand-night))] p-6 text-white">
       {fondo && (
@@ -152,7 +226,7 @@ export function ProyectorPage() {
         </>
       )}
 
-      {(enEspera || estado.tipo === 'ganador') && (
+      {ve('adornos') && (enEspera || estado.tipo === 'ganador') && (
         <div aria-hidden className="pointer-events-none absolute inset-0">
           {(enEspera
             ? ([
@@ -176,27 +250,33 @@ export function ProyectorPage() {
         </div>
       )}
 
-      <img
-        src={branding.logoDarkUrl}
-        alt={branding.companyName}
-        className="absolute left-8 top-6 z-10 h-10 w-auto max-w-56 object-contain"
-      />
-      <p className="absolute right-8 top-8 z-10 flex items-center gap-2 text-sm font-bold text-brand-accent">
-        <span aria-hidden className="size-2.5 rounded-full bg-brand-accent" /> En vivo
-      </p>
+      {ve('logo') && (
+        <img
+          src={branding.logoDarkUrl}
+          alt={branding.companyName}
+          className="absolute left-8 top-6 z-10 h-10 w-auto max-w-56 object-contain"
+        />
+      )}
+      {ve('enVivo') && (
+        <p className="absolute right-8 top-8 z-10 flex items-center gap-2 text-sm font-bold text-brand-accent">
+          <span aria-hidden className="size-2.5 rounded-full bg-brand-accent" /> En vivo
+        </p>
+      )}
 
       <main className="relative z-10 flex w-full max-w-6xl flex-col items-center gap-8">
         {enEspera && (
           <div className="flex flex-col items-center gap-8 text-center">
-            <p className="text-2xl font-bold text-brand-accent">
-              {evento?.name ?? branding.appName}
-            </p>
+            {ve('nombreEvento') && (
+              <p className="text-2xl font-bold text-brand-accent">
+                {evento?.name ?? branding.appName}
+              </p>
+            )}
             <h1 className="max-w-4xl text-balance text-[clamp(2.5rem,7vw,6.5rem)] font-black leading-none">
               {empezado
                 ? 'El próximo premio, en unos minutos'
-                : 'El sorteo empieza en unos minutos'}
+                : textoDePantalla(diseno, 'proyector', 'espera')}
             </h1>
-            {cifras.length > 0 && (
+            {ve('cifras') && cifras.length > 0 && (
               <dl className="flex gap-16 border-t border-white/25 pt-8">
                 {cifras.map((c) => (
                   <div key={c.etiqueta} className="flex flex-col-reverse">
@@ -209,21 +289,46 @@ export function ProyectorPage() {
           </div>
         )}
 
-        {premio?.imageUrl && mostrarPremio && estado.tipo !== 'ganador' && (
+        {premio?.imageUrl && mostrarPremio && !enEspera && estado.tipo !== 'ganador' && (
           <FotoPremio
             src={premio.imageUrl}
             alt=""
             className="max-h-[28vh] max-w-[60vw] object-contain"
           />
         )}
-        {premio && mostrarPremio && estado.tipo !== 'ganador' && (
+        {premio && mostrarPremio && !enEspera && estado.tipo !== 'ganador' && (
           <h1 className="text-balance text-center text-5xl font-black tracking-tight drop-shadow-lg lg:text-7xl">
             {premio.name}
           </h1>
         )}
 
         {estado.tipo === 'espera' && !enEspera && (
-          <p className="text-2xl font-bold text-white/90">Preparando el próximo sorteo…</p>
+          <p className="text-2xl font-bold text-white/90">
+            {en ? 'Preparing next draw…' : 'Preparando el próximo sorteo…'}
+          </p>
+        )}
+
+        {estado.tipo === 'espera' && registroAbierto && (
+          <div className="flex items-center gap-6 rounded-3xl bg-white p-4 pr-8 text-brand-deep">
+            <QrCodeCanvas
+              value={enlaceRegistro}
+              size={200}
+              ariaLabel={en ? 'QR to join' : 'QR para participar'}
+            />
+            <div>
+              <p className="text-3xl font-black">
+                {en ? 'Scan & join' : 'Escanea y participa'}
+              </p>
+              <p className="mt-1 text-sm break-all text-slate-600">{enlaceRegistro}</p>
+              {!enEspera && (
+                <p className="mt-3 text-2xl font-bold tabular-nums">
+                  {tombola
+                    ? `${tombola.count} ${en ? 'in the pool' : 'en la tómbola'}`
+                    : `${presentes} ${en ? 'participants' : 'participantes'}`}
+                </p>
+              )}
+            </div>
+          </div>
         )}
 
         {estado.tipo === 'girando' && (
@@ -239,23 +344,28 @@ export function ProyectorPage() {
 
         {estado.tipo === 'ganador' && (
           <div className="flex w-full flex-col items-center gap-6 text-center">
-            {ronda && <p className="text-2xl font-bold text-brand-accent">{ronda}</p>}
-            <p className="text-3xl font-bold">Gana</p>
+            {ve('ronda') && ronda && (
+              <p className="text-2xl font-bold text-brand-accent">{ronda}</p>
+            )}
+            <p className="text-3xl font-bold">
+              {en ? 'Winner' : textoDePantalla(diseno, 'proyector', 'ganador')}
+            </p>
             <div className="w-full max-w-5xl rounded-3xl bg-white px-8 py-10 shadow-2xl">
               <h2 className="text-balance text-[clamp(2.5rem,7vw,6.5rem)] font-black leading-none text-brand-deep [overflow-wrap:anywhere]">
                 {estado.visible?.nombre ?? estado.ganador.winnerName}
               </h2>
-              {(estado.visible ? estado.visible.detalle : estado.ganador.winnerCompany) && (
+              {ve('detalleGanador') &&
+                (estado.visible ? estado.visible.detalle : estado.ganador.winnerCompany) && (
                 <p className="mt-4 text-2xl font-semibold text-slate-700">
                   {estado.visible ? estado.visible.detalle : estado.ganador.winnerCompany}
                 </p>
               )}
-              {estado.visible?.identificador && (
+              {ve('detalleGanador') && estado.visible?.identificador && (
                 <p className="mt-2 font-mono text-xl font-bold tabular-nums text-slate-600">
                   {estado.visible.identificador}
                 </p>
               )}
-              {textoDeBoletos(estado.ganador) && (
+              {ve('boletos') && textoDeBoletos(estado.ganador) && (
                 <p className="mt-2 text-xl font-semibold tabular-nums text-slate-600">
                   {textoDeBoletos(estado.ganador)}
                 </p>
@@ -278,7 +388,7 @@ export function ProyectorPage() {
               )}
               <p className="text-4xl font-black">{estado.premio.name}</p>
             </div>
-            {presente && (
+            {ve('presencia') && presente && (
               <p className="flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-xl font-bold">
                 <UserCheck className="h-6 w-6" aria-hidden /> Presente en la sala
               </p>

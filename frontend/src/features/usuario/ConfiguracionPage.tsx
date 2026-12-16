@@ -29,6 +29,7 @@ import { ClavesApiTab } from '@/features/cuenta/ClavesApiTab'
 import { MiPlanTab } from '@/features/cuenta/MiPlanTab'
 import { ROLES } from '@/auth/roles'
 import { useAuth, useCan } from '@/auth/AuthProvider'
+import { PlantillaEmpresaCard } from '@/features/sorteo/components/PlantillaEmpresaCard'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -515,6 +516,7 @@ export function ConfiguracionPage() {
               </form>
             </Card>
           )}
+          {activeTab === 'marca' && <PlantillaEmpresaCard />}
 
           {/* PESTAÑA 1: DATOS PERSONALES */}
           {activeTab === 'perfil' && (

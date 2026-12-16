@@ -1,6 +1,16 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Building2, Scale, Smartphone, Timer, Truck, WifiOff } from 'lucide-react'
+import {
+  BadgeCheck,
+  Building2,
+  Gamepad2,
+  Receipt,
+  Scale,
+  Smartphone,
+  Timer,
+  Truck,
+  WifiOff,
+} from 'lucide-react'
 import {
   IconoActa,
   IconoCheckInQr,
@@ -71,9 +81,27 @@ const FUNCIONES: FuncionItem[] = [
   },
   {
     icono: <IconoMarca size={20} aria-hidden />,
-    titulo: 'Con tu diseño',
+    titulo: 'Con tu diseño, o uno hecho a tu medida',
     texto:
-      'Tus colores, tu tipografía, tu logo y el marco de tu evento en la pantalla, los gafetes y los certificados.',
+      'Tus colores, tu tipografía, tu logo y el marco de tu evento. Eliges qué muestra cada pantalla y qué dice, y si lo pides, diseñamos una pantalla solo para tu empresa.',
+  },
+  {
+    icono: <Gamepad2 size={20} aria-hidden />,
+    titulo: 'Más que una rifa',
+    texto:
+      'Bingo, trivia en vivo, pasaporte de estaciones, álbum de piezas, pozo acumulado, pronósticos, encuesta que da entrada y amigo secreto con un enlace por persona.',
+  },
+  {
+    icono: <Receipt size={20} aria-hidden />,
+    titulo: 'Boletos por compra, factura o puntos',
+    texto:
+      'Cada factura o compra suma boletos con tu regla y cada boleto queda en el padrón. También hay ruleta de premios instantáneos para el stand.',
+  },
+  {
+    icono: <BadgeCheck size={20} aria-hidden />,
+    titulo: 'Verificable por cualquiera',
+    texto:
+      'Cada sorteo publica un certificado con su huella: cualquier participante comprueba en línea que el resultado es el que se sorteó.',
   },
   {
     icono: <Smartphone size={20} aria-hidden />,
@@ -223,7 +251,7 @@ export function LandingPage() {
               >
                 <div
                   aria-hidden
-                  className="flex h-24 items-center justify-center bg-linear-to-br from-brand-night to-brand text-4xl font-black text-white/80"
+                  className="flex h-24 items-center justify-center bg-brand-deep text-4xl font-black tabular-nums text-white/85"
                 >
                   {String(i + 1).padStart(2, '0')}
                 </div>
@@ -261,6 +289,21 @@ export function LandingPage() {
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+
+      <section id="gratis" className="scroll-mt-6 border-y border-border bg-card">
+        <div className={`${seccion} flex flex-wrap items-center justify-between gap-6`}>
+          <div className="max-w-2xl">
+            <h2 className={tituloSeccion}>¿Solo necesitas sortear algo ahora?</h2>
+            <p className="mt-3 leading-relaxed text-muted-foreground">
+              Las herramientas gratis (ruleta, bombo, nombres pasando, amigo secreto y equipos) no
+              piden cuenta. Escribes los nombres y sorteas.
+            </p>
+          </div>
+          <Link to="/sorteo-gratis" className={ctaContorno}>
+            Probar un sorteo gratis
+          </Link>
         </div>
       </section>
 

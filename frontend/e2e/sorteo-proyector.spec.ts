@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { abrir, lanzar, salir } from './sorteo.helpers'
+import { abrir, girar, lanzar, salir } from './sorteo.helpers'
 
 // Desde el Inicio, "Modo proyector" abre la pantalla del público y deja la consola en esta pestaña.
-// Sin consola, el proyector se queda en "El sorteo empieza en unos minutos".
+// Antes del primer premio se queda la portadilla sola; que al girar salga el ganador prueba que
+// la consola está conectada.
 test('desde el Inicio, el modo proyector abre el proyector y la consola', async ({
   page,
   context,
@@ -23,7 +24,10 @@ test('desde el Inicio, el modo proyector abre el proyector y la consola', async 
 
   await expect(proyector).toHaveURL(/\/proyector\/ev-0001$/)
   await expect(page).toHaveURL(/\/sorteos\/ev-0001\/ejecutar$/)
-  await expect(proyector.getByText('Preparando el próximo sorteo…')).toBeVisible({
-    timeout: 60_000,
-  })
+  await expect(proyector.getByRole('heading', { level: 1 })).toHaveText(
+    'El sorteo empieza en unos minutos',
+    { timeout: 60_000 },
+  )
+  await girar(page)
+  await expect(proyector.getByText('Gana', { exact: true })).toBeVisible({ timeout: 60_000 })
 })
