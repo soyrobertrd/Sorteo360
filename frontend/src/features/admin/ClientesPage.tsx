@@ -497,7 +497,10 @@ function InterruptoresCuentaModal({
                     size="sm"
                     variant="outline"
                     disabled={fijar.isPending || limpiar.isPending}
-                    onClick={() => fijar.mutate({ key: item.key, enabled: !item.enabled })}
+                    onClick={() => {
+                      limpiar.reset()
+                      fijar.mutate({ key: item.key, enabled: !item.enabled })
+                    }}
                   >
                     {item.enabled ? 'Apagar' : 'Encender'}
                   </Button>
@@ -507,7 +510,10 @@ function InterruptoresCuentaModal({
                       size="sm"
                       variant="ghost"
                       disabled={fijar.isPending || limpiar.isPending}
-                      onClick={() => limpiar.mutate(item.key)}
+                      onClick={() => {
+                        fijar.reset()
+                        limpiar.mutate(item.key)
+                      }}
                     >
                       Usar global
                     </Button>

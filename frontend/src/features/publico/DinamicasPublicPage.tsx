@@ -65,8 +65,11 @@ export function DinamicasPublicPage() {
   const [urns, setUrns] = useState<{ id: string; name: string; description?: string | null; totalTicketsInUrn: number; participantsCount: number }[]>([])
   const [allocations, setAllocations] = useState<Record<string, number>>({})
 
-  // Referidos
+  // Referidos y NPS
   const [referrerCode, setReferrerCode] = useState('')
+  const [npsPrompt, setNpsPrompt] = useState(
+    '¿Qué tan probable es que nos recomiendes a un amigo o colega?',
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -114,6 +117,15 @@ export function DinamicasPublicPage() {
           if (cancelled) return
           setPickemTitle(r.title)
           setPickemMatches(r.matches)
+        })
+        .catch((e) => {
+          if (!cancelled) setError(e)
+        })
+    } else if (mod === 'nps') {
+      dinamicasApi
+        .getNpsConfigPublic(eventId)
+        .then((r) => {
+          if (!cancelled && r.questionPrompt) setNpsPrompt(r.questionPrompt)
         })
         .catch((e) => {
           if (!cancelled) setError(e)
@@ -373,7 +385,7 @@ export function DinamicasPublicPage() {
       {mod === 'nps' && (
         <Card className="space-y-4 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
           <h2 className="text-base font-extrabold">Encuesta rápida — Responde y participa</h2>
-          <p className="text-sm text-slate-600">¿Del 0 al 10, qué tan probable es que nos recomiendes?</p>
+          <p className="text-sm text-slate-600">{npsPrompt}</p>
           <div className="grid grid-cols-11 gap-1">
             {Array.from({ length: 11 }, (_, n) => (
               <button
@@ -591,6 +603,9 @@ export function AngelitoRevealPage() {
 
   useEffect(() => {
     let cancelled = false
+    setData(null)
+    setError(null)
+    setRevealed(false)
     dinamicasApi
       .revealSecretSanta(token)
       .then((res) => {

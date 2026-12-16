@@ -59,6 +59,9 @@ public sealed class PersistentModality<T, TState>(string kind, Func<T, TState> s
         }
     }
 
+    /// <summary>Restaura el objeto en memoria si una operación posterior (p. ej. ImportAsync) falló antes de guardar.</summary>
+    public void RestoreInMemory(string key, T value) => _live[key] = value;
+
     /// <summary>Guarda lo que quedó tras operar sobre <paramref name="value"/>.</summary>
     public async Task SaveAsync(IModalityStateStore store, string key, T value, DateTimeOffset now, CancellationToken cancellationToken)
     {

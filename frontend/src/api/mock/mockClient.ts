@@ -699,6 +699,7 @@ export class MockApiClient implements ApiClient {
         raffleOverrides: Record<string, MockAttendeeOverride[]>
         frozenAttendees: Record<string, RaffleAttendeeResponse[]>
         featureSwitches: FeatureSwitchResponse[]
+        accountFeatureOverrides: Array<[string, Array<[string, boolean]>]>
         pendingSignups: Record<string, SignupRequest & { expiresAt: number }>
         activatedEmails: string[]
         raffleParticipants: Record<string, RaffleParticipantItem[]>
@@ -724,6 +725,12 @@ export class MockApiClient implements ApiClient {
       // administrador los ve (2026-11-19); lo que apagó una persona se respeta.
       if (Array.isArray(saved.featureSwitches))
         this.featureSwitches = saved.featureSwitches.filter((r) => r.changedAt !== null)
+      if (Array.isArray(saved.accountFeatureOverrides)) {
+        this.accountFeatureOverrides.clear()
+        for (const [accId, entries] of saved.accountFeatureOverrides) {
+          this.accountFeatureOverrides.set(accId, new Map(entries))
+        }
+      }
       if (saved.pendingSignups) this.pendingSignups = saved.pendingSignups
       if (Array.isArray(saved.activatedEmails)) this.activatedEmails = saved.activatedEmails
       if (saved.raffleParticipants) this.raffleParticipants = saved.raffleParticipants
@@ -756,6 +763,10 @@ export class MockApiClient implements ApiClient {
           raffleOverrides: this.raffleOverrides,
           frozenAttendees: this.frozenAttendees,
           featureSwitches: this.featureSwitches,
+          accountFeatureOverrides: [...this.accountFeatureOverrides.entries()].map(([accId, m]) => [
+            accId,
+            [...m.entries()],
+          ]),
           pendingSignups: this.pendingSignups,
           activatedEmails: this.activatedEmails,
           raffleParticipants: this.raffleParticipants,
@@ -2688,6 +2699,7 @@ export class MockApiClient implements ApiClient {
     const overrides = this.accountFeatureOverrides.get(accountId) ?? new Map<string, boolean>()
     overrides.set(clean, enabled)
     this.accountFeatureOverrides.set(accountId, overrides)
+    this.persistState()
     return { key: clean, enabled, scope: 'account' }
   }
 
@@ -2695,6 +2707,7 @@ export class MockApiClient implements ApiClient {
     await this.delay()
     this.assertPlatformAdmin()
     this.accountFeatureOverrides.get(accountId)?.delete(key.trim().toLowerCase())
+    this.persistState()
   }
 
   async listAccountAssets(): Promise<AccountAsset[]> {

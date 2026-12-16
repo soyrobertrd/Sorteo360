@@ -216,20 +216,22 @@ public sealed class RetailPromoModalitiesEndpoints : IEndpoint
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
+        if (string.IsNullOrWhiteSpace(request.FullName))
+            return new BaseError("Debe indicar el nombre completo.", "ALBUM_NAME_REQUIRED", ErrorKind.Invalid).ToProblem();
+
         var album = await Albums.GetAsync(store, eventId.ToString(), cancellationToken);
         if (album is null)
             return new BaseError("El álbum coleccionable no está configurado.", "ALBUM_NOT_CONFIGURED", ErrorKind.NotFound).ToProblem();
 
+        CollectibleAlbumTracker.State before;
         Result<(int CollectedCount, int TotalPieces, bool Completed), BaseError> res;
         AlbumProgressView board;
         lock (album)
         {
+            before = album.Snapshot();
             res = album.ClaimPiece(request.Email, request.PieceId);
             board = album.GetBoard(request.Email);
         }
-
-        if (string.IsNullOrWhiteSpace(request.FullName))
-            return new BaseError("Debe indicar el nombre completo.", "ALBUM_NAME_REQUIRED", ErrorKind.Invalid).ToProblem();
 
         if (res.IsFailure)
             return res.Error.ToProblem();
@@ -241,7 +243,10 @@ public sealed class RetailPromoModalitiesEndpoints : IEndpoint
                 [new RaffleParticipantInput(FullName: request.FullName.Trim(), Email: request.Email.Trim().ToLowerInvariant(), Department: "AlbumCompleto", Tickets: 1)],
                 false, true, "collectible_album", clock.GetUtcNow(), cancellationToken, bypassAccountFilter: true);
             if (imported.IsFailure)
+            {
+                Albums.RestoreInMemory(eventId.ToString(), CollectibleAlbumTracker.Restore(before));
                 return imported.Error.ToProblem();
+            }
         }
 
         await Albums.SaveAsync(store, eventId.ToString(), album, clock.GetUtcNow(), cancellationToken);
@@ -354,8 +359,10 @@ public sealed class RetailPromoModalitiesEndpoints : IEndpoint
         if (vault is null)
             return new BaseError("No hay promoción de códigos PIN activa en este evento.", "PIN_PROMO_NOT_ACTIVE", ErrorKind.NotFound).ToProblem();
 
+        PromoPinVault.State before;
         lock (vault)
         {
+            before = vault.Snapshot();
             var check = vault.Redeem(request.Pin, request.Email);
             if (check.IsFailure)
                 return check.Error.ToProblem();
@@ -373,7 +380,10 @@ public sealed class RetailPromoModalitiesEndpoints : IEndpoint
             cancellationToken: cancellationToken,
             bypassAccountFilter: true);
         if (added.IsFailure)
+        {
+            PinVaults.RestoreInMemory(eventId.ToString(), PromoPinVault.Restore(before));
             return added.Error.ToProblem();
+        }
 
         await PinVaults.SaveAsync(store, eventId.ToString(), vault, clock.GetUtcNow(), cancellationToken);
 

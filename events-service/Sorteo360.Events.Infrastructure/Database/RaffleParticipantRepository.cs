@@ -672,22 +672,58 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
                 return Result.Success<int, BaseError>(next);
             }
 
-            await transaction.RollbackAsync(cancellationToken);
-
+            // Inserta dentro de la misma transacción con AcquireRosterLockAsync: dos peticiones
+            // concurrentes para un correo nuevo se serializan y acumulan boletos sin pisarse.
             var initialTickets = Math.Min(deltaTickets, RaffleParticipant.MaxTickets);
-            var imported = await ImportAsync(
-                rosterId,
-                [new RaffleParticipantInput(FullName: fullName.Trim(), Email: cleanEmail, Department: department, Tickets: initialTickets)],
-                replaceExisting: false,
-                markCheckedIn: true,
-                source: source,
-                now: now,
-                cancellationToken: cancellationToken,
-                bypassAccountFilter: bypassAccountFilter,
-                allowOverPlanLimit: allowOverPlanLimit);
-            return imported.IsFailure
-                ? Result.Failure<int, BaseError>(imported.Error)
-                : Result.Success<int, BaseError>(initialTickets);
+            var normalizedSource = string.IsNullOrWhiteSpace(source) ? "manual" : source.Trim().ToLowerInvariant();
+            var usedQrCodes = (await _context.RaffleParticipants.AsNoTracking()
+                    .Where(p => p.EventId == rosterId)
+                    .Select(p => p.QrCode)
+                    .ToListAsync(cancellationToken))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var usedTicketNumbers = (await _context.RaffleParticipants.AsNoTracking()
+                    .Where(p => p.EventId == rosterId && p.TicketNumber != null)
+                    .Select(p => p.TicketNumber!)
+                    .ToListAsync(cancellationToken))
+                .ToHashSet(StringComparer.Ordinal);
+
+            var identityKey = PersonIdentity.KeyFor(cleanEmail, null)!;
+            var created = new RaffleParticipantData
+            {
+                Id = Guid.NewGuid(),
+                EventId = rosterId,
+                FullName = fullName.Trim(),
+                EmailNormalized = cleanEmail,
+                IdentityKey = identityKey,
+                Department = NormalizeNullable(department),
+                QrCode = ResolveUniqueQrCode(null, usedQrCodes),
+                TicketNumber = TicketNumberGenerator.NextUnique(usedTicketNumbers),
+                Tickets = initialTickets,
+                CheckedIn = true,
+                CheckedInAt = now,
+                Source = normalizedSource,
+                CreatedAt = now,
+                UpdatedAt = now,
+            };
+            _context.RaffleParticipants.Add(created);
+            if (initialTickets != 1)
+            {
+                _context.RaffleTicketChanges.Add(new RaffleTicketChangeData
+                {
+                    Id = Guid.NewGuid(),
+                    EventId = rosterId,
+                    IdentityKey = identityKey,
+                    FullName = created.FullName,
+                    PreviousTickets = 0,
+                    NewTickets = initialTickets,
+                    Source = normalizedSource,
+                    ChangedAt = now,
+                });
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Result.Success<int, BaseError>(initialTickets);
         });
 
     /// <summary>Busca por identificador, código QR, código de empleado o correo normalizado.</summary>

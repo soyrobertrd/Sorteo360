@@ -211,8 +211,10 @@ public sealed class EngagementModalitiesEndpoints : IEndpoint
         }
 
         var tracker = Surveys.GetOrAdd(eventId, _ => new SurveyToWinTracker());
+        SurveyToWinTracker.State before;
         lock (tracker)
         {
+            before = tracker.Snapshot();
             var res = tracker.Submit(request.FullName, request.Email, request.Score, request.Comment, clock.GetUtcNow());
             if (res.IsFailure)
                 return res.Error.ToProblem();
@@ -223,7 +225,10 @@ public sealed class EngagementModalitiesEndpoints : IEndpoint
             [new RaffleParticipantInput(FullName: request.FullName.Trim(), Email: request.Email.Trim().ToLowerInvariant(), Department: "EncuestaNPS", Location: $"NPS:{request.Score}", Tickets: 1)],
             false, true, "nps_survey", clock.GetUtcNow(), cancellationToken, bypassAccountFilter: true);
         if (imported.IsFailure)
+        {
+            Surveys[eventId] = SurveyToWinTracker.Restore(before);
             return imported.Error.ToProblem();
+        }
 
         return Results.Ok(new { Enrolled = true });
     }

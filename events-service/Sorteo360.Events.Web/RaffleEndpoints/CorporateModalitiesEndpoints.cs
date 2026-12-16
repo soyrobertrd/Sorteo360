@@ -254,10 +254,12 @@ public sealed class CorporateModalitiesEndpoints : IEndpoint
         if (!Passports.TryGetValue(eventId, out var tracker))
             return new BaseError("El pasaporte de stands no está configurado.", "PASSPORT_NOT_CONFIGURED", ErrorKind.NotFound).ToProblem();
 
+        BoothPassportTracker.State before;
         Result<(int VisitedCount, bool UnlockedRaffle), BaseError> scan;
         PassportProgress progress;
         lock (tracker)
         {
+            before = tracker.Snapshot();
             scan = tracker.RecordScan(request.Email, request.StationId);
             progress = tracker.GetProgress(request.Email);
         }
@@ -277,7 +279,10 @@ public sealed class CorporateModalitiesEndpoints : IEndpoint
                 cancellationToken: cancellationToken,
                 bypassAccountFilter: true);
             if (imported.IsFailure)
+            {
+                Passports[eventId] = BoothPassportTracker.Restore(before);
                 return imported.Error.ToProblem();
+            }
         }
 
         return Results.Ok(new

@@ -169,4 +169,13 @@ public sealed class ModalityStateSnapshotTests
         back.MovementsOf(accountId, "ana@x.com").Count.ShouldBe(2);
         back.MovementsOf(accountId, "ana@x.com").Single(m => m.Id == m1.Id).VoidReason.ShouldBe("Devolución");
     }
+
+    [Fact]
+    public void LoyaltyLedger_Record_RejectsNullKindWithoutThrowing()
+    {
+        var ledger = new LoyaltyLedger();
+        var res = ledger.Record(Guid.NewGuid(), "ana@x.com", null!, 50, "Test", null, Now);
+        res.IsFailure.ShouldBeTrue();
+        res.Error.Code.ShouldBe("LOYALTY_INVALID_KIND");
+    }
 }

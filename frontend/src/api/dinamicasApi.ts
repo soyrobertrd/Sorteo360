@@ -669,6 +669,18 @@ export const dinamicasApi = {
   },
 
   // --- #9 Encuesta NPS Survey-to-Win ---
+  getNpsConfigPublic(eventId: string) {
+    if (isMock()) {
+      return Promise.resolve({
+        eventId,
+        questionPrompt: '¿Qué tan probable es que nos recomiendes a un amigo o colega?',
+      })
+    }
+    return request<{ eventId: string; questionPrompt: string }>(
+      `/v1/public/events/${encodeURIComponent(eventId)}/survey-config`,
+    )
+  },
+
   configureNpsSurvey(eventId: string, questionPrompt: string) {
     if (isMock()) return Promise.resolve({ eventId, questionPrompt })
     return request<{ eventId: string; questionPrompt: string }>(

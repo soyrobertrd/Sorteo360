@@ -57,7 +57,7 @@ public sealed class LoyaltyLedger
         if (string.IsNullOrWhiteSpace(norm))
             return Result.Failure<LoyaltyMovement, BaseError>(new BaseError("Debe indicar el identificador del miembro.", "LOYALTY_MEMBER_REQUIRED", ErrorKind.Invalid));
 
-        var cleanKind = kind.Trim().ToLowerInvariant();
+        var cleanKind = (kind ?? string.Empty).Trim().ToLowerInvariant();
         if (cleanKind is not (LoyaltyMovementKind.Purchase or LoyaltyMovementKind.Redeem or LoyaltyMovementKind.Adjustment))
             return Result.Failure<LoyaltyMovement, BaseError>(new BaseError("Tipo de movimiento inválido.", "LOYALTY_INVALID_KIND", ErrorKind.Invalid));
 

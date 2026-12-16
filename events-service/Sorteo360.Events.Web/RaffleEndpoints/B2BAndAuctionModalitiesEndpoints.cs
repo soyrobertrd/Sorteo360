@@ -107,9 +107,11 @@ public sealed class B2BAndAuctionModalitiesEndpoints : IEndpoint
             return new BaseError("Código y nombre del vendedor son obligatorios.", "SELLOUT_INVALID_SELLER", ErrorKind.Invalid).ToProblem();
 
         var board = SellOutBoards.GetOrAdd(eventId, _ => new SellOutIncentiveBoard(request.UnitsPerTicket, request.MilestoneEveryUnits));
+        SellOutIncentiveBoard.State before;
         SellerRankItem rank;
         lock (board)
         {
+            before = board.Snapshot();
             rank = board.RecordSale(request.SellerCode, request.SellerName, request.Zone, request.UnitsSold);
         }
 
@@ -118,7 +120,10 @@ public sealed class B2BAndAuctionModalitiesEndpoints : IEndpoint
             [new RaffleParticipantInput(FullName: rank.SellerName, Email: null, Phone: null, Company: null, Department: "FuerzaVentas", Location: rank.Zone, EmployeeCode: rank.SellerCode, Tickets: rank.TicketsEarned)],
             false, true, "sellout", clock.GetUtcNow(), cancellationToken);
         if (imported.IsFailure)
+        {
+            SellOutBoards[eventId] = SellOutIncentiveBoard.Restore(before);
             return imported.Error.ToProblem();
+        }
 
         return Results.Ok(rank);
     }
