@@ -126,6 +126,10 @@ services:
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-localdev}
       # Expone /health/ready en el puerto de gestión 9000 (para el healthcheck).
       KC_HEALTH_ENABLED: "true"
+      # El realm usa ${APP_DOMAIN} en los redirect URIs de sorteo360-app; sin un valor, el import falla.
+      APP_DOMAIN: ${APP_DOMAIN:-localhost}
+      # Usuarios de prueba. El realm exige 10+ caracteres y un dígito: sin esto no arranca desde cero.
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-localdev-2026}
       # El realm importado referencia este valor como ${EVENTS_SERVICE_CLIENT_SECRET}:
       # es el secreto del cliente confidencial events-service, con el que ese servicio
       # pedirá su propio token (client credentials). Solo aplica en local al importar
@@ -222,7 +226,7 @@ services:
       # URL pública del portal web interno para enlaces en correos.
       App__BaseUrl: "http://localhost:${FRONTEND_PORT:-5175}"
       # Remitente de los correos salientes de eventos/sorteos.
-      Notifications__FromAddress: "no-reply@sorteo360.local"
+      Notifications__FromAddress: "${NOTIFICATIONS_FROM_ADDRESS:-no-reply@sorteo360.local}"
       Notifications__DemoRequestsTo: "${DEMO_REQUESTS_TO:-}"
       # Cuántos segundos se considera vigente la copia de la lista de la puerta de un sorteo. Es
       # corta porque la gente sigue llegando; arrancar el sorteo la lee siempre en vivo.
@@ -280,7 +284,7 @@ services:
       Services__Events__BaseUrl: "http://events-service:8080"
       Services__Notifications__BaseUrl: "http://notification-service:8080"
       Notifications__Transport: "${NOTIFICATIONS_TRANSPORT:-stub}"
-      Notifications__FromAddress: "no-reply@sorteo360.local"
+      Notifications__FromAddress: "${NOTIFICATIONS_FROM_ADDRESS:-no-reply@sorteo360.local}"
       # Origen desde el que se arman los enlaces de la invitación: el que abre el invitado
       # en su navegador, no un nombre de la red de Compose.
       Portal__BaseUrl: "http://localhost:${FRONTEND_PORT:-5175}"
@@ -322,9 +326,9 @@ services:
       Keycloak__Audience: "notifications-api"
       Keycloak__RequireHttpsMetadata: "false"
       Keycloak__AdditionalValidIssuer: "http://localhost:${KEYCLOAK_PORT:-8082}/realms/sorteo360"
-      Smtp__Host: "mailpit"
-      Smtp__Port: "1025"
-      Smtp__RequireTls: "false"
+      Smtp__Host: "${SMTP_HOST:-mailpit}"
+      Smtp__Port: "${SMTP_PORT:-1025}"
+      Smtp__RequireTls: "${SMTP_REQUIRE_TLS:-false}"
       Smtp__Username: "${SMTP_USERNAME:-}"
       Smtp__Password: "${SMTP_PASSWORD:-}"
       Smtp__AllowExternalRelay: "${SMTP_ALLOW_EXTERNAL_RELAY:-false}"

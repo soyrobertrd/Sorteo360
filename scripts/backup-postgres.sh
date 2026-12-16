@@ -11,6 +11,7 @@
 # o variables POSTGRES_USER / COMPOSE_FILE exportadas.
 # ============================================================================
 set -euo pipefail
+umask 077
 
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
 ENV_FILE="${ENV_FILE:-.env.prod}"
@@ -27,6 +28,7 @@ fi
 PG_USER="${POSTGRES_USER:-sorteo360}"
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$BACKUP_DIR"
+chmod 700 "$BACKUP_DIR"
 
 OUT_FILE="${BACKUP_DIR}/sorteo360-pg-${TIMESTAMP}.sql.gz"
 

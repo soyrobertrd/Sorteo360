@@ -69,10 +69,20 @@ public static class ServiceClientExtensions
             .AddHttpMessageHandler<ClientCredentialsTokenHandler>();
     }
 
-    private static bool IsLocalUnconfiguredMode(IConfiguration configuration) =>
-        string.IsNullOrWhiteSpace(configuration["Keycloak:Authority"])
-        && string.IsNullOrWhiteSpace(configuration["ServiceAuth:ClientId"])
-        && string.IsNullOrWhiteSpace(configuration["ServiceAuth:ClientSecret"]);
+    private static bool IsLocalUnconfiguredMode(IConfiguration configuration)
+    {
+        var environmentName = configuration["ASPNETCORE_ENVIRONMENT"]
+            ?? configuration["DOTNET_ENVIRONMENT"]
+            ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+            ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+
+        var isDevelopment = string.Equals(environmentName, "Development", StringComparison.OrdinalIgnoreCase);
+
+        return isDevelopment
+            && string.IsNullOrWhiteSpace(configuration["Keycloak:Authority"])
+            && string.IsNullOrWhiteSpace(configuration["ServiceAuth:ClientId"])
+            && string.IsNullOrWhiteSpace(configuration["ServiceAuth:ClientSecret"]);
+    }
 
     /// <summary>URL base del destino; debe ser absoluta y apuntar al nombre de servicio de la red.</summary>
     private static Uri ReadBaseUrl(IConfiguration configuration, string serviceName)
