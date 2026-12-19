@@ -3,6 +3,7 @@ import { getBrandPalette, hexToRgb } from '@/lib/branding'
 import { useState } from 'react'
 import { Download, Mail, QrCode, CheckCircle2 } from 'lucide-react'
 import jsPDF from 'jspdf'
+import QRCode from 'qrcode'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import type { Invitado } from '../mockParticipants'
@@ -30,6 +31,23 @@ function colorDelTipo(tipo: string): [number, number, number] {
   const paleta = getBrandPalette()
   const i = Math.max(0, TIPOS_CON_COLOR.indexOf(tipo))
   return hexToRgb(paleta[i % paleta.length])
+}
+
+/** Dibuja `value` como QR real (matriz de módulos) dentro de un cuadrado de `size` mm. */
+export function dibujarQr(
+  doc: Pick<jsPDF, 'setFillColor' | 'rect'>,
+  value: string,
+  x: number,
+  y: number,
+  size: number,
+) {
+  const modules = QRCode.create(value, { errorCorrectionLevel: 'M' }).modules
+  const n = modules.size
+  const cell = size / n
+  doc.setFillColor(15, 23, 42)
+  for (let row = 0; row < n; row++)
+    for (let col = 0; col < n; col++)
+      if (modules.get(row, col)) doc.rect(x + col * cell, y + row * cell, cell, cell, 'F')
 }
 
 export function BadgesGeneratorModal({
@@ -121,15 +139,8 @@ export function BadgesGeneratorModal({
         doc.setDrawColor(226, 232, 240)
         doc.roundedRect(qrX - 2, qrY - 2, qrSize + 4, qrSize + 4, 2, 2, 'FD')
 
-        // Generar QR simulado / trazado vectorial estilizado
-        doc.setFillColor(15, 23, 42)
-        doc.rect(qrX + 2, qrY + 2, 8, 8, 'F')
-        doc.rect(qrX + qrSize - 10, qrY + 2, 8, 8, 'F')
-        doc.rect(qrX + 2, qrY + qrSize - 10, 8, 8, 'F')
-        doc.rect(qrX + 13, qrY + 13, 12, 12, 'F')
-        doc.rect(qrX + 15, qrY + 4, 4, 6, 'F')
-        doc.rect(qrX + 27, qrY + 15, 6, 12, 'F')
-        doc.rect(qrX + 5, qrY + 14, 4, 8, 'F')
+        // El QR que lee la puerta: el código del participante, como matriz real.
+        dibujarQr(doc, inv.id, qrX, qrY, qrSize)
 
         // Código de Acceso / ID
         doc.setFontSize(7)
