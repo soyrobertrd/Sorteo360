@@ -76,6 +76,11 @@ Prioridad más alta, es donde Sorteo360 compite en el día del evento. Spec deta
 
 ## Fase 3: gafetes y operación (M)
 
+Estado 2026-12-19: el PDF de gafetes ya lleva un QR real (`d5764dea`) y se quitó el botón de
+envío de pases por correo, que solo simulaba el éxito. Siguen sin hacer: plantilla por tipo de
+asistente (el listado del sorteo no expone `participantType`), pase por correo real (plantilla con QR
+en `notification-service`), turnos de personal y enlace de equipo.
+
 1. **Generador de gafetes desde el padrón**: conectar el frontend (`BadgesGeneratorModal.tsx`, hoy con
    QR y envío simulados) al generador real del backend (`RaffleBadgeRenderer.cs` /
    `GET .../raffle/participants/badges.pdf`, MigraDoc Letter con QR PNG real) y añadir plantilla

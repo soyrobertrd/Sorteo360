@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { getBrandPalette, hexToRgb } from '@/lib/branding'
 import { useState } from 'react'
-import { Download, Mail, QrCode, CheckCircle2 } from 'lucide-react'
+import { Download, QrCode } from 'lucide-react'
 import jsPDF from 'jspdf'
 import QRCode from 'qrcode'
 import { Modal } from '@/components/ui/Modal'
@@ -57,9 +57,6 @@ export function BadgesGeneratorModal({
   onClose,
 }: BadgesGeneratorModalProps) {
   const [generandoPdf, setGenerandoPdf] = useState(false)
-  const [enviandoCorreos, setEnviandoCorreos] = useState(false)
-  const [envioExitoso, setEnvioExitoso] = useState(false)
-
   // Generar PDF Masivo de Badges / Gafetes con QR (Formato Estándar A4 con múltiples badges por hoja o tamaño credencial)
   const handleDescargarBadgesPDF = () => {
     setGenerandoPdf(true)
@@ -176,16 +173,6 @@ export function BadgesGeneratorModal({
     }
   }
 
-  // Simulación de Envío de Pases Digitales con QR por Correo
-  const handleEnviarBadgesCorreo = () => {
-    setEnviandoCorreos(true)
-    setTimeout(() => {
-      setEnviandoCorreos(false)
-      setEnvioExitoso(true)
-      setTimeout(() => setEnvioExitoso(false), 5000)
-    }, 1500)
-  }
-
   if (!isOpen) return null
 
   return (
@@ -201,8 +188,7 @@ export function BadgesGeneratorModal({
               Acreditación Oficial: {eventoNombre}
             </h4>
             <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
-              Genera planchas listas para imprimir en acreditación física o envía el pase digital
-              con código QR directamente a la bandeja de entrada de los participantes.
+              Genera planchas listas para imprimir con el código QR que lee la puerta.
             </p>
           </div>
         </div>
@@ -284,17 +270,6 @@ export function BadgesGeneratorModal({
           </div>
         </div>
 
-        {/* Alerta de Éxito al Enviar por Correo */}
-        {envioExitoso && (
-          <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            <p className="text-xs">
-              ¡Se han enviado <strong>{invitados.length} pases digitales con QR</strong> a las
-              direcciones de correo corporativo registradas!
-            </p>
-          </div>
-        )}
-
         {/* Botones de Acción */}
         <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
           <Button
@@ -305,19 +280,6 @@ export function BadgesGeneratorModal({
           >
             <Download className="w-4 h-4" />
             <span>{generandoPdf ? 'Generando PDF...' : 'Descargar Plancha PDF de Gafetes'}</span>
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleEnviarBadgesCorreo}
-            disabled={enviandoCorreos || invitados.length === 0}
-            className="flex-1 font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Mail className="w-4 h-4" />
-            <span>
-              {enviandoCorreos ? 'Despachando correos...' : 'Enviar Pase Digital por Correo'}
-            </span>
           </Button>
         </div>
       </div>
