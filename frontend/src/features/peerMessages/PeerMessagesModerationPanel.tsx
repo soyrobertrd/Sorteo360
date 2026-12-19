@@ -102,23 +102,26 @@ export function PeerMessagesModerationPanel({
     }
   }, [eventId])
 
-  const loadQueue = useCallback(async () => {
-    setLoadingQueue(true)
-    setQueueError(null)
-    try {
-      const res = await peerMessagesApi.listModerationMessages(eventId, {
-        status: statusFilter,
-        page,
-        pageSize,
-      })
-      setMessages(res.items)
-      setTotal(res.total)
-    } catch (err) {
-      setQueueError(err)
-    } finally {
-      setLoadingQueue(false)
-    }
-  }, [eventId, statusFilter, page])
+  const loadQueue = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoadingQueue(true)
+      setQueueError(null)
+      try {
+        const res = await peerMessagesApi.listModerationMessages(eventId, {
+          status: statusFilter,
+          page,
+          pageSize,
+        })
+        setMessages(res.items)
+        setTotal(res.total)
+      } catch (err) {
+        setQueueError(err)
+      } finally {
+        setLoadingQueue(false)
+      }
+    },
+    [eventId, statusFilter, page],
+  )
 
   useEffect(() => {
     void loadConfig()
@@ -127,6 +130,13 @@ export function PeerMessagesModerationPanel({
   useEffect(() => {
     void loadQueue()
   }, [loadQueue])
+
+  // Los pendientes llegan solos: se revisa la bandeja cada 10 s sin que parpadee.
+  useEffect(() => {
+    if (statusFilter !== 'pending') return
+    const timer = setInterval(() => void loadQueue(true), 10_000)
+    return () => clearInterval(timer)
+  }, [statusFilter, loadQueue])
 
   async function handleSaveConfig(e: FormEvent) {
     e.preventDefault()
@@ -159,7 +169,7 @@ export function PeerMessagesModerationPanel({
     setQueueError(null)
     try {
       await peerMessagesApi.moderateMessage(eventId, messageId, decision)
-      await loadQueue()
+      await loadQueue(true)
     } catch (err) {
       setQueueError(err)
     } finally {
@@ -167,177 +177,58 @@ export function PeerMessagesModerationPanel({
     }
   }
 
+  async function handleApproveVisible() {
+    if (actingId) return
+    setActingId('all')
+    setQueueError(null)
+    try {
+      for (const msg of messages) {
+        if (msg.status === 'pending')
+          await peerMessagesApi.moderateMessage(eventId, msg.id, 'approve')
+      }
+      await loadQueue(true)
+    } catch (err) {
+      setQueueError(err)
+    } finally {
+      setActingId(null)
+    }
+  }
+
+  const pendingVisible = messages.filter((m) => m.status === 'pending').length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   return (
     <div className={cn('space-y-6', className)}>
-      {/* Configuración del evento */}
-      <Card>
-        <CardHeader className="pb-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand dark:bg-blue-950 dark:text-blue-300">
-              <ShieldCheck size={18} />
-            </span>
-            <div>
-              <CardTitle className="text-lg">Mensajes entre compañeros</CardTitle>
-              <CardDescription>
-                Configura si los asistentes pueden enviarse dedicatorias y cómo se moderan en el
-                proyector.
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-
-        <CardContent>
-          {loadingConfig ? (
-            <Spinner label="Cargando configuración…" />
-          ) : configError != null && !config ? (
-            <ErrorNote error={configError} />
-          ) : config ? (
-            <form onSubmit={handleSaveConfig} className="space-y-5">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Switch
-                  checked={config.enabled}
-                  onChange={(enabled) => {
-                    setConfig({ ...config, enabled })
-                    setConfigSaved(false)
-                  }}
-                  label="Habilitar módulo en este evento"
-                  description="Permite enviar y consultar dedicatorias desde el pase"
-                />
-
-                <Switch
-                  checked={config.allowAnonymous}
-                  onChange={(allowAnonymous) => {
-                    setConfig({ ...config, allowAnonymous })
-                    setConfigSaved(false)
-                  }}
-                  label="Permitir envíos anónimos"
-                  description="El remitente puede ocultar su nombre al destinatario"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <span className="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-                  Modo de visibilidad
-                </span>
-                <div className="grid gap-2.5 md:grid-cols-3">
-                  {VISIBILITY_MODE_OPTIONS.map((opt) => {
-                    const active = config.visibilityMode === opt.value
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          setConfig({ ...config, visibilityMode: opt.value })
-                          setConfigSaved(false)
-                        }}
-                        className={cn(
-                          'rounded-xl border p-3 text-left transition',
-                          active
-                            ? 'border-brand bg-brand/5 ring-1 ring-brand/30 dark:border-blue-500 dark:bg-blue-950/40'
-                            : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900',
-                        )}
-                      >
-                        <p className="text-xs font-bold text-slate-900 dark:text-white">
-                          {opt.label}
-                        </p>
-                        <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-                          {opt.description}
-                        </p>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-3">
-                <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-slate-300">
-                  <span>Máximo por asistente (1–50)</span>
-                  <input
-                    type="number"
-                    min={1}
-                    max={50}
-                    value={config.maxMessagesPerSender}
-                    onChange={(e) => {
-                      setConfig({
-                        ...config,
-                        maxMessagesPerSender: Number(e.target.value) || 1,
-                      })
-                      setConfigSaved(false)
-                    }}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  />
-                </label>
-
-                <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-slate-300">
-                  <span>Enfriamiento en segundos (0–600)</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={600}
-                    value={config.cooldownSeconds}
-                    onChange={(e) => {
-                      setConfig({
-                        ...config,
-                        cooldownSeconds: Number(e.target.value) || 0,
-                      })
-                      setConfigSaved(false)
-                    }}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  />
-                </label>
-
-                <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-slate-300">
-                  <span>Longitud máxima (40–500)</span>
-                  <input
-                    type="number"
-                    min={40}
-                    max={500}
-                    value={config.maxLength}
-                    onChange={(e) => {
-                      setConfig({
-                        ...config,
-                        maxLength: Number(e.target.value) || 40,
-                      })
-                      setConfigSaved(false)
-                    }}
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  />
-                </label>
-              </div>
-
-              {configError != null && <ErrorNote error={configError} />}
-
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                {configSaved ? (
-                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                    Configuración guardada correctamente.
-                  </span>
-                ) : (
-                  <span />
-                )}
-
-                <Button type="submit" disabled={savingConfig} className="gap-2">
-                  <Save size={15} />
-                  {savingConfig ? 'Guardando…' : 'Guardar configuración'}
-                </Button>
-              </div>
-            </form>
-          ) : null}
-        </CardContent>
-      </Card>
-
       {/* Cola de moderación */}
       <Card>
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-base">Cola de moderación</CardTitle>
+              <CardTitle className="text-base">
+                Cola de moderación
+                {statusFilter === 'pending' && total > 0 && (
+                  <Badge variant="amber" className="ml-2">
+                    {total} por revisar
+                  </Badge>
+                )}
+              </CardTitle>
               <CardDescription>
                 Aprueba, rechaza o fija las dedicatorias que aparecerán en el proyector.
               </CardDescription>
             </div>
+
+            {pendingVisible > 1 && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={Boolean(actingId)}
+                onClick={() => void handleApproveVisible()}
+                className="gap-1 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600"
+              >
+                <Check size={14} />
+                Aprobar los {pendingVisible} visibles
+              </Button>
+            )}
 
             <Button
               type="button"
@@ -381,7 +272,9 @@ export function PeerMessagesModerationPanel({
             <Spinner label="Cargando cola de moderación…" />
           ) : messages.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-              No hay mensajes en esta bandeja.
+              {statusFilter === 'pending'
+                ? 'Todo al día: no hay mensajes por revisar.'
+                : 'No hay mensajes en esta bandeja.'}
             </p>
           ) : (
             <div className="space-y-3">
@@ -498,6 +391,168 @@ export function PeerMessagesModerationPanel({
               )}
             </div>
           )}
+        </CardContent>
+      </Card>
+      {/* Configuración del evento */}
+      <Card>
+        <CardHeader className="pb-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand dark:bg-blue-950 dark:text-blue-300">
+              <ShieldCheck size={18} />
+            </span>
+            <div>
+              <CardTitle className="text-lg">Mensajes entre compañeros</CardTitle>
+              <CardDescription>
+                Configura si los asistentes pueden enviarse dedicatorias y cómo se moderan en el
+                proyector.
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent>
+          {loadingConfig ? (
+            <Spinner label="Cargando configuración…" />
+          ) : configError != null && !config ? (
+            <ErrorNote error={configError} />
+          ) : config ? (
+            <form onSubmit={handleSaveConfig} className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Switch
+                  checked={config.enabled}
+                  onChange={(enabled) => {
+                    setConfig({ ...config, enabled })
+                    setConfigSaved(false)
+                  }}
+                  label="Habilitar módulo en este evento"
+                  description="Permite enviar y consultar dedicatorias desde el pase"
+                />
+
+                <Switch
+                  checked={config.allowAnonymous}
+                  onChange={(allowAnonymous) => {
+                    setConfig({ ...config, allowAnonymous })
+                    setConfigSaved(false)
+                  }}
+                  label="Permitir envíos anónimos"
+                  description="El remitente puede ocultar su nombre al destinatario"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <span className="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                  Modo de visibilidad
+                </span>
+                <div className="grid gap-2.5 md:grid-cols-3">
+                  {VISIBILITY_MODE_OPTIONS.map((opt) => {
+                    const active = config.visibilityMode === opt.value
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setConfig({ ...config, visibilityMode: opt.value })
+                          setConfigSaved(false)
+                        }}
+                        className={cn(
+                          'rounded-xl border p-3 text-left transition',
+                          active
+                            ? 'border-brand bg-brand/5 ring-1 ring-brand/30 dark:border-blue-500 dark:bg-blue-950/40'
+                            : 'border-slate-200 bg-white hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900',
+                        )}
+                      >
+                        <p className="text-xs font-bold text-slate-900 dark:text-white">
+                          {opt.label}
+                        </p>
+                        <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                          {opt.description}
+                        </p>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              <details className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                <summary className="cursor-pointer text-xs font-bold text-slate-700 dark:text-slate-300">
+                  Límites por asistente ({config.maxMessagesPerSender} mensajes,{' '}
+                  {config.cooldownSeconds} s entre envíos, {config.maxLength} caracteres)
+                </summary>
+                <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                  <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <span>Máximo por asistente (1–50)</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      value={config.maxMessagesPerSender}
+                      onChange={(e) => {
+                        setConfig({
+                          ...config,
+                          maxMessagesPerSender: Number(e.target.value) || 1,
+                        })
+                        setConfigSaved(false)
+                      }}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    />
+                  </label>
+
+                  <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <span>Enfriamiento en segundos (0–600)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={600}
+                      value={config.cooldownSeconds}
+                      onChange={(e) => {
+                        setConfig({
+                          ...config,
+                          cooldownSeconds: Number(e.target.value) || 0,
+                        })
+                        setConfigSaved(false)
+                      }}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    />
+                  </label>
+
+                  <label className="space-y-1 text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <span>Longitud máxima (40–500)</span>
+                    <input
+                      type="number"
+                      min={40}
+                      max={500}
+                      value={config.maxLength}
+                      onChange={(e) => {
+                        setConfig({
+                          ...config,
+                          maxLength: Number(e.target.value) || 40,
+                        })
+                        setConfigSaved(false)
+                      }}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    />
+                  </label>
+                </div>
+              </details>
+
+              {configError != null && <ErrorNote error={configError} />}
+
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {configSaved ? (
+                  <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                    Configuración guardada correctamente.
+                  </span>
+                ) : (
+                  <span />
+                )}
+
+                <Button type="submit" disabled={savingConfig} className="gap-2">
+                  <Save size={15} />
+                  {savingConfig ? 'Guardando…' : 'Guardar configuración'}
+                </Button>
+              </div>
+            </form>
+          ) : null}
         </CardContent>
       </Card>
     </div>

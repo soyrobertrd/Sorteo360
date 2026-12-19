@@ -1,4 +1,7 @@
+import { Copy } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/Button'
 import { estiloClasicoActivo, MENSAJES_KEY } from '@/features/admin/featureSwitches'
 import { useFeatureSwitches } from '@/features/admin/hooks'
 import { PeerMessagesModerationPanel } from '@/features/peerMessages'
@@ -10,12 +13,22 @@ export function MensajesCard({ eventId }: { eventId: string }) {
 
   return (
     <section className="space-y-2">
-      <p className="text-sm text-slate-600 dark:text-slate-400">
-        Enlace para los asistentes:{' '}
-        <Link className="text-brand underline" to={`/publico/mensajes/${eventId}`}>
-          /publico/mensajes/{eventId}
-        </Link>
-        {' · '}
+      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
+        <span>Enlace para los asistentes:</span>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="gap-1"
+          onClick={() => {
+            void navigator.clipboard
+              .writeText(`${window.location.origin}/publico/mensajes/${eventId}`)
+              .then(() => toast.success('Enlace copiado'))
+              .catch(() => toast.error('No se pudo copiar el enlace'))
+          }}
+        >
+          <Copy size={14} /> Copiar enlace
+        </Button>
         <Link
           className="text-brand underline"
           to={`/mensajes-proyector/${eventId}`}
@@ -23,7 +36,7 @@ export function MensajesCard({ eventId }: { eventId: string }) {
         >
           Abrir muro en pantalla
         </Link>
-      </p>
+      </div>
       <PeerMessagesModerationPanel eventId={eventId} />
     </section>
   )
