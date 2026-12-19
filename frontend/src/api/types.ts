@@ -2303,6 +2303,8 @@ export interface RaffleParticipantItem {
   /** Por qué puerta y quién registró la entrada (nulos si entró sin puerta). */
   checkedInDoorName?: string | null
   checkedInByName?: string | null
+  /** El tipo de asistente de la carga, en minúsculas (`vip`, `prensa`…). */
+  participantType?: string | null
   source:
     | 'convocatoria'
     | 'excel'

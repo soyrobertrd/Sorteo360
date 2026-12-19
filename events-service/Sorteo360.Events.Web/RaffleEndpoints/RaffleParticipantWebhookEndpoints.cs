@@ -239,6 +239,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         CheckedInDoorName = dto.CheckedInDoorName,
         CheckedInByName = dto.CheckedInByName,
         Source = dto.Source,
+        ParticipantType = dto.ParticipantType,
         Qualified = dto.Qualified,
         Override = dto.Override,
         ExclusionReason = dto.ExclusionReason,
@@ -908,6 +909,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             CheckedInDoorName = participant.CheckedInDoorName,
             CheckedInByName = participant.CheckedInByName,
             Source = participant.Source,
+            ParticipantType = participant.ParticipantType,
             Qualified = qualified,
             Override = manualDecision,
             ExclusionReason = exclusionReason,
@@ -1288,6 +1290,9 @@ public sealed class RaffleParticipantDto
     public string? CheckedInDoorName { get; init; }
     public string? CheckedInByName { get; init; }
     public string Source { get; init; } = "manual";
+
+    /// <summary>El tipo de asistente que trajo la carga (<c>vip</c>, <c>prensa</c>…), en minúsculas; nulo si no lo trae.</summary>
+    public string? ParticipantType { get; init; }
     public bool Qualified { get; init; }
     public string? Override { get; init; }
     public string? ExclusionReason { get; init; }

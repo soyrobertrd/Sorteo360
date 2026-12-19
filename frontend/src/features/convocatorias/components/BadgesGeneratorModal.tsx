@@ -3,10 +3,10 @@ import { getBrandPalette, hexToRgb } from '@/lib/branding'
 import { useState } from 'react'
 import { Download, QrCode } from 'lucide-react'
 import jsPDF from 'jspdf'
-import QRCode from 'qrcode'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
-import type { Invitado } from '../mockParticipants'
+import { PARTICIPANT_TYPES, type Invitado, type ParticipantType } from '../mockParticipants'
+import { dibujarQr } from './gafetes'
 
 interface BadgesGeneratorModalProps {
   eventoNombre: string
@@ -15,39 +15,12 @@ interface BadgesGeneratorModalProps {
   onClose: () => void
 }
 
-// Cada tipo de invitado toma un tono de la marca, en este orden; los que no están, el primero.
-const TIPOS_CON_COLOR = [
-  'Invitado General',
-  'VIP',
-  'Prensa',
-  'Autoridad',
-  'Patrocinador',
-  'Expositor',
-  'Staff',
-  'Influencer',
-]
+// Cada tipo de invitado toma un tono de la marca, en el orden de `PARTICIPANT_TYPES`.
 
 function colorDelTipo(tipo: string): [number, number, number] {
   const paleta = getBrandPalette()
-  const i = Math.max(0, TIPOS_CON_COLOR.indexOf(tipo))
+  const i = Math.max(0, PARTICIPANT_TYPES.indexOf(tipo as ParticipantType))
   return hexToRgb(paleta[i % paleta.length])
-}
-
-/** Dibuja `value` como QR real (matriz de módulos) dentro de un cuadrado de `size` mm. */
-export function dibujarQr(
-  doc: Pick<jsPDF, 'setFillColor' | 'rect'>,
-  value: string,
-  x: number,
-  y: number,
-  size: number,
-) {
-  const modules = QRCode.create(value, { errorCorrectionLevel: 'M' }).modules
-  const n = modules.size
-  const cell = size / n
-  doc.setFillColor(15, 23, 42)
-  for (let row = 0; row < n; row++)
-    for (let col = 0; col < n; col++)
-      if (modules.get(row, col)) doc.rect(x + col * cell, y + row * cell, cell, cell, 'F')
 }
 
 export function BadgesGeneratorModal({

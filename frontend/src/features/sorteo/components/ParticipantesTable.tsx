@@ -48,6 +48,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Pagination } from '@/components/ui/Pagination'
 import { PasarNoGanadoresModal } from './PasarNoGanadoresModal'
 import { BadgesGeneratorModal } from '@/features/convocatorias/components/BadgesGeneratorModal'
+import { tipoDeGafete } from '@/features/convocatorias/components/gafetes'
 import type { Invitado } from '@/features/convocatorias/mockParticipants'
 import { useEvento } from '@/features/eventos/hooks'
 import { ScannerCamera } from '@/features/scanner/ScannerCamera'
@@ -95,6 +96,7 @@ interface UnifiedParticipantRow {
   employeeCode: string | null
   phone: string | null
   qrCode: string | null
+  participantType: string | null
   ticketNumber: string | null
   tickets: number
   source: RaffleParticipantItem['source']
@@ -159,6 +161,7 @@ function filaDeParticipante(
     employeeCode: p.employeeCode ?? null,
     phone: p.phone ?? null,
     qrCode: p.qrCode,
+    participantType: p.participantType ?? null,
     ticketNumber: p.ticketNumber ?? null,
     tickets: p.tickets ?? 1,
     source: p.source,
@@ -211,6 +214,7 @@ function filaDeAsistente(
     employeeCode: p?.employeeCode ?? null,
     phone: p?.phone ?? null,
     qrCode: p?.qrCode ?? null,
+    participantType: p?.participantType ?? null,
     ticketNumber: p?.ticketNumber ?? null,
     tickets: p?.tickets ?? att.tickets ?? 1,
     source: p?.source ?? 'convocatoria',
@@ -449,7 +453,7 @@ export function ParticipantesTable({
           [...new Set([row.company, row.department].filter(Boolean))].join(' · ') ||
           branding.companyName,
         email: row.email ?? '',
-        tipo: 'Invitado General',
+        tipo: tipoDeGafete(row.participantType),
         status: row.checkedIn ? 'CHECKED_IN' : 'REGISTERED',
         score: 100,
       })),
