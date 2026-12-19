@@ -149,94 +149,67 @@ export function BadgesGeneratorModal({
   if (!isOpen) return null
 
   return (
-    <Modal title="Generación y Emisión de Badges / Gafetes con QR" onClose={onClose}>
+    <Modal title="Gafetes con QR" onClose={onClose} wide>
       <div className="space-y-5 text-xs">
-        {/* Cabecera Informativa */}
-        <div className="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-600/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-            <QrCode className="w-5 h-5" />
-          </div>
-          <div className="space-y-1">
-            <h4 className="font-bold text-slate-900 dark:text-white text-sm">
-              Acreditación Oficial: {eventoNombre}
-            </h4>
-            <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
-              Genera planchas listas para imprimir con el código QR que lee la puerta.
-            </p>
-          </div>
-        </div>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          Planchas listas para imprimir de <b>{eventoNombre}</b>, con el código QR que lee la
+          puerta.
+        </p>
 
-        {/* Resumen de Participantes Seleccionados */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
-          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
-            <span className="text-[10px] font-bold uppercase text-slate-400 block">
-              Total Gafetes
-            </span>
-            <span className="text-lg font-black text-slate-900 dark:text-white">
-              {invitados.length}
-            </span>
-          </div>
-          <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900">
-            <span className="text-[10px] font-bold uppercase text-blue-500 block">
-              Compradores / Buyers
-            </span>
-            <span className="text-lg font-black text-blue-700 dark:text-blue-300">
-              {invitados.filter((i) => i.tipo === 'Buyer').length}
-            </span>
-          </div>
-          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900">
-            <span className="text-[10px] font-bold uppercase text-emerald-500 block">
-              Proveedores
-            </span>
-            <span className="text-lg font-black text-emerald-700 dark:text-emerald-300">
-              {invitados.filter((i) => i.tipo === 'Supplier').length}
-            </span>
-          </div>
-          <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900">
-            <span className="text-[10px] font-bold uppercase text-amber-500 block">
-              VIP / Prensa
-            </span>
-            <span className="text-lg font-black text-amber-700 dark:text-amber-300">
-              {invitados.filter((i) => i.tipo === 'VIP' || i.tipo === 'Prensa').length}
-            </span>
-          </div>
-        </div>
-
-        {/* Muestra Previa del Gafete */}
-        <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-950 flex flex-col items-center">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-3">
-            Muestra del Diseño de Credencial / Badge
-          </span>
-
-          <div className="w-56 rounded-2xl overflow-hidden shadow-xl border border-slate-300 dark:border-slate-700 bg-white text-slate-900 flex flex-col items-center select-none">
-            {/* Header Credencial */}
-            <div className="w-full bg-slate-900 py-2.5 px-3 text-center text-white">
-              <p className="text-[8px] font-bold uppercase tracking-wider">Acreditación Oficial</p>
-              <p className="text-[6.5px] text-slate-400">Control de Acceso QR</p>
+        <div className="grid gap-6 sm:grid-cols-[1fr_240px]">
+          <div className="space-y-4">
+            <div>
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                {invitados.length} {invitados.length === 1 ? 'gafete' : 'gafetes'}
+              </h4>
+              <p className="mt-1 text-slate-500 dark:text-slate-400">
+                Un color por tipo de asistente; el color sale de la marca.
+              </p>
             </div>
+            <ul className="flex flex-wrap gap-2">
+              {PARTICIPANT_TYPES.map((tipo) => {
+                const cantidad = invitados.filter((i) => i.tipo === tipo).length
+                if (cantidad === 0) return null
+                const [r, g, b] = colorDelTipo(tipo)
+                return (
+                  <li
+                    key={tipo}
+                    className="flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    <span
+                      aria-hidden
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ backgroundColor: `rgb(${r} ${g} ${b})` }}
+                    />
+                    {tipo} · {cantidad}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
 
-            {/* Franja de Categoría */}
-            <div className="w-full bg-blue-600 py-1 text-center text-white text-[9px] font-black uppercase tracking-wider">
-              {invitados[0]?.tipo || 'Invitado VIP'}
-            </div>
-
-            {/* Datos */}
-            <div className="p-3.5 text-center flex flex-col items-center space-y-2">
-              <div>
-                <p className="text-xs font-black text-slate-900">
-                  {invitados[0]?.nombre || 'Nombre del Asistente'}
-                </p>
-                <p className="text-[10px] text-slate-500 font-medium">
-                  {invitados[0]?.empresa || 'Empresa Internacional'}
-                </p>
+          {/* Vista previa con el primer asistente */}
+          <div className="rounded-2xl bg-slate-100 p-4 text-center dark:bg-slate-950">
+            <span className="mb-3 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              Vista previa
+            </span>
+            <div className="select-none rounded-2xl bg-white p-4 text-slate-900 shadow-xl">
+              <span
+                className="inline-block rounded-full px-3 py-0.5 text-[10px] font-bold text-white"
+                style={{
+                  backgroundColor: `rgb(${colorDelTipo(invitados[0]?.tipo ?? '').join(' ')})`,
+                }}
+              >
+                {invitados[0]?.tipo || 'Invitado'}
+              </span>
+              <p className="mt-3 text-sm font-black">
+                {invitados[0]?.nombre || 'Nombre del asistente'}
+              </p>
+              <p className="text-[11px] text-slate-500">{invitados[0]?.empresa || 'Empresa'}</p>
+              <div className="mx-auto mt-3 flex h-20 w-20 items-center justify-center rounded-xl bg-slate-50">
+                <QrCode className="h-14 w-14 text-slate-900" />
               </div>
-
-              {/* QR Mock */}
-              <div className="p-2 bg-slate-50 rounded-xl border border-slate-200">
-                <QrCode className="w-16 h-16 text-slate-900" />
-              </div>
-
-              <p className="font-mono text-[9px] text-slate-400">
+              <p className="mt-2 font-mono text-[9px] text-slate-400">
                 ID: {invitados[0]?.id || 'EVT-INV-001'}
               </p>
             </div>
@@ -249,7 +222,7 @@ export function BadgesGeneratorModal({
             type="button"
             onClick={handleDescargarBadgesPDF}
             disabled={generandoPdf || invitados.length === 0}
-            className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-md shadow-blue-600/20"
+            className="flex-1 gap-1.5 rounded-xl py-2.5 font-bold"
           >
             <Download className="w-4 h-4" />
             <span>{generandoPdf ? 'Generando PDF...' : 'Descargar Plancha PDF de Gafetes'}</span>

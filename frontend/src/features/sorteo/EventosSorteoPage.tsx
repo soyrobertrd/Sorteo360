@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarDays, LayoutGrid, Plus } from 'lucide-react'
-import { IconoEvento } from '@/components/icons/sorteo360'
 import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
@@ -13,7 +12,6 @@ import { useAbiertoPorParametro } from '@/lib/useAbiertoPorParametro'
 import { sinAcentos } from '@/lib/utils'
 import { CalendarioEventos } from './components/CalendarioEventos'
 import { CrearEventoAsistente } from './components/CrearEventoAsistente'
-import { PortadaMiniatura } from './components/PortadaEvento'
 import { cuandoEs, useCrearEvento, useEventosConSorteos } from './eventosPadre'
 
 /**
@@ -128,38 +126,53 @@ export function EventosSorteoPage() {
             .map(({ titulo, grupo }) => (
               <section key={titulo} className="space-y-3">
                 <h2 className="text-base font-bold">{titulo}</h2>
-                <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {grupo.map(({ evento, sorteos }) => (
-                    <li key={evento.id}>
-                      <Link
-                        to={`/eventos/${evento.id}`}
-                        className="block h-full overflow-hidden rounded-xl border border-slate-200 bg-card p-5 transition-colors hover:border-brand focus-visible:outline-2 focus-visible:outline-brand dark:border-slate-800"
-                      >
-                        <PortadaMiniatura cover={evento.cover} alt={`Portada de ${evento.name}`} />
-                        <div className="flex items-start gap-3">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-brand-deep dark:text-blue-300">
-                            <IconoEvento size={20} />
-                          </span>
-                          <div className="min-w-0">
+                <ul className="divide-y divide-slate-100 rounded-2xl bg-card px-5 shadow-sm dark:divide-slate-800">
+                  {grupo.map(({ evento, sorteos }) => {
+                    const pasado = evento.endDate < hoy
+                    return (
+                      <li key={evento.id}>
+                        <Link
+                          to={`/eventos/${evento.id}`}
+                          className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4 focus-visible:outline-2 focus-visible:outline-brand"
+                        >
+                          <div className="min-w-0 flex-[3_1_220px]">
                             <h3 className="truncate font-bold text-slate-900 dark:text-white">
                               {evento.name}
                             </h3>
-                            <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
-                              <CalendarDays className="h-3.5 w-3.5" aria-hidden />
-                              {cuandoEs(evento)}
+                            <p className="mt-0.5 text-xs text-slate-500">
+                              {sorteos.length === 0
+                                ? 'Sin sorteos todavía'
+                                : sorteos.length === 1
+                                  ? '1 sorteo'
+                                  : `${sorteos.length} sorteos`}
                             </p>
                           </div>
-                        </div>
-                        <p className="mt-4 text-sm text-slate-700 dark:text-slate-300">
-                          {sorteos.length === 0
-                            ? 'Sin sorteos todavía'
-                            : sorteos.length === 1
-                              ? '1 sorteo'
-                              : `${sorteos.length} sorteos`}
-                        </p>
-                      </Link>
-                    </li>
-                  ))}
+                          <p className="flex flex-[1_1_140px] items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
+                            <CalendarDays className="h-4 w-4 shrink-0" aria-hidden />
+                            {cuandoEs(evento)}
+                          </p>
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              pasado
+                                ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                : sorteos.length === 0
+                                  ? 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
+                                  : 'bg-brand/10 text-brand-deep dark:text-brand-accent'
+                            }`}
+                          >
+                            {pasado
+                              ? 'Finalizado'
+                              : sorteos.length === 0
+                                ? 'Falta sorteo'
+                                : 'Listo'}
+                          </span>
+                          <span className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-(--brand-primary-contrast)">
+                            {pasado ? 'Ver' : 'Abrir'}
+                          </span>
+                        </Link>
+                      </li>
+                    )
+                  })}
                 </ul>
               </section>
             ))}

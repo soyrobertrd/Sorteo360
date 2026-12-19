@@ -24,12 +24,17 @@ export function EventPicker({
   onCancel?: () => void
 }) {
   return (
-    <section className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+    <section className="space-y-4 px-1">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
-          <Calendar className="w-4 h-4 text-blue-600" />
-          Elija el evento de esta puerta
-        </h2>
+        <div>
+          <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-slate-900">
+            <Calendar className="h-5 w-5 text-brand" />
+            Elige tu evento
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Escaneas con este celular; puedes cambiar luego.
+          </p>
+        </div>
         {onCancel && (
           <button
             type="button"
@@ -55,10 +60,8 @@ export function EventPicker({
               <button
                 type="button"
                 onClick={() => onPick(ev)}
-                className={`w-full text-left p-3 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition-colors ${
-                  ev.id === currentId
-                    ? 'border-blue-500 bg-blue-50'
-                    : 'border-slate-200 hover:border-blue-400 hover:bg-slate-50'
+                className={`w-full text-left p-4 rounded-2xl bg-white shadow-sm flex items-center justify-between gap-2 cursor-pointer transition-shadow hover:shadow-md ${
+                  ev.id === currentId ? 'ring-2 ring-brand' : ''
                 }`}
               >
                 <span className="min-w-0">

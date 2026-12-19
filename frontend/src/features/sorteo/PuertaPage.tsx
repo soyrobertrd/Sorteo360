@@ -21,12 +21,7 @@ import { FORMATOS_PUERTA } from '@/features/scanner/formatos'
 import { ErrorNote } from '@/components/ui/Feedback'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import {
-  encolar,
-  esErrorTransitorio,
-  leerCola,
-  vaciarColaLote,
-} from './colaCheckin'
+import { encolar, esErrorTransitorio, leerCola, vaciarColaLote } from './colaCheckin'
 import { esCredencialDeProveedor } from './proveedores'
 import { FotoPersona } from './components/ArchivosProveedor'
 import { usaModulo } from './tiposDeEvento'
@@ -180,9 +175,7 @@ export function PuertaPage() {
         doorId: puerta?.id ?? null,
       }
       const op = body.action ?? accion
-      return op === 'out'
-        ? api.doorCheckOut(eventId, payload)
-        : api.doorCheckIn(eventId, payload)
+      return op === 'out' ? api.doorCheckOut(eventId, payload) : api.doorCheckIn(eventId, payload)
     },
     onSuccess: (r, body) => {
       // Un ID que no está en el padrón puede ser de alguien de un proveedor (salvo en una puerta
@@ -285,7 +278,7 @@ export function PuertaPage() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 bg-background p-4">
-      <header className="space-y-2">
+      <header className="space-y-3 rounded-3xl bg-brand-night p-5 text-white">
         <div className="flex items-end justify-between gap-3">
           <div>
             <h1 className="text-lg font-black leading-tight">{evento?.name ?? 'Evento'}</h1>
@@ -293,7 +286,7 @@ export function PuertaPage() {
               <button
                 type="button"
                 onClick={() => setMostrarTablero((v) => !v)}
-                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand-accent hover:underline"
               >
                 <BarChart3 className="h-3.5 w-3.5" aria-hidden />
                 {mostrarTablero ? 'Ocultar tablero de llegadas' : 'Ver tablero de llegadas'}
@@ -302,19 +295,19 @@ export function PuertaPage() {
           </div>
           {resumen && (
             <p className="shrink-0 text-right tabular-nums">
-              <span className="block text-4xl font-black leading-none">
+              <span className="block text-5xl font-black leading-none text-brand-accent">
                 {resumen.currentlyInside ?? resumen.checkedIn}
               </span>
-              <span className="text-sm font-semibold text-muted-foreground">
+              <span className="text-sm font-semibold text-white/70">
                 de {resumen.registered} dentro
               </span>
             </p>
           )}
         </div>
         {resumen && (
-          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-muted">
+          <div aria-hidden className="h-2 overflow-hidden rounded-full bg-white/15">
             <div
-              className="h-full bg-brand"
+              className="h-full bg-brand-accent"
               style={{
                 width: `${resumen.registered ? ((resumen.currentlyInside ?? resumen.checkedIn) / resumen.registered) * 100 : 0}%`,
               }}
@@ -322,7 +315,7 @@ export function PuertaPage() {
           </div>
         )}
         {puerta && capacidadPuerta != null && (
-          <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs">
+          <div className="rounded-xl bg-white/10 px-3 py-2 text-xs">
             <div className="flex items-center justify-between font-semibold">
               <span>Aforo de {puerta.name}</span>
               <span className="tabular-nums">

@@ -7,7 +7,7 @@ const nginxConf = fs.readFileSync(path.join(FRONTEND_ROOT, 'nginx.conf'), 'utf8'
 const viteConfig = fs.readFileSync(path.join(FRONTEND_ROOT, 'vite.config.ts'), 'utf8')
 
 const EVENTS_PUBLIC_REGEX_STR =
-  '^/v1/public/(raffles/verify/|secret-santa/|events/[^/]+/(baskets|passport|speed-trivia|survey-config|survey-entry|pickem|geofence|referrals|album|promo-pins|sessions|calendar\\.ics))'
+  '^/v1/public/(raffles/verify/|secret-santa/|events/[^/]+/(baskets|passport|speed-trivia|survey-config|survey-entry|pickem|geofence|referrals|album|promo-pins|peer-messages|sessions|calendar\\.ics))'
 
 describe('Proxy routing & Permissions-Policy parity (nginx.conf / vite.config.ts)', () => {
   it('allows self geolocation in nginx Permissions-Policy for geofence check-in', () => {

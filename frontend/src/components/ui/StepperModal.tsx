@@ -72,7 +72,7 @@ export function StepperModal({
   return createPortal(
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 sm:p-5 backdrop-blur-xs overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-brand-night/60 p-3 sm:p-5 backdrop-blur-sm overflow-y-auto"
       onClick={() => {
         if (!isSubmitting) onClose()
       }}
@@ -83,7 +83,7 @@ export function StepperModal({
         variant="zoom"
         duration={180}
         className={cn(
-          'w-full max-h-[92vh] rounded-lg bg-white shadow-lg dark:bg-slate-900 dark:border dark:border-slate-800 flex flex-col overflow-hidden my-auto',
+          'w-full max-h-[92vh] rounded-3xl bg-white shadow-2xl dark:bg-slate-900 dark:border dark:border-slate-800 flex flex-col overflow-hidden my-auto',
           showSteps ? 'max-w-5xl' : 'max-w-3xl',
         )}
         onClick={(e) => e.stopPropagation()}
@@ -107,6 +107,15 @@ export function StepperModal({
             <X size={18} />
           </button>
         </div>
+
+        {steps.length > 1 && (
+          <div aria-hidden className="h-1 shrink-0 bg-slate-100 dark:bg-slate-800">
+            <div
+              className="h-full bg-brand transition-all"
+              style={{ width: `${Math.min(100, (currentStep / steps.length) * 100)}%` }}
+            />
+          </div>
+        )}
 
         {banner}
 

@@ -98,7 +98,7 @@ export function Modal({
       {...({ closedby: 'any' } as Record<string, unknown>)}
       aria-labelledby={title ? titleId : undefined}
       // `max-sm:`: un `max-w-none` sin prefijo le ganaba en el CSS a un `width` como `max-w-md`.
-      className={`m-0 w-full max-sm:max-w-none bg-transparent p-0 backdrop:bg-slate-900/50 backdrop:backdrop-blur-xs open:flex ${
+      className={`m-0 w-full max-sm:max-w-none bg-transparent p-0 backdrop:bg-brand-night/60 backdrop:backdrop-blur-sm open:flex ${
         sheet
           ? 'mt-auto mb-0 items-end justify-center'
           : 'mx-auto mt-auto mb-0 sm:my-auto items-end sm:items-center justify-center sm:p-4'
@@ -109,13 +109,13 @@ export function Modal({
         distance={24}
         duration={200}
         disabled={!animated}
-        className={`w-full max-h-[92dvh] sm:max-h-[90vh] ${sheet ? 'rounded-t-3xl' : 'rounded-t-2xl sm:rounded-2xl'} bg-white shadow-lg dark:bg-slate-900 dark:border dark:border-slate-800 flex flex-col`}
+        className={`w-full max-h-[92dvh] sm:max-h-[90vh] ${sheet ? 'rounded-t-3xl' : 'rounded-t-3xl sm:rounded-3xl'} bg-white shadow-2xl dark:bg-slate-900 dark:border dark:border-slate-800 flex flex-col`}
       >
         {/* Header con Título y Botón Cerrar */}
-        <div className="flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/95 rounded-t-2xl shrink-0">
+        <div className="flex items-center justify-between bg-white px-6 pb-2 pt-5 dark:bg-slate-900 rounded-t-3xl shrink-0">
           <div id={titleId} className="flex flex-1 min-w-0 items-center gap-2">
             {typeof title === 'string' ? (
-              <h3 className="font-sans text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="font-sans text-lg font-bold tracking-tight text-slate-900 dark:text-white">
                 {title}
               </h3>
             ) : (
@@ -135,7 +135,7 @@ export function Modal({
         </div>
 
         {/* Contenido con Scroll vertical automático */}
-        <div className="overflow-y-auto overscroll-contain px-5 py-4 custom-scrollbar">
+        <div className="overflow-y-auto overscroll-contain px-6 pb-6 pt-3 custom-scrollbar">
           {children}
         </div>
       </Animate>
