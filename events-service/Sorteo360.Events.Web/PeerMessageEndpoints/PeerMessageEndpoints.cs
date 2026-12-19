@@ -1,0 +1,195 @@
+using Asp.Versioning;
+using Microsoft.AspNetCore.Mvc;
+using Sorteo360.Events.Core.Database;
+using Sorteo360.Events.Core.FeatureSwitches;
+using Sorteo360.Events.Core.Identity;
+using Sorteo360.Events.Core.Modalities;
+using Sorteo360.Events.Core.PeerMessages;
+using Sorteo360.Events.Web.Auth;
+using Sorteo360.Events.Web.Configuration;
+using Sorteo360.Events.Web.FeatureSwitchEndpoints;
+using Sorteo360.Platform.Errors;
+using Sorteo360.Platform.GlobalEndpoints;
+using IResult = Microsoft.AspNetCore.Http.IResult;
+
+namespace Sorteo360.Events.Web.PeerMessageEndpoints;
+
+public sealed record SendPeerMessageRequest(Guid RecipientParticipantId, string? Body, string? Visibility, bool IsAnonymous);
+
+public sealed record SavePeerMessageConfigRequest(
+    bool Enabled, string VisibilityMode, bool AllowAnonymous, int MaxMessagesPerSender, int CooldownSeconds, int MaxLength);
+
+public sealed record ModeratePeerMessageRequest(string Decision);
+
+public sealed class PeerMessageEndpoints : IEndpoint
+{
+    private const string CodeHeader = "X-Participant-Code";
+
+    public static void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+    }
+
+    public static void DefineEndpoints(IEndpointRouteBuilder app)
+    {
+        var versionSet = app.NewApiVersionSet().HasApiVersion(new ApiVersion(1)).ReportApiVersions().Build();
+
+        // Anónimas: la credencial es el código del pase del asistente, en la cabecera.
+        var guest = app.MapGroup("v{version:apiVersion}/public/events/{eventId:guid}/peer-messages")
+            .WithApiVersionSet(versionSet)
+            .WithTags("PeerMessages")
+            .AllowAnonymous()
+            .RequireRateLimiting(PublicRateLimits.PeerMessages)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+        guest.MapGet("peers", SearchPeers).WithSummary("Busca compañeros del evento por nombre.")
+            .Produces<IReadOnlyList<PeerRecipient>>();
+        guest.MapPost("", Send).WithSummary("Deja un mensaje a un compañero.")
+            .Produces<SentPeerMessage>(StatusCodes.Status201Created);
+        guest.MapGet("inbox", Inbox).WithSummary("Mensajes recibidos por el dueño del pase.")
+            .Produces<IReadOnlyList<PeerInboxMessage>>();
+        guest.MapGet("wall", GuestWall).WithSummary("Muro público aprobado, para el pase.")
+            .Produces<IReadOnlyList<PeerWallMessage>>();
+
+        var console = app.MapGroup("v{version:apiVersion}/events/{eventId:guid}/peer-messages")
+            .WithApiVersionSet(versionSet)
+            .WithTags("PeerMessages")
+            .AddEndpointFilter<OwnedEventFilter>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        console.MapGet("config", GetConfig).RequireAuthorization(AuthorizationPolicies.RafflesWrite)
+            .WithSummary("Lee la configuración de mensajes del evento.").Produces<PeerMessageConfig>();
+        console.MapPut("config", SaveConfig).RequireAuthorization(AuthorizationPolicies.EventsWrite)
+            .WithSummary("Guarda la configuración de mensajes del evento.").Produces<PeerMessageConfig>();
+        console.MapGet("", List).RequireAuthorization(AuthorizationPolicies.RafflesWrite)
+            .WithSummary("Bandeja de moderación de los mensajes públicos.").Produces<PeerModerationPage>();
+        console.MapPost("{messageId:guid}/moderate", Moderate).RequireAuthorization(AuthorizationPolicies.RafflesWrite)
+            .WithSummary("Aprueba, rechaza o fija un mensaje público.").Produces<PeerModerationMessage>();
+        console.MapGet("wall", ProjectorWall).RequireAuthorization(AuthorizationPolicies.RafflesDraw)
+            .WithSummary("Mensajes aprobados para el proyector.").Produces<IReadOnlyList<PeerWallMessage>>();
+    }
+
+    private sealed record Guest(Guid AccountId, Guid ParticipantId, PeerMessageConfig Config);
+
+    /// <summary>Evento vivo, módulo encendido (cuenta o global, y el evento) y pase del evento.</summary>
+    private static async Task<(Guest? Guest, IResult? Problem)> EnterAsync(
+        HttpContext http, Guid eventId, IPeerMessageRepository repo,
+        IFeatureSwitchRepository switches, IModalityStateStore store, CancellationToken ct)
+    {
+        var accountId = await repo.FindAccountIdAsync(eventId, ct);
+        if (accountId is null)
+            return (null, new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem());
+
+        var config = await repo.GetConfigAsync(eventId, ct);
+        if (!config.Enabled || !await SwitchedOnAsync(switches, store, accountId.Value, ct))
+            return (null, PeerMessageRules.Disabled.ToProblem());
+
+        var code = http.Request.Headers[CodeHeader].ToString().Trim();
+        var participantId = code.Length is 0 or > 100 ? null : await repo.FindParticipantAsync(eventId, code, ct);
+        return participantId is { } id
+            ? (new Guest(accountId.Value, id, config), null)
+            : (null, PeerMessageRules.ParticipantNotFound.ToProblem());
+    }
+
+    /// <summary>Nace apagado: manda el interruptor de la cuenta y, sin él, solo un global en <c>true</c>.</summary>
+    private static async Task<bool> SwitchedOnAsync(
+        IFeatureSwitchRepository switches, IModalityStateStore store, Guid accountId, CancellationToken ct)
+    {
+        if ((await AccountSwitchOverrides.LoadAsync(store, accountId, ct)).TryGetValue(FeatureSwitchSetting.PeerMessagesKey, out var own))
+            return own;
+        var list = await switches.ListAsync(ct);
+        return list.IsSuccess && list.Value.Any(s => s.Key == FeatureSwitchSetting.PeerMessagesKey && s.Enabled);
+    }
+
+    private static async Task<IResult> SearchPeers(
+        Guid eventId, string? q, HttpContext http, IPeerMessageRepository repo,
+        IFeatureSwitchRepository switches, IModalityStateStore store, CancellationToken ct)
+    {
+        var (guest, problem) = await EnterAsync(http, eventId, repo, switches, store, ct);
+        if (guest is null)
+            return problem!;
+        var query = q?.Trim() ?? string.Empty;
+        IReadOnlyList<PeerRecipient> found = query.Length is < 2 or > 80
+            ? []
+            : await repo.SearchAsync(eventId, guest.ParticipantId, query, ct);
+        return Results.Ok(found);
+    }
+
+    private static async Task<IResult> Send(
+        Guid eventId, [FromBody] SendPeerMessageRequest request, HttpContext http, IPeerMessageRepository repo,
+        IFeatureSwitchRepository switches, IModalityStateStore store, CancellationToken ct)
+    {
+        var (guest, problem) = await EnterAsync(http, eventId, repo, switches, store, ct);
+        if (guest is null)
+            return problem!;
+
+        var invalid = PeerMessageRules.ValidateSend(
+            guest.Config, guest.ParticipantId, request.RecipientParticipantId, request.Body, request.Visibility, request.IsAnonymous);
+        if (invalid is not null)
+            return invalid.ToProblem();
+
+        var sent = await repo.SendAsync(
+            guest.AccountId, guest.Config, guest.ParticipantId, request.RecipientParticipantId,
+            request.Body!, request.Visibility!, request.IsAnonymous, ct);
+        return sent.IsSuccess ? Results.Json(sent.Value, statusCode: StatusCodes.Status201Created) : sent.Error.ToProblem();
+    }
+
+    private static async Task<IResult> Inbox(
+        Guid eventId, HttpContext http, IPeerMessageRepository repo,
+        IFeatureSwitchRepository switches, IModalityStateStore store, CancellationToken ct)
+    {
+        var (guest, problem) = await EnterAsync(http, eventId, repo, switches, store, ct);
+        return guest is null ? problem! : Results.Ok(await repo.InboxAsync(eventId, guest.ParticipantId, ct));
+    }
+
+    private static async Task<IResult> GuestWall(
+        Guid eventId, HttpContext http, IPeerMessageRepository repo,
+        IFeatureSwitchRepository switches, IModalityStateStore store, CancellationToken ct)
+    {
+        var (guest, problem) = await EnterAsync(http, eventId, repo, switches, store, ct);
+        if (guest is null)
+            return problem!;
+        IReadOnlyList<PeerWallMessage> wall = guest.Config.VisibilityMode == PeerMessageModes.PrivateOnly
+            ? []
+            : await repo.WallAsync(eventId, null, ct);
+        return Results.Ok(wall);
+    }
+
+    private static async Task<IResult> GetConfig(Guid eventId, IPeerMessageRepository repo, CancellationToken ct) =>
+        Results.Ok(await repo.GetConfigAsync(eventId, ct));
+
+    private static async Task<IResult> SaveConfig(
+        Guid eventId, [FromBody] SavePeerMessageConfigRequest request, IPeerMessageRepository repo,
+        ICurrentAccount account, ICurrentUser user, CancellationToken ct)
+    {
+        var config = new PeerMessageConfig(
+            eventId, request.Enabled, request.VisibilityMode, request.AllowAnonymous,
+            request.MaxMessagesPerSender, request.CooldownSeconds, request.MaxLength, null);
+        if (PeerMessageRules.ValidateConfig(config) is { } invalid)
+            return invalid.ToProblem();
+        return Results.Ok(await repo.SaveConfigAsync(account.AccountId, user.Id, config, ct));
+    }
+
+    private static async Task<IResult> List(
+        Guid eventId, string? status, int? page, int? pageSize, IPeerMessageRepository repo, CancellationToken ct) =>
+        Results.Ok(await repo.ListPublicAsync(
+            eventId, status, Math.Clamp(page ?? 1, 1, 10_000), Math.Clamp(pageSize ?? 30, 1, 100), ct));
+
+    private static async Task<IResult> Moderate(
+        Guid eventId, Guid messageId, [FromBody] ModeratePeerMessageRequest request,
+        IPeerMessageRepository repo, ICurrentUser user, CancellationToken ct)
+    {
+        if (request.Decision is not ("approve" or "reject" or "pin" or "unpin"))
+            return new BaseError("La decisión no es válida.", "PEER_MESSAGE_DECISION_INVALID", ErrorKind.Invalid).ToProblem();
+        var message = await repo.ModerateAsync(eventId, messageId, user.Id, request.Decision, ct);
+        return message is null ? PeerMessageRules.MessageNotFound.ToProblem() : Results.Ok(message);
+    }
+
+    private static async Task<IResult> ProjectorWall(
+        Guid eventId, DateTimeOffset? since, IPeerMessageRepository repo, CancellationToken ct) =>
+        Results.Ok(await repo.WallAsync(eventId, since, ct));
+}

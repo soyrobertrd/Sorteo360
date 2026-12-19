@@ -1,0 +1,182 @@
+using CSharpFunctionalExtensions;
+using Microsoft.EntityFrameworkCore;
+using Sorteo360.Events.Core.Events;
+using Sorteo360.Events.Core.PeerMessages;
+using Sorteo360.Platform.Errors;
+
+namespace Sorteo360.Events.Infrastructure.Database;
+
+public sealed class PeerMessageRepository(EventsDbContext context, TimeProvider clock) : IPeerMessageRepository
+{
+    public async Task<Guid?> FindAccountIdAsync(Guid eventId, CancellationToken ct) =>
+        await context.Events.IgnoreQueryFilters()
+            .Where(e => e.Id == eventId && e.DeletedAt == null && e.Status != EventStatus.Cancelled)
+            .Select(e => (Guid?)e.AccountId)
+            .FirstOrDefaultAsync(ct);
+
+    public async Task<PeerMessageConfig> GetConfigAsync(Guid eventId, CancellationToken ct)
+    {
+        // Sin filtro de cuenta: la ruta anónima no tiene una y el evento ya identifica la fila.
+        var row = await context.PeerMessageConfigs.IgnoreQueryFilters().AsNoTracking()
+            .FirstOrDefaultAsync(c => c.EventId == eventId, ct);
+        return row is null ? PeerMessageConfig.Default(eventId) : ToConfig(row);
+    }
+
+    public async Task<PeerMessageConfig> SaveConfigAsync(Guid accountId, Guid userId, PeerMessageConfig config, CancellationToken ct)
+    {
+        var row = await context.PeerMessageConfigs.FirstOrDefaultAsync(c => c.EventId == config.EventId, ct);
+        if (row is null)
+            context.PeerMessageConfigs.Add(row = new PeerMessageConfigData { EventId = config.EventId });
+        row.AccountId = accountId;
+        row.Enabled = config.Enabled;
+        row.VisibilityMode = config.VisibilityMode;
+        row.AllowAnonymous = config.AllowAnonymous;
+        row.MaxMessagesPerSender = config.MaxMessagesPerSender;
+        row.CooldownSeconds = config.CooldownSeconds;
+        row.MaxLength = config.MaxLength;
+        row.UpdatedAt = clock.GetUtcNow();
+        row.UpdatedById = userId;
+        await context.SaveChangesAsync(ct);
+        return ToConfig(row);
+    }
+
+    public async Task<Guid?> FindParticipantAsync(Guid eventId, string qrCode, CancellationToken ct) =>
+        await context.RaffleParticipants.IgnoreQueryFilters()
+            .Where(p => p.EventId == eventId && p.QrCode == qrCode)
+            .Select(p => (Guid?)p.Id)
+            .FirstOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyList<PeerRecipient>> SearchAsync(Guid eventId, Guid selfId, string query, CancellationToken ct)
+    {
+        var pattern = "%" + query.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+        return await context.RaffleParticipants.IgnoreQueryFilters()
+            .Where(p => p.EventId == eventId && p.Id != selfId && EF.Functions.ILike(p.FullName, pattern, "\\"))
+            .OrderBy(p => p.FullName)
+            .Take(20)
+            .Select(p => new PeerRecipient(p.Id, p.FullName, p.Department ?? p.Company))
+            .ToListAsync(ct);
+    }
+
+    public async Task<Result<SentPeerMessage, BaseError>> SendAsync(
+        Guid accountId, PeerMessageConfig config, Guid senderId, Guid recipientId,
+        string body, string visibility, bool isAnonymous, CancellationToken ct)
+    {
+        if (!await context.RaffleParticipants.IgnoreQueryFilters()
+                .AnyAsync(p => p.Id == recipientId && p.EventId == config.EventId, ct))
+            return PeerMessageRules.RecipientNotFound;
+
+        await using var tx = await context.Database.BeginTransactionAsync(ct);
+        // Sin el candado, envíos simultáneos del mismo pase saltarían el límite y el enfriamiento.
+        var key = $"peer-message:{senderId}";
+        await context.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({key}, 0))", ct);
+
+        var sent = context.PeerMessages.IgnoreQueryFilters()
+            .Where(m => m.EventId == config.EventId && m.SenderParticipantId == senderId);
+        if (await sent.CountAsync(ct) >= config.MaxMessagesPerSender)
+            return PeerMessageRules.LimitReached;
+
+        var now = clock.GetUtcNow();
+        var last = await sent.MaxAsync(m => (DateTimeOffset?)m.CreatedAt, ct);
+        if (last?.AddSeconds(config.CooldownSeconds) is { } free && free > now)
+            return new PeerMessageCooldownError((int)Math.Ceiling((free - now).TotalSeconds));
+
+        var row = new PeerMessageData
+        {
+            Id = Guid.NewGuid(),
+            AccountId = accountId,
+            EventId = config.EventId,
+            SenderParticipantId = senderId,
+            RecipientParticipantId = recipientId,
+            Body = body.Trim(),
+            IsAnonymous = isAnonymous,
+            Visibility = visibility,
+            Status = PeerMessageRules.InitialStatus(config, visibility),
+            CreatedAt = now,
+        };
+        context.PeerMessages.Add(row);
+        await context.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new SentPeerMessage(row.Id, row.Status, row.Visibility, row.CreatedAt);
+    }
+
+    public async Task<IReadOnlyList<PeerInboxMessage>> InboxAsync(Guid eventId, Guid participantId, CancellationToken ct)
+    {
+        var rows = await Join(context.PeerMessages.IgnoreQueryFilters().Where(m =>
+                m.EventId == eventId && m.RecipientParticipantId == participantId && m.Status == PeerMessageStatus.Approved))
+            .Take(200)
+            .ToListAsync(ct);
+        return rows.OrderByDescending(r => r.Message.CreatedAt).Select(r => new PeerInboxMessage(
+            r.Message.Id, r.Message.Body, Sender(r), r.Message.IsAnonymous, r.Message.Visibility,
+            r.Message.Status, r.Message.Pinned, r.Message.CreatedAt)).ToList();
+    }
+
+    public async Task<IReadOnlyList<PeerWallMessage>> WallAsync(Guid eventId, DateTimeOffset? since, CancellationToken ct)
+    {
+        var messages = context.PeerMessages.IgnoreQueryFilters().Where(m =>
+            m.EventId == eventId && m.Visibility == PeerMessageVisibility.Public && m.Status == PeerMessageStatus.Approved);
+        if (since is { } from)
+            messages = messages.Where(m => m.CreatedAt > from);
+        var rows = await Join(messages.OrderByDescending(m => m.Pinned).ThenByDescending(m => m.CreatedAt).Take(100))
+            .ToListAsync(ct);
+        return rows.OrderByDescending(r => r.Message.Pinned).ThenByDescending(r => r.Message.CreatedAt)
+            .Select(r => new PeerWallMessage(
+                r.Message.Id, r.Message.Body, Sender(r), r.RecipientName, r.RecipientArea,
+                r.Message.IsAnonymous, r.Message.Pinned, r.Message.CreatedAt)).ToList();
+    }
+
+    public async Task<PeerModerationPage> ListPublicAsync(Guid eventId, string? status, int page, int pageSize, CancellationToken ct)
+    {
+        // Los privados no se listan: solo los lee su destinatario.
+        var messages = context.PeerMessages.Where(m => m.EventId == eventId && m.Visibility == PeerMessageVisibility.Public);
+        if (!string.IsNullOrEmpty(status))
+            messages = messages.Where(m => m.Status == status);
+        var total = await messages.CountAsync(ct);
+        var rows = await Join(messages.OrderByDescending(m => m.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize))
+            .ToListAsync(ct);
+        return new PeerModerationPage(
+            rows.OrderByDescending(r => r.Message.CreatedAt).Select(ToModeration).ToList(), total, page, pageSize);
+    }
+
+    public async Task<PeerModerationMessage?> ModerateAsync(Guid eventId, Guid messageId, Guid userId, string decision, CancellationToken ct)
+    {
+        var row = await context.PeerMessages.FirstOrDefaultAsync(
+            m => m.Id == messageId && m.EventId == eventId && m.Visibility == PeerMessageVisibility.Public, ct);
+        if (row is null)
+            return null;
+
+        switch (decision)
+        {
+            case "approve": row.Status = PeerMessageStatus.Approved; break;
+            case "reject": row.Status = PeerMessageStatus.Rejected; break;
+            case "pin": row.Pinned = true; break;
+            case "unpin": row.Pinned = false; break;
+        }
+        row.ModeratedById = userId;
+        row.ModeratedAt = clock.GetUtcNow();
+        await context.SaveChangesAsync(ct);
+        return ToModeration(await Join(context.PeerMessages.Where(m => m.Id == messageId)).FirstAsync(ct));
+    }
+
+    private sealed class Row
+    {
+        public PeerMessageData Message { get; init; } = null!;
+        public string SenderName { get; init; } = string.Empty;
+        public string RecipientName { get; init; } = string.Empty;
+        public string? RecipientArea { get; init; }
+    }
+
+    private IQueryable<Row> Join(IQueryable<PeerMessageData> messages) =>
+        from m in messages
+        join s in context.RaffleParticipants.IgnoreQueryFilters() on m.SenderParticipantId equals s.Id
+        join r in context.RaffleParticipants.IgnoreQueryFilters() on m.RecipientParticipantId equals r.Id
+        select new Row { Message = m, SenderName = s.FullName, RecipientName = r.FullName, RecipientArea = r.Department ?? r.Company };
+
+    private static string Sender(Row r) => r.Message.IsAnonymous ? PeerMessageRules.AnonymousName : r.SenderName;
+
+    private static PeerModerationMessage ToModeration(Row r) => new(
+        r.Message.Id, Sender(r), r.RecipientName, r.RecipientArea, r.Message.Body, r.Message.IsAnonymous,
+        r.Message.Visibility, r.Message.Status, r.Message.Pinned, r.Message.CreatedAt, r.Message.ModeratedAt);
+
+    private static PeerMessageConfig ToConfig(PeerMessageConfigData c) => new(
+        c.EventId, c.Enabled, c.VisibilityMode, c.AllowAnonymous, c.MaxMessagesPerSender, c.CooldownSeconds, c.MaxLength, c.UpdatedAt);
+}

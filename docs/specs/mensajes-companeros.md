@@ -1,6 +1,6 @@
 # Mensajes entre compañeros en la fiesta
 
-Estado: especificado el 2026-12-18 (sin código). Pedido por el usuario como módulo nuevo para
+Estado: API construida el 2026-12-19 (`peer-messages` en `events-service`); especificado el 2026-12-18. Pedido por el usuario como módulo nuevo para
 fiestas y eventos corporativos donde los asistentes pueden dejar dedicatorias o mensajes a otros
 compañeros.
 

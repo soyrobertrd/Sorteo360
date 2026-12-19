@@ -109,6 +109,10 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<InvoiceSubmissionData> InvoiceSubmissions { get; set; } = null!;
 
+    internal DbSet<PeerMessageConfigData> PeerMessageConfigs { get; set; } = null!;
+
+    internal DbSet<PeerMessageData> PeerMessages { get; set; } = null!;
+
     internal DbSet<PrizeWheelData> PrizeWheels { get; set; } = null!;
 
     internal DbSet<PrizeWheelSegmentData> PrizeWheelSegments { get; set; } = null!;
@@ -162,6 +166,12 @@ public sealed class EventsDbContext : DbContext
 
         modelBuilder.Entity<PrizeWheelData>()
             .HasQueryFilter(w => w.AccountId == CurrentAccountId && Events.Any(e => e.Id == w.EventId));
+
+        modelBuilder.Entity<PeerMessageConfigData>()
+            .HasQueryFilter(c => c.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<PeerMessageData>()
+            .HasQueryFilter(m => m.AccountId == CurrentAccountId);
 
         modelBuilder.Entity<DoorAssignmentData>()
             .HasQueryFilter(a => a.AccountId == CurrentAccountId);

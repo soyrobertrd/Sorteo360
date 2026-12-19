@@ -35,6 +35,9 @@ public static class PublicRateLimits
     /// <summary>Portal público de facturas: envío con foto y consulta por código.</summary>
     public const string Invoices = "invoices-public";
 
+    /// <summary>Mensajes entre compañeros: toda la fiesta sale por la IP del wifi.</summary>
+    public const string PeerMessages = "peer-messages-public";
+
     public static IServiceCollection AddPublicRateLimits(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
         {
@@ -48,6 +51,7 @@ public static class PublicRateLimits
             Add(options, ApiEntries, reads: 600, writes: 600);
             Add(options, Invoices, reads: 300, writes: 10);
             Add(options, PrizeWheel, reads: 300, writes: 30);
+            Add(options, PeerMessages, reads: 1200, writes: 120);
         });
 
     /// <summary>Peticiones por minuto, contando aparte las lecturas (GET) y las escrituras.</summary>

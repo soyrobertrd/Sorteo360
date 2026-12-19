@@ -33,6 +33,9 @@ public sealed record FeatureSwitchSetting(
     /// <summary>Las dinámicas (bingo, jackpot, talonario…) nacen encendidas: solo una fila en <c>false</c> (global o de la cuenta) las apaga.</summary>
     public const string DinamicasKey = "sorteo.dinamicas";
 
+    /// <summary>Los mensajes entre compañeros nacen apagados.</summary>
+    public const string PeerMessagesKey = "evento.peer-messages";
+
     private static readonly Regex ValidKeyPattern = new(
         @"^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)?$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);

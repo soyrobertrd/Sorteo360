@@ -1500,6 +1500,142 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PeerMessageConfigData", b =>
+                {
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<bool>("AllowAnonymous")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_anonymous");
+
+                    b.Property<int>("CooldownSeconds")
+                        .HasColumnType("integer")
+                        .HasColumnName("cooldown_seconds");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<int>("MaxLength")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_length");
+
+                    b.Property<int>("MaxMessagesPerSender")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_messages_per_sender");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by_id");
+
+                    b.Property<string>("VisibilityMode")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("visibility_mode");
+
+                    b.HasKey("EventId");
+
+                    b.ToTable("peer_message_config", "events", t =>
+                        {
+                            t.HasCheckConstraint("ck_peer_message_config_mode", "visibility_mode IN ('public_wall', 'moderated_wall', 'private_only')");
+                        });
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PeerMessageData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<bool>("IsAnonymous")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_anonymous");
+
+                    b.Property<DateTimeOffset?>("ModeratedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("moderated_at");
+
+                    b.Property<Guid?>("ModeratedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("moderated_by_id");
+
+                    b.Property<bool>("Pinned")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pinned");
+
+                    b.Property<Guid>("RecipientParticipantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recipient_participant_id");
+
+                    b.Property<Guid>("SenderParticipantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sender_participant_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("visibility");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipientParticipantId");
+
+                    b.HasIndex("SenderParticipantId");
+
+                    b.HasIndex("EventId", "SenderParticipantId", "CreatedAt")
+                        .HasDatabaseName("ix_peer_message_sender_rate");
+
+                    b.HasIndex("EventId", "RecipientParticipantId", "Status", "CreatedAt")
+                        .HasDatabaseName("ix_peer_message_recipient");
+
+                    b.HasIndex("EventId", "Visibility", "Status", "CreatedAt")
+                        .HasDatabaseName("ix_peer_message_wall");
+
+                    b.ToTable("peer_message", "events", t =>
+                        {
+                            t.HasCheckConstraint("ck_peer_message_status", "status IN ('pending', 'approved', 'rejected')");
+
+                            t.HasCheckConstraint("ck_peer_message_visibility", "visibility IN ('public', 'private')");
+                        });
+                });
+
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PlanRequestData", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3904,6 +4040,40 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_notarial_record_stored_file");
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PeerMessageConfigData", b =>
+                {
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.EventData", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_peer_message_config_event");
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PeerMessageData", b =>
+                {
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.EventData", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_peer_message_event");
+
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.RaffleParticipantData", null)
+                        .WithMany()
+                        .HasForeignKey("RecipientParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_peer_message_recipient");
+
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.RaffleParticipantData", null)
+                        .WithMany()
+                        .HasForeignKey("SenderParticipantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_peer_message_sender");
                 });
 
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.PlanRequestData", b =>
