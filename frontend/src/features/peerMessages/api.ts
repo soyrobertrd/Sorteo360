@@ -10,7 +10,7 @@ export type ModerationDecision = 'approve' | 'reject' | 'pin' | 'unpin'
 export type PeerMessageOptions = Pick<
   PeerMessagesConfig,
   'visibilityMode' | 'allowAnonymous' | 'maxLength'
->
+> & { closed?: boolean }
 
 export interface PeerRecipientOption {
   id: string

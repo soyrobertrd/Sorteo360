@@ -8,11 +8,17 @@ namespace Sorteo360.Events.Infrastructure.Database;
 
 public sealed class PeerMessageRepository(EventsDbContext context, TimeProvider clock) : IPeerMessageRepository
 {
-    public async Task<Guid?> FindAccountIdAsync(Guid eventId, CancellationToken ct) =>
-        await context.Events.IgnoreQueryFilters()
+    public async Task<PeerEventInfo?> FindEventAsync(Guid eventId, CancellationToken ct)
+    {
+        var ev = await context.Events.IgnoreQueryFilters()
             .Where(e => e.Id == eventId && e.DeletedAt == null && e.Status != EventStatus.Cancelled)
-            .Select(e => (Guid?)e.AccountId)
+            .Select(e => new { e.AccountId, e.EndDate, e.EndTime })
             .FirstOrDefaultAsync(ct);
+        // Misma lectura de la hora que la caducidad de las puertas.
+        return ev is null
+            ? null
+            : new PeerEventInfo(ev.AccountId, new DateTimeOffset(ev.EndDate.ToDateTime(ev.EndTime ?? new TimeOnly(23, 59, 59)), TimeSpan.Zero));
+    }
 
     public async Task<PeerMessageConfig> GetConfigAsync(Guid eventId, CancellationToken ct)
     {

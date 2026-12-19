@@ -26,6 +26,14 @@ public sealed class PeerMessageRulesTests
     }
 
     [Fact]
+    public void Sending_closes_four_hours_after_the_event_ends_but_not_before()
+    {
+        var ends = new DateTimeOffset(2026, 12, 20, 22, 0, 0, TimeSpan.Zero);
+        PeerMessageRules.IsClosed(ends, ends.AddHours(3)).ShouldBeFalse();
+        PeerMessageRules.IsClosed(ends, ends.AddHours(4).AddMinutes(1)).ShouldBeTrue();
+    }
+
+    [Fact]
     public void Only_public_messages_outside_an_open_wall_wait_for_moderation()
     {
         PeerMessageRules.InitialStatus(Config, "public").ShouldBe("pending");

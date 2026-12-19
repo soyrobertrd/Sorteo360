@@ -21,7 +21,7 @@ public sealed record SavePeerMessageConfigRequest(
 
 public sealed record ModeratePeerMessageRequest(string Decision);
 
-public sealed record PeerMessageOptions(string VisibilityMode, bool AllowAnonymous, int MaxLength);
+public sealed record PeerMessageOptions(string VisibilityMode, bool AllowAnonymous, int MaxLength, bool Closed);
 
 public sealed class PeerMessageEndpoints : IEndpoint
 {
@@ -77,25 +77,25 @@ public sealed class PeerMessageEndpoints : IEndpoint
             .WithSummary("Mensajes aprobados para el proyector.").Produces<IReadOnlyList<PeerWallMessage>>();
     }
 
-    private sealed record Guest(Guid AccountId, Guid ParticipantId, PeerMessageConfig Config);
+    private sealed record Guest(Guid AccountId, Guid ParticipantId, PeerMessageConfig Config, DateTimeOffset EndsAt);
 
     /// <summary>Evento vivo, módulo encendido (cuenta o global, y el evento) y pase del evento.</summary>
     private static async Task<(Guest? Guest, IResult? Problem)> EnterAsync(
         HttpContext http, Guid eventId, IPeerMessageRepository repo,
         IFeatureSwitchRepository switches, IModalityStateStore store, CancellationToken ct)
     {
-        var accountId = await repo.FindAccountIdAsync(eventId, ct);
-        if (accountId is null)
+        var info = await repo.FindEventAsync(eventId, ct);
+        if (info is null)
             return (null, new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem());
 
         var config = await repo.GetConfigAsync(eventId, ct);
-        if (!config.Enabled || !await SwitchedOnAsync(switches, store, accountId.Value, ct))
+        if (!config.Enabled || !await SwitchedOnAsync(switches, store, info.AccountId, ct))
             return (null, PeerMessageRules.Disabled.ToProblem());
 
         var code = http.Request.Headers[CodeHeader].ToString().Trim();
         var participantId = code.Length is 0 or > 100 ? null : await repo.FindParticipantAsync(eventId, code, ct);
         return participantId is { } id
-            ? (new Guest(accountId.Value, id, config), null)
+            ? (new Guest(info.AccountId, id, config, info.EndsAt), null)
             : (null, PeerMessageRules.ParticipantNotFound.ToProblem());
     }
 
@@ -111,12 +111,14 @@ public sealed class PeerMessageEndpoints : IEndpoint
 
     private static async Task<IResult> Options(
         Guid eventId, HttpContext http, IPeerMessageRepository repo,
-        IFeatureSwitchRepository switches, IModalityStateStore store, CancellationToken ct)
+        IFeatureSwitchRepository switches, IModalityStateStore store, TimeProvider clock, CancellationToken ct)
     {
         var (guest, problem) = await EnterAsync(http, eventId, repo, switches, store, ct);
         return guest is null
             ? problem!
-            : Results.Ok(new PeerMessageOptions(guest.Config.VisibilityMode, guest.Config.AllowAnonymous, guest.Config.MaxLength));
+            : Results.Ok(new PeerMessageOptions(
+                guest.Config.VisibilityMode, guest.Config.AllowAnonymous, guest.Config.MaxLength,
+                PeerMessageRules.IsClosed(guest.EndsAt, clock.GetUtcNow())));
     }
 
     private static async Task<IResult> SearchPeers(
@@ -135,11 +137,13 @@ public sealed class PeerMessageEndpoints : IEndpoint
 
     private static async Task<IResult> Send(
         Guid eventId, [FromBody] SendPeerMessageRequest request, HttpContext http, IPeerMessageRepository repo,
-        IFeatureSwitchRepository switches, IModalityStateStore store, CancellationToken ct)
+        IFeatureSwitchRepository switches, IModalityStateStore store, TimeProvider clock, CancellationToken ct)
     {
         var (guest, problem) = await EnterAsync(http, eventId, repo, switches, store, ct);
         if (guest is null)
             return problem!;
+        if (PeerMessageRules.IsClosed(guest.EndsAt, clock.GetUtcNow()))
+            return PeerMessageRules.Closed.ToProblem();
 
         var invalid = PeerMessageRules.ValidateSend(
             guest.Config, guest.ParticipantId, request.RecipientParticipantId, request.Body, request.Visibility, request.IsAnonymous);

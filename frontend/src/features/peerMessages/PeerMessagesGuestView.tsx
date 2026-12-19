@@ -31,6 +31,8 @@ export interface PeerMessagesGuestViewProps {
   allowAnonymous?: boolean
   visibilityMode?: PeerMessageVisibilityMode
   maxLength?: number
+  /** El envío cierra 4 h después del evento; leer sigue abierto. */
+  closed?: boolean
   className?: string
 }
 
@@ -46,6 +48,7 @@ export function PeerMessagesGuestView({
   allowAnonymous = true,
   visibilityMode = 'moderated_wall',
   maxLength = 280,
+  closed = false,
   className,
 }: PeerMessagesGuestViewProps) {
   const allowsWall = visibilityMode !== 'private_only'
@@ -175,211 +178,219 @@ export function PeerMessagesGuestView({
   return (
     <div className={cn('space-y-6', className)}>
       {/* Formulario de envío */}
-      <Card>
-        <CardHeader className="pb-4">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand dark:bg-blue-950 dark:text-blue-300">
-              <MessageSquareHeart size={18} />
-            </span>
-            <div>
-              <CardTitle className="text-lg">Dejar mensaje a un compañero</CardTitle>
-              <CardDescription>
-                Envía una dedicatoria o agradecimiento a alguien del equipo en la fiesta.
-              </CardDescription>
+      {closed ? (
+        <Card>
+          <CardContent className="py-6 text-center text-sm text-slate-600 dark:text-slate-300">
+            La fiesta terminó y el envío de mensajes ya cerró. Aún puedes leer los que te dejaron.
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader className="pb-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/10 text-brand dark:bg-blue-950 dark:text-blue-300">
+                <MessageSquareHeart size={18} />
+              </span>
+              <div>
+                <CardTitle className="text-lg">Dejar mensaje a un compañero</CardTitle>
+                <CardDescription>
+                  Envía una dedicatoria o agradecimiento a alguien del equipo en la fiesta.
+                </CardDescription>
+              </div>
             </div>
-          </div>
-        </CardHeader>
+          </CardHeader>
 
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Buscador de compañero */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="peer-search-input"
-                className="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
-              >
-                ¿Para quién es el mensaje?
-              </label>
-
-              {selectedPeer ? (
-                <div className="flex items-center justify-between rounded-xl border border-brand/30 bg-brand/5 px-3 py-2 dark:border-blue-500/40 dark:bg-blue-950/30">
-                  <div className="flex items-center gap-2">
-                    <UserCheck size={16} className="text-brand dark:text-blue-400" />
-                    <div>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">
-                        {selectedPeer.fullName}
-                      </p>
-                      {selectedPeer.area && (
-                        <p className="text-xs text-slate-500 dark:text-slate-400">
-                          {selectedPeer.area}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedPeer(null)
-                      setPeerQuery('')
-                    }}
-                    aria-label="Cambiar compañero"
-                    className="rounded-lg p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-                  >
-                    <X size={16} />
-                  </button>
-                </div>
-              ) : (
-                <div className="relative">
-                  <Search
-                    size={16}
-                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                  />
-                  <input
-                    id="peer-search-input"
-                    type="text"
-                    value={peerQuery}
-                    onChange={(e) => setPeerQuery(e.target.value)}
-                    placeholder="Escribe al menos 2 letras de su nombre o área…"
-                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  />
-                  {(searchingPeers || peerResults.length > 0 || peerQuery.trim().length >= 2) && (
-                    <div className="mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-                      {searchingPeers ? (
-                        <p className="px-3 py-2.5 text-xs text-slate-500">Buscando compañeros…</p>
-                      ) : peerResults.length === 0 ? (
-                        <p className="px-3 py-2.5 text-xs text-slate-500">
-                          No se encontraron compañeros con "{peerQuery.trim()}".
-                        </p>
-                      ) : (
-                        <ul role="listbox" aria-label="Resultados de compañeros">
-                          {peerResults.map((peer) => (
-                            <li key={peer.id}>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setSelectedPeer(peer)
-                                  setPeerResults([])
-                                }}
-                                className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
-                              >
-                                <span className="font-semibold text-slate-800 dark:text-slate-100">
-                                  {peer.fullName}
-                                </span>
-                                {peer.area && (
-                                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                                    {peer.area}
-                                  </span>
-                                )}
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Caja de texto */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Buscador de compañero */}
+              <div className="space-y-1.5">
                 <label
-                  htmlFor="peer-message-body"
+                  htmlFor="peer-search-input"
                   className="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
                 >
-                  Tu mensaje
+                  ¿Para quién es el mensaje?
                 </label>
-                <span
-                  className={cn(
-                    'text-xs font-medium tabular-nums',
-                    remaining < 20
-                      ? 'text-amber-600 dark:text-amber-400'
-                      : 'text-slate-400 dark:text-slate-500',
-                  )}
-                >
-                  {body.length}/{maxLength}
-                </span>
+
+                {selectedPeer ? (
+                  <div className="flex items-center justify-between rounded-xl border border-brand/30 bg-brand/5 px-3 py-2 dark:border-blue-500/40 dark:bg-blue-950/30">
+                    <div className="flex items-center gap-2">
+                      <UserCheck size={16} className="text-brand dark:text-blue-400" />
+                      <div>
+                        <p className="text-sm font-bold text-slate-900 dark:text-white">
+                          {selectedPeer.fullName}
+                        </p>
+                        {selectedPeer.area && (
+                          <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {selectedPeer.area}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedPeer(null)
+                        setPeerQuery('')
+                      }}
+                      aria-label="Cambiar compañero"
+                      className="rounded-lg p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="relative">
+                    <Search
+                      size={16}
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+                    <input
+                      id="peer-search-input"
+                      type="text"
+                      value={peerQuery}
+                      onChange={(e) => setPeerQuery(e.target.value)}
+                      placeholder="Escribe al menos 2 letras de su nombre o área…"
+                      className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    />
+                    {(searchingPeers || peerResults.length > 0 || peerQuery.trim().length >= 2) && (
+                      <div className="mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                        {searchingPeers ? (
+                          <p className="px-3 py-2.5 text-xs text-slate-500">Buscando compañeros…</p>
+                        ) : peerResults.length === 0 ? (
+                          <p className="px-3 py-2.5 text-xs text-slate-500">
+                            No se encontraron compañeros con "{peerQuery.trim()}".
+                          </p>
+                        ) : (
+                          <ul role="listbox" aria-label="Resultados de compañeros">
+                            {peerResults.map((peer) => (
+                              <li key={peer.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedPeer(peer)
+                                    setPeerResults([])
+                                  }}
+                                  className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+                                >
+                                  <span className="font-semibold text-slate-800 dark:text-slate-100">
+                                    {peer.fullName}
+                                  </span>
+                                  {peer.area && (
+                                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                                      {peer.area}
+                                    </span>
+                                  )}
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
-              <textarea
-                id="peer-message-body"
-                rows={3}
-                maxLength={maxLength}
-                value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder="Ej. ¡Gracias por tu apoyo en el proyecto este año!"
-                className="w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              />
-            </div>
 
-            {/* Visibilidad + Anónimo */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {allowsWall ? (
-                <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-950">
-                  <button
-                    type="button"
-                    onClick={() => setVisibility('public')}
+              {/* Caja de texto */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="peer-message-body"
+                    className="block text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300"
+                  >
+                    Tu mensaje
+                  </label>
+                  <span
                     className={cn(
-                      'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition',
-                      visibility === 'public'
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400',
+                      'text-xs font-medium tabular-nums',
+                      remaining < 20
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-slate-400 dark:text-slate-500',
                     )}
                   >
-                    <Sparkles size={14} />
-                    Público (muro)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVisibility('private')}
-                    className={cn(
-                      'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition',
-                      visibility === 'private'
-                        ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
-                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400',
-                    )}
-                  >
-                    <Lock size={14} />
-                    Privado (su pase)
-                  </button>
+                    {body.length}/{maxLength}
+                  </span>
                 </div>
-              ) : (
-                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
-                  <Lock size={14} />
-                  <span>Solo visible en el pase privado del compañero</span>
-                </div>
-              )}
-
-              {allowAnonymous && (
-                <Switch
-                  checked={isAnonymous}
-                  onChange={setIsAnonymous}
-                  label="Enviar como anónimo"
-                  description="Oculta tu nombre al destinatario"
+                <textarea
+                  id="peer-message-body"
+                  rows={3}
+                  maxLength={maxLength}
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  placeholder="Ej. ¡Gracias por tu apoyo en el proyecto este año!"
+                  className="w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
-              )}
-            </div>
-
-            {submitError != null && <ErrorNote error={submitError} />}
-
-            {submitSuccess && (
-              <div
-                role="status"
-                className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
-              >
-                {submitSuccess}
               </div>
-            )}
 
-            <div className="flex justify-end">
-              <Button type="submit" disabled={!canSubmit} className="gap-2">
-                <Send size={15} />
-                {submitting ? 'Enviando…' : 'Enviar mensaje'}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+              {/* Visibilidad + Anónimo */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                {allowsWall ? (
+                  <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-950">
+                    <button
+                      type="button"
+                      onClick={() => setVisibility('public')}
+                      className={cn(
+                        'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition',
+                        visibility === 'public'
+                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400',
+                      )}
+                    >
+                      <Sparkles size={14} />
+                      Público (muro)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVisibility('private')}
+                      className={cn(
+                        'flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition',
+                        visibility === 'private'
+                          ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white'
+                          : 'text-slate-500 hover:text-slate-800 dark:text-slate-400',
+                      )}
+                    >
+                      <Lock size={14} />
+                      Privado (su pase)
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
+                    <Lock size={14} />
+                    <span>Solo visible en el pase privado del compañero</span>
+                  </div>
+                )}
+
+                {allowAnonymous && (
+                  <Switch
+                    checked={isAnonymous}
+                    onChange={setIsAnonymous}
+                    label="Enviar como anónimo"
+                    description="Oculta tu nombre al destinatario"
+                  />
+                )}
+              </div>
+
+              {submitError != null && <ErrorNote error={submitError} />}
+
+              {submitSuccess && (
+                <div
+                  role="status"
+                  className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+                >
+                  {submitSuccess}
+                </div>
+              )}
+
+              <div className="flex justify-end">
+                <Button type="submit" disabled={!canSubmit} className="gap-2">
+                  <Send size={15} />
+                  {submitting ? 'Enviando…' : 'Enviar mensaje'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Mensajes para ti / Muro público */}
       <Card>

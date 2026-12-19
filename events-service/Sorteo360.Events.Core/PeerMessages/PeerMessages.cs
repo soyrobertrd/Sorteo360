@@ -38,6 +38,9 @@ public sealed record PeerMessageConfig(
         new(eventId, false, PeerMessageModes.ModeratedWall, false, 5, 30, 280, null);
 }
 
+/// <summary>La cuenta dueña de un evento vivo y cuándo termina, para cerrar el envío.</summary>
+public sealed record PeerEventInfo(Guid AccountId, DateTimeOffset EndsAt);
+
 public sealed record PeerRecipient(Guid Id, string FullName, string? Area);
 
 public sealed record SentPeerMessage(Guid Id, string Status, string Visibility, DateTimeOffset CreatedAt);
@@ -80,6 +83,14 @@ public static partial class PeerMessageRules
     public static readonly BaseError LimitReached =
         new("Alcanzaste el límite de mensajes del evento.", "PEER_MESSAGE_LIMIT_REACHED", ErrorKind.TooManyRequests);
 
+    /// <summary>El envío cierra unas horas después del evento (el mismo margen que las puertas); leer sigue abierto.</summary>
+    public static readonly TimeSpan SendingGrace = TimeSpan.FromHours(4);
+
+    public static bool IsClosed(DateTimeOffset endsAt, DateTimeOffset now) => now > endsAt + SendingGrace;
+
+    public static readonly BaseError Closed =
+        new("El evento terminó: ya no se pueden enviar mensajes.", "PEER_MESSAGES_CLOSED", ErrorKind.Conflict);
+
     [GeneratedRegex(@"<\s*[/!]?\s*[a-zA-Z]")]
     private static partial Regex Markup();
 
@@ -121,8 +132,8 @@ public static partial class PeerMessageRules
 /// </summary>
 public interface IPeerMessageRepository
 {
-    /// <summary>La cuenta dueña de un evento vivo (no borrado ni cancelado).</summary>
-    Task<Guid?> FindAccountIdAsync(Guid eventId, CancellationToken ct);
+    /// <summary>La cuenta dueña de un evento vivo (no borrado ni cancelado) y su cierre.</summary>
+    Task<PeerEventInfo?> FindEventAsync(Guid eventId, CancellationToken ct);
 
     Task<PeerMessageConfig> GetConfigAsync(Guid eventId, CancellationToken ct);
 
