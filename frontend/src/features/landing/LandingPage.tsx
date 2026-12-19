@@ -3,6 +3,11 @@ import { Link, useLocation } from 'react-router-dom'
 import {
   BadgeCheck,
   Building2,
+  DoorOpen,
+  Gift,
+  Mail,
+  MessageSquareHeart,
+  QrCode,
   Gamepad2,
   Receipt,
   Scale,
@@ -47,6 +52,40 @@ interface FuncionItem {
   titulo: string
   texto: string
 }
+
+const NOVEDADES: (FuncionItem & { nuevo: boolean })[] = [
+  {
+    icono: <MessageSquareHeart size={20} aria-hidden />,
+    titulo: 'Mensajes entre compañeros',
+    texto:
+      'Cada invitado escanea su pase y deja un mensaje a un compañero. Tú moderas y lo proyectas en el salón.',
+    nuevo: true,
+  },
+  {
+    icono: <DoorOpen size={20} aria-hidden />,
+    titulo: 'Reglas de puerta',
+    texto: 'Quién entra, a qué hora y por cuál puerta; cupos y el registro de cada entrada.',
+    nuevo: true,
+  },
+  {
+    icono: <QrCode size={20} aria-hidden />,
+    titulo: 'Gafetes con QR real',
+    texto: 'PDF listo para imprimir, con el tipo de asistente y un color por categoría.',
+    nuevo: true,
+  },
+  {
+    icono: <Gift size={20} aria-hidden />,
+    titulo: 'Campañas de puntos',
+    texto: 'Puntos por compra, bonos por producto o tarjeta, canje por boletos y premios.',
+    nuevo: false,
+  },
+  {
+    icono: <Mail size={20} aria-hidden />,
+    titulo: 'Pase por correo',
+    texto: 'Cada invitado recibe su QR en el correo antes del evento.',
+    nuevo: false,
+  },
+]
 
 const FUNCIONES: FuncionItem[] = [
   {
@@ -288,6 +327,39 @@ export function LandingPage() {
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.texto}</p>
               </li>
             ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="novedades" className="scroll-mt-6">
+        <div className={seccion}>
+          <h2 className={tituloSeccion}>Más que sortear: toda la noche en un solo lugar</h2>
+          <ul className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {NOVEDADES.map((n) => (
+              <li key={n.titulo} className="rounded-2xl bg-card p-6 shadow-sm">
+                <span
+                  className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                    n.nuevo ? 'bg-brand/10 text-brand' : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  {n.nuevo ? 'Nuevo' : 'Próximamente'}
+                </span>
+                <span className="mt-3 flex text-brand dark:text-brand-accent">{n.icono}</span>
+                <h3 className="mt-3 font-bold tracking-tight">{n.titulo}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{n.texto}</p>
+              </li>
+            ))}
+            <li className="rounded-2xl bg-brand p-6 text-white">
+              <h3 className="font-bold">¿Quieres verlo en tu evento?</h3>
+              <p className="mt-2 text-sm">Pide una demostración de 20 minutos.</p>
+              <button
+                type="button"
+                onClick={abrirDemo}
+                className="mt-4 rounded-lg bg-brand-accent px-4 py-2 text-sm font-semibold text-brand-night"
+              >
+                Pedir demo
+              </button>
+            </li>
           </ul>
         </div>
       </section>

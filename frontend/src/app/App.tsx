@@ -62,6 +62,8 @@ const SorteoPaginaPage = () =>
   lazyPage(() => import('@/features/sorteos/SorteoPaginaPage'), 'SorteoPaginaPage')
 const MensajesPublicoPage = () =>
   lazyPage(() => import('@/features/peerMessages/pages'), 'MensajesPublicoPage')
+const MensajesConsolaPage = () =>
+  lazyPage(() => import('@/features/peerMessages/ConsolaPage'), 'MensajesConsolaPage')
 const MensajesProyectorPage = () =>
   lazyPage(() => import('@/features/peerMessages/pages'), 'MensajesProyectorPage')
 const PortalPage = () => lazyPage(() => import('@/features/portal/PortalPage'), 'PortalPage')
@@ -313,6 +315,7 @@ const router = createBrowserRouter([
                 element: RuletaSeguimientoPage(),
               },
               { path: '/eventos/:eventId/facturas', element: FacturasConsolaPage() },
+              { path: '/mensajes/:eventId', element: MensajesConsolaPage() },
               feature('sorteo.events', [
                 { path: '/eventos', element: EventosSorteoPage() },
                 { path: '/eventos/:id', element: EventoSorteoDetailPage() },
