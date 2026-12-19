@@ -86,6 +86,8 @@ public static class DomainServicesConfiguration
         services.AddScoped<Sorteo360.Events.Core.Branding.AccountAssetService>();
         services.AddScoped<Sorteo360.Events.Core.Doors.IDoorRepository, DoorRepository>();
         services.AddScoped<Sorteo360.Events.Core.Doors.DoorService>();
+        services.AddScoped<Sorteo360.Events.Core.Doors.IDoorAssignmentRepository, DoorAssignmentRepository>();
+        services.AddScoped<Sorteo360.Events.Core.Doors.DoorAssignmentService>();
         services.AddScoped<Sorteo360.Events.Core.Sessions.ISessionRepository, SessionRepository>();
         services.AddScoped<Sorteo360.Events.Core.Sessions.SessionService>();
         services.AddSingleton<Sorteo360.Events.Infrastructure.Connectors.SecretBox>();

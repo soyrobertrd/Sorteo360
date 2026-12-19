@@ -105,8 +105,14 @@ import type {
   AccountAsset,
   DoorCheckInRequest,
   DoorCheckInResponse,
+  DoorConfigInput,
   DoorPeopleResponse,
   DoorSummary,
+  DoorArrivalsResponse,
+  DoorAssignment,
+  CreateDoorAssignmentRequest,
+  BatchCheckInRequest,
+  BatchCheckInResponse,
   EventDoor,
   DoorWalkInRequest,
   AccountSummary,
@@ -226,6 +232,7 @@ export interface ApiClient {
     name: string,
     sessionId?: string | null,
     audience?: DoorAudience,
+    config?: DoorConfigInput,
   ): Promise<EventDoor>
   updateDoor(
     eventId: string,
@@ -233,9 +240,16 @@ export interface ApiClient {
     name: string,
     active: boolean,
     audience?: DoorAudience,
+    config?: DoorConfigInput,
   ): Promise<EventDoor>
   deleteDoor(eventId: string, doorId: string): Promise<void>
   doorCheckIn(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse>
+  doorCheckOut(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse>
+  batchCheckIn(
+    eventId: string,
+    body: BatchCheckInRequest,
+    idempotencyKey?: string,
+  ): Promise<BatchCheckInResponse>
   /** Registrar en la puerta a quien no está en la lista, si el evento lo permite. */
   doorWalkIn(eventId: string, body: DoorWalkInRequest): Promise<DoorCheckInResponse>
   undoDoorCheckIn(eventId: string, checkInId: string): Promise<void>
@@ -244,6 +258,13 @@ export interface ApiClient {
     params: { q?: string; checkedIn?: boolean; page?: number; pageSize?: number },
   ): Promise<DoorPeopleResponse>
   doorSummary(eventId: string): Promise<DoorSummary>
+  doorArrivals(eventId: string): Promise<DoorArrivalsResponse>
+  listDoorAssignments(eventId: string): Promise<DoorAssignment[]>
+  createDoorAssignment(
+    eventId: string,
+    body: CreateDoorAssignmentRequest,
+  ): Promise<DoorAssignment>
+  revokeDoorAssignment(eventId: string, assignmentId: string): Promise<void>
 
   // Conexiones con el sistema del cliente (events-service): consulta por código y lista por enlace.
   listConnectors(eventId: string): Promise<EventConnector[]>

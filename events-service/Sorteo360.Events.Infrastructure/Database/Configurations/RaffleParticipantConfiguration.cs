@@ -95,6 +95,15 @@ internal sealed class RaffleParticipantConfiguration : IEntityTypeConfiguration<
         builder.Property(p => p.CheckedInAt)
             .HasColumnName("checked_in_at");
 
+        builder.Property(p => p.InsideEvent)
+            .HasColumnName("inside_event")
+            .HasDefaultValue(false)
+            .IsRequired();
+
+        builder.Property(p => p.ParticipantType)
+            .HasColumnName("participant_type")
+            .HasMaxLength(40);
+
         builder.Property(p => p.CheckedInDoorName).HasColumnName("checked_in_door_name").HasMaxLength(60);
         builder.Property(p => p.CheckedInByName).HasColumnName("checked_in_by_name").HasMaxLength(200);
         builder.Property(p => p.EmployeeCodeNormalized).HasColumnName("employee_code_normalized").HasMaxLength(100);

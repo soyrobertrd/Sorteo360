@@ -422,6 +422,18 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("checked_in_by_name");
 
+                    b.Property<DateTimeOffset?>("CheckedOutAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_out_at");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasDefaultValue("in")
+                        .HasColumnName("direction");
+
                     b.Property<Guid?>("DoorId")
                         .HasColumnType("uuid")
                         .HasColumnName("door_id");
@@ -429,6 +441,11 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                     b.Property<Guid>("EventId")
                         .HasColumnType("uuid")
                         .HasColumnName("event_id");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("idempotency_key");
 
                     b.Property<string>("Method")
                         .IsRequired()
@@ -454,10 +471,18 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
 
                     b.HasIndex("ParticipantId");
 
+                    b.HasIndex("EventId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_check_in_event_idempotency")
+                        .HasFilter("idempotency_key IS NOT NULL");
+
                     b.HasIndex("EventId", "ParticipantId")
                         .HasDatabaseName("ix_check_in_event_participant");
 
-                    b.ToTable("check_in", "events");
+                    b.ToTable("check_in", "events", t =>
+                        {
+                            t.HasCheckConstraint("ck_check_in_direction", "direction IN ('in', 'out')");
+                        });
                 });
 
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.CheckInIngestQueueData", b =>
@@ -687,6 +712,66 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.DoorAssignmentData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_id");
+
+                    b.Property<Guid?>("DoorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("door_id");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoorId");
+
+                    b.HasIndex("EventId", "UserId", "DoorId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_door_assignment_active")
+                        .HasFilter("revoked_at IS NULL");
+
+                    b.ToTable("door_assignment", "events", t =>
+                        {
+                            t.HasCheckConstraint("ck_door_assignment_role", "role IN ('write', 'read')");
+                        });
+                });
+
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.EntryRuleData", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -790,6 +875,10 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("parent_event_id");
 
+                    b.PrimitiveCollection<List<string>>("ParticipantTypes")
+                        .HasColumnType("text[]")
+                        .HasColumnName("participant_types");
+
                     b.Property<string>("SeatingLayout")
                         .HasColumnType("text")
                         .HasColumnName("seating_layout");
@@ -891,6 +980,10 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("active");
 
+                    b.PrimitiveCollection<List<string>>("AllowedTypes")
+                        .HasColumnType("text[]")
+                        .HasColumnName("allowed_types");
+
                     b.Property<string>("Audience")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -898,6 +991,14 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("all")
                         .HasColumnName("audience");
+
+                    b.Property<int?>("Capacity")
+                        .HasColumnType("integer")
+                        .HasColumnName("capacity");
+
+                    b.Property<DateTimeOffset?>("ClosesAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closes_at");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -913,6 +1014,10 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("name");
 
+                    b.Property<DateTimeOffset?>("OpensAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opens_at");
+
                     b.Property<Guid?>("SessionId")
                         .HasColumnType("uuid")
                         .HasColumnName("session_id");
@@ -926,6 +1031,10 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                     b.ToTable("event_door", "events", t =>
                         {
                             t.HasCheckConstraint("ck_event_door_audience", "audience IN ('all', 'participants', 'vendors')");
+
+                            t.HasCheckConstraint("ck_event_door_capacity", "capacity IS NULL OR capacity > 0");
+
+                            t.HasCheckConstraint("ck_event_door_window", "opens_at IS NULL OR closes_at IS NULL OR opens_at < closes_at");
                         });
                 });
 
@@ -2722,6 +2831,12 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasColumnType("character varying(330)")
                         .HasColumnName("identity_key");
 
+                    b.Property<bool>("InsideEvent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("inside_event");
+
                     b.Property<string>("LastName")
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)")
@@ -2731,6 +2846,11 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("location");
+
+                    b.Property<string>("ParticipantType")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("participant_type");
 
                     b.Property<string>("Phone")
                         .HasMaxLength(50)
@@ -3623,6 +3743,22 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_event_connector_event");
+                });
+
+            modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.DoorAssignmentData", b =>
+                {
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.EventDoorData", null)
+                        .WithMany()
+                        .HasForeignKey("DoorId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_door_assignment_door");
+
+                    b.HasOne("Sorteo360.Events.Infrastructure.Database.EventData", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_door_assignment_event");
                 });
 
             modelBuilder.Entity("Sorteo360.Events.Infrastructure.Database.EntryRuleData", b =>

@@ -77,6 +77,7 @@ internal sealed class EventConfiguration : IEntityTypeConfiguration<EventData>
         builder.Property(e => e.StartTime).HasColumnName("start_time");
         builder.Property(e => e.EndTime).HasColumnName("end_time");
         builder.Property(e => e.Modules).HasColumnName("modules");
+        builder.Property(e => e.ParticipantTypes).HasColumnName("participant_types");
 
         builder.Property(e => e.Status)
             .HasColumnName("status")

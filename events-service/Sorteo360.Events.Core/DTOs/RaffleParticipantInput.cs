@@ -18,7 +18,8 @@ public sealed record RaffleParticipantInput(
     string? FirstName = null,
     string? LastName = null,
     string? Location = null,
-    int? Tickets = null);
+    int? Tickets = null,
+    string? ParticipantType = null);
 
 /// <summary>Resultado consolidado de una importación o sincronización de participantes del sorteo.</summary>
 public sealed record RaffleParticipantImportResult(

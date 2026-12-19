@@ -20,6 +20,7 @@ internal sealed class EventData
     public TimeOnly? StartTime { get; set; }
     public TimeOnly? EndTime { get; set; }
     public List<string>? Modules { get; set; }
+    public List<string>? ParticipantTypes { get; set; }
     public string Status { get; set; } = string.Empty;
     public string Language { get; set; } = string.Empty;
     public string Visibility { get; set; } = string.Empty;

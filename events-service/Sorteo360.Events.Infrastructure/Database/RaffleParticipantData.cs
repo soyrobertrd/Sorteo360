@@ -23,6 +23,8 @@ internal sealed class RaffleParticipantData
     public int Tickets { get; set; } = 1;
     public bool CheckedIn { get; set; }
     public DateTimeOffset? CheckedInAt { get; set; }
+    public bool InsideEvent { get; set; }
+    public string? ParticipantType { get; set; }
 
     /// <summary>La puerta y quién de la entrada viva, copiados para la tabla del padrón.</summary>
     public string? CheckedInDoorName { get; set; }

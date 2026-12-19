@@ -340,6 +340,16 @@ export const apiErrorCodeLabel: Record<ApiErrorCode, string> = {
   DOOR_INACTIVE: 'Esa puerta está desactivada. Elige otra.',
   DOOR_CAPACITY_REACHED:
     'Se alcanzó el tope de participantes. Quien administra el evento puede autorizar la entrada desde su cuenta.',
+  DOOR_DOOR_CAPACITY_REACHED:
+    'Se alcanzó el aforo físico máximo de esta puerta. Quien administra el evento puede autorizar el paso.',
+  DOOR_OUTSIDE_WINDOW: 'Esta puerta está fuera de su horario de apertura.',
+  DOOR_AUDIENCE_NOT_ALLOWED: 'Este tipo de asistente no está permitido en esta puerta.',
+  DOOR_NOT_CHECKED_IN: 'La persona no tiene una entrada activa registrada.',
+  DOOR_INVALID_ACTION_TIME: 'La hora del escaneo es inválida o está adelantada.',
+  DOOR_ACCESS_EXPIRED: 'Tu acceso a esta puerta venció al cierre del evento.',
+  DOOR_ACCESS_REVOKED: 'Tu acceso a esta puerta fue revocado.',
+  DOOR_ACCESS_DENIED: 'No tienes permiso asignado para operar esta puerta.',
+  DOOR_WRONG_DOOR: 'Tu asignación corresponde a otra puerta de este evento.',
   DOOR_WALK_INS_CLOSED:
     'La lista de este evento es cerrada: en la puerta no se registra a quien no está en ella.',
   DOOR_VENDORS_ONLY: 'Esta puerta es solo para proveedores: los participantes entran por otra.',

@@ -30,6 +30,8 @@ public sealed record RaffleParticipant
     public int Tickets { get; init; } = 1;
     public bool CheckedIn { get; init; }
     public DateTimeOffset? CheckedInAt { get; init; }
+    public bool InsideEvent { get; init; }
+    public string? ParticipantType { get; init; }
 
     /// <summary>Por qué puerta y quién registró la entrada viva (nulos sin puerta).</summary>
     public string? CheckedInDoorName { get; init; }

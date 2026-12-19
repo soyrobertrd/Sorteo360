@@ -84,6 +84,26 @@ public sealed class DoorEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);
 
+        door.MapPost("check-out", CheckOut)
+            .MapToApiVersion(1)
+            .WithName("DoorCheckOut")
+            .WithSummary("Registra la salida de una persona en la puerta.")
+            .WithDescription("Responde exited o not_inside. Conserva la primera entrada en raffle_participant.checked_in_at y actualiza inside_event.")
+            .RequireAuthorization(AuthorizationPolicies.CheckInWrite)
+            .Produces<DoorCheckInResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        door.MapPost("batch-check-in", BatchCheckIn)
+            .MapToApiVersion(1)
+            .WithName("DoorBatchCheckIn")
+            .WithSummary("Sincroniza un lote de entradas y salidas offline ordenadas por actionAt.")
+            .WithDescription("Idempotente por (event_id, idempotencyKey). Resuelve conflictos por hora real actionAt conservando la primera entrada.")
+            .RequireAuthorization(AuthorizationPolicies.CheckInWrite)
+            .Produces<DoorBatchCheckInResponse>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
         door.MapPost("walk-in", WalkIn)
             .MapToApiVersion(1)
             .WithName("DoorWalkIn")
@@ -111,13 +131,73 @@ public sealed class DoorEndpoints : IEndpoint
         door.MapGet("summary", Summary)
             .MapToApiVersion(1)
             .WithName("DoorSummary")
-            .WithSummary("Entradas por puerta y por operador.")
+            .WithSummary("Entradas por puerta, por operador y tablero de llegadas.")
             .RequireAuthorization(p => p.RequireRole(AuthorizationPolicies.CheckInRead, AuthorizationPolicies.PlatformStaff))
             .Produces<DoorSummary>();
+
+        door.MapGet("arrivals", Summary)
+            .MapToApiVersion(1)
+            .WithName("DoorArrivals")
+            .WithSummary("Tablero de llegadas por hora, puerta, anfitrión y método.")
+            .RequireAuthorization(p => p.RequireRole(AuthorizationPolicies.CheckInRead, AuthorizationPolicies.PlatformStaff))
+            .Produces<DoorSummary>();
+
+        var assignments = app.MapGroup("v{version:apiVersion}/events/{eventId:guid}/door-assignments")
+            .WithApiVersionSet(versionSet)
+            .WithTags("Doors")
+            .RequireAuthorization(p => p.RequireRole(AuthorizationPolicies.UsersManage, AuthorizationPolicies.EventsWrite))
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        assignments.MapGet("", ListAssignments)
+            .MapToApiVersion(1)
+            .WithName("ListDoorAssignments")
+            .WithSummary("Lista las asignaciones de personal de puerta del evento.")
+            .Produces<IReadOnlyList<DoorAssignmentResponse>>();
+
+        assignments.MapPost("", CreateAssignment)
+            .MapToApiVersion(1)
+            .WithName("CreateDoorAssignment")
+            .WithSummary("Asigna un usuario de puerta con caducidad por evento o fecha explícita.")
+            .Produces<DoorAssignmentResponse>(StatusCodes.Status201Created)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        assignments.MapDelete("{assignmentId:guid}", RevokeAssignment)
+            .MapToApiVersion(1)
+            .WithName("RevokeDoorAssignment")
+            .WithSummary("Revoca inmediatamente una asignación de puerta.")
+            .Produces(StatusCodes.Status204NoContent);
     }
 
-    private static async Task<IResult> ListDoors([FromRoute] Guid eventId, [FromServices] DoorService service, CancellationToken ct)
+    private static async Task<IResult?> CheckStaffAccessAsync(
+        HttpContext httpContext,
+        Guid eventId,
+        Guid? doorId,
+        string requiredRole,
+        ICurrentUser currentUser,
+        DoorAssignmentService assignments,
+        CancellationToken ct)
     {
+        if (httpContext.User.IsInRole(AuthorizationPolicies.PlatformStaff)
+            || httpContext.User.IsInRole(AuthorizationPolicies.PlatformService))
+            return null;
+
+        var check = await assignments.CheckStaffAccessAsync(eventId, currentUser.Id, doorId, requiredRole, ct);
+        return check.IsFailure ? check.Error.ToProblem() : null;
+    }
+
+    private static async Task<IResult> ListDoors(
+        [FromRoute] Guid eventId,
+        HttpContext httpContext,
+        [FromServices] DoorService service,
+        [FromServices] ICurrentUser currentUser,
+        [FromServices] DoorAssignmentService assignments,
+        CancellationToken ct)
+    {
+        if (await CheckStaffAccessAsync(httpContext, eventId, null, DoorAssignmentRole.Read, currentUser, assignments, ct) is { } denied)
+            return denied;
         var result = await service.ListAsync(eventId, ct);
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(result.Value.Select(DoorResponse.From).ToList());
     }
@@ -125,7 +205,9 @@ public sealed class DoorEndpoints : IEndpoint
     private static async Task<IResult> CreateDoor(
         [FromRoute] Guid eventId, [FromBody] DoorRequest request, [FromServices] DoorService service, CancellationToken ct)
     {
-        var result = await service.CreateAsync(eventId, request.Name, request.SessionId, ct, request.Audience);
+        var result = await service.CreateAsync(
+            eventId, request.Name, request.SessionId, ct, request.Audience,
+            request.Capacity, request.OpensAt, request.ClosesAt, request.AllowedTypes);
         return result.IsFailure
             ? result.Error.ToProblem()
             : Results.Created($"/v1/events/{eventId}/doors/{result.Value.Id}", DoorResponse.From(result.Value));
@@ -135,7 +217,9 @@ public sealed class DoorEndpoints : IEndpoint
         [FromRoute] Guid eventId, [FromRoute] Guid doorId, [FromBody] DoorRequest request,
         [FromServices] DoorService service, CancellationToken ct)
     {
-        var result = await service.UpdateAsync(eventId, doorId, request.Name, request.Active ?? true, ct, request.Audience);
+        var result = await service.UpdateAsync(
+            eventId, doorId, request.Name, request.Active ?? true, ct, request.Audience,
+            request.Capacity, request.OpensAt, request.ClosesAt, request.AllowedTypes);
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(DoorResponse.From(result.Value));
     }
 
@@ -152,9 +236,12 @@ public sealed class DoorEndpoints : IEndpoint
         HttpContext httpContext,
         [FromServices] DoorService service,
         [FromServices] ICurrentUser currentUser,
+        [FromServices] DoorAssignmentService assignments,
         [FromServices] IAuthorizationService authorization,
         CancellationToken ct)
     {
+        if (await CheckStaffAccessAsync(httpContext, eventId, request.DoorId, DoorAssignmentRole.Write, currentUser, assignments, ct) is { } denied)
+            return denied;
         if (request.AuthorizeOverLimit && !await CanAuthorizeAsync(authorization, httpContext.User))
             return Results.Forbid();
         var result = await service.CheckInAsync(
@@ -163,15 +250,87 @@ public sealed class DoorEndpoints : IEndpoint
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(DoorCheckInResponse.From(result.Value));
     }
 
+    private static async Task<IResult> CheckOut(
+        [FromRoute] Guid eventId,
+        [FromBody] DoorCheckInRequest request,
+        HttpContext httpContext,
+        [FromServices] DoorService service,
+        [FromServices] ICurrentUser currentUser,
+        [FromServices] DoorAssignmentService assignments,
+        CancellationToken ct)
+    {
+        if (await CheckStaffAccessAsync(httpContext, eventId, request.DoorId, DoorAssignmentRole.Write, currentUser, assignments, ct) is { } denied)
+            return denied;
+        var result = await service.CheckOutAsync(
+            eventId, request.Code, request.ParticipantId, request.DoorId, request.Method,
+            currentUser.Id, OperatorName(httpContext.User), ct);
+        return result.IsFailure ? result.Error.ToProblem() : Results.Ok(DoorCheckInResponse.From(result.Value));
+    }
+
+    private static async Task<IResult> BatchCheckIn(
+        [FromRoute] Guid eventId,
+        [FromBody] DoorBatchCheckInRequest request,
+        HttpContext httpContext,
+        [FromServices] DoorService service,
+        [FromServices] ICurrentUser currentUser,
+        [FromServices] DoorAssignmentService assignments,
+        [FromServices] IAuthorizationService authorization,
+        CancellationToken ct)
+    {
+        if (request.Items is null)
+            return DoorErrors.Invalid("items es obligatorio.").ToProblem();
+
+        if (!httpContext.User.IsInRole(AuthorizationPolicies.PlatformStaff)
+            && !httpContext.User.IsInRole(AuthorizationPolicies.PlatformService))
+        {
+            var distinctDoors = request.Items.Select(i => i.DoorId).Distinct().ToList();
+            if (distinctDoors.Count == 0)
+            {
+                if (await CheckStaffAccessAsync(httpContext, eventId, null, DoorAssignmentRole.Write, currentUser, assignments, ct) is { } denied)
+                    return denied;
+            }
+            else
+            {
+                foreach (var dId in distinctDoors)
+                {
+                    if (await CheckStaffAccessAsync(httpContext, eventId, dId, DoorAssignmentRole.Write, currentUser, assignments, ct) is { } denied)
+                        return denied;
+                }
+            }
+        }
+
+        var canAuthorize = await CanAuthorizeAsync(authorization, httpContext.User);
+        var items = request.Items
+            .Select(i => new BatchCheckInItem(
+                i.IdempotencyKey ?? string.Empty,
+                i.AttendeeId,
+                i.Code,
+                i.DoorId,
+                i.Action ?? string.Empty,
+                i.ActionAt,
+                i.Method,
+                i.AuthorizeOverLimit))
+            .ToList();
+
+        var result = await service.BatchCheckInAsync(
+            eventId, items, currentUser.Id, OperatorName(httpContext.User), ct, canAuthorize);
+        return result.IsFailure
+            ? result.Error.ToProblem()
+            : Results.Ok(new DoorBatchCheckInResponse(result.Value.Select(DoorBatchCheckInItemResultResponse.From).ToList()));
+    }
+
     private static async Task<IResult> WalkIn(
         [FromRoute] Guid eventId,
         [FromBody] DoorWalkInRequest request,
         HttpContext httpContext,
         [FromServices] DoorService service,
         [FromServices] ICurrentUser currentUser,
+        [FromServices] DoorAssignmentService assignments,
         [FromServices] IAuthorizationService authorization,
         CancellationToken ct)
     {
+        if (await CheckStaffAccessAsync(httpContext, eventId, request.DoorId, DoorAssignmentRole.Write, currentUser, assignments, ct) is { } denied)
+            return denied;
         if (request.AuthorizeOverLimit && !await CanAuthorizeAsync(authorization, httpContext.User))
             return Results.Forbid();
         var result = await service.WalkInAsync(
@@ -181,8 +340,16 @@ public sealed class DoorEndpoints : IEndpoint
     }
 
     private static async Task<IResult> UndoCheckIn(
-        [FromRoute] Guid eventId, [FromRoute] Guid checkInId, [FromServices] DoorService service, CancellationToken ct)
+        [FromRoute] Guid eventId,
+        [FromRoute] Guid checkInId,
+        HttpContext httpContext,
+        [FromServices] DoorService service,
+        [FromServices] ICurrentUser currentUser,
+        [FromServices] DoorAssignmentService assignments,
+        CancellationToken ct)
     {
+        if (await CheckStaffAccessAsync(httpContext, eventId, null, DoorAssignmentRole.Write, currentUser, assignments, ct) is { } denied)
+            return denied;
         var result = await service.UndoAsync(eventId, checkInId, ct);
         return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
     }
@@ -193,19 +360,60 @@ public sealed class DoorEndpoints : IEndpoint
         [FromQuery] bool? checkedIn,
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
+        HttpContext httpContext,
         [FromServices] DoorService service,
+        [FromServices] ICurrentUser currentUser,
+        [FromServices] DoorAssignmentService assignments,
         CancellationToken ct)
     {
+        if (await CheckStaffAccessAsync(httpContext, eventId, null, DoorAssignmentRole.Read, currentUser, assignments, ct) is { } denied)
+            return denied;
         var result = await service.SearchAsync(eventId, q, checkedIn, page ?? 1, pageSize ?? 25, ct);
         return result.IsFailure
             ? result.Error.ToProblem()
             : Results.Ok(new DoorPeopleResponse(result.Value.Items.Select(DoorPersonResponse.From).ToList(), result.Value.Total));
     }
 
-    private static async Task<IResult> Summary([FromRoute] Guid eventId, [FromServices] DoorService service, CancellationToken ct)
+    private static async Task<IResult> Summary(
+        [FromRoute] Guid eventId,
+        HttpContext httpContext,
+        [FromServices] DoorService service,
+        [FromServices] ICurrentUser currentUser,
+        [FromServices] DoorAssignmentService assignments,
+        CancellationToken ct)
     {
+        if (await CheckStaffAccessAsync(httpContext, eventId, null, DoorAssignmentRole.Read, currentUser, assignments, ct) is { } denied)
+            return denied;
         var result = await service.SummaryAsync(eventId, ct);
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(result.Value);
+    }
+
+    private static async Task<IResult> ListAssignments(
+        [FromRoute] Guid eventId, [FromServices] DoorAssignmentService service, CancellationToken ct)
+    {
+        var result = await service.ListAsync(eventId, ct);
+        return result.IsFailure ? result.Error.ToProblem() : Results.Ok(result.Value.Select(DoorAssignmentResponse.From).ToList());
+    }
+
+    private static async Task<IResult> CreateAssignment(
+        [FromRoute] Guid eventId,
+        [FromBody] DoorAssignmentRequest request,
+        [FromServices] DoorAssignmentService service,
+        [FromServices] ICurrentUser currentUser,
+        CancellationToken ct)
+    {
+        var result = await service.CreateAsync(
+            eventId, request.UserId, request.DoorId, request.Role, request.ExpiresAt, currentUser.Id, ct);
+        return result.IsFailure
+            ? result.Error.ToProblem()
+            : Results.Created($"/v1/events/{eventId}/door-assignments/{result.Value.Id}", DoorAssignmentResponse.From(result.Value));
+    }
+
+    private static async Task<IResult> RevokeAssignment(
+        [FromRoute] Guid eventId, [FromRoute] Guid assignmentId, [FromServices] DoorAssignmentService service, CancellationToken ct)
+    {
+        var result = await service.RevokeAsync(eventId, assignmentId, ct);
+        return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();
     }
 
     private static async Task<bool> CanAuthorizeAsync(IAuthorizationService authorization, ClaimsPrincipal user) =>
@@ -216,11 +424,29 @@ public sealed class DoorEndpoints : IEndpoint
         user.FindFirstValue("name") ?? user.FindFirstValue("preferred_username");
 }
 
-public sealed record DoorRequest(string? Name, bool? Active = null, Guid? SessionId = null, string? Audience = null);
+public sealed record DoorRequest(
+    string? Name,
+    bool? Active = null,
+    Guid? SessionId = null,
+    string? Audience = null,
+    int? Capacity = null,
+    DateTimeOffset? OpensAt = null,
+    DateTimeOffset? ClosesAt = null,
+    IReadOnlyList<string>? AllowedTypes = null);
 
-public sealed record DoorResponse(Guid Id, string Name, bool Active, Guid? SessionId, string Audience)
+public sealed record DoorResponse(
+    Guid Id,
+    string Name,
+    bool Active,
+    Guid? SessionId,
+    string Audience,
+    int? Capacity = null,
+    DateTimeOffset? OpensAt = null,
+    DateTimeOffset? ClosesAt = null,
+    IReadOnlyList<string>? AllowedTypes = null)
 {
-    public static DoorResponse From(Door d) => new(d.Id, d.Name, d.Active, d.SessionId, d.Audience);
+    public static DoorResponse From(Door d) =>
+        new(d.Id, d.Name, d.Active, d.SessionId, d.Audience, d.Capacity, d.OpensAt, d.ClosesAt, d.AllowedTypes);
 }
 
 /// <summary><c>AuthorizeOverLimit</c> deja pasar sobre el tope de participantes; exige <c>raffles:write</c>.</summary>
@@ -228,12 +454,65 @@ public sealed record DoorWalkInRequest(string? FullName, string? IdNumber, strin
 
 public sealed record DoorCheckInRequest(string? Code, Guid? ParticipantId, Guid? DoorId, string? Method, bool AuthorizeOverLimit = false);
 
+public sealed record DoorBatchCheckInItemRequest(
+    string? IdempotencyKey,
+    Guid? AttendeeId,
+    string? Code,
+    Guid? DoorId,
+    string? Action,
+    DateTimeOffset ActionAt,
+    string? Method = null,
+    bool AuthorizeOverLimit = false);
+
+public sealed record DoorBatchCheckInRequest(IReadOnlyList<DoorBatchCheckInItemRequest>? Items);
+
+public sealed record DoorBatchCheckInItemResultResponse(
+    string IdempotencyKey,
+    string Status,
+    Guid? CheckInId,
+    DateTimeOffset? EffectiveAt,
+    string? ErrorCode,
+    string? Detail,
+    bool SupersededLaterScan = false,
+    DoorPersonResponse? Person = null)
+{
+    public static DoorBatchCheckInItemResultResponse From(BatchCheckInItemResult r) => new(
+        r.IdempotencyKey,
+        r.Status,
+        r.CheckInId,
+        r.EffectiveAt,
+        r.ErrorCode,
+        r.Detail,
+        r.SupersededLaterScan,
+        r.Person is null ? null : DoorPersonResponse.From(r.Person));
+}
+
+public sealed record DoorBatchCheckInResponse(IReadOnlyList<DoorBatchCheckInItemResultResponse> Results);
+
+public sealed record DoorAssignmentRequest(Guid UserId, Guid? DoorId, string? Role, DateTimeOffset? ExpiresAt);
+
+public sealed record DoorAssignmentResponse(
+    Guid Id,
+    Guid EventId,
+    Guid UserId,
+    Guid? DoorId,
+    string Role,
+    DateTimeOffset ExpiresAt,
+    DateTimeOffset? RevokedAt,
+    Guid CreatedById,
+    DateTimeOffset CreatedAt)
+{
+    public static DoorAssignmentResponse From(DoorAssignment a) =>
+        new(a.Id, a.EventId, a.UserId, a.DoorId, a.Role, a.ExpiresAt, a.RevokedAt, a.CreatedById, a.CreatedAt);
+}
+
 public sealed record DoorPersonResponse(
     Guid Id, string Name, string? EmployeeCode, string? Detail, bool CheckedIn,
-    DateTimeOffset? CheckedInAt, string? DoorName, string? CheckedInByName)
+    DateTimeOffset? CheckedInAt, string? DoorName, string? CheckedInByName,
+    bool InsideEvent = false, string? ParticipantType = null)
 {
     public static DoorPersonResponse From(DoorPerson p) =>
-        new(p.Id, p.Name, p.EmployeeCode, p.Detail, p.CheckedIn, p.CheckedInAt, p.DoorName, p.CheckedInByName);
+        new(p.Id, p.Name, p.EmployeeCode, p.Detail, p.CheckedIn, p.CheckedInAt, p.DoorName, p.CheckedInByName, p.InsideEvent, p.ParticipantType);
 }
 
 public sealed record DoorCheckInResponse(

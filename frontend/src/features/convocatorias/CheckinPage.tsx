@@ -1,5 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { toast } from 'sonner'
+import { api } from '@/api'
+import {
+  encolar,
+  esErrorTransitorio,
+  leerCola,
+  vaciarColaLote,
+} from '@/features/sorteo/colaCheckin'
 import {
   Search,
   UserCheck,
@@ -116,6 +124,31 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
   const [encuestaEnviada, setEncuestaEnviada] = useState(false)
   const [certificadosEnviados, setCertificadosEnviados] = useState(false)
   const [showBadgesModal, setShowBadgesModal] = useState(false)
+  const [pendientesOffline, setPendientesOffline] = useState(() =>
+    eventoId ? leerCola(eventoId).length : 0,
+  )
+
+  const sincronizarCola = useCallback(async () => {
+    if (!eventoId || leerCola(eventoId).length === 0) return
+    const r = await vaciarColaLote(eventoId, (items, batchKey) =>
+      api.batchCheckIn(eventoId, { items }, batchKey),
+    )
+    setPendientesOffline(r.pendientes)
+    if (r.enviados > 0) {
+      toast.success(`Se sincronizaron ${r.enviados} check-in guardados sin conexión.`)
+    }
+    if (r.rechazados.length > 0) {
+      toast.error(`Rechazados al sincronizar: ${r.rechazados.join(', ')}`)
+    }
+  }, [eventoId])
+
+  useEffect(() => {
+    setPendientesOffline(eventoId ? leerCola(eventoId).length : 0)
+    void sincronizarCola()
+    const onOnline = () => void sincronizarCola()
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [eventoId, sincronizarCola])
 
   const { config: configMesas, asientos } = useMesasDeEvento(eventoId)
   // El montaje sale del evento elegido: sin mesas ni filas, el check-in no muestra asientos.
@@ -223,6 +256,35 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
 
   const marcarCheckin = (invitado: Invitado) => {
     setEstadoInvitado(invitado.id, 'CHECKED_IN')
+    if (eventoId) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setPendientesOffline(
+          encolar(eventoId, invitado.email || invitado.id, {
+            attendeeId: invitado.id,
+            action: 'in',
+            method: 'manual',
+          }).length,
+        )
+      } else {
+        void api
+          .doorCheckIn(eventoId, {
+            participantId: invitado.id,
+            code: invitado.email || invitado.id,
+            method: 'manual',
+          })
+          .catch((error: unknown) => {
+            if (esErrorTransitorio(error)) {
+              setPendientesOffline(
+                encolar(eventoId, invitado.email || invitado.id, {
+                  attendeeId: invitado.id,
+                  action: 'in',
+                  method: 'manual',
+                }).length,
+              )
+            }
+          })
+      }
+    }
     // En automático, quien se registró antes de configurar los asientos recibe uno al entrar.
     sentarSiEsAutomatico(
       eventoId,
@@ -569,6 +631,18 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
               setTicketFor(null)
             }}
           />
+        )}
+
+        {pendientesOffline > 0 && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">
+            <span>
+              {pendientesOffline}{' '}
+              {pendientesOffline === 1 ? 'check-in pendiente sin conexión' : 'check-ins pendientes sin conexión'}
+            </span>
+            <Button size="sm" variant="outline" onClick={() => void sincronizarCola()}>
+              Sincronizar ahora
+            </Button>
+          </div>
         )}
 
         {showScanner && (

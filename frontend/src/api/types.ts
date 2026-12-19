@@ -104,6 +104,15 @@ export type ApiErrorCode =
   | 'DOOR_VENDORS_ONLY'
   | 'DOOR_WALK_INS_CLOSED'
   | 'DOOR_CAPACITY_REACHED'
+  | 'DOOR_DOOR_CAPACITY_REACHED'
+  | 'DOOR_OUTSIDE_WINDOW'
+  | 'DOOR_AUDIENCE_NOT_ALLOWED'
+  | 'DOOR_NOT_CHECKED_IN'
+  | 'DOOR_INVALID_ACTION_TIME'
+  | 'DOOR_ACCESS_EXPIRED'
+  | 'DOOR_ACCESS_REVOKED'
+  | 'DOOR_ACCESS_DENIED'
+  | 'DOOR_WRONG_DOOR'
   | 'CHECK_IN_NOT_FOUND'
   | 'PRESENCE_INVALID'
   | 'PRESENCE_NO_LIVE_DRAW'
@@ -2678,6 +2687,17 @@ export interface EventDoor {
   active: boolean
   sessionId: string | null
   audience: DoorAudience
+  capacity?: number | null
+  opensAt?: string | null
+  closesAt?: string | null
+  allowedAttendeeTypes?: string[] | null
+}
+
+export interface DoorConfigInput {
+  capacity?: number | null
+  opensAt?: string | null
+  closesAt?: string | null
+  allowedAttendeeTypes?: string[] | null
 }
 
 export interface DoorPerson {
@@ -2689,6 +2709,8 @@ export interface DoorPerson {
   checkedInAt: string | null
   doorName: string | null
   checkedInByName: string | null
+  insideEvent?: boolean
+  participantType?: string | null
 }
 
 export type DoorCheckInMethod = 'qr' | 'barcode' | 'typed_id' | 'name' | 'manual'
@@ -2702,14 +2724,84 @@ export interface DoorCheckInRequest {
   method: DoorCheckInMethod
 }
 
-/** Verde (`entered`), ámbar (`already`), rojo (`not_found`) o elegir (`ambiguous`). */
+/** Verde (`entered` / `exited`), ámbar (`already` / `not_inside`), rojo (`not_found`) o elegir (`ambiguous`). */
 export interface DoorCheckInResponse {
-  status: 'entered' | 'already' | 'not_found' | 'ambiguous' | 'not_registered'
+  status:
+    | 'entered'
+    | 'exited'
+    | 'already'
+    | 'not_inside'
+    | 'not_found'
+    | 'ambiguous'
+    | 'not_registered'
   person: DoorPerson | null
   checkInId: string | null
   candidates: DoorPerson[]
   /** Con `not_registered`: por qué no puede entrar a la sesión de la puerta. */
   detail?: string | null
+  insideEvent?: boolean
+  checkedOutAt?: string | null
+}
+
+export type BatchCheckInAction = 'in' | 'out'
+
+export interface BatchCheckInItem {
+  idempotencyKey: string
+  attendeeId?: string | null
+  code?: string | null
+  doorId?: string | null
+  action: BatchCheckInAction
+  actionAt: string
+  method: DoorCheckInMethod
+}
+
+export interface BatchCheckInRequest {
+  items: BatchCheckInItem[]
+}
+
+export type BatchCheckInItemStatus =
+  | 'entered'
+  | 'exited'
+  | 'already'
+  | 'duplicate'
+  | 'not_found'
+  | 'ambiguous'
+  | 'not_registered'
+  | 'denied'
+  | 'invalid'
+
+export interface BatchCheckInResultItem {
+  idempotencyKey: string
+  status: BatchCheckInItemStatus
+  checkInId: string | null
+  effectiveAt: string | null
+  errorCode: string | null
+  detail: string | null
+  supersededLaterScan?: boolean
+}
+
+export interface BatchCheckInResponse {
+  results: BatchCheckInResultItem[]
+}
+
+export type DoorAssignmentRole = 'write' | 'read'
+
+export interface DoorAssignment {
+  id: string
+  eventId: string
+  userId: string
+  doorId: string | null
+  role: DoorAssignmentRole
+  expiresAt: string
+  revokedAt: string | null
+  createdAt: string
+}
+
+export interface CreateDoorAssignmentRequest {
+  userId: string
+  doorId?: string | null
+  role: DoorAssignmentRole
+  expiresAt?: string | null
 }
 
 // ---------- Sesiones del evento (conferencias, salas, zonas) ----------
@@ -2757,12 +2849,47 @@ export interface DoorPeopleResponse {
   total: number
 }
 
+export interface DoorArrivalsByHour {
+  hourIso: string
+  inCount: number
+  outCount: number
+}
+
+export interface DoorArrivalsByDoor {
+  label: string
+  count: number
+  doorId?: string | null
+  doorName?: string
+  capacity?: number | null
+  inCount?: number
+  currentlyInside?: number
+}
+
+export interface DoorArrivalsByHost {
+  hostLabel: string
+  registered: number
+  checkedIn: number
+}
+
+export interface DoorArrivalsByMethod {
+  method: DoorCheckInMethod | string
+  count: number
+}
+
 export interface DoorSummary {
   registered: number
   checkedIn: number
-  byDoor: { label: string; count: number }[]
+  checkedInUnique?: number
+  currentlyInside?: number
+  checkedOutTotal?: number
+  byHour?: DoorArrivalsByHour[]
+  byDoor: DoorArrivalsByDoor[]
+  byHost?: DoorArrivalsByHost[]
   byOperator: { label: string; count: number }[]
+  byMethod?: DoorArrivalsByMethod[]
 }
+
+export type DoorArrivalsResponse = DoorSummary
 
 /** `GET /v1/account/assets`: una tipografía o un marco de la biblioteca de la cuenta. */
 export interface AccountAsset {

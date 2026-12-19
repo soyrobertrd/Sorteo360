@@ -24,6 +24,9 @@ public sealed record Event
 
     /// <summary>Lo que el evento usa (<see cref="EventModule"/>); nulo es todo.</summary>
     public IReadOnlyList<string>? Modules { get; init; }
+
+    /// <summary>Tipos de asistente configurados para el evento (ej. general, vip, prensa); nulo usa comportamiento clásico.</summary>
+    public IReadOnlyList<string>? ParticipantTypes { get; init; }
     public string Status { get; init => field = value ?? throw new ArgumentNullException(nameof(Status)); }
 
     /// <summary>

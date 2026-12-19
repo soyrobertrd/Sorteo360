@@ -132,9 +132,15 @@ import type {
   ScreenTemplateResponse,
   DoorCheckInRequest,
   DoorCheckInResponse,
+  DoorConfigInput,
   DoorPeopleResponse,
   DoorPerson,
   DoorSummary,
+  DoorArrivalsResponse,
+  DoorAssignment,
+  CreateDoorAssignmentRequest,
+  BatchCheckInRequest,
+  BatchCheckInResponse,
   EventDoor,
   DoorWalkInRequest,
   AccountSummary,
@@ -2307,6 +2313,7 @@ export class MockApiClient implements ApiClient {
     name: string,
     sessionId?: string | null,
     audience: DoorAudience = 'all',
+    config?: DoorConfigInput,
   ): Promise<EventDoor> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
@@ -2320,6 +2327,10 @@ export class MockApiClient implements ApiClient {
       active: true,
       sessionId: sessionId ?? null,
       audience,
+      capacity: config?.capacity ?? null,
+      opensAt: config?.opensAt ?? null,
+      closesAt: config?.closesAt ?? null,
+      allowedAttendeeTypes: config?.allowedAttendeeTypes ?? null,
     }
     puertas.push(door)
     this.persistState()
@@ -2332,6 +2343,7 @@ export class MockApiClient implements ApiClient {
     name: string,
     active: boolean,
     audience?: DoorAudience,
+    config?: DoorConfigInput,
   ): Promise<EventDoor> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
@@ -2342,7 +2354,19 @@ export class MockApiClient implements ApiClient {
     if (!door) throw rechazo('DOOR_NOT_FOUND', 404)
     if (nombre !== door.name && puertas.some((d) => d.name === nombre))
       throw rechazo('DOOR_NAME_TAKEN')
-    Object.assign(door, { name: nombre, active, audience: audience ?? door.audience ?? 'all' })
+    Object.assign(door, {
+      name: nombre,
+      active,
+      audience: audience ?? door.audience ?? 'all',
+      ...(config !== undefined
+        ? {
+            capacity: config.capacity ?? null,
+            opensAt: config.opensAt ?? null,
+            closesAt: config.closesAt ?? null,
+            allowedAttendeeTypes: config.allowedAttendeeTypes ?? null,
+          }
+        : {}),
+    })
     this.persistState()
     return structuredClone(door)
   }
@@ -2588,9 +2612,128 @@ export class MockApiClient implements ApiClient {
     return {
       registered: padron.length,
       checkedIn: entraron.length,
+      checkedInUnique: entraron.length,
+      currentlyInside: entraron.length,
+      checkedOutTotal: 0,
       byDoor: contar((p) => p.checkedInDoorName ?? 'Sin puerta'),
       byOperator: contar((p) => p.checkedInByName ?? 'Sin registrar'),
+      byHour: [],
+      byHost: [],
+      byMethod: [],
     }
+  }
+
+  async doorArrivals(eventId: string): Promise<DoorArrivalsResponse> {
+    return this.doorSummary(eventId)
+  }
+
+  async doorCheckOut(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse> {
+    await this.delay()
+    if (!currentMockIdentity().roles.includes(ROLES.checkInWrite))
+      throw new ApiError(FORBIDDEN_MESSAGE, 403)
+    const codigo = (body.participantId ?? body.code ?? '').trim()
+    if (!codigo) throw rechazo('DOOR_INVALID', 400)
+    const padron = this.raffleParticipants[this.padronDe(eventId)] ?? []
+    const id = MockApiClient.idNormalizado(codigo)
+    const coinciden = padron.filter(
+      (p) =>
+        p.id === codigo ||
+        p.qrCode === codigo ||
+        p.ticketNumber === codigo ||
+        (id !== null && MockApiClient.idNormalizado(p.employeeCode) === id),
+    )
+    if (coinciden.length === 0) {
+      return { status: 'not_found', person: null, checkInId: null, candidates: [] }
+    }
+    if (coinciden.length > 1) {
+      return {
+        status: 'ambiguous',
+        person: null,
+        checkInId: null,
+        candidates: coinciden.map((p) => this.personaDePuerta(p)),
+      }
+    }
+    const p = coinciden[0]
+    if (!p.checkedIn) {
+      return {
+        status: 'not_inside',
+        person: this.personaDePuerta(p),
+        checkInId: null,
+        candidates: [],
+      }
+    }
+    return {
+      status: 'exited',
+      person: { ...this.personaDePuerta(p), insideEvent: false },
+      checkInId: crypto.randomUUID(),
+      candidates: [],
+      insideEvent: false,
+      checkedOutAt: new Date().toISOString(),
+    }
+  }
+
+  async batchCheckIn(
+    eventId: string,
+    body: BatchCheckInRequest,
+  ): Promise<BatchCheckInResponse> {
+    const results: BatchCheckInResponse['results'] = []
+    for (const item of body.items) {
+      const req: DoorCheckInRequest = {
+        code: item.code ?? null,
+        participantId: item.attendeeId ?? null,
+        doorId: item.doorId ?? null,
+        method: item.method,
+      }
+      const res =
+        item.action === 'out'
+          ? await this.doorCheckOut(eventId, req)
+          : await this.doorCheckIn(eventId, req)
+      results.push({
+        idempotencyKey: item.idempotencyKey,
+        status:
+          res.status === 'not_inside'
+            ? 'invalid'
+            : (res.status as BatchCheckInResponse['results'][number]['status']),
+        checkInId: res.checkInId,
+        effectiveAt: item.actionAt,
+        errorCode: null,
+        detail: res.detail ?? null,
+      })
+    }
+    return { results }
+  }
+
+  private doorAssignments: Record<string, DoorAssignment[]> = {}
+
+  async listDoorAssignments(eventId: string): Promise<DoorAssignment[]> {
+    await this.delay()
+    return structuredClone(this.doorAssignments[eventId] ?? [])
+  }
+
+  async createDoorAssignment(
+    eventId: string,
+    body: CreateDoorAssignmentRequest,
+  ): Promise<DoorAssignment> {
+    await this.delay()
+    const item: DoorAssignment = {
+      id: crypto.randomUUID(),
+      eventId,
+      userId: body.userId,
+      doorId: body.doorId ?? null,
+      role: body.role,
+      expiresAt: body.expiresAt ?? new Date(Date.now() + 4 * 3600_000).toISOString(),
+      revokedAt: null,
+      createdAt: new Date().toISOString(),
+    }
+    ;(this.doorAssignments[eventId] ??= []).push(item)
+    return structuredClone(item)
+  }
+
+  async revokeDoorAssignment(eventId: string, assignmentId: string): Promise<void> {
+    await this.delay()
+    const lista = this.doorAssignments[eventId] ?? []
+    const item = lista.find((a) => a.id === assignmentId)
+    if (item) item.revokedAt = new Date().toISOString()
   }
 
   // shortcut: la biblioteca del mock vive en memoria y sus archivos como blob del navegador.

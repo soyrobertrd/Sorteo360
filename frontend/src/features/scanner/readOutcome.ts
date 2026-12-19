@@ -6,6 +6,7 @@ import {
   HelpCircle,
   Loader2,
   Search,
+  WifiOff,
   type LucideIcon,
 } from 'lucide-react'
 import { ApiError } from '@/api'
@@ -18,6 +19,7 @@ import { scannerRefusalTitleFor } from '@/lib/labels'
 export type ReadOutcome =
   | { kind: 'checking' }
   | { kind: 'checkedIn'; checkIn: CheckInResponse }
+  | { kind: 'queuedOffline'; code: string }
   | { kind: 'ticketRefused'; error: unknown }
   /** Con `raffles:draw`: se consulta el código. */
   | { kind: 'prize'; code: string }
@@ -78,6 +80,14 @@ export function describeRead(outcome: ReadOutcome): ReadView {
             lines: [datos],
           }
     }
+    case 'queuedOffline':
+      return {
+        tone: 'warning',
+        icon: WifiOff,
+        title: 'Guardado sin conexión',
+        subject: outcome.code,
+        lines: ['Se enviará automáticamente en lote cuando vuelva la red.'],
+      }
     case 'ticketRefused': {
       const code = codeOf(outcome.error)
       return {

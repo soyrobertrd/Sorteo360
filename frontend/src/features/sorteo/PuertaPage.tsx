@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
-import { Camera, Keyboard, Search, Undo2 } from 'lucide-react'
+import { BarChart3, Camera, Keyboard, LogIn, LogOut, Search, Undo2, WifiOff } from 'lucide-react'
+import { toast } from 'sonner'
 import { api, ApiError } from '@/api'
 import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
 import type {
+  BatchCheckInAction,
   DoorCheckInMethod,
   DoorCheckInResponse,
   DoorPerson,
+  DoorSummary,
   VendorAccessResponse,
   VendorDirection,
 } from '@/api/types'
@@ -18,6 +21,12 @@ import { FORMATOS_PUERTA } from '@/features/scanner/formatos'
 import { ErrorNote } from '@/components/ui/Feedback'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import {
+  encolar,
+  esErrorTransitorio,
+  leerCola,
+  vaciarColaLote,
+} from './colaCheckin'
 import { esCredencialDeProveedor } from './proveedores'
 import { FotoPersona } from './components/ArchivosProveedor'
 import { usaModulo } from './tiposDeEvento'
@@ -72,14 +81,46 @@ export function PuertaPage() {
   const [ultimoCodigo, setUltimoCodigo] = useState('')
   const [deshacible, setDeshacible] = useState(0)
   const [sentido, setSentido] = useState<VendorDirection | null>(null)
+  const [accion, setAccion] = useState<BatchCheckInAction>('in')
+  const [mostrarTablero, setMostrarTablero] = useState(false)
+  const [pendientesOffline, setPendientesOffline] = useState(() => leerCola(eventId).length)
+  const [sincronizandoOffline, setSincronizandoOffline] = useState(false)
+  const [guardadoOffline, setGuardadoOffline] = useState<string | null>(null)
   const [proveedor, setProveedor] = useState<{ code: string; r: VendorAccessResponse } | null>(null)
   // Lo que entró por este equipo desde que se abrió la puerta; el servidor solo da los totales.
   const [recientes, setRecientes] = useState<{ id: string; nombre: string; hora: string }[]>([])
+
+  const sincronizarCola = useCallback(async () => {
+    if (!eventId || leerCola(eventId).length === 0) return
+    setSincronizandoOffline(true)
+    const r = await vaciarColaLote(eventId, (items, batchKey) =>
+      api.batchCheckIn(eventId, { items }, batchKey),
+    )
+    setSincronizandoOffline(false)
+    setPendientesOffline(r.pendientes)
+    if (r.enviados > 0) {
+      toast.success(`Se sincronizaron ${r.enviados} lecturas guardadas sin conexión.`)
+      void refetchResumen()
+    }
+    if (r.rechazados.length > 0) {
+      toast.error(`Rechazados al sincronizar: ${r.rechazados.join(', ')}`)
+    }
+  }, [eventId, refetchResumen])
+
+  useEffect(() => {
+    setPendientesOffline(leerCola(eventId).length)
+    void sincronizarCola()
+    const onOnline = () => void sincronizarCola()
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [eventId, sincronizarCola])
+
   const mostrarPadron = (r: DoorCheckInResponse) => {
     setProveedor(null)
+    setGuardadoOffline(null)
     setResultado(r)
     setDeshacible(r.status === 'entered' ? DESHACER_S : 0)
-    if (r.status === 'entered') {
+    if (r.status === 'entered' || r.status === 'exited') {
       void refetchResumen()
       const { checkInId, person } = r
       if (checkInId && person)
@@ -87,7 +128,7 @@ export function PuertaPage() {
           [
             {
               id: checkInId,
-              nombre: person.name,
+              nombre: r.status === 'exited' ? `${person.name} (salida)` : person.name,
               hora: new Date().toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' }),
             },
             ...previas,
@@ -123,16 +164,54 @@ export function PuertaPage() {
     },
   })
   const registrarPadron = useMutation({
-    mutationFn: (body: { code?: string; participantId?: string; method: DoorCheckInMethod }) => {
+    mutationFn: (body: {
+      code?: string
+      participantId?: string
+      method: DoorCheckInMethod
+      authorizeOverLimit?: boolean
+      action?: BatchCheckInAction
+    }) => {
       setUltimoCodigo(body.code?.trim() ?? '')
-      return api.doorCheckIn(eventId, { ...body, doorId: puerta?.id ?? null })
+      const payload = {
+        code: body.code,
+        participantId: body.participantId,
+        method: body.method,
+        authorizeOverLimit: body.authorizeOverLimit,
+        doorId: puerta?.id ?? null,
+      }
+      const op = body.action ?? accion
+      return op === 'out'
+        ? api.doorCheckOut(eventId, payload)
+        : api.doorCheckIn(eventId, payload)
     },
     onSuccess: (r, body) => {
       // Un ID que no está en el padrón puede ser de alguien de un proveedor (salvo en una puerta
       // solo de participantes, donde un proveedor no entra).
-      if (r.status === 'not_found' && body.code && puerta?.audience !== 'participants')
+      if (
+        (body.action ?? accion) === 'in' &&
+        r.status === 'not_found' &&
+        body.code &&
+        puerta?.audience !== 'participants'
+      )
         accesoProveedor.mutate({ code: body.code.trim(), sinPadron: r })
       else mostrarPadron(r)
+    },
+    onError: (error, body) => {
+      if (esErrorTransitorio(error)) {
+        const codigo = body.code?.trim() ?? ''
+        const op = body.action ?? accion
+        const cola = encolar(eventId, codigo, {
+          doorId: puerta?.id ?? null,
+          action: op,
+          attendeeId: body.participantId ?? null,
+          method: body.method,
+        })
+        setPendientesOffline(cola.length)
+        setResultado(null)
+        setGuardadoOffline(
+          `${op === 'out' ? 'Salida' : 'Entrada'} de "${codigo || body.participantId}" guardada sin conexión.`,
+        )
+      }
     },
   })
   const registrarWalkIn = useMutation({
@@ -148,10 +227,18 @@ export function PuertaPage() {
     isPending: registrarPadron.isPending || accesoProveedor.isPending,
     // Si el respaldo de proveedores falla, ya se mostró lo del padrón.
     error:
-      registrarPadron.error ??
-      (accesoProveedor.variables?.sinPadron ? null : accesoProveedor.error),
+      guardadoOffline != null
+        ? null
+        : (registrarPadron.error ??
+          (accesoProveedor.variables?.sinPadron ? null : accesoProveedor.error)),
     // En la puerta de proveedores todo código es de un proveedor (su credencial o su ID).
-    mutate: (body: { code?: string; participantId?: string; method: DoorCheckInMethod }) =>
+    mutate: (body: {
+      code?: string
+      participantId?: string
+      method: DoorCheckInMethod
+      authorizeOverLimit?: boolean
+      action?: BatchCheckInAction
+    }) =>
       body.code && (esCredencialDeProveedor(body.code) || puerta?.audience === 'vendors')
         ? accesoProveedor.mutate({
             code: esCredencialDeProveedor(body.code)
@@ -184,15 +271,40 @@ export function PuertaPage() {
 
   const sinPuertaElegida = (puertas?.length ?? 0) > 0 && !puerta
   const permiteWalkIn = usaModulo(evento?.modules, 'walk_ins') && puerta?.audience !== 'vendors'
+  const puertaResumen = puerta
+    ? resumen?.byDoor.find(
+        (d) => d.doorId === puerta.id || d.doorName === puerta.name || d.label === puerta.name,
+      )
+    : undefined
+  const ocupacionPuerta = puertaResumen?.currentlyInside ?? puertaResumen?.count ?? 0
+  const capacidadPuerta = puerta?.capacity ?? puertaResumen?.capacity ?? null
+  const pctAforoPuerta =
+    capacidadPuerta && capacidadPuerta > 0
+      ? Math.min(100, Math.round((ocupacionPuerta / capacidadPuerta) * 100))
+      : 0
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 bg-background p-4">
       <header className="space-y-2">
         <div className="flex items-end justify-between gap-3">
-          <h1 className="text-lg font-black leading-tight">{evento?.name ?? 'Evento'}</h1>
+          <div>
+            <h1 className="text-lg font-black leading-tight">{evento?.name ?? 'Evento'}</h1>
+            {resumen && (
+              <button
+                type="button"
+                onClick={() => setMostrarTablero((v) => !v)}
+                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+              >
+                <BarChart3 className="h-3.5 w-3.5" aria-hidden />
+                {mostrarTablero ? 'Ocultar tablero de llegadas' : 'Ver tablero de llegadas'}
+              </button>
+            )}
+          </div>
           {resumen && (
             <p className="shrink-0 text-right tabular-nums">
-              <span className="block text-4xl font-black leading-none">{resumen.checkedIn}</span>
+              <span className="block text-4xl font-black leading-none">
+                {resumen.currentlyInside ?? resumen.checkedIn}
+              </span>
               <span className="text-sm font-semibold text-muted-foreground">
                 de {resumen.registered} dentro
               </span>
@@ -204,12 +316,57 @@ export function PuertaPage() {
             <div
               className="h-full bg-brand"
               style={{
-                width: `${resumen.registered ? (resumen.checkedIn / resumen.registered) * 100 : 0}%`,
+                width: `${resumen.registered ? ((resumen.currentlyInside ?? resumen.checkedIn) / resumen.registered) * 100 : 0}%`,
               }}
             />
           </div>
         )}
+        {puerta && capacidadPuerta != null && (
+          <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs">
+            <div className="flex items-center justify-between font-semibold">
+              <span>Aforo de {puerta.name}</span>
+              <span className="tabular-nums">
+                {ocupacionPuerta} / {capacidadPuerta} ({pctAforoPuerta}%)
+              </span>
+            </div>
+            <div aria-hidden className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+              <div
+                className={cn(
+                  'h-full transition-all',
+                  pctAforoPuerta >= 100
+                    ? 'bg-rose-500'
+                    : pctAforoPuerta >= 85
+                      ? 'bg-amber-500'
+                      : 'bg-emerald-500',
+                )}
+                style={{ width: `${pctAforoPuerta}%` }}
+              />
+            </div>
+          </div>
+        )}
+        {pendientesOffline > 0 && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <WifiOff className="h-3.5 w-3.5" aria-hidden />
+              {pendientesOffline}{' '}
+              {pendientesOffline === 1 ? 'lectura sin conexión' : 'lecturas sin conexión'}
+            </span>
+            <button
+              type="button"
+              disabled={sincronizandoOffline}
+              onClick={() => void sincronizarCola()}
+              className="rounded bg-amber-200/80 px-2 py-1 font-bold hover:bg-amber-200 disabled:opacity-50 dark:bg-amber-900/60"
+            >
+              {sincronizandoOffline ? 'Sincronizando…' : 'Sincronizar'}
+            </button>
+          </div>
+        )}
       </header>
+
+      {mostrarTablero && resumen && <TableroLlegadas resumen={resumen} />}
 
       {(puertas?.length ?? 0) > 0 && (
         <label className="block text-sm font-semibold">
@@ -239,7 +396,38 @@ export function PuertaPage() {
 
       {!sinPuertaElegida && (
         <>
-          {/* Solo cuenta para credenciales de proveedor (V-…); los invitados solo entran. */}
+          <div
+            role="group"
+            aria-label="Modo de registro"
+            className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-1"
+          >
+            <button
+              type="button"
+              onClick={() => setAccion('in')}
+              className={cn(
+                'inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-bold transition-colors',
+                accion === 'in'
+                  ? 'bg-emerald-600 text-white'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <LogIn className="h-4 w-4" aria-hidden /> Entrada
+            </button>
+            <button
+              type="button"
+              onClick={() => setAccion('out')}
+              className={cn(
+                'inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-bold transition-colors',
+                accion === 'out'
+                  ? 'bg-amber-600 text-white'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <LogOut className="h-4 w-4" aria-hidden /> Salida
+            </button>
+          </div>
+
+          {/* Solo cuenta para credenciales de proveedor (V-…); los invitados usan el selector de arriba. */}
           <details className="text-sm">
             <summary className="cursor-pointer font-semibold">
               Proveedores:{' '}
@@ -313,8 +501,39 @@ export function PuertaPage() {
                 Autorizar sobre el tope y dejar entrar
               </button>
             )}
+          {guardadoOffline && (
+            <section
+              role="status"
+              aria-live="polite"
+              className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-sm font-semibold text-amber-900 dark:bg-amber-950/40 dark:text-amber-100"
+            >
+              {guardadoOffline}
+            </section>
+          )}
           {inscribir.error != null && <ErrorNote error={inscribir.error} />}
-          {registrar.error != null && <ErrorNote error={registrar.error} />}
+          {registrar.error != null && (
+            <div className="space-y-2">
+              <ErrorNote error={registrar.error} />
+              {registrar.error instanceof ApiError &&
+                registrar.error.code === 'DOOR_DOOR_CAPACITY_REACHED' &&
+                puedeAutorizar &&
+                registrarPadron.variables && (
+                  <button
+                    type="button"
+                    disabled={registrarPadron.isPending}
+                    onClick={() =>
+                      registrarPadron.mutate({
+                        ...registrarPadron.variables!,
+                        authorizeOverLimit: true,
+                      })
+                    }
+                    className="rounded-lg bg-brand px-3 py-2 text-sm font-bold text-(--brand-primary-contrast) disabled:opacity-50"
+                  >
+                    Autorizar sobre el aforo y dejar entrar
+                  </button>
+                )}
+            </div>
+          )}
           {deshacer.error != null && <ErrorNote error={deshacer.error} />}
 
           {modo === 'lector' && (
@@ -509,7 +728,11 @@ function ResultadoPuerta({
   const tono = {
     entered:
       'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100',
+    exited:
+      'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100',
     already: 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100',
+    not_inside:
+      'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100',
     not_found: 'border-rose-300 bg-rose-50 text-rose-900 dark:bg-rose-950/40 dark:text-rose-100',
     ambiguous: 'border-sky-300 bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-100',
     not_registered:
@@ -517,7 +740,9 @@ function ResultadoPuerta({
   }[resultado.status]
   const titulo = {
     entered: 'Puede pasar',
+    exited: 'Salida registrada',
     already: 'Ya había entrado',
+    not_inside: 'No tiene entrada activa',
     not_found: 'No autorizado',
     ambiguous: 'Varias personas con ese código: elige una',
     not_registered: 'No está inscrita en esta sesión',
@@ -784,5 +1009,104 @@ function BuscarPorNombre({
         ))}
       </ul>
     </div>
+  )
+}
+
+function TableroLlegadas({ resumen }: { resumen: DoorSummary }) {
+  const byHour = resumen.byHour ?? []
+  const byHost = resumen.byHost ?? []
+  const byMethod = resumen.byMethod ?? []
+
+  return (
+    <section
+      aria-label="Tablero de llegadas"
+      className="space-y-3 rounded-2xl border border-border bg-card p-4 text-xs"
+    >
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="rounded-lg bg-muted/50 p-2.5">
+          <span className="block text-muted-foreground">Padrón</span>
+          <strong className="text-base font-black tabular-nums">{resumen.registered}</strong>
+        </div>
+        <div className="rounded-lg bg-muted/50 p-2.5">
+          <span className="block text-muted-foreground">Únicos</span>
+          <strong className="text-base font-black tabular-nums">
+            {resumen.checkedInUnique ?? resumen.checkedIn}
+          </strong>
+        </div>
+        <div className="rounded-lg bg-muted/50 p-2.5">
+          <span className="block text-muted-foreground">Dentro ahora</span>
+          <strong className="text-base font-black tabular-nums">
+            {resumen.currentlyInside ?? resumen.checkedIn}
+          </strong>
+        </div>
+        <div className="rounded-lg bg-muted/50 p-2.5">
+          <span className="block text-muted-foreground">Salidas</span>
+          <strong className="text-base font-black tabular-nums">
+            {resumen.checkedOutTotal ?? 0}
+          </strong>
+        </div>
+      </div>
+
+      {resumen.byDoor.length > 0 && (
+        <div>
+          <h2 className="mb-1 font-bold text-muted-foreground">Por puerta</h2>
+          <ul className="divide-y divide-border rounded-lg border border-border">
+            {resumen.byDoor.map((d) => (
+              <li key={d.doorId ?? d.label} className="flex justify-between px-2.5 py-1.5">
+                <span className="font-semibold">{d.doorName ?? d.label}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  {d.inCount ?? d.count} ent.
+                  {d.currentlyInside != null && ` · ${d.currentlyInside} dentro`}
+                  {d.capacity != null && ` / ${d.capacity}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {byHour.length > 0 && (
+        <div>
+          <h2 className="mb-1 font-bold text-muted-foreground">Por hora</h2>
+          <ul className="divide-y divide-border rounded-lg border border-border">
+            {byHour.map((h) => (
+              <li key={h.hourIso} className="flex justify-between px-2.5 py-1.5 tabular-nums">
+                <span>
+                  {new Date(h.hourIso).toLocaleTimeString('es-DO', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+                <span>
+                  +{h.inCount} / -{h.outCount}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {byHost.length > 0 && (
+        <div>
+          <h2 className="mb-1 font-bold text-muted-foreground">Por anfitrión / área</h2>
+          <ul className="divide-y divide-border rounded-lg border border-border">
+            {byHost.map((h) => (
+              <li key={h.hostLabel} className="flex justify-between px-2.5 py-1.5">
+                <span className="truncate font-semibold">{h.hostLabel}</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {h.checkedIn} / {h.registered}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {byMethod.length > 0 && (
+        <p className="text-muted-foreground">
+          Métodos: {byMethod.map((m) => `${m.method} (${m.count})`).join(', ')}.
+        </p>
+      )}
+    </section>
   )
 }

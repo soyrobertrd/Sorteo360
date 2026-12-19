@@ -6,6 +6,7 @@ import {
   leerCola,
   leerErroresCheckin,
   vaciarCola,
+  vaciarColaLote,
   vaciarColas,
 } from './colaCheckin'
 
@@ -94,4 +95,54 @@ it('reintenta ante 503/429 conservando idempotencyKey y pasa a errores al agotar
 
   vaciarColas()
   expect(leerErroresCheckin('ev')).toEqual([])
+})
+
+it('guarda doorId, action y actionAt y vacía por lotes vía batch-checkin', async () => {
+  const t1 = new Date('2026-12-18T19:00:00.000Z')
+  const t2 = new Date('2026-12-18T19:05:00.000Z')
+  encolar('ev', 'QR-1', { ahora: t1, doorId: 'door-a', action: 'in', method: 'qr' })
+  encolar('ev', 'QR-1', { ahora: t2, doorId: 'door-a', action: 'out', method: 'qr' })
+  encolar('ev', 'BAD', { ahora: t2, doorId: 'door-a', action: 'in', method: 'typed_id' })
+
+  const cola = leerCola('ev')
+  expect(cola).toHaveLength(3)
+  expect(cola[0]).toMatchObject({
+    codigo: 'QR-1',
+    doorId: 'door-a',
+    action: 'in',
+    actionAt: t1.toISOString(),
+    leidoEn: t1.toISOString(),
+  })
+  expect(cola[1]).toMatchObject({
+    codigo: 'QR-1',
+    doorId: 'door-a',
+    action: 'out',
+    actionAt: t2.toISOString(),
+  })
+
+  const r = await vaciarColaLote('ev', async (items) => ({
+    results: items.map((item) =>
+      item.code === 'BAD'
+        ? {
+            idempotencyKey: item.idempotencyKey,
+            status: 'not_found',
+            checkInId: null,
+            effectiveAt: null,
+            errorCode: 'DOOR_NOT_FOUND',
+            detail: 'No existe',
+          }
+        : {
+            idempotencyKey: item.idempotencyKey,
+            status: item.action === 'out' ? 'exited' : 'entered',
+            checkInId: 'chk-1',
+            effectiveAt: item.actionAt,
+            errorCode: null,
+            detail: null,
+          },
+    ),
+  }))
+
+  expect(r).toEqual({ enviados: 2, rechazados: ['BAD'], pendientes: 0 })
+  expect(leerCola('ev')).toEqual([])
+  expect(leerErroresCheckin('ev')).toHaveLength(1)
 })

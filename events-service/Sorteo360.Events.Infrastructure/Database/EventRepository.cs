@@ -516,6 +516,7 @@ public sealed class EventRepository : IEventRepository
             StartTime            = @event.StartTime,
             EndTime              = @event.EndTime,
             Modules              = @event.Modules?.ToList(),
+            ParticipantTypes     = @event.ParticipantTypes?.ToList(),
             Status               = @event.Status,
             Language             = @event.Language,
             Visibility           = @event.Visibility,
@@ -568,6 +569,7 @@ public sealed class EventRepository : IEventRepository
             StartTime = data.StartTime,
             EndTime = data.EndTime,
             Modules = data.Modules,
+            ParticipantTypes = data.ParticipantTypes,
         };
     }
 

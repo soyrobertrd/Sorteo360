@@ -454,7 +454,13 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
                         var nextCheckedIn = raw.CheckedIn ?? markCheckedIn;
                         match.CheckedIn = nextCheckedIn;
                         match.CheckedInAt = nextCheckedIn ? (match.CheckedInAt ?? now) : null;
+                        if (nextCheckedIn)
+                            match.InsideEvent = true;
                     }
+
+                    var normalizedType = NormalizeNullable(raw.ParticipantType)?.ToLowerInvariant();
+                    if (normalizedType is not null)
+                        match.ParticipantType = normalizedType.Length > 40 ? normalizedType[..40] : normalizedType;
 
                     if (string.IsNullOrWhiteSpace(match.TicketNumber))
                     {
@@ -476,6 +482,9 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
                 var finalQrCode = ResolveUniqueQrCode(requestedQr, usedQrCodes);
                 var ticketNumber = TicketNumberGenerator.NextUnique(usedTicketNumbers);
                 var checkedIn = raw.CheckedIn ?? markCheckedIn;
+                var participantType = NormalizeNullable(raw.ParticipantType)?.ToLowerInvariant();
+                if (participantType is { Length: > 40 })
+                    participantType = participantType[..40];
 
                 var created = new RaffleParticipantData
                 {
@@ -496,6 +505,8 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
                     Tickets = raw.Tickets ?? 1,
                     CheckedIn = checkedIn,
                     CheckedInAt = checkedIn ? now : null,
+                    InsideEvent = checkedIn,
+                    ParticipantType = participantType,
                     Source = normalizedSource,
                     CreatedAt = now,
                     UpdatedAt = now,
@@ -889,6 +900,8 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
         CheckedInDoorName = data.CheckedInDoorName,
         CheckedInByName = data.CheckedInByName,
         Tickets = data.Tickets,
+        InsideEvent = data.InsideEvent,
+        ParticipantType = data.ParticipantType,
     };
 }
 

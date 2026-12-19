@@ -1,11 +1,18 @@
 import { toast } from 'sonner'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { UserCheck, Download, ChevronRight, RefreshCw } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { UserCheck, Download, ChevronRight, RefreshCw, WifiOff } from 'lucide-react'
+import { api } from '@/api'
 import { IconoCheckInQr } from '@/components/icons/sorteo360'
 import type { CheckInResponse, DoorEventResponse } from '@/api/types'
 import { Button } from '@/components/ui/Button'
 import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
+import {
+  encolar,
+  esErrorTransitorio,
+  leerCola,
+  vaciarColaLote,
+} from '@/features/sorteo/colaCheckin'
 import { classifyCode } from './classifyCode'
 import { readStoredEventId, rememberedEvent, storeEventId } from './doorEvent'
 import { DoorListSheet } from './DoorListSheet'
@@ -68,9 +75,35 @@ export function PwaScannerPage() {
 
   const [texto, setTexto] = useState('')
   const [reads, setReads] = useState<Read[]>([])
+  const [pendientesOffline, setPendientesOffline] = useState(() =>
+    eventId ? leerCola(eventId).length : 0,
+  )
   const nextReadId = useRef(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const [lista, setLista] = useState<{ search: string } | null>(null)
+
+  const sincronizarCola = useCallback(async () => {
+    if (!eventId || leerCola(eventId).length === 0) return
+    const r = await vaciarColaLote(eventId, (items, batchKey) =>
+      api.batchCheckIn(eventId, { items }, batchKey),
+    )
+    setPendientesOffline(r.pendientes)
+    if (r.enviados > 0) {
+      toast.success(`Se sincronizaron ${r.enviados} lecturas guardadas sin conexión.`)
+      void totals.refetch()
+    }
+    if (r.rechazados.length > 0) {
+      toast.error(`Rechazados al sincronizar: ${r.rechazados.join(', ')}`)
+    }
+  }, [eventId, totals])
+
+  useEffect(() => {
+    setPendientesOffline(eventId ? leerCola(eventId).length : 0)
+    void sincronizarCola()
+    const onOnline = () => void sincronizarCola()
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [eventId, sincronizarCola])
 
   // Soporte para instalación PWA (beforeinstallprompt)
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
@@ -118,7 +151,15 @@ export function PwaScannerPage() {
         const id = addRead({ kind: 'checking' })
         withTimeout(checkIn.mutateAsync(code.qrCode)).then(
           (result) => settleRead(id, { kind: 'checkedIn', checkIn: result }),
-          (error: unknown) => settleRead(id, { kind: 'ticketRefused', error }),
+          (error: unknown) => {
+            if (esErrorTransitorio(error) && eventId) {
+              const cola = encolar(eventId, code.qrCode, { action: 'in', method: 'qr' })
+              setPendientesOffline(cola.length)
+              settleRead(id, { kind: 'queuedOffline', code: code.qrCode })
+              return
+            }
+            settleRead(id, { kind: 'ticketRefused', error })
+          },
         )
         return
       }
@@ -270,7 +311,22 @@ export function PwaScannerPage() {
       </main>
 
       {evento && (
-        <footer className="w-full max-w-md px-4 pt-2">
+        <footer className="w-full max-w-md px-4 pt-2 space-y-2">
+          {pendientesOffline > 0 && (
+            <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
+              <span className="inline-flex items-center gap-1.5">
+                <WifiOff className="w-3.5 h-3.5" />
+                {pendientesOffline} sin conexión
+              </span>
+              <button
+                type="button"
+                onClick={() => void sincronizarCola()}
+                className="font-bold underline cursor-pointer"
+              >
+                Sincronizar
+              </button>
+            </div>
+          )}
           <div className="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs flex items-center justify-between text-xs text-slate-600">
             <div className="flex items-center gap-1.5">
               <UserCheck className="w-4 h-4 text-blue-600" />

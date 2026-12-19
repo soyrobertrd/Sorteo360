@@ -1,21 +1,42 @@
 import { ApiError } from '@/api/client'
 import { NETWORK_ERROR_STATUS } from '@/api/http'
+import type {
+  BatchCheckInAction,
+  BatchCheckInItem,
+  BatchCheckInResponse,
+  DoorCheckInMethod,
+} from '@/api/types'
 
 /**
- * Cola de check-ins leídos sin conexión o ante fallos transitorios (5xx/429). Cada lectura lleva
- * su propia `idempotencyKey` para evitar duplicados al reintentar, y cualquier fallo definitivo
- * (o que agote los reintentos) queda anotado en un registro de errores con su motivo exacto.
+ * Cola de check-ins/outs leídos sin conexión o ante fallos transitorios (5xx/429). Cada lectura
+ * lleva su propia `idempotencyKey`, `doorId`, `action` (`in`/`out`) y `actionAt` (`leidoEn`) para
+ * evitar duplicados al reintentar y respetar la hora real del dispositivo.
  */
 export interface CheckinPendiente {
   codigo: string
+  attendeeId?: string | null
+  doorId?: string | null
+  action: BatchCheckInAction
+  actionAt: string
+  method?: DoorCheckInMethod
   idempotencyKey: string
   leidoEn: string
   intentos: number
   ultimoError?: string
 }
 
+export interface EncolarOpciones {
+  ahora?: Date
+  doorId?: string | null
+  action?: BatchCheckInAction
+  attendeeId?: string | null
+  method?: DoorCheckInMethod
+}
+
 export interface CheckinErrorRegistro {
   codigo: string
+  doorId?: string | null
+  action?: BatchCheckInAction
   idempotencyKey: string
   leidoEn: string
   falladoEn: string
@@ -25,6 +46,7 @@ export interface CheckinErrorRegistro {
 }
 
 export const MAX_INTENTOS_CHECKIN = 5
+export const MAX_LOTE_CHECKIN = 200
 
 const PREFIJO = 'sorteo360.checkin.pendientes.'
 const PREFIJO_ERRORES = 'sorteo360.checkin.errores.'
@@ -40,14 +62,28 @@ function nuevaClaveIdempotencia(): string {
 }
 
 function normalizarPendiente(raw: Partial<CheckinPendiente>): CheckinPendiente | null {
-  if (!raw || typeof raw.codigo !== 'string' || !raw.codigo) return null
+  const tieneCodigo = typeof raw?.codigo === 'string' && raw.codigo.length > 0
+  const tieneAttendee = typeof raw?.attendeeId === 'string' && raw.attendeeId.length > 0
+  if (!raw || (!tieneCodigo && !tieneAttendee)) return null
+  const leidoEn =
+    typeof raw.leidoEn === 'string' && raw.leidoEn
+      ? raw.leidoEn
+      : typeof raw.actionAt === 'string' && raw.actionAt
+        ? raw.actionAt
+        : new Date().toISOString()
+  const actionAt = typeof raw.actionAt === 'string' && raw.actionAt ? raw.actionAt : leidoEn
   return {
-    codigo: raw.codigo,
+    codigo: typeof raw.codigo === 'string' ? raw.codigo : '',
+    attendeeId: typeof raw.attendeeId === 'string' ? raw.attendeeId : null,
+    doorId: typeof raw.doorId === 'string' ? raw.doorId : null,
+    action: raw.action === 'out' ? 'out' : 'in',
+    actionAt,
+    method: raw.method ?? 'qr',
     idempotencyKey:
       typeof raw.idempotencyKey === 'string' && raw.idempotencyKey
         ? raw.idempotencyKey
         : nuevaClaveIdempotencia(),
-    leidoEn: typeof raw.leidoEn === 'string' ? raw.leidoEn : new Date().toISOString(),
+    leidoEn,
     intentos: typeof raw.intentos === 'number' && raw.intentos >= 0 ? raw.intentos : 0,
     ultimoError: typeof raw.ultimoError === 'string' ? raw.ultimoError : undefined,
   }
@@ -116,14 +152,45 @@ function registrarErrorCheckin(eventId: string, registro: CheckinErrorRegistro) 
   }
 }
 
-/** Agrega una lectura; el mismo código dos veces cuenta una sola y conserva su `idempotencyKey`. */
-export function encolar(eventId: string, codigo: string, ahora = new Date()): CheckinPendiente[] {
+/**
+ * Agrega una lectura; la misma combinación `(código/attendeeId, puerta, acción)` cuenta una sola vez
+ * y conserva su `idempotencyKey` y hora de lectura `actionAt` (`leidoEn`).
+ */
+export function encolar(
+  eventId: string,
+  codigo: string,
+  ahoraOrOpciones: Date | EncolarOpciones = new Date(),
+  extraOpciones?: EncolarOpciones,
+): CheckinPendiente[] {
+  const opts: EncolarOpciones =
+    ahoraOrOpciones instanceof Date
+      ? { ...(extraOpciones ?? {}), ahora: ahoraOrOpciones }
+      : ahoraOrOpciones
+  const ahora = opts.ahora ?? new Date()
+  const doorId = opts.doorId ?? null
+  const action: BatchCheckInAction = opts.action === 'out' ? 'out' : 'in'
+  const attendeeId = opts.attendeeId ?? null
+  const method: DoorCheckInMethod = opts.method ?? 'qr'
+  const iso = ahora.toISOString()
+
   const cola = leerCola(eventId)
-  if (!cola.some((p) => p.codigo === codigo)) {
+  const duplicado = cola.some(
+    (p) =>
+      p.codigo === codigo &&
+      (p.attendeeId ?? null) === attendeeId &&
+      (p.doorId ?? null) === doorId &&
+      p.action === action,
+  )
+  if (!duplicado) {
     cola.push({
       codigo,
+      attendeeId,
+      doorId,
+      action,
+      actionAt: iso,
+      method,
       idempotencyKey: nuevaClaveIdempotencia(),
-      leidoEn: ahora.toISOString(),
+      leidoEn: iso,
       intentos: 0,
     })
   }
@@ -203,5 +270,96 @@ export async function vaciarCola(
       guardarCola(eventId, cola)
     }
   }
+  return { enviados, rechazados, pendientes: cola.length }
+}
+
+const ESTADOS_EXITO_LOTE = new Set(['entered', 'exited', 'already', 'duplicate'])
+
+/**
+ * Vacía la cola por lotes (hasta `MAX_LOTE_CHECKIN` elementos) usando `batch-check-in`.
+ * Respeta `actionAt` (`leidoEn`), `doorId`, `action` (`in`/`out`) e `idempotencyKey`.
+ */
+export async function vaciarColaLote(
+  eventId: string,
+  enviarLote: (
+    items: BatchCheckInItem[],
+    batchIdempotencyKey: string,
+  ) => Promise<BatchCheckInResponse>,
+  opciones?: { maxIntentos?: number; ahora?: () => Date; tamanoLote?: number },
+): Promise<{ enviados: number; rechazados: string[]; pendientes: number }> {
+  const maxIntentos = opciones?.maxIntentos ?? MAX_INTENTOS_CHECKIN
+  const ahora = opciones?.ahora ?? (() => new Date())
+  const tamanoLote = Math.min(MAX_LOTE_CHECKIN, Math.max(1, opciones?.tamanoLote ?? MAX_LOTE_CHECKIN))
+  let cola = leerCola(eventId)
+  let enviados = 0
+  const rechazados: string[] = []
+
+  while (cola.length > 0) {
+    const lote = cola.slice(0, tamanoLote)
+    const payload: BatchCheckInItem[] = lote.map((p) => ({
+      idempotencyKey: p.idempotencyKey,
+      attendeeId: p.attendeeId ?? null,
+      code: p.codigo || null,
+      doorId: p.doorId ?? null,
+      action: p.action,
+      actionAt: p.actionAt || p.leidoEn,
+      method: p.method ?? 'qr',
+    }))
+    try {
+      const resp = await enviarLote(payload, nuevaClaveIdempotencia())
+      const porClave = new Map((resp.results ?? []).map((r) => [r.idempotencyKey, r]))
+      for (const item of lote) {
+        const res = porClave.get(item.idempotencyKey)
+        if (!res || ESTADOS_EXITO_LOTE.has(res.status)) {
+          enviados++
+        } else {
+          const etiqueta = item.codigo || item.attendeeId || item.idempotencyKey
+          rechazados.push(etiqueta)
+          registrarErrorCheckin(eventId, {
+            codigo: etiqueta,
+            doorId: item.doorId ?? null,
+            action: item.action,
+            idempotencyKey: item.idempotencyKey,
+            leidoEn: item.leidoEn,
+            falladoEn: ahora().toISOString(),
+            motivo: res.detail || res.errorCode || `Rechazado (${res.status})`,
+            intentos: item.intentos + 1,
+          })
+        }
+      }
+      cola = cola.slice(lote.length)
+      guardarCola(eventId, cola)
+    } catch (error) {
+      const { motivo, codigoHttp } = motivoDe(error)
+      const transitorio = esErrorTransitorio(error)
+      const restantes: CheckinPendiente[] = []
+      let detener = false
+      for (const item of lote) {
+        const intentos = item.intentos + 1
+        if (transitorio && intentos < maxIntentos) {
+          restantes.push({ ...item, intentos, ultimoError: motivo })
+          detener = true
+        } else {
+          const etiqueta = item.codigo || item.attendeeId || item.idempotencyKey
+          rechazados.push(etiqueta)
+          registrarErrorCheckin(eventId, {
+            codigo: etiqueta,
+            doorId: item.doorId ?? null,
+            action: item.action,
+            idempotencyKey: item.idempotencyKey,
+            leidoEn: item.leidoEn,
+            falladoEn: ahora().toISOString(),
+            motivo,
+            codigoHttp,
+            intentos,
+          })
+        }
+      }
+      cola = [...restantes, ...cola.slice(lote.length)]
+      guardarCola(eventId, cola)
+      if (detener) break
+    }
+  }
+
   return { enviados, rechazados, pendientes: cola.length }
 }

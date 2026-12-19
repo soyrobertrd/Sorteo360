@@ -33,6 +33,8 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<CheckInData> CheckIns { get; set; } = null!;
 
+    internal DbSet<DoorAssignmentData> DoorAssignments { get; set; } = null!;
+
     internal DbSet<SessionData> Sessions { get; set; } = null!;
 
     internal DbSet<SessionRegistrationData> SessionRegistrations { get; set; } = null!;
@@ -160,6 +162,9 @@ public sealed class EventsDbContext : DbContext
 
         modelBuilder.Entity<PrizeWheelData>()
             .HasQueryFilter(w => w.AccountId == CurrentAccountId && Events.Any(e => e.Id == w.EventId));
+
+        modelBuilder.Entity<DoorAssignmentData>()
+            .HasQueryFilter(a => a.AccountId == CurrentAccountId);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

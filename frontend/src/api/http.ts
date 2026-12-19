@@ -101,8 +101,14 @@ import type {
   ScreenTemplateResponse,
   DoorCheckInRequest,
   DoorCheckInResponse,
+  DoorConfigInput,
   DoorPeopleResponse,
   DoorSummary,
+  DoorArrivalsResponse,
+  DoorAssignment,
+  CreateDoorAssignmentRequest,
+  BatchCheckInRequest,
+  BatchCheckInResponse,
   EventDoor,
   DoorWalkInRequest,
   AccountSummary,
@@ -862,10 +868,19 @@ export class HttpApiClient implements ApiClient {
     name: string,
     sessionId?: string | null,
     audience?: DoorAudience,
+    config?: DoorConfigInput,
   ): Promise<EventDoor> {
     return request(`/v1/events/${encodeURIComponent(eventId)}/doors`, {
       method: 'POST',
-      body: JSON.stringify({ name, sessionId: sessionId ?? null, audience: audience ?? null }),
+      body: JSON.stringify({
+        name,
+        sessionId: sessionId ?? null,
+        audience: audience ?? null,
+        capacity: config?.capacity ?? null,
+        opensAt: config?.opensAt ?? null,
+        closesAt: config?.closesAt ?? null,
+        allowedAttendeeTypes: config?.allowedAttendeeTypes ?? null,
+      }),
     })
   }
 
@@ -875,12 +890,25 @@ export class HttpApiClient implements ApiClient {
     name: string,
     active: boolean,
     audience?: DoorAudience,
+    config?: DoorConfigInput,
   ): Promise<EventDoor> {
     return request(
       `/v1/events/${encodeURIComponent(eventId)}/doors/${encodeURIComponent(doorId)}`,
       {
         method: 'PUT',
-        body: JSON.stringify({ name, active, audience: audience ?? null }),
+        body: JSON.stringify({
+          name,
+          active,
+          audience: audience ?? null,
+          ...(config !== undefined
+            ? {
+                capacity: config.capacity ?? null,
+                opensAt: config.opensAt ?? null,
+                closesAt: config.closesAt ?? null,
+                allowedAttendeeTypes: config.allowedAttendeeTypes ?? null,
+              }
+            : {}),
+        }),
       },
     )
   }
@@ -894,6 +922,25 @@ export class HttpApiClient implements ApiClient {
   doorCheckIn(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse> {
     return request(`/v1/events/${encodeURIComponent(eventId)}/door/check-in`, {
       method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  doorCheckOut(eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/door/check-out`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  batchCheckIn(
+    eventId: string,
+    body: BatchCheckInRequest,
+    idempotencyKey?: string,
+  ): Promise<BatchCheckInResponse> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/door/batch-check-in`, {
+      method: 'POST',
+      headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
       body: JSON.stringify(body),
     })
   }
@@ -921,6 +968,31 @@ export class HttpApiClient implements ApiClient {
 
   doorSummary(eventId: string): Promise<DoorSummary> {
     return request(`/v1/events/${encodeURIComponent(eventId)}/door/summary`)
+  }
+
+  doorArrivals(eventId: string): Promise<DoorArrivalsResponse> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/door/arrivals`)
+  }
+
+  listDoorAssignments(eventId: string): Promise<DoorAssignment[]> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/door-assignments`)
+  }
+
+  createDoorAssignment(
+    eventId: string,
+    body: CreateDoorAssignmentRequest,
+  ): Promise<DoorAssignment> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/door-assignments`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  async revokeDoorAssignment(eventId: string, assignmentId: string): Promise<void> {
+    await request(
+      `/v1/events/${encodeURIComponent(eventId)}/door-assignments/${encodeURIComponent(assignmentId)}`,
+      { method: 'DELETE' },
+    )
   }
 
   listSessions(eventId: string): Promise<EventSession[]> {
