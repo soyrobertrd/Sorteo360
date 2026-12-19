@@ -37,6 +37,28 @@ export function PortalEvent({ event }: { event: PublicEventoDetail }) {
   )
 }
 
+/** El contexto de una pantalla partida: el evento en la franja oscura (o un título suelto). */
+export function PortalContexto({ event, titulo }: { event?: PublicEventoDetail; titulo?: string }) {
+  if (!event) {
+    return (
+      <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
+        {titulo ?? 'Tu invitación'}
+      </h1>
+    )
+  }
+  const sedes = event.cities.map((c) => `${c.name}, ${c.country}`).join(' · ')
+  return (
+    <div className="space-y-4">
+      <span className="inline-block rounded-full border border-brand-accent/60 px-3 py-1 text-xs font-semibold text-brand-accent">
+        Invitación
+      </span>
+      <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-5xl">{event.name}</h1>
+      <p className="text-white/80">{formatDateRange(event.startDate, event.endDate)}</p>
+      {sedes && <p className="text-sm text-white/70">{sedes}</p>}
+    </div>
+  )
+}
+
 /** Un estado final de la página: enlace inválido, puerta cerrada, demasiados intentos. */
 export function PortalNotice({
   tone,

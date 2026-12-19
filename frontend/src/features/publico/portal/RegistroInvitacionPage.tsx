@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { CargoSelect } from '@/components/ui/CargoSelect'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -10,7 +10,8 @@ import { Callout } from '@/components/ui/Callout'
 import { Spinner } from '@/components/ui/Feedback'
 import { Field, TextInput } from '@/components/ui/Field'
 import { apiErrorCodeLabel } from '@/lib/labels'
-import { PortalEvent, PortalNotice, PortalPage, TicketQr, YaInscritoAviso } from './PortalParts'
+import { PantallaPartida } from '@/components/ui/PantallaPartida'
+import { PortalContexto, PortalNotice, TicketQr, YaInscritoAviso } from './PortalParts'
 import { fieldError, hasCode, portalErrorMessage, useFragmentParam } from './portal'
 
 /**
@@ -30,7 +31,7 @@ export function RegistroInvitacionPage() {
   const [cerrado, setCerrado] = useState(false)
 
   let content
-  let conFormulario = false
+  let contexto: ReactNode = <PortalContexto />
   if (!token) {
     content = (
       <PortalNotice tone="danger" title="Enlace incompleto">
@@ -54,24 +55,26 @@ export function RegistroInvitacionPage() {
   } else if (registro?.alreadyRegistered) {
     content = <YaInscritoAviso />
   } else if (registro) {
+    contexto = <PortalContexto event={registro.event} />
     content = <Confirmacion registro={registro} />
   } else {
-    conFormulario = true
+    contexto = <PortalContexto event={resolved.data.event} />
     content = (
-      <div className="grid items-start gap-6 lg:grid-cols-[2fr_3fr]">
-        <PortalEvent event={resolved.data.event} />
-        <RegistroForm
-          event={resolved.data.event}
-          token={token}
-          prefill={resolved.data.prefill ?? null}
-          onRegistered={setRegistro}
-          onClosed={() => setCerrado(true)}
-        />
-      </div>
+      <RegistroForm
+        event={resolved.data.event}
+        token={token}
+        prefill={resolved.data.prefill ?? null}
+        onRegistered={setRegistro}
+        onClosed={() => setCerrado(true)}
+      />
     )
   }
 
-  return <PortalPage ancho={conFormulario}>{content}</PortalPage>
+  return (
+    <PantallaPartida contexto={contexto}>
+      <div className="w-full max-w-2xl space-y-4">{content}</div>
+    </PantallaPartida>
+  )
 }
 
 function RegistroForm({
@@ -177,7 +180,6 @@ function RegistroForm({
 function Confirmacion({ registro }: { registro: PublicRegistrationResponse }) {
   return (
     <>
-      <PortalEvent event={registro.event} />
       <Card className="space-y-4 p-6 text-center">
         <Callout tone="success" title="Inscripción confirmada">
           Te llegará una confirmación por correo. Presenta este código QR en la entrada.

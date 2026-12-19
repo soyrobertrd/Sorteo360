@@ -1,4 +1,4 @@
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   BarChart3,
@@ -19,6 +19,9 @@ import { ADMIN_ROLES, landsOnScanner, ROLES } from '@/auth/roles'
 import { useFeatureSwitches } from '@/features/admin/hooks'
 import { TIPOS_DE_SORTEO } from '@/features/sorteo/tiposDeSorteo'
 import type { RaffleKind } from '@/api/types'
+import { useRaffleList } from '@/features/sorteo/hooks'
+import { ProximoSorteo } from '@/features/sorteo/components/ProximoSorteo'
+import { elegirProximo } from '@/features/sorteo/components/proximo'
 import { useModulosVisibles } from './modulosVisibles'
 import { useBranding } from '@/lib/branding'
 
@@ -129,6 +132,9 @@ export function PortalPage() {
   const { isEnabled } = useFeatureSwitches()
   const isLoading = !listo
   const branding = useBranding()
+  const navigate = useNavigate()
+  const { data: lista } = useRaffleList(modulos.includes('sorteo') && isEnabled('sorteo.raffles'))
+  const proximo = elegirProximo(lista?.items ?? [])
   if (user && landsOnScanner(user.roles)) return <Navigate to="/scanner" replace />
 
   const tieneSorteo = modulos.includes('sorteo')
@@ -235,12 +241,20 @@ export function PortalPage() {
         </p>
       </div>
 
+      {/* Lo que sigue primero: el próximo sorteo y lo que le falta */}
+      {proximo && (
+        <ProximoSorteo
+          sorteo={proximo}
+          onEjecutar={() => navigate(`/sorteo/sorteos/${proximo.eventId}/ejecutar`)}
+        />
+      )}
+
       {/* Espacios y funciones principales */}
       {spaceCards.length > 0 || isLoading ? (
         <section className="space-y-4">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-sans text-sm font-bold text-slate-500 dark:text-slate-400">
-              Espacios de trabajo
+              Accesos rápidos
             </h2>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">

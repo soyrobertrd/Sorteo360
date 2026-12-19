@@ -366,6 +366,8 @@ const router = createBrowserRouter([
         element: <RequirePublicPortal />,
         children: [
           { path: '/registro/:id', element: PublicFormStandalonePage() },
+          { path: '/publico/registro', element: RegistroInvitacionPage() },
+          { path: '/publico/entrada/:qrCode', element: EntradaPage() },
           {
             path: '/publico',
             element: <PublicLayout />,
@@ -373,9 +375,7 @@ const router = createBrowserRouter([
               { path: 'eventos', element: PublicEventosListPage() },
               { path: 'eventos/:id', element: PublicEventoDetailPage() },
               { path: 'calendario', element: PublicCalendarioPage() },
-              { path: 'registro', element: RegistroInvitacionPage() },
               { path: 'baja', element: BajaPage() },
-              { path: 'entrada/:qrCode', element: EntradaPage() },
               { path: '*', element: <NotFoundPage /> },
             ],
           },
