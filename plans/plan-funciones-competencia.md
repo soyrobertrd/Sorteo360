@@ -7,6 +7,7 @@ ClearEvent salvo el dashboard; lo que sigue de ellas sale de sus páginas públi
 
 Reglas del plan: no se copia código, textos ni diseño de terceros; solo se toma la idea de la
 función. Cada fase termina con pruebas y se sale tras `docs/specs` + migración EF cuando toque datos.
+Tras cada cambio importante, hacer commit.
 Tamaños: S ≤ 2 días, M ≤ 1 semana, L > 1 semana.
 
 ## Fase 0: verificar lo que ya existe (S)
@@ -37,7 +38,8 @@ Salida: tabla «ya está / parcial / falta» verificada en el código el 2026-12
 
 ## Fase 1: check-in y puerta (M)
 
-Prioridad más alta, es donde Sorteo360 compite en el día del evento.
+Prioridad más alta, es donde Sorteo360 compite en el día del evento. Spec detallada:
+`docs/specs/checkin-puerta-fase1.md`.
 
 1. **Contrato offline por lotes** (`batch-checkin` con `attendeeId`, `doorId`, `action`, `actionAt`):
    idempotente, resuelve conflictos por hora real. Extender la cola local hoy limitada a
@@ -102,11 +104,26 @@ a 12 meses, canje por boletos, premios instantáneos y caja, bono por BIN).
    evento. Revisar lo que ya envían `events-service` para no duplicar.
 3. **Enlace mágico / QR del evento** para que el asistente entre directo a su pase.
 
+## Módulo adicional: mensajes entre compañeros en la fiesta (S–M)
+
+Pedido directo del usuario. Spec detallada: `docs/specs/mensajes-companeros.md`.
+
+1. **Propósito**: las personas de la fiesta pueden dejar un mensaje o dedicatoria a otro compañero
+   del padrón del evento.
+2. **Privacidad y moderación**: soporta mensajes públicos (muro/proyector) y privados (solo visibles
+   en el pase del destinatario), con modo moderado por defecto antes de proyectarse.
+3. **Persistencia**: tabla propia `events.peer_message` (evita contención de escritura frente a un
+   JSON único en `events.modality_state`) + configuración por evento e interruptor de cuenta/global
+   (`evento.peer-messages` en `events.feature_switch`, apagado por omisión).
+4. **Anti-abuso y UI**: límite de mensajes por remitente y enfriamiento entre envíos; UI en el pase
+   del asistente (enviar y buzón recibido), bandeja de moderación en consola y vista en el proyector.
+
 ## Lo que se descarta por ahora
 
-Venta de boletos y pagos, venta de stands y planos, presupuesto, networking con «swipe», muro social,
-tareas de planificación del evento, servidor MCP propio, billetera móvil y kioscos de autoservicio con
-pago. Se reabren si un cliente los pide.
+Venta de boletos y pagos, venta de stands y planos, presupuesto, networking con «swipe», muro social
+genérico (se mantiene fuera; solo entra el módulo específico de mensajes dirigidos entre compañeros
+en la fiesta), tareas de planificación del evento, servidor MCP propio, billetera móvil y kioscos de
+autoservicio con pago. Se reabren si un cliente los pide.
 
 ## Orden y dependencias
 
