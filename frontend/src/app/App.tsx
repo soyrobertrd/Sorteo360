@@ -153,6 +153,7 @@ const FacturasConsolaPage = () =>
   lazyPage(() => import('@/features/facturas/FacturasConsolaPage'), 'FacturasConsolaPage')
 const RuletaConfigPage = () =>
   lazyPage(() => import('@/features/ruleta-stand/RuletaConfigPage'), 'RuletaConfigPage')
+const ModuloPage = () => lazyPage(() => import('@/features/portal/ModuloPage'), 'ModuloPage')
 const RuletaStandPage = () =>
   lazyPage(() => import('@/features/ruleta-stand/RuletaStandPage'), 'RuletaStandPage')
 const RuletaControlMovilPage = () =>
@@ -255,12 +256,6 @@ const router = createBrowserRouter([
           { path: '/proyector/:eventId', element: ProyectorPage() },
           { path: '/ruleta/:wheelId', element: RuletaStandPage() },
           { path: '/ruleta/:wheelId/control', element: RuletaControlMovilPage() },
-          { path: '/eventos/:eventId/ruleta', element: RuletaConfigPage() },
-          { path: '/eventos/:eventId/facturas', element: FacturasConsolaPage() },
-          {
-            path: '/eventos/:eventId/ruleta/:wheelId/seguimiento',
-            element: RuletaSeguimientoPage(),
-          },
           { path: '/control/:eventId', element: ControlRemotoPage() },
           { path: '/pantalla-premio/:eventId', element: PantallaPremioPage() },
           { path: '/credenciales/:eventId/:vendorId', element: CredencialesProveedorPage() },
@@ -305,6 +300,12 @@ const router = createBrowserRouter([
             element: <RequireModule module="sorteo" />,
             children: [
               { path: '/sorteo', element: SorteoDashboardPage() },
+              { path: '/eventos/:eventId/ruleta', element: RuletaConfigPage() },
+              {
+                path: '/eventos/:eventId/ruleta/:wheelId/seguimiento',
+                element: RuletaSeguimientoPage(),
+              },
+              { path: '/eventos/:eventId/facturas', element: FacturasConsolaPage() },
               feature('sorteo.events', [
                 { path: '/eventos', element: EventosSorteoPage() },
                 { path: '/eventos/:id', element: EventoSorteoDetailPage() },
@@ -314,6 +315,7 @@ const router = createBrowserRouter([
               ]),
               feature('sorteo.raffles', [
                 { path: '/sorteo/sorteos', element: SorteosListPage() },
+                { path: '/sorteo/modulos/:modulo', element: ModuloPage() },
                 { path: '/sorteo/sorteos/:eventId', element: SorteoDetailPage() },
                 { path: '/sorteo/sorteos/:eventId/ejecutar', element: SorteoEjecucionPage() },
               ]),

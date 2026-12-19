@@ -27,7 +27,7 @@ test('sorteo por facturas: reglas, envío público, aprobación y estado (modo m
   const eventId = href!.split('/eventos/')[1].split('?')[0]
 
   await page.goto(`/eventos/${eventId}/facturas`)
-  await page.getByRole('button', { name: 'Reglas de la promoción' }).click()
+  await page.getByRole('tab', { name: 'Reglas de la promoción' }).click()
   await page.getByLabel('RD$ por boleto').fill('1000')
   await page.getByLabel('Vigencia desde').fill('2020-01-01')
   await page.getByLabel('Hasta').fill('2099-12-31')

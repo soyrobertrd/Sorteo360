@@ -69,7 +69,7 @@ export function SwitchedOffNotice({
         <PowerOff size={30} />
       </div>
       <div className="space-y-1.5">
-        <h1 className="font-sans text-xl font-black text-slate-900 dark:text-white">
+        <h1 className="font-sans text-xl font-bold text-slate-900 dark:text-white">
           {featureLabel ? 'Función desactivada' : 'Módulo desactivado'}
         </h1>
         <p className="max-w-sm text-xs text-slate-500 dark:text-slate-400">

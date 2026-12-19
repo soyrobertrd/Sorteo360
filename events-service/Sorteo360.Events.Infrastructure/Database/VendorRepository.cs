@@ -165,6 +165,9 @@ public sealed class VendorRepository : IVendorRepository
                 var norm = PersonText.NormalizeId(row.IdNumber);
                 if (norm is not null && byId.TryGetValue(norm, out var existing))
                 {
+                    // Otro nombre en un aprobado es otra persona: se vuelve a revisar.
+                    if (existing.Status == VendorStaffStatus.Approved && existing.FullName != row.FullName)
+                        existing.Status = VendorStaffStatus.Pending;
                     existing.FullName = row.FullName!;
                     existing.IdNumber = row.IdNumber;
                     existing.Position = row.Position;
@@ -422,9 +425,15 @@ public sealed class VendorRepository : IVendorRepository
         return r.IsFailure ? UnitResult.Failure(r.Error) : UnitResult.Success<BaseError>();
     }
 
-    public Task<Result<bool, BaseError>> DeleteDocumentAsync(Guid vendorId, Guid documentId, CancellationToken ct) =>
-        DbResult.TryAsync(_logger, "borrar un documento del proveedor", async () =>
-            await _context.VendorDocuments.Where(d => d.VendorId == vendorId && d.Id == documentId).ExecuteDeleteAsync(ct) > 0);
+    public Task<Result<Maybe<string>, BaseError>> DeleteDocumentAsync(Guid vendorId, Guid documentId, CancellationToken ct) =>
+        DbResult.TryAsync<Maybe<string>>(_logger, "borrar un documento del proveedor", async () =>
+        {
+            var document = _context.VendorDocuments.Where(d => d.VendorId == vendorId && d.Id == documentId);
+            var key = await document
+                .Join(_context.StoredFiles.IgnoreQueryFilters(), d => d.StoredFileId, f => f.Id, (_, f) => f.StorageKey)
+                .FirstOrDefaultAsync(ct);
+            return await document.ExecuteDeleteAsync(ct) > 0 && key is not null ? Maybe.From(key) : Maybe<string>.None;
+        });
 
     public Task<Result<Maybe<VendorFile>, BaseError>> FindVendorFileAsync(Guid vendorId, Guid fileId, CancellationToken ct) =>
         DbResult.TryAsync<Maybe<VendorFile>>(_logger, "abrir un archivo del proveedor", async () =>

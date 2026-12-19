@@ -56,7 +56,7 @@ export function MenuMovil({
       {abierto && (
         <nav
           aria-label="Menú"
-          className="absolute right-0 top-full z-50 mt-2 w-60 rounded-xl border border-border bg-card p-1.5 text-foreground shadow-xl"
+          className="absolute right-0 top-full z-50 mt-2 w-60 rounded-xl border border-border bg-card p-1.5 text-foreground shadow-lg"
         >
           {enlaces.map(([to, texto]) => (
             <Link

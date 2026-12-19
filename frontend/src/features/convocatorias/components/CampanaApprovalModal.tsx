@@ -78,7 +78,7 @@ export function CampanaApprovalModal({
         )}
 
         <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300 space-y-2">
-          <div className="flex items-center gap-2 font-extrabold text-sm">
+          <div className="flex items-center gap-2 font-bold text-sm">
             <ShieldAlert size={18} className="text-amber-600" />
             <span>Aprobar es Lanzar (Decisión 08 - Arquitectura)</span>
           </div>
@@ -93,9 +93,7 @@ export function CampanaApprovalModal({
         <div className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 space-y-2.5">
           <div className="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
             <span className="text-slate-400 font-bold text-[10px] ">Evento Destino</span>
-            <span className="font-extrabold text-slate-900 dark:text-white">
-              {campana.eventoNombre}
-            </span>
+            <span className="font-bold text-slate-900 dark:text-white">{campana.eventoNombre}</span>
           </div>
           <div className="flex justify-between border-b border-slate-100 pb-2 dark:border-slate-800">
             <span className="text-slate-400 font-bold text-[10px] ">Tipo de Convocatoria</span>
@@ -105,7 +103,7 @@ export function CampanaApprovalModal({
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400 font-bold text-[10px] ">Destinatarios Estimados</span>
-            <span className="font-black text-slate-900 dark:text-white text-sm">
+            <span className="font-bold text-slate-900 dark:text-white text-sm">
               {draft?.recipientCount ?? campana.enviados} contactos
             </span>
           </div>

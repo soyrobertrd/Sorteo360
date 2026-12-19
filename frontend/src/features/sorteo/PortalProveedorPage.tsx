@@ -1,3 +1,4 @@
+import { EnlaceNoDisponible } from '@/components/ui/PaginaPublica'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
@@ -99,10 +100,9 @@ export function PortalProveedorPage() {
   if (isLoading) return <Spinner label="Abriendo el portal…" />
   if (error != null || !portal)
     return (
-      <main className="mx-auto max-w-xl space-y-3 p-6">
-        <h1 className="text-2xl font-black">Portal de proveedores</h1>
+      <EnlaceNoDisponible titulo="Portal de proveedores">
         <ErrorNote error={error} />
-      </main>
+      </EnlaceNoDisponible>
     )
 
   const cambiar = (i: number, k: keyof VendorStaffInput) => (e: ChangeEvent<HTMLInputElement>) =>

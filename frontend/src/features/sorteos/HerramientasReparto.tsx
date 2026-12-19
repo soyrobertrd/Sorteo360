@@ -68,9 +68,7 @@ function Bloques({ vista }: { vista: QuickSplitView }) {
           key={i}
           className="rounded-lg border border-l-4 border-brand/30 border-l-brand-accent bg-card p-4"
         >
-          <p className="text-xs font-bold tracking-wide break-words text-muted-foreground uppercase">
-            {titulo(vista, i)}
-          </p>
+          <p className="text-xs font-bold break-words text-muted-foreground">{titulo(vista, i)}</p>
           {enlaces ? (
             <CopyButton
               value={enlace('angelito', g.items[0])}
@@ -84,8 +82,8 @@ function Bloques({ vista }: { vista: QuickSplitView }) {
                   key={j}
                   className={
                     g.items.length === 1
-                      ? 'text-xl font-black break-words'
-                      : 'rounded-full bg-brand/10 px-2.5 py-0.5 text-sm font-bold break-words'
+                      ? 'text-xl font-bold break-words'
+                      : 'rounded-md bg-brand/10 px-2.5 py-0.5 text-sm font-bold break-words'
                   }
                 >
                   {item}
@@ -326,13 +324,13 @@ export function RepartoCompartido({ id, secreto }: { id: string; secreto: boolea
       {visto ? (
         <>
           <p className="mt-3 text-sm text-muted-foreground">Te toca regalarle a</p>
-          <p className="mt-1 text-3xl font-black break-words">{pareja.items[0]}</p>
+          <p className="mt-1 text-3xl font-bold break-words">{pareja.items[0]}</p>
           {escenario && (
             <EscenarioSorteo
               titulo="Tu amigo secreto"
               pasos={[{ etiqueta: 'Te toca regalarle a', valores: [pareja.items[0]] }]}
               // El enlace solo conoce a su pareja: por la ruleta no pasan nombres de nadie.
-              nombres={['¿Quién será?', '🎁', '🤫']}
+              nombres={['¿Quién será?', 'Sorpresa', '???']}
               onClose={() => setEscenario(false)}
             />
           )}

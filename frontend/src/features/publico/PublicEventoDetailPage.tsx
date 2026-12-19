@@ -302,7 +302,7 @@ export function PublicEventoDetailPage() {
 
   return (
     <div className="w-full">
-      <div className="relative mx-auto mt-6 flex min-h-80 w-[calc(100%-2rem)] max-w-7xl flex-col justify-end overflow-hidden rounded-3xl p-6 sm:p-10">
+      <div className="relative mx-auto mt-6 flex min-h-80 w-[calc(100%-2rem)] max-w-7xl flex-col justify-end overflow-hidden rounded-2xl p-6 sm:p-10">
         <img
           src={coverImageFor(evento.type)}
           alt={evento.name}
@@ -316,18 +316,18 @@ export function PublicEventoDetailPage() {
               {eventoTypeLabel[evento.type]}
             </span>
             {isClosed && (
-              <span className="rounded-md bg-slate-800/90 px-3 py-1 text-xs font-extrabold text-white">
+              <span className="rounded-md bg-slate-800/90 px-3 py-1 text-xs font-bold text-white">
                 {t.badgeConcluded}
               </span>
             )}
             {!isClosed && (
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/90 px-3 py-1 text-xs font-extrabold text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/90 px-3 py-1 text-xs font-bold text-white">
                 {t.badgeOfficial}
               </span>
             )}
           </div>
 
-          <h1 className="max-w-4xl text-3xl font-black tracking-tight text-balance text-white sm:text-5xl">
+          <h1 className="max-w-4xl text-3xl font-bold tracking-tight text-balance text-white sm:text-5xl">
             {evento.name}
           </h1>
 
@@ -427,7 +427,7 @@ export function PublicEventoDetailPage() {
                 <h2 className="flex items-center gap-2 font-sans text-lg font-bold text-slate-900 dark:text-white">
                   <MapPin size={18} className="text-rose-600" /> {t.locationTitle}
                 </h2>
-                <span className="rounded-md bg-blue-50 px-2 py-1 text-[11px] font-extrabold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                <span className="rounded-md bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                   Google Maps
                 </span>
               </div>
@@ -513,7 +513,7 @@ export function PublicEventoDetailPage() {
                   <Button
                     type="button"
                     onClick={() => setOpenRegistroModal(true)}
-                    className="w-full gap-2 rounded-full py-3 text-xs"
+                    className="w-full gap-2 rounded-md py-3 text-xs"
                   >
                     {t.btnRegister} <ExternalLink size={14} />
                   </Button>
@@ -558,14 +558,14 @@ export function PublicEventoDetailPage() {
             <button
               type="button"
               onClick={() => setSelectedPhoto(null)}
-              className="absolute top-4 right-4 p-2 bg-slate-900/80 text-white rounded-full hover:bg-slate-900 transition-colors cursor-pointer z-10"
+              className="absolute top-4 right-4 p-2 bg-slate-900/80 text-white rounded-md hover:bg-slate-900 transition-colors cursor-pointer z-10"
             >
               <X size={18} />
             </button>
             <img
               src={selectedPhoto}
               alt="Ampliada"
-              className="max-h-[80vh] w-auto rounded-2xl object-contain shadow-2xl"
+              className="max-h-[80vh] w-auto rounded-2xl object-contain shadow-lg"
             />
           </div>
         </Modal>

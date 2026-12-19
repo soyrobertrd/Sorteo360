@@ -140,6 +140,21 @@ public sealed class SpreadsheetParserTests
         started.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(1));
     }
 
+    /// <summary>Auditoría run-4: con dos ":" la guarda y MiniExcel leían extremos distintos.</summary>
+    [Theory]
+    [InlineData("XFD5:A1:A1")]
+    [InlineData("A1:XFD5:A1")]
+    public async Task Parse_ReturnsTooManyColumns_WhenTheDimensionHasSeveralColons(string reference)
+    {
+        using var file = SampleFiles.DimensionXlsx(reference, ["Ana", "Pérez", "ana@acme.com", null, null]);
+
+        var parsed = await Parser.ParseAsync(
+            file, new SpreadsheetFormat(SpreadsheetKind.Xlsx, SpreadsheetFormat.Utf8), CancellationToken.None);
+
+        parsed.IsFailure.ShouldBeTrue();
+        parsed.Error.Code.ShouldBe("UPLOAD_TOO_MANY_COLUMNS");
+    }
+
     /// <summary>
     /// Regresión de la auditoría run-3: MiniExcel también lee la hoja con estos nombres, y la
     /// medida de ancho la saltaba.

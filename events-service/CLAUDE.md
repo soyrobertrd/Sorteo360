@@ -23,6 +23,7 @@ dotnet ef migrations add <Name> \
 | The stale-tolerant cache | `events-service/docs/directories.md` |
 | Stored files, prize sponsor logos, event images | `events-service/docs/files.md` |
 | The raffle's seams, roster imports, webhooks, handovers, PDF records | `events-service/docs/raffles.md` |
+| Async ingest queue (<20 ms), idempotency, error log, Postman connectors (>10k) | `docs/ingest-webhooks-connectors.md` |
 | The tables, the route list and the state machines | `docs/ARCHITECTURE.md` §4 to §6 |
 | Every app role: what it does, which job and service accounts hold it | `docs/roles.md` |
 | What a term means | `events-service/GLOSSARY.md` |

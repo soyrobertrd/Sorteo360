@@ -51,11 +51,23 @@ public sealed class ConnectorService : Sorteo360.Events.Core.Doors.IDoorLookup
         if (kind == ConnectorKind.Lookup && !url.Contains("{id}", StringComparison.Ordinal))
             return UnitResult.Failure(ConnectorErrors.Invalid("La consulta necesita {id} en la dirección, donde va el código leído."));
         if (!ConnectorAuth.IsValid(input.AuthType ?? ConnectorAuth.None))
-            return UnitResult.Failure(ConnectorErrors.Invalid("La autenticación es none, api_key, bearer o basic."));
-        if (input.AuthType == ConnectorAuth.ApiKey && string.IsNullOrWhiteSpace(input.AuthHeaderName))
-            return UnitResult.Failure(ConnectorErrors.Invalid("Con API key hay que decir en qué cabecera va."));
+            return UnitResult.Failure(ConnectorErrors.Invalid("La autenticación es none, api_key, api_key_query, bearer o basic."));
+        if (input.AuthType is ConnectorAuth.ApiKey or ConnectorAuth.ApiKeyQuery && string.IsNullOrWhiteSpace(input.AuthHeaderName))
+            return UnitResult.Failure(ConnectorErrors.Invalid("Con API key hay que indicar el nombre de la cabecera o parámetro."));
         if (input.Mapping is null || string.IsNullOrWhiteSpace(input.Mapping.Name))
             return UnitResult.Failure(ConnectorErrors.Invalid("Hay que decir dónde está el nombre en la respuesta."));
+        if (!ConnectorHttpGuards.IsAllowedMethod(input.Mapping.HttpMethod))
+            return UnitResult.Failure(ConnectorErrors.Invalid("El método HTTP solo puede ser GET o POST."));
+        if (!string.IsNullOrWhiteSpace(input.Mapping.RequestBody)
+            && System.Text.Encoding.UTF8.GetByteCount(input.Mapping.RequestBody) > ConnectorHttpGuards.MaxRequestBodyBytes)
+            return UnitResult.Failure(ConnectorErrors.Invalid("El cuerpo POST no puede superar 64 KB."));
+        if (input.Mapping.CustomHeaders is { Count: > 0 } headers)
+        {
+            if (headers.Count > ConnectorHttpGuards.MaxCustomHeaders)
+                return UnitResult.Failure(ConnectorErrors.Invalid($"Se permiten como máximo {ConnectorHttpGuards.MaxCustomHeaders} cabeceras personalizadas."));
+            if (headers.Keys.Any(k => ConnectorHttpGuards.BlockedHeaders.Contains(k.Trim())))
+                return UnitResult.Failure(ConnectorErrors.Invalid("Una de las cabeceras personalizadas está bloqueada por seguridad."));
+        }
         if (kind == ConnectorKind.RosterUrl && input.IntervalMinutes is not null and (< 15 or > 1440))
             return UnitResult.Failure(ConnectorErrors.Invalid("La lista se trae cada 15 minutos a 24 horas, o a mano."));
         return UnitResult.Success<BaseError>();
@@ -116,9 +128,10 @@ public sealed class ConnectorService : Sorteo360.Events.Core.Doors.IDoorLookup
             return Result.Failure<ConnectorTestResult, BaseError>(secret.Error);
 
         var url = Url(connector.Value, sampleCode ?? "123");
-        var response = await _http.GetAsync(
+        var response = await _http.SendAsync(
             url, connector.Value.AuthType, connector.Value.AuthHeaderName, secret.Value,
-            kind == ConnectorKind.Lookup ? LookupTimeout : RosterTimeout, ct);
+            kind == ConnectorKind.Lookup ? LookupTimeout : RosterTimeout,
+            OptionsOf(connector.Value.Mapping), ct);
         if (response.IsFailure)
             return new ConnectorTestResult(null, string.Empty, [], response.Error.Message);
         var (status, body, contentType) = response.Value;
@@ -152,7 +165,9 @@ public sealed class ConnectorService : Sorteo360.Events.Core.Doors.IDoorLookup
         var secret = await _repository.SecretAsync(connector.Id, ct);
         if (secret.IsFailure)
             return Result.Failure<RaffleParticipantInput?, BaseError>(secret.Error);
-        var response = await _http.GetAsync(Url(connector, code), connector.AuthType, connector.AuthHeaderName, secret.Value, LookupTimeout, ct);
+        var response = await _http.SendAsync(
+            Url(connector, code), connector.AuthType, connector.AuthHeaderName, secret.Value,
+            LookupTimeout, OptionsOf(connector.Mapping), ct);
         if (response.IsFailure)
             return Result.Failure<RaffleParticipantInput?, BaseError>(response.Error);
         if (response.Value.Status == 404)
@@ -184,38 +199,94 @@ public sealed class ConnectorService : Sorteo360.Events.Core.Doors.IDoorLookup
         return imported.IsFailure ? Result.Failure<bool, BaseError>(imported.Error) : true;
     }
 
-    /// <summary>Trae la lista completa del enlace y la suma a la lista del evento (no borra a nadie).</summary>
+    /// <summary>
+    /// Trae la lista del enlace (siguiendo <c>NextPagePath</c> hasta 50 páginas en el mismo host)
+    /// e importa en lotes de 1.000 personas para escalar a más de 10.000 usuarios sin saturar memoria.
+    /// </summary>
     public async Task<Result<RaffleParticipantImportResult, BaseError>> SyncRosterAsync(Connector connector, bool anonymous, CancellationToken ct)
     {
+        const int ImportBatchSize = 1_000;
+
         var secret = await _repository.SecretAsync(connector.Id, ct);
         if (secret.IsFailure)
             return Result.Failure<RaffleParticipantImportResult, BaseError>(secret.Error);
         var now = _clock.GetUtcNow();
-        var response = await _http.GetAsync(connector.UrlTemplate, connector.AuthType, connector.AuthHeaderName, secret.Value, RosterTimeout, ct);
-        if (response.IsFailure)
+
+        var initialHost = Uri.TryCreate(connector.UrlTemplate, UriKind.Absolute, out var initialUri) ? initialUri.Host : null;
+        var nextUrl = connector.UrlTemplate;
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        var totalImported = 0;
+        var totalUpdated = 0;
+        var lastTotal = 0;
+        var rejected = new List<RaffleParticipantImportRejection>();
+
+        for (var page = 1; page <= ConnectorHttpGuards.MaxPaginationPages && !string.IsNullOrWhiteSpace(nextUrl); page++)
         {
-            // La lista buena de antes se queda: solo se anota que falló.
-            await _repository.MarkSyncAsync(connector.Id, now, $"Falló: {response.Error.Message}", ct);
-            return Result.Failure<RaffleParticipantImportResult, BaseError>(response.Error);
+            if (!visited.Add(nextUrl))
+                break;
+
+            var pageOptions = page == 1
+                ? OptionsOf(connector.Mapping)
+                : new ConnectorHttpOptions("GET", null, connector.Mapping.CustomHeaders);
+
+            var response = await _http.SendAsync(nextUrl, connector.AuthType, connector.AuthHeaderName, secret.Value, RosterTimeout, pageOptions, ct);
+            if (response.IsFailure)
+            {
+                await _repository.MarkSyncAsync(connector.Id, now, $"Falló (pág. {page}): {response.Error.Message}", ct);
+                return Result.Failure<RaffleParticipantImportResult, BaseError>(response.Error);
+            }
+
+            IReadOnlyList<RaffleParticipantInput> people;
+            try
+            {
+                people = ConnectorParsing.Parse(response.Value.Body, response.Value.ContentType, connector.Mapping);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                await _repository.MarkSyncAsync(connector.Id, now, "Falló: la respuesta no es un JSON válido.", ct);
+                return Result.Failure<RaffleParticipantImportResult, BaseError>(ConnectorErrors.Unavailable("La respuesta no es un JSON válido."));
+            }
+
+            foreach (var batch in people.Chunk(ImportBatchSize))
+            {
+                var imported = await _participants.ImportAsync(
+                    connector.EventId, batch, replaceExisting: false, markCheckedIn: false, source: "api", now, ct, bypassAccountFilter: anonymous);
+                if (imported.IsFailure)
+                {
+                    await _repository.MarkSyncAsync(connector.Id, now, $"Falló: {imported.Error.Message}", ct);
+                    return imported;
+                }
+
+                totalImported += imported.Value.Imported;
+                totalUpdated += imported.Value.Updated;
+                lastTotal = imported.Value.Total;
+                if (imported.Value.Rejected is { Count: > 0 })
+                    rejected.AddRange(imported.Value.Rejected);
+            }
+
+            var candidateNext = ConnectorParsing.ExtractNextUrl(response.Value.Body, connector.Mapping.NextPagePath);
+            if (string.IsNullOrWhiteSpace(candidateNext))
+                break;
+
+            // Seguridad: la siguiente página debe ser https:// y pertenecer al mismo host para no filtrar credenciales.
+            if (!Uri.TryCreate(candidateNext, UriKind.Absolute, out var nextUri)
+                || nextUri.Scheme != Uri.UriSchemeHttps
+                || !string.Equals(nextUri.Host, initialHost, StringComparison.OrdinalIgnoreCase))
+            {
+                break;
+            }
+
+            nextUrl = candidateNext;
         }
-        IReadOnlyList<RaffleParticipantInput> people;
-        try
-        {
-            people = ConnectorParsing.Parse(response.Value.Body, response.Value.ContentType, connector.Mapping);
-        }
-        catch (System.Text.Json.JsonException)
-        {
-            await _repository.MarkSyncAsync(connector.Id, now, "Falló: la respuesta no es un JSON válido.", ct);
-            return Result.Failure<RaffleParticipantImportResult, BaseError>(ConnectorErrors.Unavailable("La respuesta no es un JSON válido."));
-        }
-        var imported = await _participants.ImportAsync(
-            connector.EventId, people, replaceExisting: false, markCheckedIn: false, source: "api", now, ct, bypassAccountFilter: anonymous);
+
         await _repository.MarkSyncAsync(
-            connector.Id, now,
-            imported.IsSuccess ? $"{imported.Value.Imported} nuevas, {imported.Value.Updated} actualizadas" : $"Falló: {imported.Error.Message}",
-            ct);
-        return imported;
+            connector.Id, now, $"{totalImported} nuevas, {totalUpdated} actualizadas", ct);
+        return Result.Success<RaffleParticipantImportResult, BaseError>(
+            new RaffleParticipantImportResult(totalImported, totalUpdated, lastTotal, [], rejected));
     }
+
+    private static ConnectorHttpOptions OptionsOf(ConnectorMapping mapping) =>
+        new(mapping.HttpMethod, mapping.RequestBody, mapping.CustomHeaders);
 
     public async Task<Result<RaffleParticipantImportResult, BaseError>> SyncNowAsync(Guid eventId, CancellationToken ct)
     {

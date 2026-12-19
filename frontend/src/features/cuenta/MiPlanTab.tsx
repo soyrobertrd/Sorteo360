@@ -107,7 +107,7 @@ export function MiPlanTab() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-bold text-slate-500 dark:text-slate-400">Plan actual</p>
-            <h2 className="mt-1 flex items-center gap-2 font-sans text-2xl font-extrabold text-slate-900 dark:text-white">
+            <h2 className="mt-1 flex items-center gap-2 font-sans text-2xl font-bold text-slate-900 dark:text-white">
               <Crown className="h-6 w-6 text-brand-deep dark:text-blue-400" />
               {account.planName}
             </h2>
@@ -178,7 +178,7 @@ export function MiPlanTab() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <Badge variant="amber">Solicitud pendiente</Badge>
-              <h3 className="mt-2 font-sans text-lg font-extrabold text-slate-900 dark:text-white">
+              <h3 className="mt-2 font-sans text-lg font-bold text-slate-900 dark:text-white">
                 Plan {pendingRequest.requestedPlanName} ({formatDop(pendingRequest.monthlyPriceDop)}
                 /mes)
               </h3>
@@ -212,7 +212,7 @@ export function MiPlanTab() {
       ) : (
         <Card className="p-5 sm:p-6 space-y-5">
           <div>
-            <h3 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white">
+            <h3 className="font-sans text-lg font-bold text-slate-900 dark:text-white">
               Cambiar o subir de plan
             </h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -238,7 +238,7 @@ export function MiPlanTab() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-sans text-base font-extrabold text-slate-900 dark:text-white">
+                      <span className="font-sans text-base font-bold text-slate-900 dark:text-white">
                         {plan.displayName}
                       </span>
                       {isCurrent ? (
@@ -247,7 +247,7 @@ export function MiPlanTab() {
                         <Check className="h-4 w-4 text-brand-deep dark:text-blue-400" />
                       ) : null}
                     </div>
-                    <p className="mt-1 text-lg font-black text-brand-deep dark:text-blue-300">
+                    <p className="mt-1 text-lg font-bold text-brand-deep dark:text-blue-300">
                       {formatDop(plan.monthlyPriceDop)}
                       <span className="text-xs font-normal text-slate-500"> / mes</span>
                     </p>
@@ -285,7 +285,7 @@ export function MiPlanTab() {
         <Card className="p-5 sm:p-6 space-y-3">
           <div className="flex items-center gap-2">
             <Landmark className="h-5 w-5 text-brand-deep dark:text-blue-400" />
-            <h3 className="font-sans text-base font-extrabold text-slate-900 dark:text-white">
+            <h3 className="font-sans text-base font-bold text-slate-900 dark:text-white">
               Datos para transferencia bancaria
             </h3>
           </div>
@@ -342,7 +342,7 @@ export function MiPlanTab() {
         <Card className="p-5 sm:p-6 space-y-3">
           <div className="flex items-center gap-2">
             <Building2 className="h-5 w-5 text-slate-500" />
-            <h3 className="font-sans text-base font-extrabold text-slate-900 dark:text-white">
+            <h3 className="font-sans text-base font-bold text-slate-900 dark:text-white">
               Historial de solicitudes
             </h3>
           </div>

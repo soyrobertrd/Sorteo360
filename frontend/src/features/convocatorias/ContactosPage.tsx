@@ -8,6 +8,8 @@ import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { MenuItem } from '@/components/ui/MenuItem'
+import { RowActionMenu } from '@/components/ui/RowActionMenu'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DataTable } from '@/components/ui/DataTable'
 import { ErrorNote } from '@/components/ui/Feedback'
@@ -115,13 +117,11 @@ export function ContactosPage() {
         actions={
           puedeEscribir && (
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => abrir('evento')}>
-                Traer de un evento
-              </Button>
-              <Button variant="outline" onClick={() => abrir('archivo')}>
-                Importar Excel o CSV
-              </Button>
               <Button onClick={() => abrir('nuevo')}>Agregar contacto</Button>
+              <RowActionMenu texto="Acciones" label="Acciones de contactos">
+                <MenuItem onClick={() => abrir('evento')}>Traer de un evento</MenuItem>
+                <MenuItem onClick={() => abrir('archivo')}>Importar Excel o CSV</MenuItem>
+              </RowActionMenu>
             </div>
           )
         }
@@ -144,16 +144,34 @@ export function ContactosPage() {
         empty={search ? 'Ningún contacto coincide.' : 'Todavía no hay contactos.'}
         columns={[
           { key: 'nombre', header: 'Nombre', cell: (c) => c.name },
-          { key: 'correo', header: 'Correo', cell: (c) => c.email ?? '—' },
-          { key: 'telefono', header: 'Teléfono', cell: (c) => c.phone ?? '—' },
+          {
+            key: 'correo',
+            header: 'Correo',
+            cellClassName:
+              'max-sm:before:!hidden max-sm:!py-0 max-sm:!text-left max-sm:text-slate-500',
+            cell: (c) => c.email ?? <span className="max-sm:hidden">—</span>,
+          },
+          {
+            key: 'telefono',
+            header: 'Teléfono',
+            cellClassName:
+              'max-sm:before:!hidden max-sm:!py-0 max-sm:!text-left max-sm:text-slate-500',
+            cell: (c) => c.phone ?? <span className="max-sm:hidden">—</span>,
+          },
           {
             key: 'empresa',
             header: 'Empresa',
-            cell: (c) => c.companies?.map((e) => e.name).join(', ') || '—',
+            cellClassName:
+              'max-sm:before:!hidden max-sm:!py-0 max-sm:!text-left max-sm:text-slate-500',
+            cell: (c) =>
+              c.companies?.map((e) => e.name).join(', ') || (
+                <span className="max-sm:hidden">—</span>
+              ),
           },
           {
             key: 'estado',
             header: 'Estado',
+            cellClassName: 'max-sm:before:!hidden max-sm:float-left max-sm:!pt-2',
             cell: (c) =>
               c.suppressionReason === 'opted_out' ? (
                 <Badge variant="rose">Se dio de baja</Badge>

@@ -39,6 +39,7 @@ public sealed class AnonymousRoutesTests : IClassFixture<EventsApiFactory>
             "v{version:apiVersion}/events/{eventId:guid}/entries/batch",
             "v{version:apiVersion}/events/{eventId:guid}/entries/void",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/check-in",
+            "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/ingest",
             "v{version:apiVersion}/events/{eventId:guid}/raffle/webhooks/participants",
             // Portal público de facturas (S4): reglas, envío con foto y consulta por código (con límite por IP).
             "v{version:apiVersion}/invoice-promos/{eventId:guid}/",

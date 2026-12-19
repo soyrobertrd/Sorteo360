@@ -13,12 +13,8 @@ namespace Sorteo360.Events.Web.RaffleEndpoints;
 
 public sealed class RaffleVerificationEndpoints : IEndpoint
 {
-    public sealed record PublishVerificationRequest(
-        Guid DrawId,
-        string PrizeName,
-        string WinnerName,
-        DateTimeOffset DrawnAt,
-        string PoolSha256);
+    // Solo el sorteo: premio, ganador y hora salen de lo guardado, nunca de quien llama.
+    public sealed record PublishVerificationRequest(Guid DrawId);
 
     public sealed record VerificationCertificateResponse(
         bool Verified,
@@ -88,22 +84,49 @@ public sealed class RaffleVerificationEndpoints : IEndpoint
     private static async Task<IResult> HandlePublishVerification(
         Guid eventId,
         [FromBody] PublishVerificationRequest request,
+        IRaffleService raffles,
+        IRaffleParticipantRepository participants,
         IModalityStateStore store,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var code = RaffleFingerprint.VerificationCodeOf(request.DrawId, eventId, request.DrawnAt);
+        var detail = await raffles.GetAsync(eventId, cancellationToken);
+        if (detail.IsFailure)
+            return detail.Error.ToProblem();
+
+        var raffle = detail.Value.Raffle;
+        var draw = raffle.Draws.FirstOrDefault(d => d.Id == request.DrawId && d.VoidCode is null);
+        var found = (
+            Prize: draw is null ? null : raffle.Rounds.SelectMany(r => r.Prizes).FirstOrDefault(p => p.Id == draw.PrizeId),
+            Draw: draw);
+        if (found.Draw is null || found.Prize is null)
+            return new BaseError("Ese sorteo no existe o está anulado.", "PRIZE_NOT_DRAWN", ErrorKind.NotFound).ToProblem();
+
+        var list = await participants.ListByEventIdAsync(eventId, cancellationToken);
+        if (list.IsFailure)
+            return list.Error.ToProblem();
+
+        var code = RaffleFingerprint.VerificationCodeOf(found.Draw.Id, eventId, found.Draw.DrawnAt);
+        var existing = await Certificates.GetAsync(store, code, cancellationToken);
+        // Ya publicado: se devuelve tal cual. El código de otro sorteo no se pisa.
+        if (existing is not null)
+        {
+            return existing.DrawId == found.Draw.Id && existing.EventId == eventId
+                ? Results.Ok(existing)
+                : new BaseError("Ese código de verificación ya está en uso.", "RAFFLE_VERIFICATION_CODE_TAKEN", ErrorKind.Conflict).ToProblem();
+        }
+
         var cert = new VerificationCertificateResponse(
             Verified: true,
             Code: code,
             EventId: eventId,
-            DrawId: request.DrawId,
-            PrizeName: request.PrizeName.Trim(),
-            WinnerName: request.WinnerName.Trim(),
-            DrawnAt: request.DrawnAt,
-            PoolSha256: request.PoolSha256.Trim());
+            DrawId: found.Draw.Id,
+            PrizeName: found.Prize.Name,
+            WinnerName: found.Draw.WinnerName,
+            DrawnAt: found.Draw.DrawnAt,
+            PoolSha256: RaffleFingerprint.Compute(eventId, list.Value).Sha256);
 
-        await Certificates.PutAsync(store, code.ToUpperInvariant(), cert, clock.GetUtcNow(), cancellationToken);
+        await Certificates.PutAsync(store, code, cert, clock.GetUtcNow(), cancellationToken);
         return Results.Ok(cert);
     }
 

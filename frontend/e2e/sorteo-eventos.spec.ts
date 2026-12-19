@@ -48,6 +48,7 @@ test('los sorteos de un evento comparten participantes y no repiten ganadores', 
 test('un evento con sorteos no se elimina hasta quitarlos', async ({ page }) => {
   await abrir(page, '/eventos')
   await crearEvento(page, 'Evento vacío')
+  await page.getByRole('button', { name: 'Acciones del evento' }).click()
   await page.getByRole('button', { name: 'Eliminar evento' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Eliminar' }).click()
   await expect(page).toHaveURL(/\/eventos$/)
@@ -72,6 +73,7 @@ test('el evento lleva horario y descripción, y se edita desde su ficha', async 
   await expect(page.getByRole('tab', { name: 'Proveedores' })).toHaveCount(0)
   await expect(page.getByRole('tab', { name: /^Sorteos/ })).toHaveCount(0)
 
+  await page.getByRole('button', { name: 'Acciones del evento' }).click()
   await page.getByRole('button', { name: 'Editar' }).click()
   const edicion = page.getByRole('dialog', { name: 'Editar evento' })
   await edicion.getByLabel('Fecha de fin').fill('2027-03-11')
@@ -212,12 +214,18 @@ test('regla por evento: permitir repetir ganadores mantiene al ganador del prime
   await page.getByRole('button', { name: 'Agregar', exact: true }).click()
   await page.getByRole('button', { name: 'Nueva ronda' }).click()
   const modalRonda = page.getByRole('dialog')
-  await modalRonda.getByLabel(/Nombre/i).first().fill('Ronda 1')
+  await modalRonda
+    .getByLabel(/Nombre/i)
+    .first()
+    .fill('Ronda 1')
   await modalRonda.getByRole('button', { name: /Crear|Guardar/i }).click()
   await page.getByRole('button', { name: 'Agregar', exact: true }).click()
   await page.getByRole('button', { name: 'Agregar premio' }).click()
   const modalPremio = page.getByRole('dialog')
-  await modalPremio.getByLabel(/Nombre/i).first().fill('Premio Salón A')
+  await modalPremio
+    .getByLabel(/Nombre/i)
+    .first()
+    .fill('Premio Salón A')
   await modalPremio.getByRole('button', { name: /Agregar|Crear|Guardar/i }).click()
   await expect(page.getByText('0 de 1 sorteados')).toBeVisible()
 

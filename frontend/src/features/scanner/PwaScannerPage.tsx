@@ -165,7 +165,7 @@ export function PwaScannerPage() {
             <IconoCheckInQr className="w-4 h-4" />
           </div>
           <div className="min-w-0">
-            <h1 className="font-black text-sm text-slate-900 tracking-tight">
+            <h1 className="font-bold text-sm text-slate-900 tracking-tight">
               {branding.appName} Scanner
             </h1>
             {/* El nombre del evento siempre a la vista */}
@@ -245,7 +245,7 @@ export function PwaScannerPage() {
 
             {reads.length > 1 && (
               <section className="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-xs">
-                <h2 className="text-[10px] font-black text-slate-500 mb-1.5">
+                <h2 className="text-[10px] font-bold text-slate-500 mb-1.5">
                   Lecturas anteriores en este terminal
                 </h2>
                 <ul className="divide-y divide-slate-100">

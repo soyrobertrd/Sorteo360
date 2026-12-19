@@ -20,6 +20,8 @@ import type {
 import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
 import { Button } from '@/components/ui/Button'
+import { MenuItem } from '@/components/ui/MenuItem'
+import { RowActionMenu } from '@/components/ui/RowActionMenu'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
 import { Modal } from '@/components/ui/Modal'
 import { Field, TextInput } from '@/components/ui/Field'
@@ -472,7 +474,7 @@ function SorteoEjecucionClasica() {
           </div>
         </div>
 
-        {/* Botones de Control: Fondo y Pantalla Completa */}
+        {/* Controles: el proyector a la vista y el resto en «Acciones» */}
         <div className="flex items-center gap-2">
           {proyectorHabilitado && (
             <button
@@ -487,33 +489,22 @@ function SorteoEjecucionClasica() {
               <span className="hidden sm:inline">{control ? 'Traer proyector' : 'Proyector'}</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setVerRemoto(true)}
-            className="p-2 text-blue-200 hover:text-white rounded-lg bg-brand-deep/80 hover:bg-brand-deep border border-blue-400/30 backdrop-blur-md transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-bold px-3"
-            title="Sortear desde el teléfono del presentador"
+          <RowActionMenu
+            texto="Acciones"
+            label="Acciones de la pantalla"
+            buttonClassName="text-xs font-bold text-white border-blue-400/30 bg-brand-deep/80 hover:bg-brand-deep hover:text-white backdrop-blur-md"
           >
-            <Smartphone className="w-4 h-4" />
-            <span className="hidden sm:inline">Control remoto</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowBgModal(true)}
-            className="p-2 text-blue-200 hover:text-white rounded-lg bg-brand-deep/80 hover:bg-brand-deep border border-blue-400/30 backdrop-blur-md transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-bold px-3"
-            title="Cambiar fondo del sorteo"
-          >
-            <ImageIcon className="w-4 h-4" />
-            <span className="hidden sm:inline">Fondo</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="p-2 text-blue-200 hover:text-white rounded-lg bg-brand-deep/80 hover:bg-brand-deep border border-blue-400/30 backdrop-blur-md transition-colors cursor-pointer"
-            title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-          >
-            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          </button>
+            <MenuItem onClick={() => setVerRemoto(true)}>
+              <Smartphone className="w-4 h-4" /> Control remoto
+            </MenuItem>
+            <MenuItem onClick={() => setShowBgModal(true)}>
+              <ImageIcon className="w-4 h-4" /> Cambiar fondo
+            </MenuItem>
+            <MenuItem onClick={toggleFullscreen}>
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              {isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+            </MenuItem>
+          </RowActionMenu>
         </div>
       </header>
 
@@ -594,7 +585,7 @@ function SorteoEjecucionClasica() {
             <div className="w-full text-center px-0 pt-0 pb-1 -mt-2 space-y-1 max-w-285 mx-auto shrink-0 group relative">
               {/* Título del Premio o Indicador de Presentador */}
               {control && (
-                <p className="mx-auto mb-2 inline-flex items-center gap-2 rounded-full border border-emerald-300/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-100">
+                <p className="mx-auto mb-2 inline-flex items-center gap-2 rounded-md border border-emerald-300/40 bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-100">
                   <IconoProyector className="h-3.5 w-3.5" />
                   Control remoto: el público ve el sorteo en la ventana del proyector
                 </p>
@@ -796,7 +787,7 @@ function SorteoEjecucionClasica() {
                         <div className="w-full h-full bg-slate-900" />
                       )}
                       {isSelected && (
-                        <span className="absolute top-1.5 right-1.5 p-1 rounded-full bg-blue-600 text-white">
+                        <span className="absolute top-1.5 right-1.5 p-1 rounded-md bg-blue-600 text-white">
                           <Check className="w-3 h-3 stroke-3" />
                         </span>
                       )}

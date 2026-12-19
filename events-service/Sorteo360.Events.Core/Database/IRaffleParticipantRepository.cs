@@ -1,6 +1,7 @@
 using CSharpFunctionalExtensions;
 using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Events.Core.Raffles;
+using Sorteo360.Events.Core.Shared;
 using Sorteo360.Platform.Errors;
 
 namespace Sorteo360.Events.Core.Database;
@@ -25,6 +26,45 @@ public interface IRaffleParticipantRepository
         Guid eventId,
         CancellationToken cancellationToken,
         bool bypassAccountFilter = false);
+
+    /// <summary>
+    /// Obtiene una página del padrón del evento con búsqueda y filtro de check-in resueltos en SQL,
+    /// para escalar a más de 10.000 participantes sin cargar el padrón completo en memoria.
+    /// </summary>
+    async Task<Result<PagedResult<RaffleParticipant>, BaseError>> ListPagedByEventIdAsync(
+        Guid eventId,
+        int page,
+        int pageSize,
+        string? search,
+        bool? checkedIn,
+        CancellationToken cancellationToken,
+        bool bypassAccountFilter = false)
+    {
+        var list = await ListByEventIdAsync(eventId, cancellationToken, bypassAccountFilter);
+        if (list.IsFailure)
+            return Result.Failure<PagedResult<RaffleParticipant>, BaseError>(list.Error);
+
+        IEnumerable<RaffleParticipant> query = list.Value;
+        if (checkedIn.HasValue)
+            query = query.Where(p => p.CheckedIn == checkedIn.Value);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(p =>
+                p.FullName.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || (p.Email?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (p.EmployeeCode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                || p.QrCode.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || (p.Company?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (p.Department?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (p.Location?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
+        }
+
+        var filtered = query.ToList();
+        var items = filtered.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+        return Result.Success<PagedResult<RaffleParticipant>, BaseError>(
+            new PagedResult<RaffleParticipant>(items, filtered.Count, page, pageSize));
+    }
 
     /// <summary>Cuenta en SQL los participantes del padrón sin traer filas a memoria.</summary>
     async Task<Result<int, BaseError>> CountByEventIdAsync(
@@ -102,7 +142,10 @@ public interface IRaffleParticipantRepository
         bool bypassAccountFilter = false,
         Guid? changedById = null,
         string? changedByName = null,
-        bool allowOverPlanLimit = false);
+        bool allowOverPlanLimit = false,
+        // Entradas anónimas: un correo escrito no prueba identidad. A quien ya está no se le cambia
+        // ningún dato; solo pueden subir sus boletos, o marcar la puerta si la fila lo pide explícito.
+        bool preserveExisting = false);
 
     /// <summary>
     /// Suma boletos de forma atómica bajo el bloqueo del padrón (sin carrera leer-sumar-escribir).

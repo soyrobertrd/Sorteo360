@@ -7,7 +7,7 @@ export function CuentaLayout({ titulo, children }: { titulo: string; children: R
     <PantallaPartida
       contexto={
         <>
-          <p className="text-3xl font-black tracking-tight text-balance lg:text-5xl">
+          <p className="text-3xl font-bold tracking-tight text-balance lg:text-5xl">
             Tu primer sorteo en vivo empieza aquí
           </p>
           <ul className="mt-6 space-y-3 text-white/80">
@@ -18,7 +18,7 @@ export function CuentaLayout({ titulo, children }: { titulo: string; children: R
       }
     >
       <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 sm:p-8">
-        <h1 className="text-2xl font-black text-balance">{titulo}</h1>
+        <h1 className="text-2xl font-bold text-balance">{titulo}</h1>
         <div className="mt-6">{children}</div>
       </div>
     </PantallaPartida>

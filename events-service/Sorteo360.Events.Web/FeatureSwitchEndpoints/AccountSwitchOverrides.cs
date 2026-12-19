@@ -40,21 +40,22 @@ public sealed class DinamicasSwitchFilter(
     IModalityStateStore store,
     ICurrentAccount currentAccount) : IEndpointFilter
 {
+    /// <summary>La misma decisión para las rutas anónimas, con la cuenta dueña del evento.</summary>
+    public static async Task<bool> IsEnabledAsync(
+        IFeatureSwitchRepository globals, IModalityStateStore store, Guid? accountId, CancellationToken ct)
+    {
+        if (accountId is { } id
+            && (await AccountSwitchOverrides.LoadAsync(store, id, ct)).TryGetValue(FeatureSwitchSetting.DinamicasKey, out var own))
+            return own;
+
+        var list = await globals.ListAsync(ct);
+        return !(list.IsSuccess && list.Value.FirstOrDefault(s => s.Key == FeatureSwitchSetting.DinamicasKey) is { Enabled: false });
+    }
+
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var ct = context.HttpContext.RequestAborted;
-        var own = await AccountSwitchOverrides.LoadAsync(store, currentAccount.AccountId, ct);
-        var enabled = true;
-        if (own.TryGetValue(FeatureSwitchSetting.DinamicasKey, out var accountValue))
-        {
-            enabled = accountValue;
-        }
-        else
-        {
-            var list = await globals.ListAsync(ct);
-            if (list.IsSuccess && list.Value.FirstOrDefault(s => s.Key == FeatureSwitchSetting.DinamicasKey) is { } global)
-                enabled = global.Enabled;
-        }
+        var enabled = await IsEnabledAsync(globals, store, currentAccount.AccountId, ct);
 
         return enabled
             ? await next(context)

@@ -22,11 +22,11 @@ const verGanadores = (s: RaffleListItem) => `/sorteo/sorteos/${s.eventId}?tab=ga
 function Entregas({ sorteo }: { sorteo: RaffleListItem }) {
   const faltan = sorteo.drawnCount - sorteo.redeemedCount
   return faltan > 0 ? (
-    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+    <span className="rounded-md bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-200">
       {faltan === 1 ? 'Falta 1' : `Faltan ${faltan}`}
     </span>
   ) : (
-    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+    <span className="rounded-md bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
       Todo entregado
     </span>
   )

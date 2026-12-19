@@ -529,6 +529,9 @@ public sealed class VendorService
         var person = staff.Value.FirstOrDefault(s => s.Id == staffId);
         if (person is null || person.Status is VendorStaffStatus.Revoked or VendorStaffStatus.Rejected)
             return Result.Failure<VendorStaff, BaseError>(VendorErrors.StaffNotFound());
+        // La foto ya revisada no se cambia desde el portal: la puerta la muestra junto al verde.
+        if (person.PhotoFileId is not null && (!Editable(portal.Value.Vendor) || person.Status == VendorStaffStatus.Approved))
+            return Result.Failure<VendorStaff, BaseError>(VendorErrors.PortalClosed());
         return await PhotoAsync(portal.Value.Vendor.Id, staffId, upload, Guid.Empty, ct);
     }
 
@@ -585,10 +588,7 @@ public sealed class VendorService
         var found = await FindAsync(eventId, vendorId, ct);
         if (found.IsFailure)
             return UnitResult.Failure(found.Error);
-        var deleted = await _repository.DeleteDocumentAsync(vendorId, documentId, ct);
-        if (deleted.IsFailure)
-            return UnitResult.Failure(deleted.Error);
-        return deleted.Value ? UnitResult.Success<BaseError>() : UnitResult.Failure(VendorErrors.DocumentNotFound());
+        return await RemoveDocumentAsync(vendorId, documentId, ct);
     }
 
     public async Task<Result<VendorDocument, BaseError>> PortalAddDocumentAsync(
@@ -605,10 +605,20 @@ public sealed class VendorService
         var portal = await PortalAsync(token, ct);
         if (portal.IsFailure)
             return UnitResult.Failure(portal.Error);
-        var deleted = await _repository.DeleteDocumentAsync(portal.Value.Vendor.Id, documentId, ct);
+        return await RemoveDocumentAsync(portal.Value.Vendor.Id, documentId, ct);
+    }
+
+    /// <summary>Borra el documento y sus bytes: si quedan, el tope de espacio no acota nada.</summary>
+    private async Task<UnitResult<BaseError>> RemoveDocumentAsync(Guid vendorId, Guid documentId, CancellationToken ct)
+    {
+        var deleted = await _repository.DeleteDocumentAsync(vendorId, documentId, ct);
         if (deleted.IsFailure)
             return UnitResult.Failure(deleted.Error);
-        return deleted.Value ? UnitResult.Success<BaseError>() : UnitResult.Failure(VendorErrors.DocumentNotFound());
+        if (deleted.Value.HasNoValue)
+            return UnitResult.Failure(VendorErrors.DocumentNotFound());
+        if (_fileStore is not null)
+            await _fileStore.DiscardOrphanBytesAsync(deleted.Value.Value);
+        return UnitResult.Success<BaseError>();
     }
 
     /// <summary>Un archivo del proveedor para el portal, sin sesión: solo sus fotos y sus documentos.</summary>

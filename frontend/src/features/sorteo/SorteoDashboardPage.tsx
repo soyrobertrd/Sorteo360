@@ -141,7 +141,7 @@ function ProximoSorteo({ sorteo, onEjecutar }: { sorteo: RaffleListItem; onEjecu
                   <span>{paso.texto}</span>
                   <span
                     className={cn(
-                      'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold',
+                      'inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-0.5 text-xs font-bold',
                       paso.listo
                         ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                         : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',

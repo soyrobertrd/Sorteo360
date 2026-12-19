@@ -65,7 +65,7 @@ export function ClientesPage() {
       <Breadcrumbs items={[{ label: 'Administración', to: '/admin' }, { label: 'Clientes' }]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2.5 font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+          <h1 className="flex items-center gap-2.5 font-sans text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             <Building2 className="h-7 w-7 text-brand-deep dark:text-blue-400" />
             <span>Clientes</span>
           </h1>
@@ -350,7 +350,13 @@ function ContrasenaTemporalModal({
  * Asigna a una cuenta la pantalla diseñada a su medida (`pantallaPropia`). Solo la plataforma la fija:
  * la empresa la ve, pero no puede cambiarla. Conserva el resto de la plantilla de la cuenta.
  */
-function PantallaMedidaModal({ cuenta, onClose }: { cuenta: PlatformAccount; onClose: () => void }) {
+function PantallaMedidaModal({
+  cuenta,
+  onClose,
+}: {
+  cuenta: PlatformAccount
+  onClose: () => void
+}) {
   const queryClient = useQueryClient()
   const { data, isLoading, error } = useQuery({
     queryKey: ['platform-account-screen-template', cuenta.id],
@@ -366,7 +372,9 @@ function PantallaMedidaModal({ cuenta, onClose }: { cuenta: PlatformAccount; onC
       }),
     onSuccess: () => {
       toast.success(actual ? 'Pantalla a la medida asignada.' : 'Pantalla a la medida quitada.')
-      void queryClient.invalidateQueries({ queryKey: ['platform-account-screen-template', cuenta.id] })
+      void queryClient.invalidateQueries({
+        queryKey: ['platform-account-screen-template', cuenta.id],
+      })
       onClose()
     },
   })
@@ -471,8 +479,8 @@ function InterruptoresCuentaModal({
           {fijar.error != null && <ErrorNote error={fijar.error} />}
           {limpiar.error != null && <ErrorNote error={limpiar.error} />}
           <p className="text-xs text-slate-500">
-            Los interruptores marcados como <strong>Cuenta</strong> prevalecen sobre la configuración
-            global solo para este cliente.
+            Los interruptores marcados como <strong>Cuenta</strong> prevalecen sobre la
+            configuración global solo para este cliente.
           </p>
           <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
             {items.map((item) => (

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Events.Core.Events;
+using Sorteo360.Events.Core.FeatureSwitches;
 using Sorteo360.Events.Core.Identity;
 using Sorteo360.Events.Core.Modalities;
 using Sorteo360.Events.Web.Auth;
@@ -195,6 +196,8 @@ public sealed class EngagementModalitiesEndpoints : IEndpoint
         IEventRepository events,
         EventReadScope readScope,
         IRaffleParticipantRepository participants,
+        IFeatureSwitchRepository switches,
+        IModalityStateStore store,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -205,12 +208,19 @@ public sealed class EngagementModalitiesEndpoints : IEndpoint
 
         var item = ev.Value.Value.Event;
         if (!string.Equals(item.Visibility, EventVisibility.Public, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(item.Status, EventStatus.Cancelled, StringComparison.OrdinalIgnoreCase))
+            || string.Equals(item.Status, EventStatus.Cancelled, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(item.Status, EventStatus.Closed, StringComparison.OrdinalIgnoreCase))
         {
             return new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
         }
 
-        var tracker = Surveys.GetOrAdd(eventId, _ => new SurveyToWinTracker());
+        if (!await DinamicasSwitchFilter.IsEnabledAsync(switches, store, item.AccountId, cancellationToken))
+            return new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
+
+        // La encuesta solo existe si el organizador la configuró.
+        if (!Surveys.TryGetValue(eventId, out var tracker))
+            return new BaseError("La encuesta no está activa en este evento.", "SURVEY_NOT_CONFIGURED", ErrorKind.NotFound).ToProblem();
+
         SurveyToWinTracker.State before;
         lock (tracker)
         {
@@ -223,7 +233,7 @@ public sealed class EngagementModalitiesEndpoints : IEndpoint
         var imported = await participants.ImportAsync(
             eventId,
             [new RaffleParticipantInput(FullName: request.FullName.Trim(), Email: request.Email.Trim().ToLowerInvariant(), Department: "EncuestaNPS", Location: $"NPS:{request.Score}", Tickets: 1)],
-            false, true, "nps_survey", clock.GetUtcNow(), cancellationToken, bypassAccountFilter: true);
+            false, true, "nps_survey", clock.GetUtcNow(), cancellationToken, bypassAccountFilter: true, preserveExisting: true);
         if (imported.IsFailure)
         {
             Surveys[eventId] = SurveyToWinTracker.Restore(before);
@@ -279,7 +289,8 @@ public sealed class EngagementModalitiesEndpoints : IEndpoint
             return new BaseError("Los pronósticos para estos partidos ya cerraron.", "PICKEM_CLOSED", ErrorKind.Conflict).ToProblem();
 
         var key = request.Email.Trim().ToLowerInvariant();
-        board.Predictions[key] = new PickEmPrediction(request.FullName.Trim(), key, validPicks);
+        if (!board.Predictions.TryAdd(key, new PickEmPrediction(request.FullName.Trim(), key, validPicks)))
+            return new BaseError("Ya enviaste tu pronóstico.", "PICKEM_ALREADY_SUBMITTED", ErrorKind.Conflict).ToProblem();
         return Results.Ok(new { Saved = true, PicksSaved = validPicks.Count });
     }
 
@@ -370,8 +381,8 @@ public sealed class EngagementModalitiesEndpoints : IEndpoint
 
         var imported = await participants.ImportAsync(
             eventId,
-            [new RaffleParticipantInput(FullName: request.FullName.Trim(), Email: request.Email.Trim().ToLowerInvariant(), Department: "Geofence", Tickets: 1)],
-            false, true, "geofence", now, cancellationToken, bypassAccountFilter: true);
+            [new RaffleParticipantInput(FullName: request.FullName.Trim(), Email: request.Email.Trim().ToLowerInvariant(), Department: "Geofence", Tickets: 1, CheckedIn: true)],
+            false, true, "geofence", now, cancellationToken, bypassAccountFilter: true, preserveExisting: true);
         if (imported.IsFailure)
             return imported.Error.ToProblem();
 

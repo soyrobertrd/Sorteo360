@@ -422,10 +422,10 @@ export function PublicFormBuilderModal({
               </p>
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-950">
                 <div className="bg-brand-deep p-4 text-white">
-                  <p className="text-[10px] font-black text-amber-300">
+                  <p className="text-[10px] font-bold text-amber-300">
                     Registro de Participantes · Portal Corporativo
                   </p>
-                  <p className="mt-0.5 font-sans text-sm font-extrabold leading-snug">
+                  <p className="mt-0.5 font-sans text-sm font-bold leading-snug">
                     {titulo.trim() || 'Título del formulario'}
                   </p>
                 </div>

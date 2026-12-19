@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import {
-  ArrowRight,
+  ChevronRight,
   Building2,
   CreditCard,
   Inbox,
@@ -13,6 +13,7 @@ import { useAuth } from '@/auth/AuthProvider'
 import { ROLES, type FunctionRole } from '@/auth/roles'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
+import { Encabezado } from '@/components/ui/Encabezado'
 
 /** Una herramienta de Administración, que solo ve quien tiene su rol. */
 interface Herramienta {
@@ -66,10 +67,18 @@ const HERRAMIENTAS: readonly Herramienta[] = [
   },
   {
     to: '/configuracion?tab=marca',
-    title: 'Marca Blanca & Logos',
+    title: 'Identidad y logotipos',
     description:
       'Configurar el nombre de la aplicación, organización anfitriona y los logotipos claros y oscuros.',
     icon: IconoMarca,
+  },
+]
+
+const GRUPOS: readonly { titulo: string; rutas: readonly string[] }[] = [
+  { titulo: 'Clientes y planes', rutas: ['/admin/clientes', '/admin/demos', '/admin/planes'] },
+  {
+    titulo: 'Plataforma',
+    rutas: ['/admin/usuarios', '/admin/feature-switches', '/configuracion?tab=marca'],
   },
 ]
 
@@ -78,41 +87,42 @@ export function AdminHubPage() {
   const { hasRole } = useAuth()
   const visibles = HERRAMIENTAS.filter((h) => !h.role || hasRole(h.role))
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <Breadcrumbs items={[{ label: 'Administración' }]} />
-      <div>
-        <h1 className="font-sans text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Administración
-        </h1>
-        <p className="mt-1 font-body text-sm text-slate-500 dark:text-slate-400">
-          Herramientas para configurar la plataforma.
-        </p>
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {visibles.map((h) => (
-          <Card
-            key={h.to}
-            className="relative flex flex-col justify-between p-5 transition-colors hover:border-slate-300 dark:hover:border-slate-700"
-          >
-            <div>
-              <div className="mb-3 inline-flex text-slate-500 dark:text-slate-400">
-                <h.icon size={20} aria-hidden />
-              </div>
-              <h2 className="mb-1 font-sans text-base font-bold text-slate-900 dark:text-white">
-                {h.title}
-              </h2>
-              <p className="mb-4 text-sm text-slate-600 dark:text-slate-400">{h.description}</p>
-            </div>
-            <Link
-              to={h.to}
-              aria-label={`Abrir ${h.title}`}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand transition-colors hover:text-brand-deep dark:text-brand-accent"
-            >
-              Abrir <ArrowRight size={15} aria-hidden />
-            </Link>
-          </Card>
-        ))}
-      </div>
+      <Encabezado
+        titulo="Administración"
+        descripcion="Cuentas, accesos y ajustes de la plataforma."
+      />
+      {GRUPOS.map((grupo) => {
+        const filas = visibles.filter((h) => grupo.rutas.includes(h.to))
+        if (filas.length === 0) return null
+        return (
+          <section key={grupo.titulo} className="space-y-2">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-white">{grupo.titulo}</h2>
+            <Card className="divide-y divide-slate-200 overflow-hidden p-0 dark:divide-slate-800">
+              {filas.map((h) => (
+                <Link
+                  key={h.to}
+                  to={h.to}
+                  aria-label={`Abrir ${h.title}`}
+                  className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand dark:hover:bg-slate-800/60"
+                >
+                  <h.icon size={20} aria-hidden className="shrink-0 text-slate-500" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-slate-900 dark:text-white">
+                      {h.title}
+                    </span>
+                    <span className="block text-sm text-slate-600 dark:text-slate-400">
+                      {h.description}
+                    </span>
+                  </span>
+                  <ChevronRight size={18} aria-hidden className="shrink-0 text-slate-400" />
+                </Link>
+              ))}
+            </Card>
+          </section>
+        )
+      })}
     </div>
   )
 }

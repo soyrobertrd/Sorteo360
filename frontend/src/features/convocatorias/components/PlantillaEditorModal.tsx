@@ -72,7 +72,7 @@ export function PlantillaEditorModal({
       <div className="space-y-5 p-2">
         <div className="border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center justify-between">
           <div>
-            <h2 className="font-sans text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
+            <h2 className="font-sans text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <FileText size={20} className="text-blue-600" /> Gestor de Plantillas Multi-Idioma
             </h2>
             <p className="text-xs text-slate-500">

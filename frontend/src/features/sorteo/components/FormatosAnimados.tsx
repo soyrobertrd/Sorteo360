@@ -177,7 +177,7 @@ function EsferaGanadora({
     >
       <span
         className={cn(
-          'flex shrink-0 items-center justify-center rounded-full bg-(--brand-primary) font-black text-white',
+          'flex shrink-0 items-center justify-center rounded-md bg-(--brand-primary) font-black text-white',
           uno ? 'h-[9cqw] w-[9cqw] text-[2.4cqw]' : 'h-[4.4cqw] w-[4.4cqw] text-[1.2cqw]',
         )}
       >

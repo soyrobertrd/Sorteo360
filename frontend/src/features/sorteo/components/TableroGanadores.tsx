@@ -421,10 +421,22 @@ function TableroClasico({ estado }: { estado: EstadoTablero }) {
           />
           {/* La pastilla de la ronda del marco (1205–1478 × 84–150 px de 1672 × 941). */}
           {estado.ronda != null && (
-            <p className="absolute left-[72.07%] top-[8.93%] flex h-[7.01%] w-[16.33%] items-center justify-center font-libreta text-[2.6cqw] font-bold leading-none text-tablero-crema">
-              {estado.rondaNombre
-                ? estado.rondaNombre.toUpperCase()
-                : `RONDA ${String(estado.ronda).padStart(2, '0')}`}
+            <p className="absolute left-[72.07%] top-[8.93%] flex h-[7.01%] w-[16.33%] items-center justify-center overflow-hidden text-center font-libreta font-bold leading-none text-tablero-crema">
+              {/* La cinta es fija: el nombre largo baja de tamaño en vez de salirse. */}
+              <span
+                className={cn(
+                  'line-clamp-3',
+                  (estado.rondaNombre?.length ?? 8) <= 10
+                    ? 'text-[2.6cqw]'
+                    : (estado.rondaNombre?.length ?? 8) <= 24
+                      ? 'text-[1.5cqw]'
+                      : 'text-[1.1cqw]',
+                )}
+              >
+                {estado.rondaNombre
+                  ? estado.rondaNombre.toUpperCase()
+                  : `RONDA ${String(estado.ronda).padStart(2, '0')}`}
+              </span>
             </p>
           )}
         </>

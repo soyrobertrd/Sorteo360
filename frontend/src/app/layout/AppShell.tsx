@@ -304,7 +304,7 @@ export function AppShell() {
               )}
 
               {searchOpen && searchTerm.trim().length >= 2 && (
-                <div className="absolute left-3 right-3 top-full z-50 mt-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                <div className="absolute left-3 right-3 top-full z-50 mt-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-800 dark:bg-slate-900">
                   {resultados.length === 0 ? (
                     <p className="px-3 py-4 text-center text-xs text-slate-400">
                       Sin resultados para “{searchTerm}”.
@@ -377,7 +377,7 @@ export function AppShell() {
 
           {sidebarUserOpen && (
             <div
-              className={`absolute bottom-full z-50 mb-2 w-64 rounded-xl border border-slate-200 bg-white pt-2 shadow-xl dark:border-slate-800 dark:bg-slate-900 ${
+              className={`absolute bottom-full z-50 mb-2 w-64 rounded-xl border border-slate-200 bg-white pt-2 shadow-lg dark:border-slate-800 dark:bg-slate-900 ${
                 collapsed ? 'left-3' : 'left-3 right-3 w-auto'
               }`}
             >
@@ -454,13 +454,13 @@ export function AppShell() {
               <button
                 type="button"
                 onClick={() => setUserMenuOpen((prev) => !prev)}
-                className="flex min-h-11 items-center gap-1 rounded-full p-0.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="flex min-h-11 items-center gap-1 rounded-md p-0.5 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
                 title={`${userName} (${userDept})`}
                 aria-label={`Menú de ${userName}`}
                 aria-expanded={userMenuOpen}
               >
                 <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-brand-deep text-xs font-extrabold text-white">
+                  <AvatarFallback className="bg-brand-deep text-xs font-bold text-white">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
@@ -468,7 +468,7 @@ export function AppShell() {
               </button>
 
               {userMenuOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white pt-2 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                <div className="absolute right-0 z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white pt-2 shadow-lg dark:border-slate-800 dark:bg-slate-900">
                   {opcionesUsuario(() => setUserMenuOpen(false))}
                 </div>
               )}

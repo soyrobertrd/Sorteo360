@@ -1,3 +1,4 @@
+using Microsoft.Net.Http.Headers;
 using System.Text.Json;
 using Sorteo360.Convocatorias.Core.Shared;
 using Sorteo360.Convocatorias.Web.Routing;
@@ -89,6 +90,18 @@ public static class PublicRateLimitPartitions
 
         // El cuerpo se lee una vez y se rebobina: detrás viene el binder del endpoint, que
         // espera encontrarlo entero y desde el principio.
+        // El limitador lee UTF-8; el binder transcodifica según el charset. Con otro charset verían
+        // cuerpos distintos y el eje por correo se esquivaría.
+        if (MediaTypeHeaderValue.TryParse(request.ContentType, out var media)
+            && media.Charset.HasValue
+            && !media.Charset.Value.Trim('"').Equals("utf-8", StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "El cuerpo de la petición no es JSON válido en UTF-8.",
+                extensions: new Dictionary<string, object?> { ["code"] = "PUBLIC_BODY_INVALID" });
+        }
+
         request.EnableBuffering();
 
         try

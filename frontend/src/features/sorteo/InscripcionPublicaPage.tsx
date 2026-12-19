@@ -89,7 +89,7 @@ export function InscripcionPublicaPage() {
       contexto={
         <>
           {lista.length > 0 && (
-            <p className="inline-block rounded-full border border-brand-accent px-3 py-1 text-xs font-bold text-brand-accent">
+            <p className="inline-block rounded-md border border-brand-accent px-3 py-1 text-xs font-bold text-brand-accent">
               {dia(lista[0].startsAt)}
             </p>
           )}
@@ -179,7 +179,7 @@ export function InscripcionPublicaPage() {
               disabled={
                 (!sinSesiones && elegidas.length === 0) || !clave.trim() || enviar.isPending
               }
-              className="w-full rounded-full bg-brand py-3 font-bold text-(--brand-primary-contrast) disabled:opacity-50"
+              className="w-full rounded-md bg-brand py-3 font-bold text-(--brand-primary-contrast) disabled:opacity-50"
             >
               {enviar.isPending ? 'Enviando…' : sinSesiones ? 'Participar' : 'Inscribirme'}
             </button>

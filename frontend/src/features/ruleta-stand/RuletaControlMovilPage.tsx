@@ -82,7 +82,7 @@ export function RuletaControlMovilPage() {
         type="button"
         disabled={sending || !wheel.isOpen || liveState.spinning}
         onClick={() => void sendCommand('spin')}
-        className="w-56 h-56 rounded-full bg-brand-accent text-slate-950 font-extrabold text-xl shadow-2xl flex flex-col items-center justify-center gap-3 active:scale-95 transition disabled:opacity-40"
+        className="w-56 h-56 rounded-full bg-brand-accent text-slate-950 font-bold text-xl shadow-lg flex flex-col items-center justify-center gap-3 active:scale-95 transition disabled:opacity-40"
       >
         <RotateCw className={`w-10 h-10 ${sending || liveState.spinning ? 'animate-spin' : ''}`} />
         GIRAR

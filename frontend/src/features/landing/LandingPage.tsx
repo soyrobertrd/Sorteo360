@@ -191,10 +191,10 @@ export function LandingPage() {
       portada={
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-20 sm:px-6 md:pt-16 md:pb-24 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
-            <p className="inline-block rounded-full border border-brand-accent px-3 py-1 text-xs font-bold text-brand-accent">
+            <p className="inline-block rounded-md border border-brand-accent px-3 py-1 text-xs font-bold text-brand-accent">
               Fiestas y eventos corporativos
             </p>
-            <h1 className="mt-5 text-4xl font-black leading-[1.05] text-balance sm:text-5xl lg:text-6xl">
+            <h1 className="mt-5 text-4xl font-bold leading-[1.05] text-balance sm:text-5xl lg:text-6xl">
               Sorteos en vivo, de la puerta al{' '}
               <span className="text-brand-accent">acta notarial</span>
             </h1>
@@ -223,11 +223,11 @@ export function LandingPage() {
               <li key={titulo} className="rounded-2xl border border-border bg-card p-6">
                 <span
                   aria-hidden
-                  className="flex size-9 items-center justify-center rounded-full bg-brand-accent font-black text-brand-night"
+                  className="flex size-9 items-center justify-center rounded-full bg-brand-accent font-bold text-brand-night"
                 >
                   {i + 1}
                 </span>
-                <h3 className="mt-4 text-lg font-black tracking-tight">{titulo}</h3>
+                <h3 className="mt-4 text-lg font-bold tracking-tight">{titulo}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{texto}</p>
               </li>
             ))}
@@ -251,11 +251,11 @@ export function LandingPage() {
               >
                 <div
                   aria-hidden
-                  className="flex h-24 items-center justify-center bg-brand-deep text-4xl font-black tabular-nums text-white/85"
+                  className="flex h-24 items-center justify-center bg-brand-deep text-4xl font-bold tabular-nums text-white/85"
                 >
                   {String(i + 1).padStart(2, '0')}
                 </div>
-                <p className="px-4 pt-3 text-sm font-black">{nombre}</p>
+                <p className="px-4 pt-3 text-sm font-bold">{nombre}</p>
                 <p className="px-4 pt-1 pb-4 text-xs leading-relaxed text-muted-foreground">
                   {descripcion}
                 </p>
@@ -273,7 +273,7 @@ export function LandingPage() {
           <ul className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <li className="rounded-2xl bg-brand-accent p-7 text-brand-night sm:col-span-2">
               <WifiOff size={24} aria-hidden />
-              <h3 className="mt-3 text-2xl font-black tracking-tight sm:text-3xl">
+              <h3 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl">
                 Listo aunque falle el internet
               </h3>
               <p className="mt-2 max-w-xl">
@@ -284,7 +284,7 @@ export function LandingPage() {
             {FUNCIONES.map((f) => (
               <li key={f.titulo} className="rounded-2xl border border-border bg-card p-6">
                 <span className="inline-flex text-brand dark:text-brand-accent">{f.icono}</span>
-                <h3 className="mt-3 font-black tracking-tight">{f.titulo}</h3>
+                <h3 className="mt-3 font-bold tracking-tight">{f.titulo}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.texto}</p>
               </li>
             ))}
@@ -322,7 +322,7 @@ export function LandingPage() {
 }
 
 const seccion = 'mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20'
-const tituloSeccion = 'max-w-2xl text-3xl font-black tracking-tight text-balance'
+const tituloSeccion = 'max-w-2xl text-3xl font-bold tracking-tight text-balance'
 
 function SolicitarDemoModal({ onClose }: { onClose: () => void }) {
   const [form, setForm] = useState({

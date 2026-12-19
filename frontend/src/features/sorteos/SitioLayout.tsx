@@ -7,7 +7,7 @@ import { PAGINAS_SORTEO, rutaSorteo } from './sorteosData'
 
 /** Clases de los botones de llamada a la acción de las páginas públicas. */
 const cta =
-  'inline-flex items-center justify-center rounded-full px-6 py-3 font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2'
+  'inline-flex items-center justify-center rounded-md px-6 py-3 font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2'
 export const ctaPrimario = `${cta} bg-brand text-(--brand-primary-contrast) shadow-sm hover:bg-brand-deep hover:shadow focus-visible:outline-brand`
 export const ctaSecundario = `${cta} border border-border bg-card shadow-xs hover:bg-muted focus-visible:outline-brand`
 /** Los mismos botones sobre el fondo oscuro de la cabecera y la portada. */
@@ -141,7 +141,7 @@ export function Preguntas({ items }: { items: readonly (readonly [string, string
   return (
     <section id="preguntas" className="scroll-mt-6">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 md:py-20 lg:grid-cols-[1fr_1.6fr]">
-        <h2 className="text-3xl font-black tracking-tight">Preguntas frecuentes</h2>
+        <h2 className="text-3xl font-bold tracking-tight">Preguntas frecuentes</h2>
         <div className="divide-y divide-border border-y border-border">
           {items.map(([pregunta, respuesta]) => (
             <details key={pregunta} className="group py-5">
@@ -170,7 +170,7 @@ export function LlamadaDemo({ accion }: { accion: ReactNode }) {
     <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6 md:pb-20">
       <div className="flex flex-col rounded-2xl bg-brand-deep text-white md:flex-row">
         <div className="flex-1 p-8 md:p-11">
-          <h2 className="text-3xl font-black tracking-tight">¿Tienes un evento en puerta?</h2>
+          <h2 className="text-3xl font-bold tracking-tight">¿Tienes un evento en puerta?</h2>
           <p className="mt-2 text-white/80">Míralo con tus propias reglas y premios.</p>
         </div>
         <div className="relative flex items-center justify-center border-t-2 border-dashed border-white/30 p-8 md:w-72 md:border-t-0 md:border-l-2">
@@ -192,18 +192,16 @@ export function BoletoGanador() {
       className="mx-auto flex w-full max-w-md -rotate-3 rounded-2xl bg-white text-brand-night motion-reduce:rotate-0 lg:justify-self-end"
     >
       <div className="min-w-0 flex-1 p-6 sm:p-8">
-        <p className="inline-block rounded-full border border-brand px-3 py-1 text-xs font-bold text-brand">
+        <p className="inline-block rounded-md border border-brand px-3 py-1 text-xs font-bold text-brand">
           Ronda 2 · Grandes premios
         </p>
-        <p className="mt-4 text-3xl font-black sm:text-5xl">María Torres</p>
+        <p className="mt-4 text-3xl font-bold sm:text-5xl">María Torres</p>
         <p className="mt-2 text-sm text-brand-deep">Viaje para dos · Departamento de Finanzas</p>
       </div>
       <div className="relative flex w-20 items-center justify-center border-l-2 border-dashed border-brand/30">
         <span className="absolute -top-2.5 -left-2.5 size-5 rounded-full bg-brand-night" />
         <span className="absolute -bottom-2.5 -left-2.5 size-5 rounded-full bg-brand-night" />
-        <span className="text-xl font-black tracking-widest [writing-mode:vertical-rl]">
-          048213
-        </span>
+        <span className="text-xl font-bold tracking-widest [writing-mode:vertical-rl]">048213</span>
       </div>
     </div>
   )

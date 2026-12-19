@@ -22,7 +22,7 @@ export function PortalEvent({ event }: { event: PublicEventoDetail }) {
   const sedes = event.cities.map((c) => `${c.name}, ${c.country}`).join(' · ')
   return (
     <div className="space-y-3 rounded-2xl bg-brand-night p-6 text-white sm:p-8">
-      <h1 className="text-2xl font-black tracking-tight text-balance sm:text-3xl">{event.name}</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">{event.name}</h1>
       <p className="flex items-center gap-2 text-sm text-white/80">
         <Calendar size={16} className="shrink-0 text-brand-accent" />
         {formatDateRange(event.startDate, event.endDate)}

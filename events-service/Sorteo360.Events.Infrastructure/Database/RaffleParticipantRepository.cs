@@ -7,6 +7,7 @@ using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Events.Core.Errors;
 using Sorteo360.Events.Core.Raffles;
+using Sorteo360.Events.Core.Shared;
 using Sorteo360.Platform.Database;
 using Sorteo360.Platform.Errors;
 
@@ -74,6 +75,58 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
             return Result.Success<IReadOnlyList<RaffleParticipant>, BaseError>(rows.Select(MapToDomain).ToList());
         });
     }
+
+    public Task<Result<PagedResult<RaffleParticipant>, BaseError>> ListPagedByEventIdAsync(
+        Guid eventId,
+        int page,
+        int pageSize,
+        string? search,
+        bool? checkedIn,
+        CancellationToken cancellationToken,
+        bool bypassAccountFilter = false)
+    {
+        return DbResult.TryResultAsync<PagedResult<RaffleParticipant>>(_logger, "listar participantes paginados del sorteo", async () =>
+        {
+            if (await RosterOfAsync(eventId, bypassAccountFilter, cancellationToken) is not { } rosterId)
+                return Result.Failure<PagedResult<RaffleParticipant>, BaseError>(EventImageErrors.EventNotFound());
+
+            var query = _context.RaffleParticipants
+                .AsNoTracking()
+                .Where(p => p.EventId == rosterId);
+
+            if (checkedIn.HasValue)
+                query = query.Where(p => p.CheckedIn == checkedIn.Value);
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var pattern = $"%{EscapeLike(search.Trim())}%";
+                query = query.Where(p =>
+                    EF.Functions.ILike(p.FullName, pattern, "\\")
+                    || (p.EmailNormalized != null && EF.Functions.ILike(p.EmailNormalized, pattern, "\\"))
+                    || (p.EmployeeCode != null && EF.Functions.ILike(p.EmployeeCode, pattern, "\\"))
+                    || EF.Functions.ILike(p.QrCode, pattern, "\\")
+                    || (p.Company != null && EF.Functions.ILike(p.Company, pattern, "\\"))
+                    || (p.Department != null && EF.Functions.ILike(p.Department, pattern, "\\"))
+                    || (p.Location != null && EF.Functions.ILike(p.Location, pattern, "\\")));
+            }
+
+            var total = await query.CountAsync(cancellationToken);
+            var rows = await query
+                .OrderBy(p => p.FullName)
+                .ThenBy(p => p.IdentityKey)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return Result.Success<PagedResult<RaffleParticipant>, BaseError>(
+                new PagedResult<RaffleParticipant>(rows.Select(MapToDomain).ToList(), total, page, pageSize));
+        });
+    }
+
+    private static string EscapeLike(string value) =>
+        value.Replace("\\", "\\\\", StringComparison.Ordinal)
+             .Replace("%", "\\%", StringComparison.Ordinal)
+             .Replace("_", "\\_", StringComparison.Ordinal);
 
     public Task<Result<bool, BaseError>> ExistsByEmailAsync(
         Guid eventId,
@@ -192,7 +245,8 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
         bool bypassAccountFilter = false,
         Guid? changedById = null,
         string? changedByName = null,
-        bool allowOverPlanLimit = false)
+        bool allowOverPlanLimit = false,
+        bool preserveExisting = false)
     {
         ArgumentNullException.ThrowIfNull(participants);
 
@@ -322,6 +376,27 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
                     && byEmail.TryGetValue(email, out var byMail)
                     && (employeeCode is null || string.IsNullOrWhiteSpace(byMail.EmployeeCode)))
                     match = byMail;
+
+                if (match is not null && preserveExisting)
+                {
+                    var before = match.Tickets;
+                    var raise = raw.Tickets > before && !invoiced.Contains(match.Id);
+                    var checkIn = raw.CheckedIn == true && !match.CheckedIn;
+                    if (raise)
+                        match.Tickets = raw.Tickets!.Value;
+                    if (checkIn)
+                    {
+                        match.CheckedIn = true;
+                        match.CheckedInAt = now;
+                    }
+                    if (raise || checkIn)
+                    {
+                        match.UpdatedAt = now;
+                        RecordTickets(match, before);
+                        updated++;
+                    }
+                    continue;
+                }
 
                 if (match is not null)
                 {
@@ -686,6 +761,16 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
                     .Select(p => p.TicketNumber!)
                     .ToListAsync(cancellationToken))
                 .ToHashSet(StringComparer.Ordinal);
+
+            if (!allowOverPlanLimit)
+            {
+                var count = await _context.RaffleParticipants.CountAsync(p => p.EventId == rosterId, cancellationToken);
+                var room = await _planLimits.CheckParticipantLimitAsync(rosterId, count + 1, count, cancellationToken);
+                if (room.IsFailure)
+                    return Result.Failure<int, BaseError>(room.Error);
+                if (!room.Value.Allowed && room.Value.Limit is { } limit)
+                    return Result.Failure<int, BaseError>(AccountErrors.PlanParticipantLimit(limit, room.Value.Remaining ?? 0));
+            }
 
             var identityKey = PersonIdentity.KeyFor(cleanEmail, null)!;
             var created = new RaffleParticipantData

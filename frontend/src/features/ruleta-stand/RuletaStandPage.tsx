@@ -42,6 +42,13 @@ export function RuletaStandPage() {
     new URLSearchParams(window.location.search).get('modo') === 'raspa' ? 'raspa' : 'ruleta',
   )
 
+  const [viewport, setViewport] = useState(() => [window.innerWidth, window.innerHeight])
+  useEffect(() => {
+    const onResize = () => setViewport([window.innerWidth, window.innerHeight])
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
   const wheelItems = useMemo(() => (wheel ? segmentsToWheelItems(wheel.segments) : []), [wheel])
 
   const sliceColors = useMemo(
@@ -258,7 +265,9 @@ export function RuletaStandPage() {
 
   const registrationUrl = `${window.location.origin}/ruleta/${wheel.id}/registro`
   const controlUrl = `${window.location.origin}/ruleta/${wheel.id}/control`
-  const standSize = window.innerHeight < 920 ? 520 : 640
+  // Cabe entera: alto menos cabecera, selector y pie; ancho de la columna (una sola bajo `lg`).
+  const [vw, vh] = viewport
+  const standSize = Math.max(240, Math.min(640, vh - 200, vw >= 1024 ? vw * 0.5 : vw - 56))
   const showRegistrationQr = wheel.participationMode === 'public_registration' && !identified
 
   const retryAfterOutage = () => {
@@ -269,10 +278,10 @@ export function RuletaStandPage() {
 
   return (
     <div
-      className="h-dvh overflow-hidden text-white flex flex-col select-none"
+      className="h-dvh overflow-y-auto overflow-x-hidden text-white flex flex-col select-none"
       style={{ background: STAND_BACKGROUND }}
     >
-      <header className="shrink-0 flex items-center justify-between px-10 pt-6">
+      <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 pt-4 sm:px-10 sm:pt-6">
         <img
           src={branding.logoDarkUrl || DEFAULT_GLOBAL_BRANDING.logoDarkUrl}
           alt="Sorteo360"
@@ -319,43 +328,41 @@ export function RuletaStandPage() {
         </div>
       )}
 
-      <main className="flex-1 min-h-0 w-full max-w-7xl mx-auto flex items-center justify-center gap-14 px-8">
-        <div
-          className="cursor-pointer shrink-0"
-          onClick={() => void triggerSpin()}
-          role="button"
-          tabIndex={0}
-          aria-label="Girar ruleta"
-          data-testid="stand-wheel-trigger"
-        >
-          <div className="flex flex-col items-center gap-4">
-            <div className="flex items-center gap-2 rounded-full bg-white/10 p-1 text-xs font-bold">
+      <main className="flex-1 w-full max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-14 px-4 py-4 sm:px-8">
+        <div className="shrink-0 flex flex-col items-center gap-4">
+          <div className="flex items-center gap-2 rounded-md bg-white/10 p-1 text-xs font-bold">
+            {(['ruleta', 'raspa'] as const).map((modo) => (
               <button
+                key={modo}
                 type="button"
-                onClick={() => setModoStand('ruleta')}
-                className={`rounded-full px-3 py-1 transition ${
-                  modoStand === 'ruleta' ? 'bg-white text-slate-900' : 'text-white/80 hover:text-white'
+                // Cambiar a mitad de giro desmontaría la animación y dejaría el stand trabado.
+                disabled={spinning}
+                aria-pressed={modoStand === modo}
+                onClick={() => setModoStand(modo)}
+                className={`rounded-md px-3 py-1 transition disabled:opacity-50 ${
+                  modoStand === modo ? 'bg-white text-slate-900' : 'text-white/80 hover:text-white'
                 }`}
               >
-                Ruleta
+                {modo === 'ruleta' ? 'Ruleta' : 'Raspa y gana'}
               </button>
-              <button
-                type="button"
-                onClick={() => setModoStand('raspa')}
-                className={`rounded-full px-3 py-1 transition ${
-                  modoStand === 'raspa' ? 'bg-white text-slate-900' : 'text-white/80 hover:text-white'
-                }`}
-              >
-                Raspa y gana
-              </button>
-            </div>
-            {modoStand === 'raspa' ? (
-              <TarjetaRaspaYGana
-                winner={winnerItem}
-                active={spinning}
-                onComplete={handleAnimationComplete}
-              />
-            ) : (
+            ))}
+          </div>
+          {modoStand === 'raspa' ? (
+            // Sin clic para girar: el que termina de raspar dispararía el siguiente giro.
+            <TarjetaRaspaYGana
+              winner={winnerItem}
+              active={spinning}
+              onComplete={handleAnimationComplete}
+            />
+          ) : (
+            <div
+              className="cursor-pointer"
+              onClick={() => void triggerSpin()}
+              role="button"
+              tabIndex={0}
+              aria-label="Girar ruleta"
+              data-testid="stand-wheel-trigger"
+            >
               <RuletaAnimacion
                 participantes={wheelItems}
                 winner={winnerItem}
@@ -365,13 +372,13 @@ export function RuletaStandPage() {
                 sizePx={standSize}
                 sliceColors={sliceColors}
               />
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         <div className="w-full max-w-md space-y-6">
           <div>
-            <h1 className="text-6xl font-extrabold tracking-tight">Gira y gana</h1>
+            <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight">Gira y gana</h1>
             <p className="text-lg text-slate-200 mt-3">
               {wheel.isOpen ? 'Toca el botón o pulsa tu control' : 'El stand está cerrado'}
             </p>
@@ -429,7 +436,7 @@ export function RuletaStandPage() {
             disabled={spinning || !wheel.isOpen}
             onClick={() => void triggerSpin()}
             data-testid="stand-spin-button"
-            className="w-full inline-flex items-center justify-center gap-3 px-8 py-6 rounded-full text-3xl font-extrabold bg-white text-brand-deep shadow-2xl hover:opacity-95 disabled:opacity-40"
+            className="w-full inline-flex items-center justify-center gap-3 px-8 py-6 rounded-md text-3xl font-extrabold bg-white text-brand-deep shadow-2xl hover:opacity-95 disabled:opacity-40"
           >
             <RotateCw className={`w-7 h-7 ${spinning ? 'animate-spin' : ''}`} />
             {spinning ? 'GIRANDO...' : 'GIRAR'}
@@ -492,7 +499,7 @@ export function RuletaStandPage() {
             <button
               type="button"
               onClick={() => setRevealedSpin(null)}
-              className="px-10 py-4 rounded-full bg-white text-brand-deep font-bold text-lg hover:opacity-95"
+              className="px-10 py-4 rounded-md bg-white text-brand-deep font-bold text-lg hover:opacity-95"
             >
               Continuar
             </button>

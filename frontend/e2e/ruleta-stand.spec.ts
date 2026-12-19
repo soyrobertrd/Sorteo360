@@ -81,4 +81,46 @@ test.describe('Ruleta de premios en stand (modo mock)', () => {
     await context.setOffline(false)
     await expect(page.getByTestId('stand-offline-banner')).toBeHidden()
   })
+
+  test('cambiar a raspa y gana no gira, y el botón cabe en ventana baja y en móvil', async ({
+    page,
+  }) => {
+    await page.goto('/ruleta/wheel-demo-stand-01')
+    const spinBtn = page.getByTestId('stand-spin-button')
+    await page.getByRole('button', { name: 'Raspa y gana' }).click()
+    await expect(spinBtn).toHaveText(/GIRAR/)
+    await page.getByRole('button', { name: 'Ruleta', exact: true }).click()
+    await expect(spinBtn).toBeEnabled()
+
+    await page.setViewportSize({ width: 1366, height: 650 })
+    await expect(spinBtn).toBeInViewport({ ratio: 1 })
+    const rueda = page.getByTestId('stand-wheel-trigger')
+    await expect(rueda).toBeInViewport({ ratio: 1 })
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(rueda).toBeInViewport({ ratio: 1 })
+    await spinBtn.scrollIntoViewIfNeeded()
+    await expect(spinBtn).toBeInViewport({ ratio: 1 })
+  })
+
+  test('abrir stand solo se habilita cuando está cerrado; lanzar es un botón aparte', async ({
+    page,
+  }) => {
+    await page.goto('/eventos')
+    const href = await page.locator('a[href^="/eventos/"]').first().getAttribute('href')
+    const eventId = href?.split('/eventos/')[1]?.split('?')[0]
+    await page.goto(`/eventos/${eventId}/ruleta`)
+
+    // El evento puede no traer ruleta: se crea una, que nace cerrada.
+    await page.getByRole('button', { name: /Guardar cambios|Crear ruleta/ }).click()
+
+    const abrir = page.getByRole('button', { name: 'Abrir stand' })
+    await expect(page.getByRole('button', { name: 'Lanzar ruleta' })).toBeEnabled()
+    await expect(abrir).toBeEnabled()
+    await abrir.click()
+    await expect(abrir).toBeDisabled()
+    await page.getByRole('button', { name: 'Acciones del stand' }).click()
+    await page.getByRole('button', { name: 'Cerrar stand' }).click()
+    await expect(abrir).toBeEnabled()
+  })
 })

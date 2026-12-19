@@ -109,7 +109,7 @@ export function Modal({
         distance={24}
         duration={200}
         disabled={!animated}
-        className={`w-full max-h-[92dvh] sm:max-h-[90vh] ${sheet ? 'rounded-t-3xl' : 'rounded-t-2xl sm:rounded-2xl'} bg-white shadow-2xl dark:bg-slate-900 dark:border dark:border-slate-800 flex flex-col`}
+        className={`w-full max-h-[92dvh] sm:max-h-[90vh] ${sheet ? 'rounded-t-3xl' : 'rounded-t-2xl sm:rounded-2xl'} bg-white shadow-lg dark:bg-slate-900 dark:border dark:border-slate-800 flex flex-col`}
       >
         {/* Header con Título y Botón Cerrar */}
         <div className="flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/95 rounded-t-2xl shrink-0">

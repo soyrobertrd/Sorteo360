@@ -354,12 +354,12 @@ export function RegistroEventoPublicoModal({
           <div className="rounded-2xl bg-brand-deep p-4 text-white shadow-2xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0 space-y-1">
-                <p className="text-[10px] font-black text-amber-300">Sorteo360</p>
-                <p className="font-sans text-base font-extrabold leading-snug">{evento.name}</p>
+                <p className="text-[10px] font-bold text-amber-300">Sorteo360</p>
+                <p className="font-sans text-base font-bold leading-snug">{evento.name}</p>
               </div>
 
               {isWhitelist && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-amber-400 px-2.5 py-0.5 text-[11px] font-black text-brand-deep">
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-brand-deep">
                   <ShieldCheck size={13} /> {t.exclusiveWhitelist}
                 </span>
               )}
@@ -383,7 +383,7 @@ export function RegistroEventoPublicoModal({
             <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-bold flex items-start gap-3 dark:bg-rose-950 dark:border-rose-900 dark:text-rose-300">
               <AlertTriangle size={20} className="text-rose-600 shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="font-extrabold">Acceso restringido por Whitelist</p>
+                <p className="font-bold">Acceso restringido por Whitelist</p>
                 <p className="font-normal text-rose-700 dark:text-rose-400">{whitelistError}</p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
                   Prueba registrándote con tu correo corporativo
@@ -503,7 +503,7 @@ export function RegistroEventoPublicoModal({
           </div>
 
           <div className="space-y-1">
-            <h2 className="font-sans text-2xl font-black text-slate-900 dark:text-white">
+            <h2 className="font-sans text-2xl font-bold text-slate-900 dark:text-white">
               {t.successTitle}
             </h2>
             <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mx-auto">
@@ -512,13 +512,13 @@ export function RegistroEventoPublicoModal({
           </div>
 
           {/* Tarjeta de Acreditación / Pase QR */}
-          <Card className="max-w-md mx-auto p-6 bg-brand-deep text-white rounded-2xl shadow-xl space-y-4 border-2 border-amber-400/40 relative overflow-hidden">
+          <Card className="max-w-md mx-auto p-6 bg-brand-deep text-white rounded-2xl shadow-lg space-y-4 border-2 border-amber-400/40 relative overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/20 pb-3">
               <div className="text-left">
-                <p className="text-[10px] font-black text-amber-300">SORTEO360</p>
-                <p className="font-extrabold text-sm text-white">{evento.name}</p>
+                <p className="text-[10px] font-bold text-amber-300">SORTEO360</p>
+                <p className="font-bold text-sm text-white">{evento.name}</p>
               </div>
-              <span className="rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-black text-brand-deep">
+              <span className="rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-brand-deep">
                 {t.ticketBadge}
               </span>
             </div>
@@ -531,7 +531,7 @@ export function RegistroEventoPublicoModal({
               <p className="text-xs font-mono font-bold tracking-widest text-amber-300">
                 {regCode}
               </p>
-              <p className="text-base font-extrabold text-white">{nombreCompleto}</p>
+              <p className="text-base font-bold text-white">{nombreCompleto}</p>
               <p className="text-xs text-blue-200">
                 {cargo} · {empresa}
               </p>

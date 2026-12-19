@@ -328,7 +328,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h1 className="font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+              <h1 className="font-sans text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
                 {eventoSeleccionado.name}
               </h1>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
@@ -526,7 +526,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                             return (
                               <span
                                 title={textoAsiento(asiento, configMesas, et)}
-                                className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-black text-brand ring-1 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-900"
+                                className="inline-flex rounded-md bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-brand ring-1 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-900"
                               >
                                 {textoCorto(asiento, et)}
                               </span>
@@ -621,7 +621,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
       {/* Cabecera Principal */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+          <h1 className="font-sans text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             Check-in y Acreditación de Eventos
           </h1>
           <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
@@ -720,7 +720,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                 key: 'checkin',
                 header: 'Check-in',
                 align: 'center',
-                cellClassName: 'font-extrabold text-teal-600 dark:text-teal-400',
+                cellClassName: 'font-bold text-teal-600 dark:text-teal-400',
                 cell: (f) => cifra(f.totalCheckin),
               },
               {
@@ -1000,7 +1000,7 @@ function AsientoAlEscanear({
       <div className="grid grid-cols-2 gap-3 rounded-2xl border-2 border-brand/20 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/40">
         <div>
           <p className="text-[10px] font-bold text-slate-500">{etiquetas.unidad}</p>
-          <p className="text-4xl font-black text-brand dark:text-blue-300">{asiento.mesa}</p>
+          <p className="text-4xl font-bold text-brand dark:text-blue-300">{asiento.mesa}</p>
           {nombreMesa(asiento.mesa) !== `${etiquetas.unidad} ${asiento.mesa}` && (
             <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
               {nombreMesa(asiento.mesa)}
@@ -1009,7 +1009,7 @@ function AsientoAlEscanear({
         </div>
         <div>
           <p className="text-[10px] font-bold text-slate-500">{etiquetas.asiento}</p>
-          <p className="text-4xl font-black text-brand dark:text-blue-300">{asiento.silla}</p>
+          <p className="text-4xl font-bold text-brand dark:text-blue-300">{asiento.silla}</p>
         </div>
       </div>
     )

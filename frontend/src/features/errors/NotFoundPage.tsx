@@ -11,7 +11,7 @@ export function NotFoundPage() {
         <Compass size={30} />
       </div>
       <div className="space-y-1.5">
-        <h1 className="font-sans text-3xl font-black text-slate-900 dark:text-white">404</h1>
+        <h1 className="font-sans text-3xl font-bold text-slate-900 dark:text-white">404</h1>
         <p className="font-sans text-base font-bold text-slate-700 dark:text-slate-300">
           Esta página no existe o fue movida
         </p>

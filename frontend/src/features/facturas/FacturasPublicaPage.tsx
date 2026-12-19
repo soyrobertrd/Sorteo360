@@ -1,3 +1,4 @@
+import { EnlaceNoDisponible } from '@/components/ui/PaginaPublica'
 import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
@@ -73,12 +74,9 @@ export function FacturasPublicaPage() {
   if (info.isLoading) return <p className="p-8 text-center text-sm text-slate-600">Cargando…</p>
   if (!info.data)
     return (
-      <div className="p-8 text-center">
-        <h1 className="text-lg font-semibold text-slate-900">Promoción no disponible</h1>
-        <p className="text-sm text-slate-600">
-          No encontramos una promoción activa en este enlace.
-        </p>
-      </div>
+      <EnlaceNoDisponible titulo="Promoción no disponible">
+        No encontramos una promoción activa en este enlace.
+      </EnlaceNoDisponible>
     )
 
   const promo = info.data
@@ -101,9 +99,7 @@ export function FacturasPublicaPage() {
   return (
     <main className="mx-auto min-h-dvh max-w-md bg-slate-50">
       <header className="bg-brand-deep px-6 py-7 text-white">
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-accent">
-          Promoción
-        </p>
+        <p className="text-xs font-semibold text-brand-accent">Promoción</p>
         <h1 className="mt-2 text-2xl font-bold">{promo.eventName}</h1>
         <p className="mt-2 text-sm">
           {perTicket && `1 boleto por cada ${money(perTicket)} en facturas. `}
@@ -133,7 +129,7 @@ export function FacturasPublicaPage() {
                     )}
                   </div>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${STATUS_CLASS[query.data.status]}`}
+                    className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${STATUS_CLASS[query.data.status]}`}
                   >
                     {STATUS_LABEL[query.data.status]}
                   </span>
@@ -155,7 +151,7 @@ export function FacturasPublicaPage() {
           <button
             type="button"
             onClick={() => setShowForm(true)}
-            className="w-full rounded-full bg-brand py-3 text-sm font-bold text-white"
+            className="w-full rounded-md bg-brand py-3 text-sm font-bold text-white"
           >
             Subir otra factura
           </button>
@@ -215,7 +211,7 @@ export function FacturasPublicaPage() {
             <button
               type="submit"
               disabled={submit.isPending}
-              className="w-full rounded-full bg-brand py-3 text-sm font-bold text-white disabled:opacity-50"
+              className="w-full rounded-md bg-brand py-3 text-sm font-bold text-white disabled:opacity-50"
             >
               {submit.isPending ? 'Enviando…' : 'Enviar factura'}
             </button>

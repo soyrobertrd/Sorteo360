@@ -71,9 +71,10 @@ internal static class WorksheetWidth
             switch (reader.LocalName)
             {
                 case "dimension":
-                    // "A1:XFD5": lo que importa es el extremo derecho.
-                    var range = reader.GetAttribute("ref") ?? string.Empty;
-                    max = Math.Max(max, ColumnOf(range[(range.LastIndexOf(':') + 1)..]));
+                    // "A1:XFD5". Se miran todas las partes: MiniExcel no lee la misma que nosotros
+                    // si hay más de un ":" ("XFD5:A1:A1").
+                    foreach (var part in (reader.GetAttribute("ref") ?? string.Empty).Split(':'))
+                        max = Math.Max(max, ColumnOf(part.TrimStart('$')));
                     break;
 
                 case "row":

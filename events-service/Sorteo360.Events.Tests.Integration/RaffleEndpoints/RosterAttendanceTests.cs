@@ -145,11 +145,21 @@ public sealed class RosterAttendanceTests : IClassFixture<EventsApiDbFactory>
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         var body = (await response.Content.ReadFromJsonAsync<ImportRaffleParticipantsHttpResponse>())!;
         body.Imported.ShouldBe(2);
+        body.Participants.ShouldBeEmpty();
         body.Rejected.ShouldHaveSingleItem().ShouldBe(
             new Sorteo360.Events.Core.DTOs.RaffleParticipantImportRejection(3, "missing_email_and_id"));
-        var pedro = body.Participants.Single(p => p.EmployeeCode == "E-55");
+
+        var paged = await _client.GetFromJsonAsync<Sorteo360.Events.Web.GlobalEndpoints.PagedResponse<RaffleParticipantDto>>(
+            $"{RaffleTestApi.RaffleUrl(eventId)}/participants/paged?search=E-55");
+        var pedro = paged.ShouldNotBeNull().Items.ShouldHaveSingleItem();
+        pedro.EmployeeCode.ShouldBe("E-55");
         pedro.Email.ShouldBeNull();
         pedro.IdentityKey.ShouldBe("id:e-55");
+
+        var masked = await _client.GetFromJsonAsync<Sorteo360.Events.Web.GlobalEndpoints.PagedResponse<RaffleParticipantDto>>(
+            $"{RaffleTestApi.RaffleUrl(eventId)}/participants/paged?checkedIn=false&maskPii=true");
+        var rosa = masked.ShouldNotBeNull().Items.ShouldHaveSingleItem();
+        rosa.Email.ShouldBe("ro***@banreservas.example");
 
         var prize = (await _api.CreatePrizesAsync(eventId, await _api.CreateRoundAsync(eventId)))[0].Id;
         (await _api.StartAsync(eventId)).StatusCode.ShouldBe(HttpStatusCode.OK);

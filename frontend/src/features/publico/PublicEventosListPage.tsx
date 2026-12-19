@@ -53,7 +53,7 @@ export function PublicEventosListPage() {
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
         <div>
-          <h1 className="text-3xl font-black tracking-tight sm:text-5xl">Próximos eventos</h1>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">Próximos eventos</h1>
           <p className="mt-3 text-lg text-muted-foreground">
             Consulta los eventos abiertos y regístrate en los que te interesen.
           </p>
@@ -72,7 +72,7 @@ export function PublicEventosListPage() {
               aria-label="Buscar por nombre de evento o ciudad"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full rounded-full border border-border bg-card py-3 pr-4 pl-11 text-sm focus:border-brand focus:outline-none"
+              className="w-full rounded-md border border-border bg-card py-3 pr-4 pl-11 text-sm focus:border-brand focus:outline-none"
             />
           </div>
 
@@ -81,7 +81,7 @@ export function PublicEventosListPage() {
               aria-label="Tipo de evento"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              className="w-full rounded-full border border-border bg-card px-4 py-3 text-sm focus:border-brand focus:outline-none"
+              className="w-full rounded-md border border-border bg-card px-4 py-3 text-sm focus:border-brand focus:outline-none"
             >
               <option value="">Todos los tipos de eventos</option>
               {EVENTO_TYPES.map((t) => (
@@ -116,10 +116,10 @@ export function PublicEventosListPage() {
                       className="h-32 w-full object-cover sm:h-auto sm:w-48"
                     />
                     <div className="flex-1 p-5">
-                      <span className="inline-block rounded-full border border-brand px-3 py-0.5 text-xs font-bold text-brand dark:border-brand-accent dark:text-brand-accent">
+                      <span className="inline-block rounded-md border border-brand px-3 py-0.5 text-xs font-bold text-brand dark:border-brand-accent dark:text-brand-accent">
                         {eventoTypeLabel[evento.type]}
                       </span>
-                      <h2 className="mt-2 text-xl font-black tracking-tight">{evento.name}</h2>
+                      <h2 className="mt-2 text-xl font-bold tracking-tight">{evento.name}</h2>
                       <p className="mt-1 text-sm text-muted-foreground">
                         {formatDateRange(evento.startDate, evento.endDate)}
                       </p>
@@ -132,13 +132,13 @@ export function PublicEventosListPage() {
                       </p>
                     </div>
                     <div className="flex items-center justify-between gap-2 border-t-2 border-dashed border-border p-5 sm:w-44 sm:flex-col sm:justify-center sm:border-t-0 sm:border-l-2">
-                      <span aria-hidden className="text-4xl font-black">
+                      <span aria-hidden className="text-4xl font-bold">
                         {inicio.getDate()}
                       </span>
                       <span aria-hidden className="text-sm text-muted-foreground">
                         {inicio.toLocaleDateString('es-DO', { month: 'short', year: 'numeric' })}
                       </span>
-                      <span className="rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-(--brand-primary-contrast)">
+                      <span className="rounded-md bg-brand px-4 py-1.5 text-xs font-bold text-(--brand-primary-contrast)">
                         Ver detalle
                       </span>
                     </div>

@@ -124,7 +124,7 @@ export function RuletaLibre() {
             </Button>
           )}
         </div>
-        <p role="status" className="text-2xl font-black break-words">
+        <p role="status" className="text-2xl font-bold break-words">
           {salio && `Salió: ${salio}`}
         </p>
         {historial.length > 0 && (

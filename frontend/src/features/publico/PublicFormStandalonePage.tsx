@@ -140,10 +140,10 @@ export function PublicFormStandalonePage() {
     <PantallaPartida
       contexto={
         <>
-          <p className="inline-block rounded-full border border-brand-accent px-3 py-1 text-xs font-bold text-brand-accent">
+          <p className="inline-block rounded-md border border-brand-accent px-3 py-1 text-xs font-bold text-brand-accent">
             Formulario de registro
           </p>
-          <h1 className="mt-4 text-3xl font-black tracking-tight text-balance lg:text-4xl">
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance lg:text-4xl">
             {evento?.name || 'Actualización de Datos & Registro'}
           </h1>
           <p className="mt-4 leading-relaxed text-white/80">
@@ -174,7 +174,7 @@ export function PublicFormStandalonePage() {
             {/* Formulario */}
             <form
               onSubmit={handleSubmit}
-              className="bg-card border border-border p-6 sm:p-8 rounded-2xl shadow-xl space-y-5"
+              className="bg-card border border-border p-6 sm:p-8 rounded-2xl shadow-lg space-y-5"
             >
               <h2 className="text-base font-bold border-b border-border pb-3 flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-brand" />
@@ -361,26 +361,26 @@ export function PublicFormStandalonePage() {
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-2xl font-black">Registro confirmado</h2>
+              <h2 className="text-2xl font-bold">Registro confirmado</h2>
               <p className="text-xs text-muted-foreground max-w-md mx-auto">
                 Su registro quedó guardado. Ya puede descargar su pase de acceso.
               </p>
             </div>
 
             {/* Credencial Digital */}
-            <div className="max-w-md mx-auto bg-white text-slate-900 p-6 rounded-2xl shadow-xl border-4 border-brand-deep text-left space-y-4">
+            <div className="max-w-md mx-auto bg-white text-slate-900 p-6 rounded-2xl shadow-lg border-4 border-brand-deep text-left space-y-4">
               <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                 <div>
-                  <span className="text-xs font-black text-brand-deep">SORTEO360</span>
+                  <span className="text-xs font-bold text-brand-deep">SORTEO360</span>
                 </div>
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                <span className="px-2 py-0.5 rounded-md text-[9px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
                   PASE DE ACCESO
                 </span>
               </div>
 
               <div>
                 <span className="text-[10px] text-slate-400 font-bold block">Acreditado(a)</span>
-                <p className="text-lg font-black text-brand-deep">{nombreCompleto}</p>
+                <p className="text-lg font-bold text-brand-deep">{nombreCompleto}</p>
                 <p className="text-xs font-semibold text-slate-600">
                   {cargo || 'Representante'} • {empresa}
                 </p>

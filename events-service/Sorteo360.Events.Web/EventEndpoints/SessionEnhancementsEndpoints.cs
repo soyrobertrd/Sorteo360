@@ -126,6 +126,7 @@ public sealed class SessionEnhancementsEndpoints : IEndpoint
         Guid sessionId,
         [FromBody] CancelWithReasonRequest request,
         ISessionRepository sessions,
+        IRaffleParticipantRepository participants,
         IModalityStateStore store,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -135,21 +136,27 @@ public sealed class SessionEnhancementsEndpoints : IEndpoint
             return reason.Error.ToProblem();
 
         var notFound = new BaseError(
-            "No hay una inscripción con ese correo o ID en la sesión.", "REGISTRATION_NOT_FOUND", ErrorKind.NotFound);
+            "No hay una inscripción con ese código QR en la sesión.", "REGISTRATION_NOT_FOUND", ErrorKind.NotFound);
         if (string.IsNullOrWhiteSpace(request.IdOrEmail))
             return notFound.ToProblem();
 
         var roster = await sessions.RosterOfAsync(eventId, anonymous: true, cancellationToken);
         if (roster.IsFailure || !roster.Value.HasValue)
             return notFound.ToProblem();
-        var person = await sessions.FindPersonAsync(roster.Value.Value, request.IdOrEmail.Trim(), cancellationToken);
-        if (person.IsFailure || !person.Value.HasValue)
+        // Ruta anónima: solo el código QR de la persona la identifica, y solo en sesiones de inscripción pública.
+        var code = request.IdOrEmail.Trim();
+        var person = await participants.FindByLookupAsync(roster.Value.Value, code, cancellationToken, bypassAccountFilter: true);
+        if (person.IsFailure || !person.Value.HasValue
+            || !string.Equals(person.Value.Value.QrCode, code, StringComparison.OrdinalIgnoreCase))
+            return notFound.ToProblem();
+        var all = await sessions.ListAsync(roster.Value.Value, cancellationToken);
+        if (all.IsFailure || !all.Value.Any(s => s.Session.Id == sessionId && s.Session.PublicRegistration))
             return notFound.ToProblem();
 
         var now = clock.GetUtcNow();
         // Se saca primero a la persona; la lista de espera solo avanza si de verdad se liberó un lugar.
         var removed = await sessions.UnregisterAsync(
-            roster.Value.Value, sessionId, person.Value.Value, now, cancellationToken);
+            roster.Value.Value, sessionId, person.Value.Value.Id, now, cancellationToken);
         if (removed.IsFailure)
             return removed.Error.ToProblem();
         if (!removed.Value)

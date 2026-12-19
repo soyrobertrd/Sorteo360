@@ -21,6 +21,14 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
     /// <summary>Un campo de texto del formulario. Holgado: recorta un pegado, no un nombre.</summary>
     private const int TextMaximumLength = 200;
 
+    // El nombre sale en el saludo del correo: sin esto, cualquiera manda un enlace desde la plataforma.
+    private static bool IsNotALink(string? name) =>
+        name is null
+        || (!name.Contains("://", StringComparison.Ordinal)
+            && !name.Contains("www.", StringComparison.OrdinalIgnoreCase)
+            && !name.Contains('@')
+            && !name.Any(char.IsControl));
+
     public RegisterRequestValidator()
     {
         RuleFor(x => x.EventId)
@@ -31,11 +39,13 @@ public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest
 
         RuleFor(x => x.FirstName)
             .NotEmpty().WithMessage(ValidationMessages.Required)
-            .MaximumLength(TextMaximumLength).WithMessage(ValidationMessages.MaximumLength);
+            .MaximumLength(TextMaximumLength).WithMessage(ValidationMessages.MaximumLength)
+            .Must(IsNotALink).WithMessage("No se admiten enlaces ni direcciones en el nombre.");
 
         RuleFor(x => x.LastName)
             .NotEmpty().WithMessage(ValidationMessages.Required)
-            .MaximumLength(TextMaximumLength).WithMessage(ValidationMessages.MaximumLength);
+            .MaximumLength(TextMaximumLength).WithMessage(ValidationMessages.MaximumLength)
+            .Must(IsNotALink).WithMessage("No se admiten enlaces ni direcciones en el nombre.");
 
         // La misma regla de forma que usan la carga de listas y la entrega de un lote, no una
         // copia suya: una dirección aceptada por una y rechazada por otra es cómo alguien se

@@ -63,7 +63,7 @@ export function EventoStatusBadge({ status }: { status: EventoStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-md border px-2.5 py-0.5 font-sans text-[10px] font-extrabold ',
+        'inline-flex items-center rounded-md border px-2.5 py-0.5 font-sans text-[10px] font-bold ',
         colorMap[status] || 'border-slate-200 bg-slate-100 text-slate-700',
       )}
     >

@@ -51,7 +51,7 @@ export function UsuariosPage() {
       <Breadcrumbs items={[{ label: 'Administración', to: '/admin' }, { label: 'Usuarios' }]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2.5 font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+          <h1 className="flex items-center gap-2.5 font-sans text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             <Users className="h-7 w-7 text-brand-deep dark:text-blue-400" />
             <span>Usuarios</span>
           </h1>

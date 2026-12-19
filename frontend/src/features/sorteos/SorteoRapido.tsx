@@ -253,7 +253,7 @@ export function SorteoRapido() {
               <h2
                 ref={titulo}
                 tabIndex={-1}
-                className="text-2xl font-black tracking-tight lg:text-lg"
+                className="text-2xl font-bold tracking-tight lg:text-lg"
               >
                 Resultado del sorteo
               </h2>
@@ -265,7 +265,7 @@ export function SorteoRapido() {
                   >
                     <span
                       aria-hidden
-                      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-black text-white"
+                      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-bold text-white"
                     >
                       {i + 1}
                     </span>
@@ -273,7 +273,7 @@ export function SorteoRapido() {
                       <p className="text-xs font-semibold break-words text-muted-foreground">
                         {w.prize}
                       </p>
-                      <p className="mt-0.5 text-2xl font-black break-words">{w.winner}</p>
+                      <p className="mt-0.5 text-2xl font-bold break-words">{w.winner}</p>
                     </div>
                   </li>
                 ))}

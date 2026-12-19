@@ -66,7 +66,7 @@ export function SolicitudesDemoPage() {
         items={[{ label: 'Administración', to: '/admin' }, { label: 'Solicitudes de demo' }]}
       />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="flex items-center gap-2.5 font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+        <h1 className="flex items-center gap-2.5 font-sans text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
           <Inbox className="h-7 w-7 text-brand" aria-hidden /> Solicitudes de demo
         </h1>
         <Button type="button" variant="outline" disabled={filas.length === 0} onClick={exportar}>

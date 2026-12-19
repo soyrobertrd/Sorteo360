@@ -617,10 +617,12 @@ export function useSetRaffleParticipantCheckIn(eventId: string) {
     mutationFn: ({
       registrationIdOrCode,
       checkedIn,
+      idempotencyKey,
     }: {
       registrationIdOrCode: string
       checkedIn: boolean
-    }) => api.setRaffleParticipantCheckIn(eventId, registrationIdOrCode, checkedIn),
+      idempotencyKey?: string
+    }) => api.setRaffleParticipantCheckIn(eventId, registrationIdOrCode, checkedIn, idempotencyKey),
     onSettled: invalidate,
   })
 }

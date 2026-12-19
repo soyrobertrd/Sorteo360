@@ -46,7 +46,7 @@ type Ocupante = (mesa: number, silla: number) => Invitado | null
 export function Escenario({ texto, children }: { texto: string; children?: ReactNode }) {
   return (
     <div className="mx-auto mb-5 flex w-3/4 flex-col items-center gap-2 rounded-b-3xl bg-slate-800 px-4 py-2 text-white dark:bg-slate-700">
-      <span className="text-[10px] font-black ">{texto}</span>
+      <span className="text-[10px] font-bold ">{texto}</span>
       {children}
     </div>
   )
@@ -400,10 +400,10 @@ export function OcupantesMesa({
             style={{ left: pos.left, top: pos.top }}
             onMouseEnter={() => setEncima(true)}
             onMouseLeave={() => setEncima(false)}
-            className="fixed z-[60] w-64 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xl dark:border-slate-700 dark:bg-slate-900"
+            className="fixed z-[60] w-64 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-lg dark:border-slate-700 dark:bg-slate-900"
           >
             <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="truncate text-xs font-black text-slate-900 dark:text-white">{titulo}</p>
+              <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{titulo}</p>
               <span className="shrink-0 text-[10px] font-bold text-slate-500">
                 {sentados.length}/{sillas}
               </span>
@@ -489,7 +489,7 @@ export function EsquemaMesas({
                     : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900'
                 }`}
               >
-                <span className="max-w-[90px] truncate text-[10px] font-black text-slate-800 dark:text-slate-100">
+                <span className="max-w-[90px] truncate text-[10px] font-bold text-slate-800 dark:text-slate-100">
                   {nombreDeMesa(config, mesa, et)}
                 </span>
                 <span className="text-[10px] font-bold text-slate-500">

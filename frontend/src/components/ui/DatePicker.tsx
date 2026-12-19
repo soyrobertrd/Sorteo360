@@ -668,7 +668,7 @@ export function DatePicker({
                             )
                           : today
                             ? cn(
-                                'border border-brand-deep text-brand-deep font-extrabold dark:border-blue-400 dark:text-blue-400',
+                                'border border-brand-deep text-brand-deep font-bold dark:border-blue-400 dark:text-blue-400',
                                 todayDayClassName,
                               )
                             : 'text-slate-800 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800',

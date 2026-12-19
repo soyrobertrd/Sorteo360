@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.DTOs;
 using Sorteo360.Events.Core.Events;
+using Sorteo360.Events.Core.FeatureSwitches;
+using Sorteo360.Events.Core.Modalities;
+using Sorteo360.Events.Web.FeatureSwitchEndpoints;
 using Sorteo360.Events.Core.Identity;
 using Sorteo360.Events.Core.Referrals;
 using Sorteo360.Events.Web.Configuration;
@@ -47,6 +50,8 @@ public sealed class ReferralEndpoints : IEndpoint
         IEventRepository events,
         EventReadScope readScope,
         IRaffleParticipantRepository participants,
+        IFeatureSwitchRepository switches,
+        IModalityStateStore store,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -74,6 +79,9 @@ public sealed class ReferralEndpoints : IEndpoint
         {
             return new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
         }
+
+        if (!await DinamicasSwitchFilter.IsEnabledAsync(switches, store, item.AccountId, cancellationToken))
+            return new BaseError("El evento no existe.", "EVENT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
 
         var referrerLookup = await participants.FindByLookupAsync(
             eventId,
@@ -131,7 +139,8 @@ public sealed class ReferralEndpoints : IEndpoint
             source: "referred",
             now: clock.GetUtcNow(),
             cancellationToken: cancellationToken,
-            bypassAccountFilter: true);
+            bypassAccountFilter: true,
+            preserveExisting: true);
 
         if (import.IsFailure)
             return import.Error.ToProblem();
@@ -183,7 +192,10 @@ public sealed class ReferralEndpoints : IEndpoint
 
         return Results.Ok(new RegisterReferralResponse(
             EventId: eventId,
-            ReferrerName: referrer.FullName,
+            // El nombre solo se devuelve a quien presenta el código QR; un correo o un ID se adivinan.
+            ReferrerName: string.Equals(referrer.QrCode, request.ReferrerCode.Trim(), StringComparison.OrdinalIgnoreCase)
+                ? referrer.FullName
+                : string.Empty,
             BonusTicketsAwarded: bonus,
             ReferrerTotalTickets: newTotal));
     }

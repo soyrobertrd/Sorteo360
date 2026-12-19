@@ -26,26 +26,45 @@ export function DinamicasAvanzadasPanel({
 
   // Estados de formularios por modalidad
   // #1 Antigüedad & KPI
-  const [tenureCsv, setTenureCsv] = useState('Ana Pérez, ana@empresa.com, EMP-01, Finanzas, 6, 1.5, si\nLuis Gómez, luis@empresa.com, EMP-02, Tecnología, 2, 1.0, si')
+  const [tenureCsv, setTenureCsv] = useState(
+    'Ana Pérez, ana@empresa.com, EMP-01, Finanzas, 6, 1.5, si\nLuis Gómez, luis@empresa.com, EMP-02, Tecnología, 2, 1.0, si',
+  )
   // #2 Pasaporte de stands
-  const [stationsText, setStationsText] = useState('stand-1: Stand Principal\nstand-2: Zona Innovación\nstand-3: Patrocinador Oro')
+  const [stationsText, setStationsText] = useState(() =>
+    // Códigos al azar: "stand-1" se adivina sin visitar el stand.
+    ['Stand Principal', 'Zona Innovación', 'Patrocinador Oro']
+      .map((name) => `${crypto.randomUUID().slice(0, 6).toUpperCase()}: ${name}`)
+      .join('\n'),
+  )
   const [minStations, setMinStations] = useState('2')
   // #3 Beneficios no monetarios (Perks)
-  const [perksText, setPerksText] = useState('parqueo-vip | Parqueo VIP Mensual | 2 | SDQ\ndia-libre | Día Libre Extra | 3 |')
-  const [applicantsText, setApplicantsText] = useState('Ana Pérez | SDQ\nLuis Gómez | SDQ\nMaría Cruz | STI')
-  const [perksResult, setPerksResult] = useState<{ perkName: string; winnerName: string; isAlternate: boolean }[]>([])
+  const [perksText, setPerksText] = useState(
+    'parqueo-vip | Parqueo VIP Mensual | 2 | SDQ\ndia-libre | Día Libre Extra | 3 |',
+  )
+  const [applicantsText, setApplicantsText] = useState(
+    'Ana Pérez | SDQ\nLuis Gómez | SDQ\nMaría Cruz | STI',
+  )
+  const [perksResult, setPerksResult] = useState<
+    { perkName: string; winnerName: string; isAlternate: boolean }[]
+  >([])
   // #4 Trivia rápida Kahoot & #15 Angelito
   const [liveTriviaTitle, setLiveTriviaTitle] = useState('Trivia Corporativa en Vivo')
   const [liveTriviaPrompt, setLiveTriviaPrompt] = useState('¿Cuál es nuestro valor principal?')
-  const [liveTriviaOpts, setLiveTriviaOpts] = useState('Integridad\nInnovación\nExcelencia\nColaboración')
+  const [liveTriviaOpts, setLiveTriviaOpts] = useState(
+    'Integridad\nInnovación\nExcelencia\nColaboración',
+  )
   const [liveTriviaCorrect, setLiveTriviaCorrect] = useState('0')
   const [santaTitle, setSantaTitle] = useState('Angelito Corporativo')
   const [santaBudget, setSantaBudget] = useState('RD$1,500')
-  const [santaList, setSantaList] = useState('Ana Pérez | ana@empresa.com | Libro o café\nLuis Gómez | luis@empresa.com | Audífonos\nMaría Cruz | maria@empresa.com | Termo térmico')
+  const [santaList, setSantaList] = useState(
+    'Ana Pérez | ana@empresa.com | Libro o café\nLuis Gómez | luis@empresa.com | Audífonos\nMaría Cruz | maria@empresa.com | Termo térmico',
+  )
   const [santaLinks, setSantaLinks] = useState<{ giverName: string; revealPath: string }[]>([])
 
   // #5 Álbum, #6 Jackpot, #7 PINs, #8 Multiplicadores BIN/SKU
-  const [albumText, setAlbumText] = useState('P1: Pieza Oro\nP2: Pieza Plata\nP3: Pieza Bronce\nP4: Pieza Diamante')
+  const [albumText, setAlbumText] = useState(
+    'P1: Pieza Oro\nP2: Pieza Plata\nP3: Pieza Bronce\nP4: Pieza Diamante',
+  )
   const [jackpotBase, setJackpotBase] = useState('50000')
   const [jackpotRollover, setJackpotRollover] = useState('25000')
   const [jackpotCurrent, setJackpotCurrent] = useState<string | null>(null)
@@ -58,14 +77,22 @@ export function DinamicasAvanzadasPanel({
   const [sponsorSkus, setSponsorSkus] = useState('SKU-PATROCINADOR-1, SKU-CAFE')
 
   // #9 NPS, #10 Quiniela, #11 Geocerca, S11 Multi-red
-  const [npsSummary, setNpsSummary] = useState<{ totalResponses: number; npsScore: number; averageScore: number } | null>(null)
+  const [npsSummary, setNpsSummary] = useState<{
+    totalResponses: number
+    npsScore: number
+    averageScore: number
+  } | null>(null)
   const [pickemTitle, setPickemTitle] = useState('Quiniela Oficial')
-  const [pickemMatches, setPickemMatches] = useState('M1 | Final Juego 1 | Tigres, Águilas | 3\nM2 | Final Juego 2 | Tigres, Águilas | 3')
+  const [pickemMatches, setPickemMatches] = useState(
+    'M1 | Final Juego 1 | Tigres, Águilas | 3\nM2 | Final Juego 2 | Tigres, Águilas | 3',
+  )
   const [geoLat, setGeoLat] = useState('18.4861')
   const [geoLng, setGeoLng] = useState('-69.9312')
   const [geoRadius, setGeoRadius] = useState('250')
   const [geoToken, setGeoToken] = useState<string | null>(null)
-  const [socialLines, setSocialLines] = useState('instagram | @ana_rd | Participando #Sorteo360 @amigo1 @amigo2\nyoutube | @luis_yt | Excelente sorteo #Sorteo360 @amigo1 @amigo2')
+  const [socialLines, setSocialLines] = useState(
+    'instagram | @ana_rd | Participando #Sorteo360 @amigo1 @amigo2\nyoutube | @luis_yt | Excelente sorteo #Sorteo360 @amigo1 @amigo2',
+  )
   const [socialKeyword, setSocialKeyword] = useState('#Sorteo360')
 
   // #12 Fuerza de ventas, #13 Subasta Urnas, S16 Talonario y Bingo
@@ -73,21 +100,36 @@ export function DinamicasAvanzadasPanel({
   const [sellerName, setSellerName] = useState('Carlos Méndez')
   const [sellerZone, setSellerZone] = useState('Zona Norte')
   const [sellerUnits, setSellerUnits] = useState('15')
-  const [basketsText, setBasketsText] = useState('urna-carro | Vehículo 0 km | Gran urna principal\nurna-viaje | Fin de Semana Resort | Todo incluido para 2\nurna-tech | MacBook Pro | Edición corporativa')
+  const [basketsText, setBasketsText] = useState(
+    'urna-carro | Vehículo 0 km | Gran urna principal\nurna-viaje | Fin de Semana Resort | Todo incluido para 2\nurna-tech | MacBook Pro | Edición corporativa',
+  )
   const [basketIdToDraw, setBasketIdToDraw] = useState('urna-carro')
   const [basketWinner, setBasketWinner] = useState<string | null>(null)
   const [bingoBall, setBingoBall] = useState<string | null>(null)
   const [bingoHistory, setBingoHistory] = useState<string[]>([])
   const [ticketBookSize, setTicketBookSize] = useState('100')
-  const [ticketBookSlots, setTicketBookSlots] = useState<{ number: number; state: string; buyerName?: string | null }[]>([])
+  const [ticketBookSlots, setTicketBookSlots] = useState<
+    { number: number; state: string; buyerName?: string | null }[]
+  >([])
 
   // Auditoría: Huella SHA-256, Bases Legales, Contingencia Offline y Patrocinadores
-  const [sha256Info, setSha256Info] = useState<{ sha256: string; participantCount: number; totalTickets: number } | null>(null)
+  const [sha256Info, setSha256Info] = useState<{
+    sha256: string
+    participantCount: number
+    totalTickets: number
+  } | null>(null)
   const [termsOrg, setTermsOrg] = useState('Organizador Oficial')
   const [termsPromo, setTermsPromo] = useState('Gran Sorteo 2027')
   const [termsOutput, setTermsOutput] = useState<string | null>(null)
-  const [sponsorStats, setSponsorStats] = useState<{ totalParticipants: number; checkedInParticipants: number; totalTickets: number; drawnPrizes: number } | null>(null)
-  const [npsPrompt, setNpsPrompt] = useState('¿Qué tan probable es que nos recomiendes a un amigo o colega?')
+  const [sponsorStats, setSponsorStats] = useState<{
+    totalParticipants: number
+    checkedInParticipants: number
+    totalTickets: number
+    drawnPrizes: number
+  } | null>(null)
+  const [npsPrompt, setNpsPrompt] = useState(
+    '¿Qué tan probable es que nos recomiendes a un amigo o colega?',
+  )
 
   const publicPortalUrl = `${window.location.origin}/dinamicas/${eventId}`
 
@@ -115,8 +157,14 @@ export function DinamicasAvanzadasPanel({
             Portal público de dinámicas para participantes
           </h3>
           <p className="text-xs text-slate-500 break-all">
-            Pasaporte QR, Trivia en vivo, Álbum, Canje PIN, Encuesta NPS, Quiniela, Geocerca y Subasta de boletos:{' '}
-            <a href={publicPortalUrl} target="_blank" rel="noreferrer" className="font-semibold text-brand underline">
+            Pasaporte QR, Trivia en vivo, Álbum, Canje PIN, Encuesta NPS, Quiniela, Geocerca y
+            Subasta de boletos:{' '}
+            <a
+              href={publicPortalUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold text-brand underline"
+            >
               {publicPortalUrl}
             </a>
           </p>
@@ -171,9 +219,15 @@ export function DinamicasAvanzadasPanel({
           <Card className="space-y-3 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
             <h4 className="text-sm font-bold">1. Ponderación por antigüedad y KPI</h4>
             <p className="text-xs text-slate-500">
-              Formato por línea: <code>Nombre, correo, código, depto, años, multiplicadorKPI, compliance(si/no)</code>
+              Formato por línea:{' '}
+              <code>Nombre, correo, código, depto, años, multiplicadorKPI, compliance(si/no)</code>
             </p>
-            <TextArea rows={4} value={tenureCsv} onChange={(e) => setTenureCsv(e.target.value)} disabled={!canEdit} />
+            <TextArea
+              rows={4}
+              value={tenureCsv}
+              onChange={(e) => setTenureCsv(e.target.value)}
+              disabled={!canEdit}
+            />
             <div className="flex gap-2">
               <Button
                 type="button"
@@ -184,7 +238,9 @@ export function DinamicasAvanzadasPanel({
                   run(async () => {
                     const parsed = parseTenureLines(tenureCsv)
                     const res = await dinamicasApi.importTenureKpi(eventId, parsed, true)
-                    setNotice(`Simulación: ${parsed.length} empleados generarían ${res.totalTickets} boletos ponderados.`)
+                    setNotice(
+                      `Simulación: ${parsed.length} empleados generarían ${res.totalTickets} boletos ponderados.`,
+                    )
                   })
                 }
               >
@@ -198,7 +254,9 @@ export function DinamicasAvanzadasPanel({
                   run(async () => {
                     const parsed = parseTenureLines(tenureCsv)
                     const res = await dinamicasApi.importTenureKpi(eventId, parsed, false)
-                    setNotice(`Importados al padrón con ${res.totalTickets} boletos ponderados por antigüedad/KPI.`)
+                    setNotice(
+                      `Importados al padrón con ${res.totalTickets} boletos ponderados por antigüedad/KPI.`,
+                    )
                   })
                 }
               >
@@ -210,11 +268,22 @@ export function DinamicasAvanzadasPanel({
           {/* #2 Pasaporte de stands */}
           <Card className="space-y-3 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
             <h4 className="text-sm font-bold">2. Pasaporte de stands (Scavenger Hunt)</h4>
-            <Field label="Estaciones (id: Nombre)">
-              <TextArea rows={3} value={stationsText} onChange={(e) => setStationsText(e.target.value)} disabled={!canEdit} />
+            <Field label="Estaciones (código: Nombre). Pon cada código solo en su stand.">
+              <TextArea
+                rows={3}
+                value={stationsText}
+                onChange={(e) => setStationsText(e.target.value)}
+                disabled={!canEdit}
+              />
             </Field>
-            <Field label="Mínimo de estaciones para desbloquear sorteo">
-              <TextInput type="number" min={1} value={minStations} onChange={(e) => setMinStations(e.target.value)} disabled={!canEdit} />
+            <Field label="Mínimo de estaciones para entrar al sorteo">
+              <TextInput
+                type="number"
+                min={1}
+                value={minStations}
+                onChange={(e) => setMinStations(e.target.value)}
+                disabled={!canEdit}
+              />
             </Field>
             <Button
               type="button"
@@ -230,8 +299,14 @@ export function DinamicasAvanzadasPanel({
                       const [id, ...rest] = l.split(':')
                       return { id: id.trim(), name: rest.join(':').trim() || id.trim() }
                     })
-                  const res = await dinamicasApi.configurePassport(eventId, stations, Number(minStations) || 1)
-                  setNotice(`Pasaporte activo con ${res.stations.length} stands (mínimo ${res.minStationsRequired} para entrar al sorteo).`)
+                  const res = await dinamicasApi.configurePassport(
+                    eventId,
+                    stations,
+                    Number(minStations) || 1,
+                  )
+                  setNotice(
+                    `Pasaporte activo con ${res.stations.length} stands (mínimo ${res.minStationsRequired} para entrar al sorteo).`,
+                  )
                 })
               }
             >
@@ -243,10 +318,20 @@ export function DinamicasAvanzadasPanel({
           <Card className="space-y-3 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
             <h4 className="text-sm font-bold">3. Sorteo de beneficios no monetarios (Perks)</h4>
             <Field label="Beneficios (id | Nombre | Cupo | Sede opcional)">
-              <TextArea rows={2} disabled={!canEdit} value={perksText} onChange={(e) => setPerksText(e.target.value)} />
+              <TextArea
+                rows={2}
+                disabled={!canEdit}
+                value={perksText}
+                onChange={(e) => setPerksText(e.target.value)}
+              />
             </Field>
             <Field label="Postulantes (Nombre | Sede)">
-              <TextArea rows={3} disabled={!canEdit} value={applicantsText} onChange={(e) => setApplicantsText(e.target.value)} />
+              <TextArea
+                rows={3}
+                disabled={!canEdit}
+                value={applicantsText}
+                onChange={(e) => setApplicantsText(e.target.value)}
+              />
             </Field>
             <Button
               type="button"
@@ -258,15 +343,27 @@ export function DinamicasAvanzadasPanel({
                     .split('\n')
                     .map((l) => l.split('|').map((s) => s.trim()))
                     .filter((p) => p.length >= 3)
-                    .map(([id, name, quota, branch]) => ({ id, name, quota: Number(quota) || 1, branch: branch || null, alternates: 1 }))
+                    .map(([id, name, quota, branch]) => ({
+                      id,
+                      name,
+                      quota: Number(quota) || 1,
+                      branch: branch || null,
+                      alternates: 1,
+                    }))
                   const applicants = applicantsText
                     .split('\n')
                     .map((l) => l.split('|').map((s) => s.trim()))
                     .filter((a) => a[0])
-                    .map(([fullName, branch], i) => ({ key: `emp-${i}`, fullName, branch: branch || undefined }))
+                    .map(([fullName, branch], i) => ({
+                      key: `emp-${i}`,
+                      fullName,
+                      branch: branch || undefined,
+                    }))
                   const res = await dinamicasApi.drawPerks(eventId, perks, applicants)
                   setPerksResult(res.winners)
-                  setNotice(`Beneficios sorteados: ${res.primaryWinnersCount} titulares y ${res.alternatesCount} suplentes.`)
+                  setNotice(
+                    `Beneficios sorteados: ${res.primaryWinnersCount} titulares y ${res.alternatesCount} suplentes.`,
+                  )
                 })
               }
             >
@@ -276,7 +373,8 @@ export function DinamicasAvanzadasPanel({
               <ul className="space-y-1 rounded-lg bg-slate-50 p-2.5 text-xs dark:bg-slate-900">
                 {perksResult.map((w, i) => (
                   <li key={i}>
-                    <strong>{w.perkName}:</strong> {w.winnerName} {w.isAlternate ? '(Suplente)' : ''}
+                    <strong>{w.perkName}:</strong> {w.winnerName}{' '}
+                    {w.isAlternate ? '(Suplente)' : ''}
                   </li>
                 ))}
               </ul>
@@ -288,17 +386,37 @@ export function DinamicasAvanzadasPanel({
             <h4 className="text-sm font-bold">4. Trivia rápida en vivo (tipo Kahoot) y Angelito</h4>
             <div className="grid gap-2 sm:grid-cols-2">
               <Field label="Título de trivia">
-                <TextInput disabled={!canEdit} value={liveTriviaTitle} onChange={(e) => setLiveTriviaTitle(e.target.value)} />
+                <TextInput
+                  disabled={!canEdit}
+                  value={liveTriviaTitle}
+                  onChange={(e) => setLiveTriviaTitle(e.target.value)}
+                />
               </Field>
               <Field label="Índice opción correcta (0-3)">
-                <TextInput type="number" min={0} max={3} disabled={!canEdit} value={liveTriviaCorrect} onChange={(e) => setLiveTriviaCorrect(e.target.value)} />
+                <TextInput
+                  type="number"
+                  min={0}
+                  max={3}
+                  disabled={!canEdit}
+                  value={liveTriviaCorrect}
+                  onChange={(e) => setLiveTriviaCorrect(e.target.value)}
+                />
               </Field>
             </div>
             <Field label="Pregunta">
-              <TextInput disabled={!canEdit} value={liveTriviaPrompt} onChange={(e) => setLiveTriviaPrompt(e.target.value)} />
+              <TextInput
+                disabled={!canEdit}
+                value={liveTriviaPrompt}
+                onChange={(e) => setLiveTriviaPrompt(e.target.value)}
+              />
             </Field>
             <Field label="Opciones (una por línea)">
-              <TextArea rows={3} disabled={!canEdit} value={liveTriviaOpts} onChange={(e) => setLiveTriviaOpts(e.target.value)} />
+              <TextArea
+                rows={3}
+                disabled={!canEdit}
+                value={liveTriviaOpts}
+                onChange={(e) => setLiveTriviaOpts(e.target.value)}
+              />
             </Field>
             <Button
               type="button"
@@ -306,9 +424,18 @@ export function DinamicasAvanzadasPanel({
               disabled={!canEdit || busy}
               onClick={() =>
                 run(async () => {
-                  const options = liveTriviaOpts.split('\n').map((s) => s.trim()).filter(Boolean)
+                  const options = liveTriviaOpts
+                    .split('\n')
+                    .map((s) => s.trim())
+                    .filter(Boolean)
                   await dinamicasApi.configureLiveTrivia(eventId, liveTriviaTitle, [
-                    { id: 'q1', prompt: liveTriviaPrompt, options, correctOptionIndex: Number(liveTriviaCorrect) || 0, timeLimitMs: 20000 },
+                    {
+                      id: 'q1',
+                      prompt: liveTriviaPrompt,
+                      options,
+                      correctOptionIndex: Number(liveTriviaCorrect) || 0,
+                      timeLimitMs: 20000,
+                    },
                   ])
                   setNotice('Trivia en vivo publicada en el portal de participantes.')
                 })
@@ -341,9 +468,15 @@ export function DinamicasAvanzadasPanel({
                     .map((l) => l.split('|').map((s) => s.trim()))
                     .filter((a) => a[0])
                     .map(([name, email, wishlist]) => ({ name, email, wishlist }))
-                  const res = await dinamicasApi.createSecretSanta(eventId, { title: santaTitle, budget: santaBudget, participants })
+                  const res = await dinamicasApi.createSecretSanta(eventId, {
+                    title: santaTitle,
+                    budget: santaBudget,
+                    participants,
+                  })
                   setSantaLinks(res.links)
-                  setNotice(`Angelito generado con ${res.links.length} enlaces privados en servidor.`)
+                  setNotice(
+                    `Angelito generado con ${res.links.length} enlaces privados en servidor.`,
+                  )
                 })
               }
             >
@@ -354,7 +487,12 @@ export function DinamicasAvanzadasPanel({
                 {santaLinks.map((l) => (
                   <li key={l.revealPath} className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{l.giverName}</span>
-                    <a href={l.revealPath} target="_blank" rel="noreferrer" className="text-brand underline">
+                    <a
+                      href={l.revealPath}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-brand underline"
+                    >
                       {l.revealPath}
                     </a>
                   </li>
@@ -401,10 +539,18 @@ export function DinamicasAvanzadasPanel({
             <h4 className="text-sm font-bold">6. Pozo acumulado (Jackpot / Rollover)</h4>
             <div className="grid gap-2 sm:grid-cols-2">
               <Field label="Pozo base (RD$)">
-                <TextInput type="number" value={jackpotBase} onChange={(e) => setJackpotBase(e.target.value)} />
+                <TextInput
+                  type="number"
+                  value={jackpotBase}
+                  onChange={(e) => setJackpotBase(e.target.value)}
+                />
               </Field>
               <Field label="Acumular por ausencia (RD$)">
-                <TextInput type="number" value={jackpotRollover} onChange={(e) => setJackpotRollover(e.target.value)} />
+                <TextInput
+                  type="number"
+                  value={jackpotRollover}
+                  onChange={(e) => setJackpotRollover(e.target.value)}
+                />
               </Field>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -415,8 +561,13 @@ export function DinamicasAvanzadasPanel({
                 disabled={!canEdit || busy}
                 onClick={() =>
                   run(async () => {
-                    const res = await dinamicasApi.configureJackpot(eventId, Number(jackpotBase) || 0)
-                    setJackpotCurrent(`${res.currency} ${res.currentAmount.toLocaleString('es-DO')}`)
+                    const res = await dinamicasApi.configureJackpot(
+                      eventId,
+                      Number(jackpotBase) || 0,
+                    )
+                    setJackpotCurrent(
+                      `${res.currency} ${res.currentAmount.toLocaleString('es-DO')}`,
+                    )
                     setNotice('Pozo base inicializado.')
                   })
                 }
@@ -429,16 +580,26 @@ export function DinamicasAvanzadasPanel({
                 disabled={busy}
                 onClick={() =>
                   run(async () => {
-                    const res = await dinamicasApi.rolloverJackpot(eventId, Number(jackpotRollover) || 0, 'Premio vacante / rollover')
-                    setJackpotCurrent(`${res.currency} ${res.currentAmount.toLocaleString('es-DO')}`)
-                    setNotice(`Pozo acumulado actualizado a ${res.currency} ${res.currentAmount.toLocaleString('es-DO')}.`)
+                    const res = await dinamicasApi.rolloverJackpot(
+                      eventId,
+                      Number(jackpotRollover) || 0,
+                      'Premio vacante / rollover',
+                    )
+                    setJackpotCurrent(
+                      `${res.currency} ${res.currentAmount.toLocaleString('es-DO')}`,
+                    )
+                    setNotice(
+                      `Pozo acumulado actualizado a ${res.currency} ${res.currentAmount.toLocaleString('es-DO')}.`,
+                    )
                   })
                 }
               >
                 Acumular al siguiente sorteo
               </Button>
             </div>
-            {jackpotCurrent && <p className="text-lg font-black text-brand">Pozo actual: {jackpotCurrent}</p>}
+            {jackpotCurrent && (
+              <p className="text-lg font-black text-brand">Pozo actual: {jackpotCurrent}</p>
+            )}
           </Card>
 
           {/* #7 Códigos únicos bajo tapa (Promo PINs) */}
@@ -446,7 +607,13 @@ export function DinamicasAvanzadasPanel({
             <h4 className="text-sm font-bold">7. Códigos PIN preimpresos bajo tapa / empaque</h4>
             <div className="grid gap-2 sm:grid-cols-2">
               <Field label="Cantidad a emitir">
-                <TextInput type="number" min={1} max={5000} value={pinCount} onChange={(e) => setPinCount(e.target.value)} />
+                <TextInput
+                  type="number"
+                  min={1}
+                  max={5000}
+                  value={pinCount}
+                  onChange={(e) => setPinCount(e.target.value)}
+                />
               </Field>
               <Field label="Prefijo de lote">
                 <TextInput value={pinPrefix} onChange={(e) => setPinPrefix(e.target.value)} />
@@ -458,28 +625,51 @@ export function DinamicasAvanzadasPanel({
               disabled={!canEdit || busy}
               onClick={() =>
                 run(async () => {
-                  const res = await dinamicasApi.mintPromoPins(eventId, Number(pinCount) || 10, pinPrefix)
+                  const res = await dinamicasApi.mintPromoPins(
+                    eventId,
+                    Number(pinCount) || 10,
+                    pinPrefix,
+                  )
                   setMintedPins(res.pins)
-                  setNotice(`Emitidos ${res.count} códigos únicos firmados (hash SHA-256 en servidor).`)
+                  setNotice(
+                    `Emitidos ${res.count} códigos únicos firmados (hash SHA-256 en servidor).`,
+                  )
                 })
               }
             >
               Emitir lote de códigos PIN
             </Button>
             {mintedPins.length > 0 && (
-              <TextArea rows={3} readOnly value={mintedPins.join('\n')} className="font-mono text-xs" />
+              <TextArea
+                rows={3}
+                readOnly
+                value={mintedPins.join('\n')}
+                className="font-mono text-xs"
+              />
             )}
           </Card>
 
           {/* #8 Multiplicadores por BIN y SKU */}
           <Card className="space-y-3 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
-            <h4 className="text-sm font-bold">8. Multiplicadores por BIN bancario y SKU patrocinador</h4>
+            <h4 className="text-sm font-bold">
+              8. Multiplicadores por BIN bancario y SKU patrocinador
+            </h4>
             <div className="grid gap-2 sm:grid-cols-2">
               <Field label="Monto base por boleto (RD$)">
-                <TextInput type="number" value={unitAmount} onChange={(e) => setUnitAmount(e.target.value)} />
+                <TextInput
+                  type="number"
+                  value={unitAmount}
+                  onChange={(e) => setUnitAmount(e.target.value)}
+                />
               </Field>
               <Field label="Multiplicador tarjeta aliada">
-                <TextInput type="number" min={1} max={10} value={binMult} onChange={(e) => setBinMult(e.target.value)} />
+                <TextInput
+                  type="number"
+                  min={1}
+                  max={10}
+                  value={binMult}
+                  onChange={(e) => setBinMult(e.target.value)}
+                />
               </Field>
             </div>
             <Field label="BINs aliados (6 dígitos, separados por coma)">
@@ -496,9 +686,15 @@ export function DinamicasAvanzadasPanel({
                 run(async () => {
                   await dinamicasApi.saveMultiplierRule(eventId, {
                     unitAmount: Number(unitAmount) || 1000,
-                    alliedCardBins: alliedBins.split(',').map((s) => s.trim()).filter(Boolean),
+                    alliedCardBins: alliedBins
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean),
                     alliedCardMultiplier: Number(binMult) || 2,
-                    sponsorSkus: sponsorSkus.split(',').map((s) => s.trim()).filter(Boolean),
+                    sponsorSkus: sponsorSkus
+                      .split(',')
+                      .map((s) => s.trim())
+                      .filter(Boolean),
                     sponsorSkuBonusTickets: 1,
                     maxTicketsPerPurchase: 50,
                   })
@@ -521,7 +717,11 @@ export function DinamicasAvanzadasPanel({
               <TextInput value={socialKeyword} onChange={(e) => setSocialKeyword(e.target.value)} />
             </Field>
             <Field label="Comentarios (red | @usuario | comentario)">
-              <TextArea rows={3} value={socialLines} onChange={(e) => setSocialLines(e.target.value)} />
+              <TextArea
+                rows={3}
+                value={socialLines}
+                onChange={(e) => setSocialLines(e.target.value)}
+              />
             </Field>
             <Button
               type="button"
@@ -540,7 +740,9 @@ export function DinamicasAvanzadasPanel({
                     minMentions: 0,
                     deduplicateAcrossNetworks: true,
                   })
-                  setNotice(`Bombo multi-red: ${res.qualifiedParticipants} únicos importados (SHA-256: ${res.poolSha256.slice(0, 12)}…).`)
+                  setNotice(
+                    `Bombo multi-red: ${res.qualifiedParticipants} únicos importados (SHA-256: ${res.poolSha256.slice(0, 12)}…).`,
+                  )
                 })
               }
             >
@@ -552,7 +754,8 @@ export function DinamicasAvanzadasPanel({
           <Card className="space-y-3 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
             <h4 className="text-sm font-bold">9. Sorteo post-encuesta NPS (Survey-to-Win)</h4>
             <p className="text-xs text-slate-500">
-              Cada cliente que responde la encuesta NPS en el portal público recibe 1 participación automática.
+              Cada cliente que responde la encuesta NPS en el portal público recibe 1 participación
+              automática.
             </p>
             <Field label="Pregunta de la encuesta">
               <TextInput
@@ -612,12 +815,18 @@ export function DinamicasAvanzadasPanel({
 
           {/* #10 Quiniela / Pick'em */}
           <Card className="space-y-3 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
-            <h4 className="text-sm font-bold">10. Quiniela deportiva o de eventos (Pick&apos;em)</h4>
+            <h4 className="text-sm font-bold">
+              10. Quiniela deportiva o de eventos (Pick&apos;em)
+            </h4>
             <Field label="Título">
               <TextInput value={pickemTitle} onChange={(e) => setPickemTitle(e.target.value)} />
             </Field>
             <Field label="Partidos (ID | Etiqueta | Opción1, Opción2 | Puntos)">
-              <TextArea rows={3} value={pickemMatches} onChange={(e) => setPickemMatches(e.target.value)} />
+              <TextArea
+                rows={3}
+                value={pickemMatches}
+                onChange={(e) => setPickemMatches(e.target.value)}
+              />
             </Field>
             <Button
               type="button"
@@ -632,7 +841,10 @@ export function DinamicasAvanzadasPanel({
                     .map(([id, label, opts, pts]) => ({
                       id,
                       label,
-                      options: opts.split(',').map((o) => o.trim()).filter(Boolean),
+                      options: opts
+                        .split(',')
+                        .map((o) => o.trim())
+                        .filter(Boolean),
                       points: Number(pts) || 1,
                     }))
                   const res = await dinamicasApi.configurePickEm(eventId, pickemTitle, matches)
@@ -655,7 +867,11 @@ export function DinamicasAvanzadasPanel({
                 <TextInput value={geoLng} onChange={(e) => setGeoLng(e.target.value)} />
               </Field>
               <Field label="Radio (m)">
-                <TextInput type="number" value={geoRadius} onChange={(e) => setGeoRadius(e.target.value)} />
+                <TextInput
+                  type="number"
+                  value={geoRadius}
+                  onChange={(e) => setGeoRadius(e.target.value)}
+                />
               </Field>
             </div>
             <div className="flex gap-2">
@@ -706,7 +922,9 @@ export function DinamicasAvanzadasPanel({
         <div className="grid gap-5 lg:grid-cols-2">
           {/* #12 Fuerza de ventas */}
           <Card className="space-y-3 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
-            <h4 className="text-sm font-bold">12. Incentivo fuerza de ventas / corredores (Sell-out)</h4>
+            <h4 className="text-sm font-bold">
+              12. Incentivo fuerza de ventas / corredores (Sell-out)
+            </h4>
             <div className="grid grid-cols-2 gap-2">
               <Field label="Código vendedor">
                 <TextInput value={sellerCode} onChange={(e) => setSellerCode(e.target.value)} />
@@ -718,7 +936,11 @@ export function DinamicasAvanzadasPanel({
                 <TextInput value={sellerZone} onChange={(e) => setSellerZone(e.target.value)} />
               </Field>
               <Field label="Unidades vendidas">
-                <TextInput type="number" value={sellerUnits} onChange={(e) => setSellerUnits(e.target.value)} />
+                <TextInput
+                  type="number"
+                  value={sellerUnits}
+                  onChange={(e) => setSellerUnits(e.target.value)}
+                />
               </Field>
             </div>
             <Button
@@ -735,7 +957,9 @@ export function DinamicasAvanzadasPanel({
                     unitsPerTicket: 5,
                     milestoneEveryUnits: 10,
                   })
-                  setNotice(`${res.sellerName} (${res.zone}): ${res.unitsSold} uds → ${res.ticketsEarned} boletos acumulados.`)
+                  setNotice(
+                    `${res.sellerName} (${res.zone}): ${res.unitsSold} uds → ${res.ticketsEarned} boletos acumulados.`,
+                  )
                 })
               }
             >
@@ -745,9 +969,15 @@ export function DinamicasAvanzadasPanel({
 
           {/* #13 Subasta silenciosa con boletos */}
           <Card className="space-y-3 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
-            <h4 className="text-sm font-bold">13. Subasta silenciosa con boletos (Raffle Basket)</h4>
+            <h4 className="text-sm font-bold">
+              13. Subasta silenciosa con boletos (Raffle Basket)
+            </h4>
             <Field label="Urnas de premios (id | Nombre | Descripción)">
-              <TextArea rows={3} value={basketsText} onChange={(e) => setBasketsText(e.target.value)} />
+              <TextArea
+                rows={3}
+                value={basketsText}
+                onChange={(e) => setBasketsText(e.target.value)}
+              />
             </Field>
             <div className="flex flex-wrap items-center gap-2">
               <Button
@@ -763,7 +993,9 @@ export function DinamicasAvanzadasPanel({
                       .map(([id, name, description]) => ({ id, name, description }))
                     await dinamicasApi.configureBaskets(eventId, baskets)
                     if (baskets[0]) setBasketIdToDraw(baskets[0].id)
-                    setNotice(`Habilitadas ${baskets.length} urnas para que cada participante reparta sus boletos.`)
+                    setNotice(
+                      `Habilitadas ${baskets.length} urnas para que cada participante reparta sus boletos.`,
+                    )
                   })
                 }
               >
@@ -783,14 +1015,18 @@ export function DinamicasAvanzadasPanel({
                 onClick={() =>
                   run(async () => {
                     const w = await dinamicasApi.drawBasketWinner(eventId, basketIdToDraw)
-                    setBasketWinner(`${w.basketName}: gana ${w.winnerName} (${w.ticketsInBasket}/${w.totalBasketTickets} boletos)`)
+                    setBasketWinner(
+                      `${w.basketName}: gana ${w.winnerName} (${w.ticketsInBasket}/${w.totalBasketTickets} boletos)`,
+                    )
                   })
                 }
               >
                 Sortear urna
               </Button>
             </div>
-            {basketWinner && <p className="text-xs font-extrabold text-emerald-700">{basketWinner}</p>}
+            {basketWinner && (
+              <p className="text-xs font-extrabold text-emerald-700">{basketWinner}</p>
+            )}
           </Card>
 
           {/* S16 Bingo 75 bolas */}
@@ -841,7 +1077,13 @@ export function DinamicasAvanzadasPanel({
             <h4 className="text-sm font-bold">Talonario digital numerado</h4>
             <div className="flex items-end gap-2">
               <Field label="Cantidad de números">
-                <TextInput type="number" min={10} max={1000} value={ticketBookSize} onChange={(e) => setTicketBookSize(e.target.value)} />
+                <TextInput
+                  type="number"
+                  min={10}
+                  max={1000}
+                  value={ticketBookSize}
+                  onChange={(e) => setTicketBookSize(e.target.value)}
+                />
               </Field>
               <Button
                 type="button"
@@ -849,7 +1091,10 @@ export function DinamicasAvanzadasPanel({
                 disabled={!canEdit || busy}
                 onClick={() =>
                   run(async () => {
-                    const res = await dinamicasApi.createTicketBook(eventId, Number(ticketBookSize) || 50)
+                    const res = await dinamicasApi.createTicketBook(
+                      eventId,
+                      Number(ticketBookSize) || 50,
+                    )
                     setTicketBookSlots(res.slots.slice(0, 40))
                     setNotice(`Talonario de ${res.totalNumbers} números creado.`)
                   })
@@ -902,9 +1147,12 @@ export function DinamicasAvanzadasPanel({
         <div className="grid gap-5 lg:grid-cols-2">
           {/* Huella SHA-256 y Contingencia Offline */}
           <Card className="space-y-3 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
-            <h4 className="text-sm font-bold">Sorteo verificable (SHA-256) y Contingencia Offline</h4>
+            <h4 className="text-sm font-bold">
+              Sorteo verificable (SHA-256) y Contingencia Offline
+            </h4>
             <p className="text-xs text-slate-500">
-              Sella públicamente la huella criptográfica del padrón antes de girar o descarga el paquete firmado para operar sin internet.
+              Sella públicamente la huella criptográfica del padrón antes de girar o descarga el
+              paquete firmado para operar sin internet.
             </p>
             <div className="flex flex-wrap gap-2">
               <Button
@@ -928,14 +1176,18 @@ export function DinamicasAvanzadasPanel({
                 onClick={() =>
                   run(async () => {
                     const pack = await dinamicasApi.exportOfflinePack(eventId)
-                    const blob = new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' })
+                    const blob = new Blob([JSON.stringify(pack, null, 2)], {
+                      type: 'application/json',
+                    })
                     const url = URL.createObjectURL(blob)
                     const a = document.createElement('a')
                     a.href = url
                     a.download = `contingencia-sorteo-${eventId}.json`
                     a.click()
                     URL.revokeObjectURL(url)
-                    setNotice(`Paquete offline exportado (${pack.participantCount} personas, SHA-256 incluido).`)
+                    setNotice(
+                      `Paquete offline exportado (${pack.participantCount} personas, SHA-256 incluido).`,
+                    )
                   })
                 }
               >
@@ -956,7 +1208,9 @@ export function DinamicasAvanzadasPanel({
 
           {/* Generador de Bases Legales y Reporte de Patrocinadores */}
           <Card className="space-y-3 border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-card">
-            <h4 className="text-sm font-bold">Bases Legales (Ley 172-13) e Informe de Patrocinadores</h4>
+            <h4 className="text-sm font-bold">
+              Bases Legales (Ley 172-13) e Informe de Patrocinadores
+            </h4>
             <div className="grid grid-cols-2 gap-2">
               <Field label="Organizador">
                 <TextInput value={termsOrg} onChange={(e) => setTermsOrg(e.target.value)} />
@@ -1005,8 +1259,9 @@ export function DinamicasAvanzadasPanel({
             {termsOutput && <TextArea rows={4} readOnly value={termsOutput} className="text-xs" />}
             {sponsorStats && (
               <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                Alcance: {sponsorStats.totalParticipants} inscritos · {sponsorStats.checkedInParticipants} presentes ·{' '}
-                {sponsorStats.totalTickets} boletos · {sponsorStats.drawnPrizes} premios sorteados.
+                Alcance: {sponsorStats.totalParticipants} inscritos ·{' '}
+                {sponsorStats.checkedInParticipants} presentes · {sponsorStats.totalTickets} boletos
+                · {sponsorStats.drawnPrizes} premios sorteados.
               </p>
             )}
           </Card>

@@ -23,15 +23,43 @@ public static class ConnectorAuth
 {
     public const string None = "none";
     public const string ApiKey = "api_key";
+    public const string ApiKeyQuery = "api_key_query";
     public const string Bearer = "bearer";
     public const string Basic = "basic";
 
-    public static bool IsValid(string? auth) => auth is None or ApiKey or Bearer or Basic;
+    public static bool IsValid(string? auth) => auth is None or ApiKey or ApiKeyQuery or Bearer or Basic;
+}
+
+public static class ConnectorHttpGuards
+{
+    public const int MaxRequestBodyBytes = 64 * 1024;
+    public const int MaxCustomHeaders = 20;
+    public const int MaxPaginationPages = 50;
+
+    public static readonly HashSet<string> BlockedHeaders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Host",
+        "Content-Length",
+        "Transfer-Encoding",
+        "Connection",
+        "Cookie",
+        "X-Forwarded-For",
+        "X-Forwarded-Host",
+        "X-Forwarded-Proto",
+        "X-Real-IP",
+    };
+
+    public static bool IsAllowedMethod(string? method) =>
+        string.IsNullOrWhiteSpace(method)
+        || string.Equals(method.Trim(), "GET", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(method.Trim(), "POST", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
 /// Dónde está cada dato en la respuesta: una ruta JSON con puntos (<c>data.nombre</c>) o, en un CSV,
 /// el nombre de la columna. <see cref="ListPath"/> es dónde está la lista (vacío: la raíz).
+/// También guarda las opciones estilo Postman (<see cref="HttpMethod"/>, <see cref="RequestBody"/>,
+/// <see cref="CustomHeaders"/> y <see cref="NextPagePath"/> para listas paginadas &gt;10.000 usuarios).
 /// </summary>
 public sealed record ConnectorMapping(
     string? ListPath,
@@ -40,7 +68,14 @@ public sealed record ConnectorMapping(
     string? Id,
     string? Department,
     string? Location,
-    string? Company);
+    string? Company,
+    string? CheckedIn = null,
+    string? QrCode = null,
+    string? Phone = null,
+    string? HttpMethod = null,
+    string? RequestBody = null,
+    Dictionary<string, string>? CustomHeaders = null,
+    string? NextPagePath = null);
 
 public sealed record Connector(
     Guid Id,
@@ -110,9 +145,29 @@ public static class ConnectorParsing
                 Company: Text(item, mapping.Company),
                 Department: Text(item, mapping.Department),
                 EmployeeCode: Text(item, mapping.Id),
+                Phone: Text(item, mapping.Phone),
+                QrCode: Text(item, mapping.QrCode),
+                CheckedIn: Bool(item, mapping.CheckedIn),
                 Location: Text(item, mapping.Location)));
         }
         return people;
+    }
+
+    /// <summary>Extrae el enlace de la siguiente página de un JSON paginado, o nulo si no hay más páginas.</summary>
+    public static string? ExtractNextUrl(string body, string? nextPagePath)
+    {
+        if (string.IsNullOrWhiteSpace(nextPagePath))
+            return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var next = Text(doc.RootElement, nextPagePath);
+            return string.IsNullOrWhiteSpace(next) ? null : next.Trim();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Sigue <c>data.persona.nombre</c> por las propiedades de un objeto; nulo si no está.</summary>
@@ -142,6 +197,32 @@ public static class ConnectorParsing
         };
     }
 
+    private static bool? Bool(JsonElement item, string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || Navigate(item, path) is not { } value)
+            return null;
+        return value.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.Number when value.TryGetInt32(out var n) => n != 0,
+            JsonValueKind.String => ParseBoolText(value.GetString()),
+            _ => null,
+        };
+    }
+
+    private static bool? ParseBoolText(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+        return raw.Trim().ToLowerInvariant() switch
+        {
+            "true" or "1" or "si" or "sí" or "yes" or "checked_in" or "presente" => true,
+            "false" or "0" or "no" or "ausente" => false,
+            _ => null,
+        };
+    }
+
     private static IReadOnlyList<RaffleParticipantInput> ParseCsv(string body, ConnectorMapping mapping)
     {
         var lines = body.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => l.Length > 0).ToList();
@@ -151,6 +232,7 @@ public static class ConnectorParsing
         var header = SplitCsv(lines[0], separator).Select(h => h.Trim()).ToList();
         int Col(string? name) => name is null ? -1 : header.FindIndex(h => string.Equals(h, name.Trim(), StringComparison.OrdinalIgnoreCase));
         var (n, e, i, d, l, c) = (Col(mapping.Name), Col(mapping.Email), Col(mapping.Id), Col(mapping.Department), Col(mapping.Location), Col(mapping.Company));
+        var (chk, qr, ph) = (Col(mapping.CheckedIn), Col(mapping.QrCode), Col(mapping.Phone));
         if (n < 0)
             return [];
         var people = new List<RaffleParticipantInput>();
@@ -161,7 +243,16 @@ public static class ConnectorParsing
             var name = At(n);
             if (name is null)
                 continue;
-            people.Add(new RaffleParticipantInput(name, Email: At(e), Company: At(c), Department: At(d), EmployeeCode: At(i), Location: At(l)));
+            people.Add(new RaffleParticipantInput(
+                name,
+                Email: At(e),
+                Company: At(c),
+                Department: At(d),
+                EmployeeCode: At(i),
+                Phone: At(ph),
+                QrCode: At(qr),
+                CheckedIn: ParseBoolText(At(chk)),
+                Location: At(l)));
         }
         return people;
     }
@@ -198,11 +289,27 @@ public static class ConnectorParsing
     }
 }
 
+/// <summary>Opciones HTTP adicionales (estilo Postman) ejecutadas siempre desde backend.</summary>
+public sealed record ConnectorHttpOptions(
+    string? HttpMethod = null,
+    string? RequestBody = null,
+    IReadOnlyDictionary<string, string>? CustomHeaders = null);
+
 /// <summary>Las llamadas al sistema del cliente, con la protección contra SSRF y el tope de tamaño.</summary>
 public interface IConnectorHttp
 {
     Task<Result<(int Status, string Body, string? ContentType), BaseError>> GetAsync(
         string url, string authType, string? authHeaderName, string? secret, TimeSpan timeout, CancellationToken cancellationToken);
+
+    Task<Result<(int Status, string Body, string? ContentType), BaseError>> SendAsync(
+        string url,
+        string authType,
+        string? authHeaderName,
+        string? secret,
+        TimeSpan timeout,
+        ConnectorHttpOptions? options,
+        CancellationToken cancellationToken) =>
+        GetAsync(url, authType, authHeaderName, secret, timeout, cancellationToken);
 }
 
 public interface IConnectorRepository

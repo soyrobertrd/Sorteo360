@@ -112,6 +112,8 @@ public sealed class RaffleEndpoints : IEndpoint
             .WithSummary(RaffleEndpointsDescriptions.ResetRaffleSummary)
             .WithDescription(RaffleEndpointsDescriptions.ResetRaffleDescription)
             .RequireAuthorization(AuthorizationPolicies.RafflesDraw)
+            // Borra exclusiones y ganadores: además del permiso de sortear, pide el de configurar.
+            .RequireAuthorization(AuthorizationPolicies.RafflesWrite)
             .Produces<RaffleResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);

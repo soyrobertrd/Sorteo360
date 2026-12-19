@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useMemo, useState, type ReactNode } from 'react'
+import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ExternalLink, Play, Plus, Smartphone, Trash2, BarChart3 } from 'lucide-react'
+import { Play, Plus, Trash2 } from 'lucide-react'
 import type {
   EligibleParticipantResponse,
   PrizeWheel,
@@ -10,6 +10,7 @@ import type {
   PrizeWheelSegmentInput,
   SavePrizeWheelRequest,
 } from '@/api/types'
+import { RuletaCabecera } from './RuletaCabecera'
 import { RuletaAnimacion } from '@/features/sorteo/components/RuletaAnimacion'
 import {
   CATEGORY_LABELS,
@@ -71,43 +72,45 @@ export function RuletaConfigPage() {
     return <div className="p-6 text-sm text-slate-500">Cargando configuración de ruleta...</div>
   }
 
+  const selector = wheels.length > 0 && (
+    <div className="mb-4 flex flex-wrap items-center gap-2">
+      {wheels.map((w) => (
+        <button
+          key={w.id}
+          type="button"
+          onClick={() => setSelected(w.id)}
+          className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${
+            activeWheel?.id === w.id
+              ? 'border-brand bg-brand/5 text-slate-900'
+              : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          {w.name}
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={() => setSelected('new')}
+        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border ${
+          activeWheel === null
+            ? 'border-brand bg-brand/5 text-slate-900'
+            : 'border-slate-300 text-slate-700 hover:bg-slate-50'
+        }`}
+      >
+        <Plus className="w-3.5 h-3.5" />
+        Nueva ruleta
+      </button>
+    </div>
+  )
+
   return (
     <>
-      {wheels.length > 0 && (
-        <div className="max-w-6xl mx-auto px-6 pt-6 flex flex-wrap items-center gap-2">
-          {wheels.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              onClick={() => setSelected(w.id)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium border ${
-                activeWheel?.id === w.id
-                  ? 'border-brand bg-brand/5 text-slate-900'
-                  : 'border-slate-300 text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              {w.name}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => setSelected('new')}
-            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium border ${
-              activeWheel === null
-                ? 'border-brand bg-brand/5 text-slate-900'
-                : 'border-slate-300 text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Nueva ruleta
-          </button>
-        </div>
-      )}
       <RuletaConfigForm
         key={activeWheel?.id ?? 'new'}
         eventId={eventId}
         activeWheel={activeWheel}
         onCreated={(w) => setSelected(w.id)}
+        selector={selector}
       />
     </>
   )
@@ -117,10 +120,12 @@ function RuletaConfigForm({
   eventId,
   activeWheel,
   onCreated,
+  selector,
 }: {
   eventId: string
   activeWheel: PrizeWheel | null
   onCreated: (wheel: PrizeWheel) => void
+  selector: ReactNode
 }) {
   const createMutation = useCreatePrizeWheel(eventId)
   const updateMutation = useUpdatePrizeWheel(activeWheel?.id ?? '', eventId)
@@ -128,7 +133,7 @@ function RuletaConfigForm({
 
   const [name, setName] = useState(activeWheel?.name ?? 'Ruleta Stand Principal')
   const [mode, setMode] = useState<PrizeWheelParticipationMode>(
-    activeWheel?.participationMode ?? 'public_queue',
+    activeWheel?.participationMode ?? 'guest_list',
   )
   const [maxAttempts, setMaxAttempts] = useState(activeWheel?.maxAttemptsPerPerson ?? 1)
   const [quotaStrong, setQuotaStrong] = useState(activeWheel?.quotaStrong ?? 1)
@@ -262,61 +267,22 @@ function RuletaConfigForm({
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Ruleta de premios en stand</h1>
-          <p className="text-sm text-slate-600">
-            Configura las casillas, existencias y dosificación por tanda antes de abrir el stand.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <RuletaCabecera
+        eventId={eventId}
+        wheel={activeWheel}
+        activa="configurar"
+        onToggle={() =>
+          toggleOpen.mutate(!activeWheel?.isOpen, {
+            onSuccess: (w) =>
+              toast.success(w.isOpen ? 'Stand abierto para giros.' : 'Stand cerrado.'),
+            onError: (err) =>
+              toast.error(err instanceof Error ? err.message : 'No se pudo cambiar el estado.'),
+          })
+        }
+      />
 
-        {activeWheel && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                toggleOpen.mutate(!activeWheel.isOpen, {
-                  onSuccess: (w) =>
-                    toast.success(w.isOpen ? 'Stand abierto para giros.' : 'Stand cerrado.'),
-                  onError: (err) =>
-                    toast.error(
-                      err instanceof Error ? err.message : 'No se pudo cambiar el estado.',
-                    ),
-                })
-              }
-              className={`px-3 py-2 rounded-lg text-sm font-medium border transition ${
-                activeWheel.isOpen
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  : 'bg-slate-100 text-slate-700 border-slate-300'
-              }`}
-            >
-              {activeWheel.isOpen ? 'Stand abierto (cerrar)' : 'Stand cerrado (abrir)'}
-            </button>
-            <Link
-              to={`/ruleta/${activeWheel.id}`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-brand text-white hover:opacity-95"
-            >
-              <ExternalLink className="w-4 h-4" />
-              Abrir stand
-            </Link>
-            <Link
-              to={`/ruleta/${activeWheel.id}/control`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50"
-            >
-              <Smartphone className="w-4 h-4" />
-              Control móvil
-            </Link>
-            <Link
-              to={`/eventos/${eventId}/ruleta/${activeWheel.id}/seguimiento`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50"
-            >
-              <BarChart3 className="w-4 h-4" />
-              Seguimiento
-            </Link>
-          </div>
-        )}
-      </div>
+      {selector}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form onSubmit={handleSave} className="lg:col-span-7 space-y-6">

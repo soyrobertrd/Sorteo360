@@ -12,16 +12,52 @@ const isMock = () => config.apiMode !== 'http'
 
 // Estado local en memoria para modo mock (`VITE_API_MODE=mock`)
 const mockState = {
-  passports: new Map<string, { stations: { id: string; name: string }[]; min: number; visited: Set<string> }>(),
+  passports: new Map<
+    string,
+    { stations: { id: string; name: string }[]; min: number; visited: Set<string> }
+  >(),
   albums: new Map<string, { pieces: { id: string; label: string }[]; collected: Set<string> }>(),
   jackpots: new Map<string, { baseAmount: number; currentAmount: number; currency: string }>(),
   pins: new Map<string, string[]>(),
-  baskets: new Map<string, { id: string; name: string; description?: string; totalTicketsInUrn: number; participantsCount: number; winner?: BasketWinner | null }[]>(),
+  baskets: new Map<
+    string,
+    {
+      id: string
+      name: string
+      description?: string
+      totalTicketsInUrn: number
+      participantsCount: number
+      winner?: BasketWinner | null
+    }[]
+  >(),
   bingoBalls: new Map<string, number[]>(),
   ticketBooks: new Map<string, { number: number; state: string; buyerName?: string | null }[]>(),
-  angelitos: new Map<string, { title: string; budget?: string | null; giverName: string; receiverName: string; receiverWishlist?: string | null }>(),
-  certs: new Map<string, { verified: boolean; code: string; eventId: string; prizeName: string; winnerName: string; drawnAt: string; poolSha256: string }>(),
+  angelitos: new Map<
+    string,
+    {
+      title: string
+      budget?: string | null
+      giverName: string
+      receiverName: string
+      receiverWishlist?: string | null
+    }
+  >(),
+  certs: new Map<
+    string,
+    {
+      verified: boolean
+      code: string
+      eventId: string
+      prizeName: string
+      winnerName: string
+      drawnAt: string
+      poolSha256: string
+    }
+  >(),
 }
+
+const publicKeys = (stations: { id: string }[], visited: Set<string>) =>
+  stations.flatMap((st, i) => (visited.has(st.id) ? [`p${i + 1}`] : []))
 
 export const dinamicasApi = {
   // --- S11: Multi-red ---
@@ -58,7 +94,13 @@ export const dinamicasApi = {
   // --- S12: Referidos ---
   registerReferral(
     eventId: string,
-    body: { referrerCode: string; fullName: string; email: string; phone?: string; company?: string },
+    body: {
+      referrerCode: string
+      fullName: string
+      email: string
+      phone?: string
+      company?: string
+    },
   ) {
     if (isMock()) {
       return Promise.resolve({
@@ -200,7 +242,9 @@ export const dinamicasApi = {
   callNextBingoBall(eventId: string) {
     if (isMock()) {
       const history = mockState.bingoBalls.get(eventId) ?? []
-      const remaining = Array.from({ length: 75 }, (_, i) => i + 1).filter((n) => !history.includes(n))
+      const remaining = Array.from({ length: 75 }, (_, i) => i + 1).filter(
+        (n) => !history.includes(n),
+      )
       const next = remaining[Math.floor(Math.random() * remaining.length)] ?? 1
       history.push(next)
       mockState.bingoBalls.set(eventId, history)
@@ -230,10 +274,14 @@ export const dinamicasApi = {
     if (isMock()) {
       return Promise.resolve({ eventId, count, cards: [] })
     }
-    return request<{ eventId: string; count: number; cards: { code: string; grid: (number | null)[][] }[] }>(
-      `/v1/events/${encodeURIComponent(eventId)}/bingo/cards`,
-      { method: 'POST', body: JSON.stringify({ count }) },
-    )
+    return request<{
+      eventId: string
+      count: number
+      cards: { code: string; grid: (number | null)[][] }[]
+    }>(`/v1/events/${encodeURIComponent(eventId)}/bingo/cards`, {
+      method: 'POST',
+      body: JSON.stringify({ count }),
+    })
   },
 
   // --- Verificación SHA-256, Bases Legales, Contingencia Offline y Patrocinadores ---
@@ -357,7 +405,10 @@ export const dinamicasApi = {
       const breakdown = employees.map((e) => ({
         fullName: e.fullName,
         yearsOfService: e.yearsOfService,
-        finalTickets: Math.max(1, Math.round((e.yearsOfService >= 5 ? 4 : 2) * (e.kpiMultiplier ?? 1))),
+        finalTickets: Math.max(
+          1,
+          Math.round((e.yearsOfService >= 5 ? 4 : 2) * (e.kpiMultiplier ?? 1)),
+        ),
       }))
       return Promise.resolve({
         previewOnly,
@@ -380,15 +431,27 @@ export const dinamicasApi = {
   },
 
   // --- #2 Pasaporte de stands ---
-  configurePassport(eventId: string, stations: { id: string; name: string }[], minStationsRequired: number) {
+  configurePassport(
+    eventId: string,
+    stations: { id: string; name: string }[],
+    minStationsRequired: number,
+  ) {
     if (isMock()) {
       mockState.passports.set(eventId, { stations, min: minStationsRequired, visited: new Set() })
       return Promise.resolve({ eventId, minStationsRequired, stations })
     }
-    return request<{ eventId: string; minStationsRequired: number; stations: { id: string; name: string }[] }>(
-      `/v1/events/${encodeURIComponent(eventId)}/passport`,
-      { method: 'PUT', body: JSON.stringify({ stationIds: stations.map((s) => s.id), stations, minStationsRequired }) },
-    )
+    return request<{
+      eventId: string
+      minStationsRequired: number
+      stations: { id: string; name: string }[]
+    }>(`/v1/events/${encodeURIComponent(eventId)}/passport`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        stationIds: stations.map((s) => s.id),
+        stations,
+        minStationsRequired,
+      }),
+    })
   },
 
   getPassportPublic(eventId: string, email?: string) {
@@ -402,14 +465,14 @@ export const dinamicasApi = {
         min: 2,
         visited: new Set<string>(),
       }
-      const visitedStationIds = Array.from(p.visited)
+      // Igual que el servicio: hacia fuera va la posición, no el código del stand.
       return Promise.resolve({
         eventId,
-        stations: p.stations,
-        visitedStationIds,
-        visitedCount: visitedStationIds.length,
+        stations: p.stations.map((st, i) => ({ id: `p${i + 1}`, name: st.name })),
+        visitedStationIds: publicKeys(p.stations, p.visited),
+        visitedCount: p.visited.size,
         minStationsRequired: p.min,
-        unlockedRaffle: visitedStationIds.length >= p.min,
+        unlockedRaffle: p.visited.size >= p.min,
       })
     }
     const q = email ? `?email=${encodeURIComponent(email)}` : ''
@@ -423,7 +486,10 @@ export const dinamicasApi = {
     }>(`/v1/public/events/${encodeURIComponent(eventId)}/passport${q}`)
   },
 
-  scanPassportStation(eventId: string, body: { fullName: string; email: string; stationId: string }) {
+  scanPassportStation(
+    eventId: string,
+    body: { fullName: string; email: string; stationId: string },
+  ) {
     if (isMock()) {
       const p = mockState.passports.get(eventId) ?? {
         stations: [{ id: body.stationId, name: body.stationId }],
@@ -436,7 +502,7 @@ export const dinamicasApi = {
         visitedCount: p.visited.size,
         minStationsRequired: p.min,
         unlockedRaffle: p.visited.size >= p.min,
-        visitedStationIds: Array.from(p.visited),
+        visitedStationIds: publicKeys(p.stations, p.visited),
       })
     }
     return request<{
@@ -465,13 +531,24 @@ export const dinamicasApi = {
         branch: applicants[i].branch,
         isAlternate: false,
       }))
-      return Promise.resolve({ eventId, primaryWinnersCount: winners.length, alternatesCount: 0, winners })
+      return Promise.resolve({
+        eventId,
+        primaryWinnersCount: winners.length,
+        alternatesCount: 0,
+        winners,
+      })
     }
     return request<{
       eventId: string
       primaryWinnersCount: number
       alternatesCount: number
-      winners: { perkId: string; perkName: string; winnerName: string; branch?: string | null; isAlternate: boolean }[]
+      winners: {
+        perkId: string
+        perkName: string
+        winnerName: string
+        branch?: string | null
+        isAlternate: boolean
+      }[]
     }>(`/v1/events/${encodeURIComponent(eventId)}/perks/draw`, {
       method: 'POST',
       body: JSON.stringify({ perks, applicants }),
@@ -482,7 +559,13 @@ export const dinamicasApi = {
   configureLiveTrivia(
     eventId: string,
     title: string,
-    questions: { id: string; prompt: string; options: string[]; correctOptionIndex: number; timeLimitMs?: number }[],
+    questions: {
+      id: string
+      prompt: string
+      options: string[]
+      correctOptionIndex: number
+      timeLimitMs?: number
+    }[],
   ) {
     if (isMock()) return Promise.resolve({ eventId, title, questionsCount: questions.length })
     return request<{ eventId: string; title: string; questionsCount: number }>(
@@ -497,7 +580,12 @@ export const dinamicasApi = {
         eventId,
         title: 'Trivia Rápida en Vivo',
         questions: [
-          { id: 'q1', prompt: '¿Cuál es nuestra prioridad #1 este año?', options: ['Innovación', 'Servicio al cliente', 'Expansión'], timeLimitMs: 20000 },
+          {
+            id: 'q1',
+            prompt: '¿Cuál es nuestra prioridad #1 este año?',
+            options: ['Innovación', 'Servicio al cliente', 'Expansión'],
+            timeLimitMs: 20000,
+          },
         ],
       })
     }
@@ -510,13 +598,28 @@ export const dinamicasApi = {
 
   submitLiveTriviaPublic(
     eventId: string,
-    body: { fullName: string; email: string; answers: { questionId: string; chosenIndex: number; elapsedMs: number }[] },
+    body: {
+      fullName: string
+      email: string
+      answers: { questionId: string; chosenIndex: number; elapsedMs: number }[]
+    },
   ) {
-    if (isMock()) return Promise.resolve({ correctCount: body.answers.length, maxStreak: body.answers.length, points: 950, ticketsEarned: 2 })
-    return request<{ correctCount: number; maxStreak: number; points: number; ticketsEarned: number }>(
-      `/v1/public/events/${encodeURIComponent(eventId)}/speed-trivia/answer`,
-      { method: 'POST', body: JSON.stringify(body) },
-    )
+    if (isMock())
+      return Promise.resolve({
+        correctCount: body.answers.length,
+        maxStreak: body.answers.length,
+        points: 950,
+        ticketsEarned: 2,
+      })
+    return request<{
+      correctCount: number
+      maxStreak: number
+      points: number
+      ticketsEarned: number
+    }>(`/v1/public/events/${encodeURIComponent(eventId)}/speed-trivia/answer`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
   },
 
   // --- #5 Álbum coleccionable ---
@@ -527,7 +630,10 @@ export const dinamicasApi = {
     }
     return request<{ eventId: string; totalPieces: number }>(
       `/v1/events/${encodeURIComponent(eventId)}/album`,
-      { method: 'PUT', body: JSON.stringify({ pieces: detailedPieces.map((p) => p.id), detailedPieces }) },
+      {
+        method: 'PUT',
+        body: JSON.stringify({ pieces: detailedPieces.map((p) => p.id), detailedPieces }),
+      },
     )
   },
 
@@ -599,15 +705,24 @@ export const dinamicasApi = {
       mockState.jackpots.set(eventId, { baseAmount, currentAmount: baseAmount, currency })
       return Promise.resolve({ eventId, baseAmount, currentAmount: baseAmount, currency })
     }
-    return request<{ eventId: string; baseAmount: number; currentAmount: number; currency: string }>(
-      `/v1/events/${encodeURIComponent(eventId)}/raffle/jackpot`,
-      { method: 'PUT', body: JSON.stringify({ baseAmount, currency }) },
-    )
+    return request<{
+      eventId: string
+      baseAmount: number
+      currentAmount: number
+      currency: string
+    }>(`/v1/events/${encodeURIComponent(eventId)}/raffle/jackpot`, {
+      method: 'PUT',
+      body: JSON.stringify({ baseAmount, currency }),
+    })
   },
 
   rolloverJackpot(eventId: string, unclaimedAmount: number, reason: string) {
     if (isMock()) {
-      const j = mockState.jackpots.get(eventId) ?? { baseAmount: 0, currentAmount: 0, currency: 'DOP' }
+      const j = mockState.jackpots.get(eventId) ?? {
+        baseAmount: 0,
+        currentAmount: 0,
+        currency: 'DOP',
+      }
       j.currentAmount += unclaimedAmount
       mockState.jackpots.set(eventId, j)
       return Promise.resolve({ eventId, currentAmount: j.currentAmount, currency: j.currency })
@@ -621,20 +736,33 @@ export const dinamicasApi = {
   // --- #7 Códigos PIN bajo tapa ---
   mintPromoPins(eventId: string, count: number, prefix?: string) {
     if (isMock()) {
-      const pins = Array.from({ length: count }, (_, i) => `${prefix ? `${prefix}-` : ''}K7M${i}-P9X2`)
+      const pins = Array.from(
+        { length: count },
+        (_, i) => `${prefix ? `${prefix}-` : ''}K7M${i}-P9X2`,
+      )
       mockState.pins.set(eventId, pins)
       return Promise.resolve({
         eventId,
         count,
         pins,
-        stats: { totalMinted: count, redeemedCount: 0, remainingCount: count, redemptionRatePercent: 0 },
+        stats: {
+          totalMinted: count,
+          redeemedCount: 0,
+          remainingCount: count,
+          redemptionRatePercent: 0,
+        },
       })
     }
     return request<{
       eventId: string
       count: number
       pins: string[]
-      stats: { totalMinted: number; redeemedCount: number; remainingCount: number; redemptionRatePercent: number }
+      stats: {
+        totalMinted: number
+        redeemedCount: number
+        remainingCount: number
+        redemptionRatePercent: number
+      }
     }>(`/v1/events/${encodeURIComponent(eventId)}/promo-pins/mint`, {
       method: 'POST',
       body: JSON.stringify({ count, prefix }),
@@ -692,12 +820,18 @@ export const dinamicasApi = {
     )
   },
 
-  submitNpsSurvey(eventId: string, body: { fullName: string; email: string; score: number; comment?: string }) {
+  submitNpsSurvey(
+    eventId: string,
+    body: { fullName: string; email: string; score: number; comment?: string },
+  ) {
     if (isMock()) return Promise.resolve({ enrolled: true })
-    return request<{ enrolled: boolean }>(`/v1/public/events/${encodeURIComponent(eventId)}/survey-entry`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    })
+    return request<{ enrolled: boolean }>(
+      `/v1/public/events/${encodeURIComponent(eventId)}/survey-entry`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    )
   },
 
   getNpsSummary(eventId: string) {
@@ -755,8 +889,12 @@ export const dinamicasApi = {
     }>(`/v1/public/events/${encodeURIComponent(eventId)}/pickem/fixtures`)
   },
 
-  submitPickEmPublic(eventId: string, body: { fullName: string; email: string; picks: Record<string, string> }) {
-    if (isMock()) return Promise.resolve({ saved: true, picksSaved: Object.keys(body.picks).length })
+  submitPickEmPublic(
+    eventId: string,
+    body: { fullName: string; email: string; picks: Record<string, string> },
+  ) {
+    if (isMock())
+      return Promise.resolve({ saved: true, picksSaved: Object.keys(body.picks).length })
     return request<{ saved: boolean; picksSaved: number }>(
       `/v1/public/events/${encodeURIComponent(eventId)}/pickem/predict`,
       { method: 'POST', body: JSON.stringify(body) },
@@ -764,16 +902,26 @@ export const dinamicasApi = {
   },
 
   // --- #11 Geofence Check-in ---
-  configureGeofence(eventId: string, body: { latitude: number; longitude: number; radiusMeters: number; venueName?: string }) {
+  configureGeofence(
+    eventId: string,
+    body: { latitude: number; longitude: number; radiusMeters: number; venueName?: string },
+  ) {
     if (isMock()) return Promise.resolve({ eventId, ...body })
-    return request<{ eventId: string; latitude: number; longitude: number; radiusMeters: number; venueName?: string }>(
-      `/v1/events/${encodeURIComponent(eventId)}/geofence`,
-      { method: 'PUT', body: JSON.stringify(body) },
-    )
+    return request<{
+      eventId: string
+      latitude: number
+      longitude: number
+      radiusMeters: number
+      venueName?: string
+    }>(`/v1/events/${encodeURIComponent(eventId)}/geofence`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
   },
 
   getGeofenceRotatingToken(eventId: string) {
-    if (isMock()) return Promise.resolve({ eventId, rotatingToken: 'a1b2c3d4e5f60718', expiresInSeconds: 25 })
+    if (isMock())
+      return Promise.resolve({ eventId, rotatingToken: 'a1b2c3d4e5f60718', expiresInSeconds: 25 })
     return request<{ eventId: string; rotatingToken: string; expiresInSeconds: number }>(
       `/v1/events/${encodeURIComponent(eventId)}/geofence/token`,
     )
@@ -781,19 +929,35 @@ export const dinamicasApi = {
 
   geofenceCheckInPublic(
     eventId: string,
-    body: { fullName: string; email: string; latitude: number; longitude: number; rotatingToken: string },
+    body: {
+      fullName: string
+      email: string
+      latitude: number
+      longitude: number
+      rotatingToken: string
+    },
   ) {
     if (isMock()) return Promise.resolve({ checkedIn: true })
-    return request<{ checkedIn: boolean }>(`/v1/public/events/${encodeURIComponent(eventId)}/geofence/check-in`, {
-      method: 'POST',
-      body: JSON.stringify(body),
-    })
+    return request<{ checkedIn: boolean }>(
+      `/v1/public/events/${encodeURIComponent(eventId)}/geofence/check-in`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    )
   },
 
   // --- #12 Fuerza de ventas (Sell-out) ---
   recordSellOutSale(
     eventId: string,
-    body: { sellerCode: string; sellerName: string; zone: string; unitsSold: number; unitsPerTicket?: number; milestoneEveryUnits?: number },
+    body: {
+      sellerCode: string
+      sellerName: string
+      zone: string
+      unitsSold: number
+      unitsPerTicket?: number
+      milestoneEveryUnits?: number
+    },
   ) {
     if (isMock()) {
       return Promise.resolve({
@@ -812,23 +976,49 @@ export const dinamicasApi = {
   },
 
   getSellOutLeaderboard(eventId: string) {
-    if (isMock()) return Promise.resolve({ ranking: [] as SellerRankItem[], zones: [] as { zone: string; activeSellers: number; totalUnitsSold: number; topSellerName: string }[] })
+    if (isMock())
+      return Promise.resolve({
+        ranking: [] as SellerRankItem[],
+        zones: [] as {
+          zone: string
+          activeSellers: number
+          totalUnitsSold: number
+          topSellerName: string
+        }[],
+      })
     return request<{
       ranking: SellerRankItem[]
-      zones: { zone: string; activeSellers: number; totalUnitsSold: number; topSellerName: string }[]
+      zones: {
+        zone: string
+        activeSellers: number
+        totalUnitsSold: number
+        topSellerName: string
+      }[]
     }>(`/v1/events/${encodeURIComponent(eventId)}/sellout/leaderboard`)
   },
 
   // --- #13 Subasta silenciosa con boletos (Raffle Basket) ---
   configureBaskets(eventId: string, baskets: { id: string; name: string; description?: string }[]) {
     if (isMock()) {
-      const urns = baskets.map((b) => ({ ...b, totalTicketsInUrn: 0, participantsCount: 0, winner: null }))
+      const urns = baskets.map((b) => ({
+        ...b,
+        totalTicketsInUrn: 0,
+        participantsCount: 0,
+        winner: null,
+      }))
       mockState.baskets.set(eventId, urns)
       return Promise.resolve({ eventId, urns })
     }
     return request<{
       eventId: string
-      urns: { id: string; name: string; description?: string | null; totalTicketsInUrn: number; participantsCount: number; winner?: BasketWinner | null }[]
+      urns: {
+        id: string
+        name: string
+        description?: string | null
+        totalTicketsInUrn: number
+        participantsCount: number
+        winner?: BasketWinner | null
+      }[]
     }>(`/v1/events/${encodeURIComponent(eventId)}/baskets`, {
       method: 'PUT',
       body: JSON.stringify({ baskets }),
@@ -838,8 +1028,22 @@ export const dinamicasApi = {
   getBasketsPublic(eventId: string, lookup?: string) {
     if (isMock()) {
       const urns = mockState.baskets.get(eventId) ?? [
-        { id: 'urna-1', name: 'Gran Premio 1', description: 'Urna principal', totalTicketsInUrn: 12, participantsCount: 4, winner: null },
-        { id: 'urna-2', name: 'Fin de Semana Resort', description: '2 personas todo incluido', totalTicketsInUrn: 8, participantsCount: 3, winner: null },
+        {
+          id: 'urna-1',
+          name: 'Gran Premio 1',
+          description: 'Urna principal',
+          totalTicketsInUrn: 12,
+          participantsCount: 4,
+          winner: null,
+        },
+        {
+          id: 'urna-2',
+          name: 'Fin de Semana Resort',
+          description: '2 personas todo incluido',
+          totalTicketsInUrn: 8,
+          participantsCount: 3,
+          winner: null,
+        },
       ]
       return Promise.resolve({
         eventId,
@@ -852,14 +1056,25 @@ export const dinamicasApi = {
     const q = lookup ? `?lookup=${encodeURIComponent(lookup)}` : ''
     return request<{
       eventId: string
-      urns: { id: string; name: string; description?: string | null; totalTicketsInUrn: number; participantsCount: number; winner?: BasketWinner | null }[]
+      urns: {
+        id: string
+        name: string
+        description?: string | null
+        totalTicketsInUrn: number
+        participantsCount: number
+        winner?: BasketWinner | null
+      }[]
       participantName?: string | null
       availableTickets?: number | null
       myAllocations?: Record<string, number> | null
     }>(`/v1/public/events/${encodeURIComponent(eventId)}/baskets${q}`)
   },
 
-  allocateBasketsPublic(eventId: string, lookupCodeOrEmail: string, allocations: BasketAllocation[]) {
+  allocateBasketsPublic(
+    eventId: string,
+    lookupCodeOrEmail: string,
+    allocations: BasketAllocation[],
+  ) {
     if (isMock()) return Promise.resolve({ allocated: true, availableTickets: 5 })
     return request<{ allocated: boolean; availableTickets: number }>(
       `/v1/public/events/${encodeURIComponent(eventId)}/baskets/allocate`,

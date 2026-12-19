@@ -54,7 +54,7 @@ export function LegalLayout({
       </header>
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[240px_1fr]">
         <nav aria-label="En esta página" className="hidden self-start lg:sticky lg:top-6 lg:block">
-          <p className="mb-3 font-black">En esta página</p>
+          <p className="mb-3 font-bold">En esta página</p>
           <ul className="space-y-1">
             {indice.map(([id, nombre]) => (
               <li key={id}>
@@ -74,7 +74,7 @@ export function LegalLayout({
               Borrador: faltan los datos del titular y la revisión legal antes de publicarlo.
             </p>
           )}
-          <h1 className="text-4xl font-black tracking-tight text-balance">{titulo}</h1>
+          <h1 className="text-4xl font-bold tracking-tight text-balance">{titulo}</h1>
           <p className="mt-2 text-sm text-muted-foreground">Vigente desde el {VIGENTE_DESDE}.</p>
           <div
             ref={texto}

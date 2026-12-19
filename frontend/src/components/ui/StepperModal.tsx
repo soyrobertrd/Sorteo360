@@ -83,7 +83,7 @@ export function StepperModal({
         variant="zoom"
         duration={180}
         className={cn(
-          'w-full max-h-[92vh] rounded-lg bg-white shadow-2xl dark:bg-slate-900 dark:border dark:border-slate-800 flex flex-col overflow-hidden my-auto',
+          'w-full max-h-[92vh] rounded-lg bg-white shadow-lg dark:bg-slate-900 dark:border dark:border-slate-800 flex flex-col overflow-hidden my-auto',
           showSteps ? 'max-w-5xl' : 'max-w-3xl',
         )}
         onClick={(e) => e.stopPropagation()}
@@ -102,7 +102,7 @@ export function StepperModal({
               if (!isSubmitting) onClose()
             }}
             aria-label="Cerrar modal"
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>

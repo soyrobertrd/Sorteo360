@@ -416,16 +416,19 @@ export function RuletaAnimacion({
 
     milestones.forEach((survivorsTarget, idx) => {
       const toEliminate = totalCount - survivorsTarget
-      const timer = window.setTimeout(() => {
-        setEliminatedIds(new Set(losers.slice(0, toEliminate).map((p) => p.attendeeId)))
-        if (survivorsTarget === 1) {
-          isSpinningRef.current = false
-          if (soundEnabled) sfx.playWin()
-          window.setTimeout(onComplete, 500)
-        } else if (soundEnabled) {
-          sfx.playTick(0.9 + idx * 0.15)
-        }
-      }, Math.round(stepMs * (idx + 1)))
+      const timer = window.setTimeout(
+        () => {
+          setEliminatedIds(new Set(losers.slice(0, toEliminate).map((p) => p.attendeeId)))
+          if (survivorsTarget === 1) {
+            isSpinningRef.current = false
+            if (soundEnabled) sfx.playWin()
+            window.setTimeout(onComplete, 500)
+          } else if (soundEnabled) {
+            sfx.playTick(0.9 + idx * 0.15)
+          }
+        },
+        Math.round(stepMs * (idx + 1)),
+      )
       timers.push(timer)
     })
 
@@ -528,7 +531,7 @@ export function RuletaAnimacion({
       ) : modo === 'elimination' ? (
         /* Vista Eliminatorio en Vivo (20 → 10 → 5 → 1) */
         <div className="w-full max-w-5xl px-4 py-4 flex flex-col items-center gap-5">
-          <div className="flex items-center gap-3 rounded-full bg-white/10 px-5 py-2 text-lg font-extrabold tracking-wide text-white backdrop-blur-sm">
+          <div className="flex items-center gap-3 rounded-md bg-white/10 px-5 py-2 text-lg font-extrabold tracking-wide text-white backdrop-blur-sm">
             <span className="tabular-nums">
               {eliminationItems.length - eliminatedIds.size} de {eliminationItems.length} en juego
             </span>
@@ -536,8 +539,7 @@ export function RuletaAnimacion({
           <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
             {eliminationItems.map((p) => {
               const eliminado = eliminatedIds.has(p.attendeeId)
-              const ultimo =
-                !eliminado && eliminationItems.length - eliminatedIds.size === 1
+              const ultimo = !eliminado && eliminationItems.length - eliminatedIds.size === 1
               return (
                 <div
                   key={p.attendeeId}
@@ -567,7 +569,7 @@ export function RuletaAnimacion({
       ) : modo === 'mystery_boxes' ? (
         /* Vista Cajas Misteriosas (S8) */
         <div className="w-full max-w-4xl px-4 py-4 flex flex-col items-center gap-6">
-          <div className="rounded-full bg-white/10 px-5 py-2 text-lg font-extrabold tracking-wide text-white backdrop-blur-sm">
+          <div className="rounded-md bg-white/10 px-5 py-2 text-lg font-extrabold tracking-wide text-white backdrop-blur-sm">
             {openedBox >= 0 ? `¡Caja #${openedBox + 1} abierta!` : 'Eligiendo caja misteriosa…'}
           </div>
           <div className="grid w-full grid-cols-3 gap-4 sm:gap-5">

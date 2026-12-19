@@ -1,3 +1,4 @@
+import { Encabezado } from '@/components/ui/Encabezado'
 import { useEffect, useState } from 'react'
 import { FileDropzone } from '@/components/ui/FileDropzone'
 import { useSearchParams } from 'react-router-dom'
@@ -5,7 +6,6 @@ import {
   User,
   Shield,
   Palette,
-  Camera,
   Save,
   CheckCircle2,
   Key,
@@ -212,43 +212,12 @@ export function ConfiguracionPage() {
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-12">
       {/* Breadcrumb Oficial */}
-      <Breadcrumbs
-        items={[{ label: 'Inicio', to: '/app' }, { label: 'Configuración del Usuario' }]}
+      <Breadcrumbs items={[{ label: 'Inicio', to: '/app' }, { label: 'Configuración' }]} />
+
+      <Encabezado
+        titulo="Configuración"
+        descripcion={[nombre, cargo, departamento, email].filter(Boolean).join(', ')}
       />
-
-      {/* Tarjeta de Encabezado de Usuario */}
-      <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
-        <div className="flex flex-col sm:flex-row items-center gap-6">
-          <div className="relative group">
-            <div className="h-24 w-24 rounded-full bg-brand-deep text-white font-black text-2xl flex items-center justify-center border-4 border-white dark:border-slate-800 shadow-md">
-              RG
-            </div>
-            <button
-              type="button"
-              className="absolute bottom-0 right-0 p-2 bg-blue-600 text-white rounded-md shadow-lg hover:bg-blue-700 transition-colors cursor-pointer"
-              title="Cambiar foto de perfil"
-              aria-label="Cambiar foto de perfil"
-            >
-              <Camera size={14} />
-            </button>
-          </div>
-
-          <div className="text-center sm:text-left space-y-1.5 flex-1">
-            <h1 className="font-sans text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-              {nombre}
-            </h1>
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">{cargo}</p>
-            <p className="text-xs text-slate-500 flex flex-wrap items-center justify-center sm:justify-start gap-3 pt-1">
-              <span className="flex items-center gap-1">
-                <Building2 size={13} /> {departamento}
-              </span>
-              <span className="flex items-center gap-1">
-                <Mail size={13} /> {email}
-              </span>
-            </p>
-          </div>
-        </div>
-      </Card>
 
       {/* Contenedor Principal con Pestañas */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -264,7 +233,7 @@ export function ConfiguracionPage() {
                 key: 'marca',
                 label: (
                   <>
-                    <Building2 size={16} /> Marca Blanca & Logos
+                    <Building2 size={16} /> Identidad y logotipos
                   </>
                 ),
               },
@@ -347,8 +316,8 @@ export function ConfiguracionPage() {
             <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-6 shadow-2xs">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white">
-                    Marca Blanca & Personalización Global
+                  <h2 className="font-sans text-lg font-bold text-slate-900 dark:text-white">
+                    Identidad de la organización
                   </h2>
                   <p className="text-xs text-slate-500">
                     Define el nombre de la aplicación, la organización anfitriona y los logotipos
@@ -510,7 +479,7 @@ export function ConfiguracionPage() {
                     type="submit"
                     className="bg-brand-deep text-white font-bold cursor-pointer"
                   >
-                    <Save size={15} className="mr-1.5" /> Guardar Marca Blanca
+                    <Save size={15} className="mr-1.5" /> Guardar identidad
                   </Button>
                 </div>
               </form>
@@ -522,7 +491,7 @@ export function ConfiguracionPage() {
           {activeTab === 'perfil' && (
             <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-6 shadow-2xs">
               <div>
-                <h2 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white">
+                <h2 className="font-sans text-lg font-bold text-slate-900 dark:text-white">
                   Datos Personales & Información del Cargo
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -591,7 +560,7 @@ export function ConfiguracionPage() {
               <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-6 shadow-2xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5 dark:border-slate-800">
                   <div>
-                    <h2 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <h2 className="font-sans text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                       <Mail className="text-blue-600" size={22} /> Vinculación de Correo Outlook
                       (Microsoft Graph API)
                     </h2>
@@ -604,11 +573,11 @@ export function ConfiguracionPage() {
 
                   <div className="flex items-center gap-2">
                     {outlook.isConnected ? (
-                      <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-900">
+                      <span className="rounded-md bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-900">
                         <CheckCircle2 size={14} /> Cuenta Vinculada
                       </span>
                     ) : (
-                      <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-extrabold text-amber-800 dark:bg-amber-950 dark:text-amber-300 flex items-center gap-1.5 border border-amber-200 dark:border-amber-900">
+                      <span className="rounded-md bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300 flex items-center gap-1.5 border border-amber-200 dark:border-amber-900">
                         <AlertCircle size={14} /> No Conectado
                       </span>
                     )}
@@ -618,7 +587,7 @@ export function ConfiguracionPage() {
                 {/* Tarjeta Informativa de la Conexión OAuth2 MSAL */}
                 <div className="rounded-2xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900/60 dark:bg-blue-950/40 space-y-4">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white font-extrabold shadow-sm">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white font-bold shadow-sm">
                       <Zap size={20} />
                     </div>
                     <div className="space-y-1">
@@ -642,7 +611,7 @@ export function ConfiguracionPage() {
                           <span className="text-slate-400 font-bold text-[10px] block">
                             Cuenta Microsoft 365
                           </span>
-                          <span className="font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                          <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                             <Mail size={14} className="text-blue-600" /> {outlook.email}
                           </span>
                         </div>
@@ -674,7 +643,7 @@ export function ConfiguracionPage() {
 
                       {/* Lista de Permisos / Scopes Autorizados */}
                       <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <span className="text-[10px] font-extrabold text-slate-400 block mb-1.5">
+                        <span className="text-[10px] font-bold text-slate-400 block mb-1.5">
                           Permisos Otorgados a la Plataforma (Microsoft Graph Scopes)
                         </span>
                         <div className="flex flex-wrap gap-1.5">
@@ -755,7 +724,7 @@ export function ConfiguracionPage() {
                     {testEmailSuccess ? (
                       <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-center space-y-2 dark:bg-emerald-950 dark:border-emerald-900 dark:text-emerald-300">
                         <CheckCircle2 size={32} className="mx-auto text-emerald-600" />
-                        <p className="text-sm font-extrabold">Correo de prueba enviado</p>
+                        <p className="text-sm font-bold">Correo de prueba enviado</p>
                         <p className="text-xs font-normal text-slate-600 dark:text-slate-400">
                           El mensaje fue despachado desde <code>{outlook.email}</code> mediante la
                           API de Microsoft Graph.
@@ -822,7 +791,7 @@ export function ConfiguracionPage() {
             <div className="space-y-6">
               <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-6 shadow-2xs">
                 <div>
-                  <h2 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white">
+                  <h2 className="font-sans text-lg font-bold text-slate-900 dark:text-white">
                     Cambiar Contraseña
                   </h2>
                   <p className="text-xs text-slate-500">
@@ -912,7 +881,7 @@ export function ConfiguracionPage() {
                         </p>
                       </div>
                     </div>
-                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                       Activa ahora
                     </span>
                   </div>
@@ -945,7 +914,7 @@ export function ConfiguracionPage() {
           {activeTab === 'preferencias' && (
             <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl space-y-6 shadow-2xs">
               <div>
-                <h2 className="font-sans text-lg font-extrabold text-slate-900 dark:text-white">
+                <h2 className="font-sans text-lg font-bold text-slate-900 dark:text-white">
                   Preferencias de Interfaz & Visualización
                 </h2>
                 <p className="text-xs text-slate-500">

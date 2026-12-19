@@ -79,7 +79,7 @@ export function SorteoPaginaPage() {
                 </li>
               </ol>
             </nav>
-            <h1 className="text-3xl font-black tracking-tight text-balance sm:text-5xl">
+            <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-5xl">
               {pagina.titulo}
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-white/80">
@@ -100,11 +100,11 @@ export function SorteoPaginaPage() {
     >
       <article>
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 className="text-3xl font-black tracking-tight">Lo que suele complicarse</h2>
+          <h2 className="text-3xl font-bold tracking-tight">Lo que suele complicarse</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-3">
             {pagina.retos.map(([titulo, texto]) => (
               <li key={titulo} className="rounded-2xl border border-border bg-card p-6">
-                <h3 className="font-black tracking-tight">{titulo}</h3>
+                <h3 className="font-bold tracking-tight">{titulo}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{texto}</p>
               </li>
             ))}
@@ -113,18 +113,18 @@ export function SorteoPaginaPage() {
 
         <div className="border-y border-border bg-card">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_1.6fr]">
-            <h2 className="text-3xl font-black tracking-tight">Cómo se hace con Sorteo360</h2>
+            <h2 className="text-3xl font-bold tracking-tight">Cómo se hace con Sorteo360</h2>
             <ol className="divide-y divide-border">
               {PASOS.map(([titulo, texto], i) => (
                 <li key={titulo} className="flex gap-5 py-5">
                   <span
                     aria-hidden
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-accent font-black text-brand-night"
+                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-accent font-bold text-brand-night"
                   >
                     {i + 1}
                   </span>
                   <div>
-                    <h3 className="font-black tracking-tight">{titulo}</h3>
+                    <h3 className="font-bold tracking-tight">{titulo}</h3>
                     <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{texto}</p>
                   </div>
                 </li>
@@ -137,7 +137,7 @@ export function SorteoPaginaPage() {
       </article>
 
       <aside aria-labelledby="mas-sorteos" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
-        <h2 id="mas-sorteos" className="text-lg font-black">
+        <h2 id="mas-sorteos" className="text-lg font-bold">
           También te puede servir
         </h2>
         <ul className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -147,7 +147,7 @@ export function SorteoPaginaPage() {
                 to={rutaSorteo(p.slug)}
                 className="block h-full rounded-2xl border border-border bg-card p-5 transition-colors hover:border-brand/40"
               >
-                <span className="font-black tracking-tight">{p.titulo}</span>
+                <span className="font-bold tracking-tight">{p.titulo}</span>
                 <span className="mt-1 block text-sm text-muted-foreground">{p.descripcion}</span>
               </Link>
             </li>

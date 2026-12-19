@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom'
 import { Ban, RefreshCw, Search, Send } from 'lucide-react'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Button } from '@/components/ui/Button'
+import { MenuItem } from '@/components/ui/MenuItem'
+import { RowActionMenu } from '@/components/ui/RowActionMenu'
 import { Callout } from '@/components/ui/Callout'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -125,11 +127,11 @@ export function CampanaDetallePage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <span
-              className={`inline-block rounded-md px-2.5 py-0.5 text-[11px] font-extrabold ${CAMPAIGN_STATE_CLASS[c.state]}`}
+              className={`inline-block rounded-md px-2.5 py-0.5 text-[11px] font-bold ${CAMPAIGN_STATE_CLASS[c.state]}`}
             >
               {fila.estado}
             </span>
-            <h1 className="font-sans text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="font-sans text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
               {nombre}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -165,29 +167,27 @@ export function CampanaDetallePage() {
                 Reintentar envíos fallidos ({cifra(counts.fallidos)})
               </Button>
             )}
-            {lanzada && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled
-                title="Pendiente de backend: todavía no existe una ruta para recordar a quienes no se han registrado"
-                className="text-xs font-bold"
-              >
-                <Send size={14} className="mr-1.5" />
-                Reenviar a no registrados ({cifra(counts.sinRegistrar)})
-              </Button>
-            )}
-            {(c.state === 'draft' || c.state === 'sending') && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setConfirmandoCancelar(true)}
-                disabled={!canWrite.allowed || cancel.isPending}
-                title={canWrite.title}
-                className="cursor-pointer text-xs font-bold text-rose-700"
-              >
-                <Ban size={14} className="mr-1.5" /> Cancelar campaña
-              </Button>
+            {(lanzada || c.state === 'draft' || c.state === 'sending') && (
+              <RowActionMenu texto="Acciones" label="Acciones de la campaña" menuClassName="w-72">
+                {lanzada && (
+                  <MenuItem
+                    disabled
+                    title="Pendiente de backend: todavía no existe una ruta para recordar a quienes no se han registrado"
+                  >
+                    <Send size={14} /> Reenviar a no registrados ({cifra(counts.sinRegistrar)})
+                  </MenuItem>
+                )}
+                {(c.state === 'draft' || c.state === 'sending') && (
+                  <MenuItem
+                    tone="danger"
+                    onClick={() => setConfirmandoCancelar(true)}
+                    disabled={!canWrite.allowed || cancel.isPending}
+                    title={canWrite.title}
+                  >
+                    <Ban size={14} /> Cancelar campaña
+                  </MenuItem>
+                )}
+              </RowActionMenu>
             )}
           </div>
         </div>
@@ -296,7 +296,7 @@ function Contador({
 
   return (
     <span
-      className={`ml-1.5 inline-flex items-center justify-center rounded-full px-2 py-0.5 text-[11px] font-bold ${toneClass}`}
+      className={`ml-1.5 inline-flex items-center justify-center rounded-md px-2 py-0.5 text-[11px] font-bold ${toneClass}`}
     >
       {n.toLocaleString()}
     </span>
@@ -324,7 +324,7 @@ function Cifra({
 }) {
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
-      <p className={`font-sans text-xl font-extrabold ${CIFRA_TONE[tone]}`}>{value}</p>
+      <p className={`font-sans text-xl font-bold ${CIFRA_TONE[tone]}`}>{value}</p>
       <p className="mt-0.5 text-[10px] font-bold text-slate-400">{label}</p>
       {hint && <p className="mt-0.5 text-[10px] text-slate-400">{hint}</p>}
     </div>
@@ -413,7 +413,7 @@ function Destinatarios({
                   </td>
                   <td data-label="Origen del contacto" className="px-3 py-2.5">
                     <span
-                      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${
                         PARTICIPANT_ORIGIN_BADGE[p.origin] ?? 'bg-slate-100 text-slate-700'
                       }`}
                     >
@@ -427,7 +427,7 @@ function Destinatarios({
                   </td>
                   <td data-label="Envío" className="px-3 py-2.5">
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${SEND_STATUS_CLASS[p.sendStatus]}`}
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${SEND_STATUS_CLASS[p.sendStatus]}`}
                     >
                       {participantSendStatusLabel[p.sendStatus]}
                     </span>

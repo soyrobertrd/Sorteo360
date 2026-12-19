@@ -65,7 +65,7 @@ import {
   useSetAttendeeOverride,
   useSetRaffleParticipantCheckIn,
 } from '../hooks'
-import { encolar, esSinConexion, leerCola, vaciarCola } from '../colaCheckin'
+import { encolar, esErrorTransitorio, leerCola, vaciarCola } from '../colaCheckin'
 import { MAX_BOLETOS } from '../boleto'
 import { correoOSinCorreo, sinPuerta, UNOVERRIDABLE_EXCLUSIONS } from '../raffleView'
 import { useEtiquetasPadron } from '../etiquetasPadron'
@@ -290,7 +290,9 @@ export function ParticipantesTable({
   const [showYouTubeModal, setShowYouTubeModal] = useState(false)
   const [showTicketHistory, setShowTicketHistory] = useState(false)
   const ponderado = useSorteoPonderado()
-  const [showIntegrationModal, setShowIntegrationModal] = useState(false)
+  const [showIntegrationModal, setShowIntegrationModal] = useState(() =>
+    new URLSearchParams(window.location.search).has('api'),
+  )
   const [showAddModal, setShowAddModal] = useState(false)
   const [showScannerModal, setShowScannerModal] = useState(false)
   const [showBadgesModal, setShowBadgesModal] = useState(false)
@@ -543,7 +545,7 @@ export function ParticipantesTable({
                 >
                   {label}
                   <span
-                    className={`rounded-full px-1.5 py-px text-[10px] font-bold tabular-nums ${
+                    className={`rounded-md px-1.5 py-px text-[10px] font-bold tabular-nums ${
                       active
                         ? 'bg-brand text-(--brand-primary-contrast)'
                         : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
@@ -586,17 +588,6 @@ export function ParticipantesTable({
               </Button>
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setShowYouTubeModal(true)}
-                disabled={!editableList}
-                title={actionDisabledReason}
-                className="text-xs font-semibold"
-              >
-                YouTube
-              </Button>
-              <Button
-                type="button"
                 size="sm"
                 variant="outline"
                 onClick={() => setShowAddModal(true)}
@@ -630,6 +621,15 @@ export function ParticipantesTable({
           >
             {estadoSorteo !== 'completed' && (
               <>
+                <MenuItem
+                  disabled={!editableList}
+                  onClick={() => {
+                    setMasAbierto(false)
+                    setShowYouTubeModal(true)
+                  }}
+                >
+                  YouTube
+                </MenuItem>
                 {!sinPuerta(reglas) && (
                   <>
                     <MenuItem
@@ -818,7 +818,7 @@ export function ParticipantesTable({
                                   ? `Llegó ${row.checkedInAt ? formatDateTime(row.checkedInAt) : ''}${row.checkedInDoorName ? ` por ${row.checkedInDoorName}` : ''}${row.checkedInByName ? ` · registró ${row.checkedInByName}` : ''} · clic para retirar el check-in`
                                   : 'Clic para marcar el check-in')
                               }
-                              className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold border transition-colors ${
+                              className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-bold border transition-colors ${
                                 row.checkedIn
                                   ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300'
                                   : 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300'
@@ -1362,8 +1362,8 @@ function EscanerCheckinModal({
     const vaciar = async () => {
       if (leerCola(eventId).length === 0) return
       setEnviando(true)
-      const r = await vaciarCola(eventId, (codigo) =>
-        mutateAsync({ registrationIdOrCode: codigo, checkedIn: true }),
+      const r = await vaciarCola(eventId, (codigo, idempotencyKey) =>
+        mutateAsync({ registrationIdOrCode: codigo, checkedIn: true, idempotencyKey }),
       )
       if (!activo) return
       setEnviando(false)
@@ -1396,12 +1396,13 @@ function EscanerCheckinModal({
       })
       onCheckedIn(updated)
     } catch (error) {
-      if (esSinConexion(error)) {
+      if (esErrorTransitorio(error)) {
         setPendientes(encolar(eventId, code).length)
         anotar({
           code,
           estado: 'pendiente',
-          message: 'Sin conexión: guardado aquí, se enviará solo al volver la red.',
+          message:
+            'Error temporal o sin conexión: guardado en cola, se reintentará automáticamente.',
         })
         return
       }

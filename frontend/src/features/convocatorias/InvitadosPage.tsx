@@ -113,7 +113,7 @@ export function InvitadosPage() {
       {/* Cabecera Principal */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+          <h1 className="font-sans text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             Invitados y Acreditación por evento
           </h1>
           <p className="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400">
@@ -213,7 +213,7 @@ export function InvitadosPage() {
                 header: 'Estado',
                 align: 'center',
                 cell: (f) => (
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     {eventoStatusLabel[f.evento.status]}
                   </span>
                 ),

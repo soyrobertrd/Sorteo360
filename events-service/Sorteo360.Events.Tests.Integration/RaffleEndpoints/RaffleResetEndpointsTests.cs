@@ -41,6 +41,7 @@ public sealed class RaffleResetEndpointsTests : IClassFixture<RaffleAttendanceAp
         (await _api.HandOverAsync(eventId, prizes[0])).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await _api.DrawAsync(eventId, prizes[1])).StatusCode.ShouldBe(HttpStatusCode.OK);
         (await _api.VoidAsync(eventId, prizes[1], PrizeDrawVoidCode.Absent)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await _api.ReverseHandoverAsync(eventId, prizes[0])).StatusCode.ShouldBe(HttpStatusCode.OK);
 
         var response = await _api.ResetAsync(eventId);
 
@@ -133,4 +134,28 @@ public sealed class RaffleResetEndpointsTests : IClassFixture<RaffleAttendanceAp
         response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         (await _api.GetStoredRaffleAsync(eventId)).State.ShouldBe(RaffleState.InProgress);
     }
+
+    [Fact]
+    public async Task Reset_Returns409AndChangesNothing_WhenAPrizeWasHandedOver()
+    {
+        var (eventId, prizes) = await _api.StartedRaffleAsync(_factory.Attendance, people: 2, prizes: 1);
+        (await _api.DrawAsync(eventId, prizes[0])).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await _api.HandOverAsync(eventId, prizes[0])).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await RaffleTestApi.ShouldBeProblemAsync(await _api.ResetAsync(eventId), HttpStatusCode.Conflict, "PRIZE_ALREADY_REDEEMED");
+
+        (await _api.GetStoredHandoversAsync(eventId)).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task Reset_Returns403_WhenTheCallerOnlyHoldsRafflesDraw()
+    {
+        var (eventId, _) = await _api.StartedRaffleAsync(_factory.Attendance, people: 2, prizes: 1);
+
+        var response = await _api.SendAsync(
+            HttpMethod.Post, RaffleTestApi.ResetUrl(eventId), content: null, AuthorizationPolicies.RafflesDraw);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
 }

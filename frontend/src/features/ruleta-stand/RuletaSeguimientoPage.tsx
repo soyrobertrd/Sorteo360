@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, Check, Download, ExternalLink, FileText, Plus } from 'lucide-react'
+import { AlertTriangle, Check, Download, FileText, Plus } from 'lucide-react'
 import { api } from '@/api'
+import { RuletaCabecera } from './RuletaCabecera'
 import {
   CATEGORY_LABELS,
   useDeliverPrizeWheelSpin,
@@ -125,60 +126,39 @@ export function RuletaSeguimientoPage() {
 
   return (
     <>
-      <div className="max-w-6xl mx-auto p-6 space-y-6 print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-900">Seguimiento: {wheel.name}</h1>
-            <p className="text-sm text-slate-600">
-              {wheel.isOpen ? 'Stand abierto' : 'Stand cerrado'} · Tanda actual #
-              {wheel.batchProgress.batchNumber}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                toggleOpen.mutate(!wheel.isOpen, {
-                  onSuccess: (w) => toast.success(w.isOpen ? 'Stand abierto.' : 'Stand cerrado.'),
-                })
-              }
-              className="px-3 py-2 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50"
-            >
-              {wheel.isOpen ? 'Cerrar stand' : 'Abrir stand'}
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50"
-            >
-              <FileText className="w-4 h-4" />
-              Acta del stand
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleDownloadCsv()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50"
-            >
-              <Download className="w-4 h-4" />
-              Descargar CSV
-            </button>
-            <Link
-              to={`/ruleta/${wheel.id}`}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-brand text-white hover:opacity-95"
-            >
-              <ExternalLink className="w-4 h-4" />
-              Abrir stand
-            </Link>
-            {eventId && (
-              <Link
-                to={`/eventos/${eventId}/ruleta`}
-                className="px-3 py-2 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 hover:bg-slate-50"
-              >
-                Configuración
-              </Link>
-            )}
-          </div>
+      <div className="space-y-6 print:hidden">
+        <RuletaCabecera
+          eventId={eventId}
+          wheel={wheel}
+          activa="seguimiento"
+          onToggle={() =>
+            toggleOpen.mutate(!wheel.isOpen, {
+              onSuccess: (w) => toast.success(w.isOpen ? 'Stand abierto.' : 'Stand cerrado.'),
+              onError: (err) =>
+                toast.error(err instanceof Error ? err.message : 'No se pudo cambiar el estado.'),
+            })
+          }
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="mr-auto text-sm text-slate-600">
+            Tanda actual #{wheel.batchProgress.batchNumber}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <FileText className="w-4 h-4" />
+            Acta del stand
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDownloadCsv()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <Download className="w-4 h-4" />
+            Descargar CSV
+          </button>
         </div>
 
         {/* Indicadores KPI (Maqueta 08) */}
@@ -239,12 +219,12 @@ export function RuletaSeguimientoPage() {
               const out = Math.max(0, seg.initialStock - seg.remainingStock)
               const pct = seg.initialStock > 0 ? Math.round((out / seg.initialStock) * 100) : 0
               return (
-                <div key={seg.id} className="px-5 py-3 flex items-center gap-4">
+                <div key={seg.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
                   <div className="w-48 shrink-0">
                     <p className="text-sm font-medium text-slate-900">{seg.label}</p>
                     <p className="text-xs text-slate-500">{CATEGORY_LABELS[seg.category]}</p>
                   </div>
-                  <div className="flex-1">
+                  <div className="min-w-24 flex-1">
                     <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
                       <div className="h-full bg-brand rounded-full" style={{ width: `${pct}%` }} />
                     </div>

@@ -1550,6 +1550,10 @@ public sealed class RaffleRepository : IRaffleRepository
                           where r.RaffleId == raffleId
                           select d.Id;
 
+            // Una entrega firmada no se borra reiniciando: primero hay que revertirla.
+            if (await _context.PrizeHandovers.AnyAsync(h => h.ReversedAt == null && drawIds.Contains(h.PrizeDrawId), cancellationToken))
+                return Result.Failure<bool, BaseError>(RaffleErrors.PrizeAlreadyRedeemed());
+
             // En el orden de las claves foráneas: entregas → sorteos → lista congelada.
             await _context.PrizeHandovers
                 .Where(h => drawIds.Contains(h.PrizeDrawId))

@@ -20,7 +20,7 @@ export function SorteosIndexPage() {
     <SitioLayout
       portada={
         <div className="mx-auto max-w-6xl px-4 pt-8 pb-14 sm:px-6">
-          <h1 className="text-3xl font-black tracking-tight text-balance sm:text-5xl">
+          <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-5xl">
             Sorteos para eventos
           </h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/80">
@@ -33,7 +33,7 @@ export function SorteosIndexPage() {
       <div className="mx-auto max-w-6xl space-y-14 px-4 py-14 sm:px-6">
         {GRUPOS.map(([grupo, titulo]) => (
           <section key={grupo}>
-            <h2 className="text-3xl font-black tracking-tight">{titulo}</h2>
+            <h2 className="text-3xl font-bold tracking-tight">{titulo}</h2>
             <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {PAGINAS_SORTEO.filter((p) => p.grupo === grupo).map((p) => (
                 <li key={p.slug}>
@@ -43,7 +43,7 @@ export function SorteosIndexPage() {
                   >
                     <span aria-hidden className="h-20 bg-brand-deep" />
                     <span className="flex flex-1 flex-col p-5">
-                      <span className="text-lg font-black tracking-tight">{p.titulo}</span>
+                      <span className="text-lg font-bold tracking-tight">{p.titulo}</span>
                       <span className="mt-2 flex-1 text-sm text-muted-foreground">
                         {p.descripcion}
                       </span>

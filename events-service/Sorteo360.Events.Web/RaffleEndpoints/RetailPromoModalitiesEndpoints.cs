@@ -241,7 +241,7 @@ public sealed class RetailPromoModalitiesEndpoints : IEndpoint
             var imported = await participants.ImportAsync(
                 eventId,
                 [new RaffleParticipantInput(FullName: request.FullName.Trim(), Email: request.Email.Trim().ToLowerInvariant(), Department: "AlbumCompleto", Tickets: 1)],
-                false, true, "collectible_album", clock.GetUtcNow(), cancellationToken, bypassAccountFilter: true);
+                false, true, "collectible_album", clock.GetUtcNow(), cancellationToken, bypassAccountFilter: true, preserveExisting: true);
             if (imported.IsFailure)
             {
                 Albums.RestoreInMemory(eventId.ToString(), CollectibleAlbumTracker.Restore(before));

@@ -118,7 +118,8 @@ public sealed class SessionRepository : ISessionRepository
         DbResult.TryAsync<Maybe<Guid>>(_logger, "buscar a la persona", async () =>
         {
             var lower = idOrEmail.Trim().ToLowerInvariant();
-            var id = PersonText.NormalizeId(idOrEmail);
+            // Un correo no se compara con IDs: "ana-x-com" como ID volvería ambiguo "ana@x.com".
+            var id = idOrEmail.Contains('@') ? null : PersonText.NormalizeId(idOrEmail);
             // La puerta inscribe a quien ya identificó: le basta el id de la persona.
             var isGuid = Guid.TryParse(idOrEmail.Trim(), out var participantId);
             var ids = await _context.RaffleParticipants.AsNoTracking()
@@ -144,7 +145,8 @@ public sealed class SessionRepository : ISessionRepository
             source: "manual",
             now,
             cancellationToken,
-            bypassAccountFilter: _anonymous);
+            bypassAccountFilter: _anonymous,
+            preserveExisting: _anonymous);
         if (imported.IsFailure)
             return Result.Failure<Guid, BaseError>(imported.Error);
         var found = await FindPersonAsync(rosterId, email ?? employeeCode ?? string.Empty, cancellationToken);

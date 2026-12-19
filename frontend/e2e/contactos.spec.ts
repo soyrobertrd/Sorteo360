@@ -18,6 +18,7 @@ test('Contactos: se agrega a mano, se trae de un evento y se marca "no invitar"'
   await fila.getByRole('button', { name: 'No invitar' }).click()
   await expect(fila).toContainText('Permitir invitar')
 
+  await page.getByRole('button', { name: 'Acciones de contactos' }).click()
   await page.getByRole('button', { name: 'Traer de un evento' }).click()
   const evento = page.getByRole('dialog').getByLabel('Evento')
   await expect(evento.locator('option').nth(1)).toBeAttached()

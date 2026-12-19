@@ -105,7 +105,7 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
               Entraron <strong className="font-bold tabular-nums">{resumen.checkedIn}</strong> de{' '}
               <span className="tabular-nums">{resumen.registered}</span>.
             </span>
-            <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-brand-deep dark:text-brand-accent">
+            <span className="rounded-md bg-brand/10 px-2.5 py-0.5 text-xs font-bold tabular-nums text-brand-deep dark:text-brand-accent">
               {pctEntrada}%
             </span>
           </div>
@@ -146,7 +146,7 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
                 >
                   {d.name}
                 </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   {porPuerta.get(d.name) ?? 0} entradas
                 </span>
               </div>

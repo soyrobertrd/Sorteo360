@@ -69,7 +69,7 @@ export function SorteoGratisPage() {
     <SitioLayout
       portada={
         <div className="mx-auto max-w-6xl px-4 pt-8 pb-24 text-center sm:px-6">
-          <h1 className="text-3xl font-black tracking-tight text-balance sm:text-5xl">
+          <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-5xl">
             {!compartido
               ? actual.titulo
               : compartido[1] === 'angelito'
@@ -111,11 +111,11 @@ export function SorteoGratisPage() {
                 >
                   <span
                     aria-hidden
-                    className="flex size-8 items-center justify-center rounded-full bg-brand-accent text-sm font-black text-brand-night"
+                    className="flex size-8 items-center justify-center rounded-full bg-brand-accent text-sm font-bold text-brand-night"
                   >
                     {i + 1}
                   </span>
-                  <span className="mt-3 block font-black tracking-tight">{h.nombre}</span>
+                  <span className="mt-3 block font-bold tracking-tight">{h.nombre}</span>
                   <span className="mt-1 hidden text-sm text-muted-foreground sm:block">
                     {h.resumen}
                   </span>
@@ -123,7 +123,7 @@ export function SorteoGratisPage() {
               ))}
             </nav>
             <div className="mt-5 rounded-2xl border border-border bg-card p-4 sm:p-8">
-              <h2 className="text-2xl font-black tracking-tight">{actual.nombre}</h2>
+              <h2 className="text-2xl font-bold tracking-tight">{actual.nombre}</h2>
               {actual.key === 'premios' ? (
                 <>
                   <p className="mt-2 max-w-3xl text-muted-foreground">

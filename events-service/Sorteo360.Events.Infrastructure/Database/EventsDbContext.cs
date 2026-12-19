@@ -41,6 +41,12 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<ApiKeyData> ApiKeys { get; set; } = null!;
 
+    internal DbSet<IdempotencyKeyData> IdempotencyKeys { get; set; } = null!;
+
+    internal DbSet<CheckInIngestQueueData> CheckInIngestQueue { get; set; } = null!;
+
+    internal DbSet<IngestErrorLogData> IngestErrorLogs { get; set; } = null!;
+
     internal DbSet<EntryRuleData> EntryRules { get; set; } = null!;
 
     internal DbSet<RaffleEntryData> RaffleEntries { get; set; } = null!;

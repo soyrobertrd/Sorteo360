@@ -35,14 +35,16 @@ export function menuOf(module: CatalogueModule): SidebarMenu {
   return {
     heading: module.sidebarHeading,
     dashboard: { to: module.route, label: 'Dashboard', icon: IconoDashboard },
-    entries: sidebarEntries(module).map((feature) => ({
-      to: feature.route,
-      label: feature.label,
-      corto: feature.corto,
-      icon: feature.icon,
-      key: feature.key as SwitchKey,
-      role: feature.role,
-    })),
+    entries: sidebarEntries(module)
+      .filter((feature) => !feature.fueraDelMenu)
+      .map((feature) => ({
+        to: feature.route,
+        label: feature.label,
+        corto: feature.corto,
+        icon: feature.icon,
+        key: feature.key as SwitchKey,
+        role: feature.role,
+      })),
   }
 }
 

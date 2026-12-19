@@ -53,7 +53,7 @@ export function MobileMenuNav({ menu, onNavigate }: { menu: SidebarMenu; onNavig
   const soloUnModulo = useSoloUnModulo()
   return (
     <>
-      <span className="px-3 text-[11px] font-extrabold text-brand dark:text-brand-accent">
+      <span className="px-3 text-[11px] font-bold text-brand dark:text-brand-accent">
         {menu.heading}
       </span>
       {items.map((entry) => (
@@ -117,7 +117,7 @@ export function MobileTabBar({ menu }: { menu: SidebarMenu }) {
           {({ isActive }) => (
             <>
               <span
-                className={`flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-200 ${
+                className={`flex h-7 w-14 items-center justify-center rounded-md transition-colors duration-200 ${
                   isActive ? 'bg-brand/12 dark:bg-brand/20' : ''
                 }`}
               >
@@ -151,7 +151,7 @@ function BotonCrear() {
   return (
     <div
       ref={caja}
-      className="relative flex min-w-0 flex-1 justify-center"
+      className="relative flex min-w-0 flex-1 items-center justify-center"
       onKeyDown={(e) => e.key === 'Escape' && setAbierto(false)}
     >
       <button
@@ -159,12 +159,12 @@ function BotonCrear() {
         onClick={() => setAbierto((v) => !v)}
         aria-label="Crear evento o sorteo"
         aria-expanded={abierto}
-        className="-mt-5 flex size-14 items-center justify-center rounded-full bg-brand text-(--brand-primary-contrast) shadow-lg ring-4 ring-background focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        className="flex size-12 items-center justify-center rounded-full bg-brand text-(--brand-primary-contrast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <Plus size={26} aria-hidden />
       </button>
       {abierto && (
-        <div className="absolute bottom-full mb-3 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="absolute bottom-full mb-3 w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-800 dark:bg-slate-900">
           {opciones.map((o) => (
             <button
               key={o.ruta}

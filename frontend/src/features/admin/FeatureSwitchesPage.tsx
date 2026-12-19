@@ -1,6 +1,7 @@
+import { Encabezado } from '@/components/ui/Encabezado'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Eye, EyeOff, ToggleRight } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Callout } from '@/components/ui/Callout'
 import { Card } from '@/components/ui/Card'
@@ -45,16 +46,10 @@ export function FeatureSwitchesPage() {
       <Breadcrumbs
         items={[{ label: 'Administración', to: '/admin' }, { label: 'Interruptores de funciones' }]}
       />
-      <div>
-        <h1 className="flex items-center gap-2.5 font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
-          <ToggleRight className="h-7 w-7 text-brand-deep dark:text-blue-400" />
-          <span>Interruptores de funciones</span>
-        </h1>
-        <p className="mt-1 font-body text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-          Apaga un módulo y desaparece del portal. Apaga una función y desaparece de la barra
-          lateral de su módulo. Aplica a todos los usuarios, también a quien administra.
-        </p>
-      </div>
+      <Encabezado
+        titulo="Interruptores de funciones"
+        descripcion="Apaga un módulo y desaparece del portal. Apaga una función y desaparece de la barra lateral de su módulo. Aplica a todos los usuarios, también a quien administra."
+      />
 
       {isLoading ? (
         <Spinner />
@@ -109,7 +104,7 @@ export function FeatureSwitchesPage() {
 
             <Card className="p-5">
               <div className="mb-4">
-                <p className="font-sans text-lg font-extrabold text-brand-deep dark:text-white">
+                <p className="font-sans text-lg font-bold text-brand-deep dark:text-white">
                   {module.label}
                 </p>
                 <p className="text-xs text-slate-500">
@@ -174,7 +169,7 @@ export function FeatureSwitchesPage() {
                       <item.icon size={14} />
                       <span className="flex-1">{item.label}</span>
                       {item.roleGated && (
-                        <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                           según rol
                         </span>
                       )}
@@ -196,99 +191,80 @@ export function FeatureSwitchesPage() {
             </Card>
           </div>
 
-          <Card className="p-5">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Funciones nuevas</h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Vienen desactivadas. El sorteo ponderado además requiere plan Pro o Avanzado; apagarlo
-              frena las cargas nuevas, no quita los boletos ya cargados.
-            </p>
-            <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-slate-100">
-              <input
-                type="checkbox"
-                checked={estiloClasicoActivo(stored, PONDERADO_KEY)}
-                disabled={setSwitch.isPending(PONDERADO_KEY)}
-                onChange={() =>
-                  setSwitch.set(PONDERADO_KEY, !estiloClasicoActivo(stored, PONDERADO_KEY))
-                }
-                className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
-              />
-              Sorteo ponderado por boletos
-            </label>
-            <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-slate-100">
-              <input
-                type="checkbox"
-                checked={estiloClasicoActivo(stored, API_ENTRADAS_KEY)}
-                disabled={setSwitch.isPending(API_ENTRADAS_KEY)}
-                onChange={() =>
-                  setSwitch.set(API_ENTRADAS_KEY, !estiloClasicoActivo(stored, API_ENTRADAS_KEY))
-                }
-                className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
-              />
-              API de facturas y puntos (requiere el sorteo ponderado)
-            </label>
-            <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={estiloClasicoActivo(stored, RULETA_PREMIOS_KEY)}
-                disabled={setSwitch.isPending(RULETA_PREMIOS_KEY)}
-                onChange={() =>
-                  setSwitch.set(
+          {(
+            [
+              {
+                titulo: 'Participación y promociones',
+                ayuda:
+                  'Vienen apagadas. Las que usan boletos requieren plan Pro o Avanzado; apagarlas frena las cargas nuevas y conserva los boletos ya cargados.',
+                filas: [
+                  [
+                    PONDERADO_KEY,
+                    'Sorteo ponderado por boletos',
+                    'Cada persona puede tener varios boletos.',
+                  ],
+                  [
+                    API_ENTRADAS_KEY,
+                    'API de facturas y puntos (requiere el sorteo ponderado)',
+                    'Tu sistema envía compras o puntos y suman boletos.',
+                  ],
+                  [
+                    FACTURAS_KEY,
+                    'Sorteo por facturas (requiere el sorteo ponderado)',
+                    'Portal público para subir facturas y consola de revisión.',
+                  ],
+                  [
                     RULETA_PREMIOS_KEY,
-                    !estiloClasicoActivo(stored, RULETA_PREMIOS_KEY),
+                    'Ruleta de premios en stand',
+                    'Premios al instante para los invitados del evento.',
+                  ],
+                ],
+              },
+              {
+                titulo: 'Pantallas del sorteo',
+                ayuda:
+                  'El tablero de ganadores está siempre disponible. Estas se ofrecen además al iniciar un sorteo.',
+                filas: [
+                  [ESTILOS_CLASICOS.ruleta, 'Ruleta', 'La rueda gira hasta el ganador.'],
+                  [
+                    ESTILOS_CLASICOS.nombres,
+                    'Nombres pasando',
+                    'Los nombres corren y se detienen en el ganador.',
+                  ],
+                ],
+              },
+            ] as const
+          ).map((grupo) => (
+            <Card key={grupo.titulo} className="overflow-hidden p-0">
+              <div className="border-b border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-slate-800/40">
+                <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                  {grupo.titulo}
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{grupo.ayuda}</p>
+              </div>
+              <div className="divide-y divide-slate-200 dark:divide-slate-800">
+                {grupo.filas.map(([key, nombre, detalle]) => {
+                  const on = estiloClasicoActivo(stored, key)
+                  return (
+                    <div key={key} className="flex items-center justify-between gap-4 px-5 py-3">
+                      <div>
+                        <p className="text-sm font-medium text-slate-900 dark:text-white">
+                          {nombre}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">{detalle}</p>
+                      </div>
+                      <SwitchControl
+                        on={on}
+                        onChange={() => setSwitch.set(key, !on)}
+                        disabled={setSwitch.isPending(key)}
+                        label={nombre}
+                      />
+                    </div>
                   )
-                }
-                className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
-              />
-              Ruleta de premios en stand
-            </label>
-            <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-slate-100">
-              <input
-                type="checkbox"
-                checked={estiloClasicoActivo(stored, FACTURAS_KEY)}
-                disabled={setSwitch.isPending(FACTURAS_KEY)}
-                onChange={() =>
-                  setSwitch.set(FACTURAS_KEY, !estiloClasicoActivo(stored, FACTURAS_KEY))
-                }
-                className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
-              />
-              Sorteo por facturas (requiere el sorteo ponderado)
-            </label>
-          </Card>
-
-          <Card className="p-5">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-              Pantallas del sorteo
-            </h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              El tablero de ganadores está siempre disponible. La ruleta y los nombres pasando
-              vienen desactivados; márcalos para ofrecerlos al iniciar un sorteo.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
-              {(
-                [
-                  [ESTILOS_CLASICOS.ruleta, 'Ruleta'],
-                  [ESTILOS_CLASICOS.nombres, 'Nombres pasando'],
-                ] as const
-              ).map(([key, label]) => {
-                const on = estiloClasicoActivo(stored, key)
-                return (
-                  <label
-                    key={key}
-                    className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 dark:text-slate-100"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={on}
-                      disabled={setSwitch.isPending(key)}
-                      onChange={() => setSwitch.set(key, !on)}
-                      className="h-4 w-4 rounded border-slate-300 accent-brand-deep"
-                    />
-                    {label}
-                  </label>
-                )
-              })}
-            </div>
-          </Card>
+                })}
+              </div>
+            </Card>
+          ))}
         </>
       )}
     </div>

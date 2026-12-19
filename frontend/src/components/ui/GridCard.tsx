@@ -109,7 +109,7 @@ export function GridCard({
       className={cn(
         onClick &&
           'outline-none focus-visible:ring-2 focus-visible:ring-brand-deep/40 dark:focus-visible:ring-blue-400/50',
-        'group flex flex-col justify-between gap-4 rounded-[20px] border bg-white p-5 text-slate-900 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_10px_28px_-16px_rgb(15_23_42/0.18)] transition-shadow hover:shadow-[0_1px_2px_rgb(15_23_42/0.05),0_16px_36px_-16px_rgb(15_23_42/0.28)] dark:bg-slate-900 dark:text-slate-100',
+        'group flex flex-col justify-between gap-4 rounded-xl border bg-white p-5 text-slate-900 shadow-[0_1px_2px_rgb(15_23_42/0.04),0_10px_28px_-16px_rgb(15_23_42/0.18)] transition-shadow hover:shadow-[0_1px_2px_rgb(15_23_42/0.05),0_16px_36px_-16px_rgb(15_23_42/0.28)] dark:bg-slate-900 dark:text-slate-100',
         selected
           ? 'border-brand-deep ring-2 ring-brand-deep/15 dark:border-blue-500'
           : 'border-slate-200/80 dark:border-slate-800',
@@ -265,7 +265,7 @@ export function GridCardFigure({ label, children }: { label: string; children: R
   return (
     <div>
       <span className="block text-[10px] font-bold text-slate-400">{label}</span>
-      <span className="font-sans text-sm font-black text-brand-deep dark:text-white">
+      <span className="font-sans text-sm font-bold text-brand-deep dark:text-white">
         {children}
       </span>
     </div>

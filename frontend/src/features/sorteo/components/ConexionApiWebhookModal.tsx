@@ -188,7 +188,9 @@ export function ConexionApiWebhookModal({
   onClose,
   onSynced,
 }: ConexionApiWebhookModalProps) {
-  const [tab, setTab] = useState<IntegrationTab>('api')
+  const [tab, setTab] = useState<IntegrationTab>(() =>
+    new URLSearchParams(window.location.search).get('api') === 'entradas' ? 'entradas' : 'api',
+  )
   const [cfg, setCfg] = useState<ApiConnectionConfig>(() => readIntegrationConfig(eventId))
   const [statusMessage, setStatusMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(
     null,

@@ -61,7 +61,7 @@ export function ConfigurarRondaModal({
           <TextInput
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
-            placeholder={`Ej: Ronda ${numeroRonda} — Premios de Bienvenida`}
+            placeholder={`Ej: Ronda ${numeroRonda} : Premios de Bienvenida`}
           />
         </Field>
 

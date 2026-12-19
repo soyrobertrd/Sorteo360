@@ -116,7 +116,7 @@ export function SolicitudesPlanPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2.5 font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+          <h1 className="flex items-center gap-2.5 font-sans text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             <CreditCard className="h-7 w-7 text-brand-deep dark:text-blue-400" />
             <span>Solicitudes de plan</span>
           </h1>
@@ -157,7 +157,7 @@ export function SolicitudesPlanPage() {
             <Card key={req.id} className="p-5 flex flex-wrap items-start justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="font-sans text-base font-extrabold text-slate-900 dark:text-white">
+                  <h2 className="font-sans text-base font-bold text-slate-900 dark:text-white">
                     {req.accountName}
                   </h2>
                   <Badge variant={statusBadgeVariant(req.status)}>

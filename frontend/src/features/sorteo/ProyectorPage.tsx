@@ -57,7 +57,11 @@ export function ProyectorPage() {
   // Solo si quien se registra entra de verdad al bombo: sin exigir check-in y con premios por sortear.
   const registroAbierto = Boolean(
     ve('qrRegistro') &&
-    sorteo && sinPuerta(sorteo) && siguiente && dueno?.id && dueno.modules?.includes('walk_ins'),
+    sorteo &&
+    sinPuerta(sorteo) &&
+    siguiente &&
+    dueno?.id &&
+    dueno.modules?.includes('walk_ins'),
   )
   const intervalo = registroAbierto && estado.tipo === 'espera' ? 10_000 : false
   useEffect(() => {
@@ -65,13 +69,15 @@ export function ProyectorPage() {
   }, [intervalo])
   const en = new URLSearchParams(window.location.search).get('lang') === 'en'
   const enlaceRegistro = dueno?.id ? `${window.location.origin}/inscripcion/${dueno.id}` : ''
-  const fondo = !ve('fondo') ? '' : (() => {
-    try {
-      return localStorage.getItem('sorteo360_bg') ?? ''
-    } catch {
-      return ''
-    }
-  })()
+  const fondo = !ve('fondo')
+    ? ''
+    : (() => {
+        try {
+          return localStorage.getItem('sorteo360_bg') ?? ''
+        } catch {
+          return ''
+        }
+      })()
 
   useEffect(() => {
     if (!proyectorPermitido) return
@@ -163,7 +169,9 @@ export function ProyectorPage() {
     },
   ].filter((c) => c.valor > 0)
 
-  const propia = diseno?.usarPantallaPropia ? pantallaPropiaDe(diseno.pantallaPropia ?? plantilla?.customScreen) : undefined
+  const propia = diseno?.usarPantallaPropia
+    ? pantallaPropiaDe(diseno.pantallaPropia ?? plantilla?.customScreen)
+    : undefined
   if (propia) {
     const datos: DatosPantallaPropia = {
       tipo: 'proyector',
@@ -316,9 +324,7 @@ export function ProyectorPage() {
               ariaLabel={en ? 'QR to join' : 'QR para participar'}
             />
             <div>
-              <p className="text-3xl font-black">
-                {en ? 'Scan & join' : 'Escanea y participa'}
-              </p>
+              <p className="text-3xl font-black">{en ? 'Scan & join' : 'Escanea y participa'}</p>
               <p className="mt-1 text-sm break-all text-slate-600">{enlaceRegistro}</p>
               {!enEspera && (
                 <p className="mt-3 text-2xl font-bold tabular-nums">
@@ -356,10 +362,10 @@ export function ProyectorPage() {
               </h2>
               {ve('detalleGanador') &&
                 (estado.visible ? estado.visible.detalle : estado.ganador.winnerCompany) && (
-                <p className="mt-4 text-2xl font-semibold text-slate-700">
-                  {estado.visible ? estado.visible.detalle : estado.ganador.winnerCompany}
-                </p>
-              )}
+                  <p className="mt-4 text-2xl font-semibold text-slate-700">
+                    {estado.visible ? estado.visible.detalle : estado.ganador.winnerCompany}
+                  </p>
+                )}
               {ve('detalleGanador') && estado.visible?.identificador && (
                 <p className="mt-2 font-mono text-xl font-bold tabular-nums text-slate-600">
                   {estado.visible.identificador}
@@ -389,7 +395,7 @@ export function ProyectorPage() {
               <p className="text-4xl font-black">{estado.premio.name}</p>
             </div>
             {ve('presencia') && presente && (
-              <p className="flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-xl font-bold">
+              <p className="flex items-center gap-2 rounded-md bg-emerald-600 px-6 py-3 text-xl font-bold">
                 <UserCheck className="h-6 w-6" aria-hidden /> Presente en la sala
               </p>
             )}

@@ -394,7 +394,7 @@ export function MesasSillasCard({
                         key={r.email}
                         type="button"
                         onClick={() => (asiento ? setResaltado(claveDe(r.email)) : setMoverA(r))}
-                        className={`rounded-full border px-3 py-1 font-semibold transition-colors ${
+                        className={`rounded-md border px-3 py-1 font-semibold transition-colors ${
                           activo
                             ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-brand dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
@@ -596,7 +596,7 @@ function Encabezado({
       }
       badge={
         montaje ? (
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             {montajeLabel[montaje]}
           </span>
         ) : undefined

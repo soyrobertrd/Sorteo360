@@ -38,7 +38,7 @@ export function ControlRemotoPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-slate-950 px-4 pb-6 pt-4 text-white">
       <header className="text-center">
-        <p className="text-xs uppercase tracking-widest text-white/50">Control remoto</p>
+        <p className="text-xs text-white/50">Control remoto</p>
         <h1 className="truncate text-lg font-bold">{evento?.name ?? 'Sorteo'}</h1>
       </header>
 
@@ -122,7 +122,7 @@ export function ControlRemotoPage() {
 
           {t.filas.length > 0 && (
             <section aria-label="Ganadores del último lote">
-              <h2 className="text-xs uppercase tracking-widest text-white/50">Ganadores</h2>
+              <h2 className="text-xs text-white/50">Ganadores</h2>
               <ul className="mt-2 divide-y divide-white/10 rounded-xl bg-white/5">
                 {t.filas.map((f) => (
                   <li key={f.id} className="px-3 py-2">

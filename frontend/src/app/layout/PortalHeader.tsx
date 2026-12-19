@@ -81,7 +81,7 @@ export function PortalHeader() {
               </button>
 
               {showSwitch && (
-                <div className="absolute right-0 top-10 z-50 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl dark:border-slate-700 dark:bg-slate-800">
+                <div className="absolute right-0 top-10 z-50 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-800">
                   <p className="mb-2 px-2 text-[11px] font-bold text-slate-400">
                     Seleccionar perfil para probar accesos:
                   </p>

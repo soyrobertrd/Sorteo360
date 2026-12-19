@@ -166,7 +166,7 @@ public sealed class B2BAndAuctionModalitiesEndpoints : IEndpoint
         if (!string.IsNullOrWhiteSpace(lookup))
         {
             var found = await participants.FindByLookupAsync(eventId, lookup, cancellationToken, bypassAccountFilter: true);
-            if (found.IsSuccess && found.Value.HasValue)
+            if (found.IsSuccess && found.Value.HasValue && IsQr(found.Value.Value, lookup))
             {
                 var p = found.Value.Value;
                 availableTickets = Math.Max(1, p.Tickets);
@@ -203,7 +203,7 @@ public sealed class B2BAndAuctionModalitiesEndpoints : IEndpoint
         var person = await participants.FindByLookupAsync(eventId, request.LookupCodeOrEmail, cancellationToken, bypassAccountFilter: true);
         if (person.IsFailure)
             return person.Error.ToProblem();
-        if (person.Value.HasNoValue)
+        if (person.Value.HasNoValue || !IsQr(person.Value.Value, request.LookupCodeOrEmail))
             return new BaseError("Participante no encontrado en el padrón del evento.", "PARTICIPANT_NOT_FOUND", ErrorKind.NotFound).ToProblem();
 
         var p = person.Value.Value;
@@ -215,6 +215,10 @@ public sealed class B2BAndAuctionModalitiesEndpoints : IEndpoint
                 : Results.Ok(new { Allocated = true, AvailableTickets = p.Tickets, Urns = urns.GetUrnsStatus() });
         }
     }
+
+    /// <summary>Ruta anónima: solo el código QR prueba quién es; un correo o un ID se adivinan.</summary>
+    private static bool IsQr(Sorteo360.Events.Core.Raffles.RaffleParticipant person, string code) =>
+        string.Equals(person.QrCode, code.Trim(), StringComparison.OrdinalIgnoreCase);
 
     private static IResult HandleDrawBasket(Guid eventId, string basketId)
     {

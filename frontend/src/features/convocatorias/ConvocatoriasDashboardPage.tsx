@@ -4,7 +4,6 @@ import { MenuItem, MenuSeparator } from '@/components/ui/MenuItem'
 import { RowActionMenu } from '@/components/ui/RowActionMenu'
 import { ArrowRight, CalendarDays, FileText, Search, Send } from 'lucide-react'
 import { IconoCheckInQr, IconoParticipantes } from '@/components/icons/sorteo360'
-import { useAuth } from '@/auth/AuthProvider'
 import { useFeatureSwitches } from '@/features/admin/hooks'
 import { Card } from '@/components/ui/Card'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
@@ -34,7 +33,7 @@ const MODULE_LINKS = [
     icon: CalendarDays,
     label: 'Eventos con convocatoria',
     description: 'Directorio y gestión de campañas por evento.',
-    tone: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-900',
+    tone: 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
   },
   {
     to: '/convocatorias/campanas',
@@ -42,7 +41,7 @@ const MODULE_LINKS = [
     icon: Send,
     label: 'Todas las campañas',
     description: 'La lista completa, de todos los eventos.',
-    tone: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:border-violet-900',
+    tone: 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
   },
   {
     to: '/convocatorias/plantillas',
@@ -50,23 +49,7 @@ const MODULE_LINKS = [
     icon: FileText,
     label: 'Plantillas',
     description: 'Edición de mensajes, multi-idioma y vista previa HTML.',
-    tone: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900',
-  },
-  {
-    to: '/convocatorias/invitados',
-    featureKey: 'convocatorias.guests',
-    icon: IconoParticipantes,
-    label: 'Invitados',
-    description: 'Registro, RSVP, capacidad por segmento y scoring.',
-    tone: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-900',
-  },
-  {
-    to: '/convocatorias/checkin',
-    featureKey: 'convocatorias.check-in',
-    icon: IconoCheckInQr,
-    label: 'Check-in',
-    description: 'Ticket con QR, asistencia en vivo y sorteo.',
-    tone: 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-900',
+    tone: 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
   },
 ] as const
 
@@ -81,7 +64,6 @@ const cifra = (n: number | undefined) => (n == null ? '—' : n.toLocaleString()
  * convocatorias-service; lo que el servicio no sirve no se muestra.
  */
 export function ConvocatoriasDashboardPage() {
-  const { user } = useAuth()
   const [searchTerm, setSearchTerm] = useState('')
   const [tipoFilter, setTipoFilter] = useState('')
   const [filtro, setFiltro] = useState<Filtro>('todos')
@@ -191,7 +173,7 @@ export function ConvocatoriasDashboardPage() {
         header: 'Inscritos',
         align: 'center',
         cell: (f) => (
-          <span className="font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+          <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
             {cifra(f.tracking?.registrations.total)}
           </span>
         ),
@@ -243,28 +225,7 @@ export function ConvocatoriasDashboardPage() {
     <div className="space-y-6">
       <Breadcrumbs items={[{ label: 'Invitaciones' }]} />
 
-      {/* Saludo de Bienvenida al Usuario */}
-      <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-lg">
-        <div className="flex items-center gap-4">
-          <div className="h-14 w-14 rounded-full bg-brand-deep text-white font-black text-xl flex items-center justify-center border-2 border-white shadow-md shrink-0">
-            {user?.nombre
-              ? user.nombre
-                  .split(' ')
-                  .map((n) => n[0])
-                  .join('')
-                  .slice(0, 2)
-              : 'RG'}
-          </div>
-          <div>
-            <h1 className="font-sans text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-              ¡Bienvenido, {user?.nombre || 'Lic. Roberto Guzmán'}!
-            </h1>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {user?.department || 'Organización'}
-            </p>
-          </div>
-        </div>
-      </Card>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Invitaciones</h1>
 
       {/* Accesos a las secciones del módulo Convocatorias */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -380,7 +341,7 @@ function RegistroBadge({ tracking }: { tracking?: EventTrackingResponse }) {
   const abierto = tracking.registrationWindow.open
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-[10px] font-bold ${
         abierto
           ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
           : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300'

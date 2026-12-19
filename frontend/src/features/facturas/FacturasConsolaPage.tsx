@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '@/api'
@@ -11,7 +11,12 @@ import type {
   InvoiceQueueFilter,
   InvoiceQueueItem,
 } from '@/api/types'
+import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
+import { Button } from '@/components/ui/Button'
+import { CopyButton } from '@/components/ui/CopyButton'
 import { Field, TextArea, TextInput } from '@/components/ui/Field'
+import { Tabs } from '@/components/ui/Tabs'
+import { useEvento } from '@/features/eventos/hooks'
 import { errorDeCampo } from '@/features/cuenta/errores'
 import { csvCell } from '@/lib/csvCell'
 
@@ -28,39 +33,72 @@ const FLAGS: Record<InvoiceFlag, string> = {
   holder_mismatch: 'Los datos no coinciden',
 }
 const REASONS = ['Foto ilegible', 'Los datos no coinciden', 'Fuera de vigencia', 'No participa']
-const buttonClass = 'rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50'
+const buttonClass = 'rounded-md px-4 py-2 text-sm font-bold disabled:opacity-50'
 const message = (error: unknown) =>
   error instanceof Error ? error.message : 'No se pudo completar la operación.'
 
 export function FacturasConsolaPage() {
   const { eventId = '' } = useParams()
   const [filter, setFilter] = useState<InvoiceQueueFilter | 'rules'>('pending')
+  const { data: evento } = useEvento(eventId)
+  const publicUrl = `${window.location.origin}/facturas/${eventId}`
 
   return (
-    <main className="mx-auto max-w-6xl space-y-4 p-6">
-      <Link to={`/eventos/${eventId}`} className="text-sm text-slate-600 underline">
-        Volver al evento
-      </Link>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Facturas</h1>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          Formulario público:{' '}
-          <a className="underline" href={`/facturas/${eventId}`} target="_blank" rel="noreferrer">
-            {`${window.location.origin}/facturas/${eventId}`}
-          </a>
-        </p>
+    <div className="space-y-4">
+      <div>
+        <Breadcrumbs
+          items={[
+            { label: 'Eventos', to: '/eventos' },
+            { label: evento?.name ?? 'Evento', to: `/eventos/${eventId}` },
+            { label: 'Facturas' },
+          ]}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Facturas</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              className="text-sm font-bold text-brand hover:underline"
+              href={publicUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Ver formulario público
+            </a>
+            <CopyButton value={publicUrl} label="Copiar enlace público" />
+          </div>
+        </div>
       </div>
       {filter === 'rules' ? (
         <>
-          <button type="button" className="text-sm underline" onClick={() => setFilter('pending')}>
-            Ir a la cola
-          </button>
+          <FilterTabs filter={filter} onFilter={setFilter} />
           <Rules eventId={eventId} />
         </>
       ) : (
         <Queue eventId={eventId} filter={filter} onFilter={setFilter} />
       )}
-    </main>
+    </div>
+  )
+}
+
+function FilterTabs({
+  filter,
+  onFilter,
+  counts,
+}: {
+  filter: InvoiceQueueFilter | 'rules'
+  onFilter: (next: InvoiceQueueFilter | 'rules') => void
+  counts?: Partial<Record<InvoiceQueueFilter, number>>
+}) {
+  return (
+    <Tabs<InvoiceQueueFilter | 'rules'>
+      variant="underline"
+      value={filter}
+      onChange={onFilter}
+      items={[
+        ...TABS.map(([key, label]) => ({ key, label: `${label} ${counts?.[key] ?? ''}`.trim() })),
+        { key: 'rules' as const, label: 'Reglas de la promoción' },
+      ]}
+    />
   )
 }
 
@@ -105,43 +143,28 @@ function Queue({
 
   return (
     <>
+      <FilterTabs filter={filter} onFilter={onFilter} counts={queue.data} />
       <div className="flex flex-wrap items-center gap-2">
-        {TABS.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={filter === key}
-            onClick={() => onFilter(key)}
-            className={`${buttonClass} ${filter === key ? 'bg-brand text-white' : 'border border-slate-300 bg-white text-slate-700'}`}
-          >
-            {label} {queue.data?.[key]}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="ml-auto text-sm underline"
-          onClick={() => onFilter('rules')}
-        >
-          Reglas de la promoción
-        </button>
-        <button type="button" className="text-sm underline" onClick={exportCsv}>
+        <div className="min-w-56 flex-1">
+          <TextInput
+            aria-label="Buscar NCF, cédula o nombre"
+            placeholder="Buscar NCF, cédula o nombre"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <Button type="button" variant="outline" onClick={exportCsv}>
           Exportar CSV
-        </button>
+        </Button>
       </div>
-      <TextInput
-        aria-label="Buscar NCF, cédula o nombre"
-        placeholder="Buscar NCF, cédula o nombre"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
       {queue.isError && <p className="text-sm text-rose-700">{message(queue.error)}</p>}
-      <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_24rem]">
+        <div className="order-last overflow-x-auto rounded-2xl border border-slate-200 bg-white lg:order-first">
           <table className="w-full text-left text-sm text-slate-800">
             <thead className="bg-slate-50 text-xs text-slate-500">
               <tr>
                 {['NCF', 'Participante', 'Monto', 'Boletos', 'Alerta'].map((h) => (
-                  <th key={h} className="p-3">
+                  <th key={h} className={`p-3 ${h === 'Boletos' ? 'max-sm:hidden' : ''}`}>
                     {h}
                   </th>
                 ))}
@@ -160,7 +183,7 @@ function Queue({
                   </td>
                   <td className="p-3">{i.fullName}</td>
                   <td className="p-3">{i.amount.toLocaleString('es-DO')}</td>
-                  <td className="p-3">{i.status === 'approved' ? i.tickets : '—'}</td>
+                  <td className="p-3 max-sm:hidden">{i.status === 'approved' ? i.tickets : '—'}</td>
                   <td className="p-3 text-xs font-bold text-rose-700">
                     {i.flags.map((f) => FLAGS[f]).join(', ')}
                   </td>
@@ -220,7 +243,7 @@ function Review({ eventId, invoice }: { eventId: string; invoice: InvoiceQueueIt
     approve.error instanceof ApiError && approve.error.code === 'INVOICE_HOLDER_MISMATCH'
 
   return (
-    <aside className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-slate-800">
+    <aside className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 lg:sticky lg:top-20">
       {url?.pdf ? (
         <a className="underline" href={url.href} target="_blank" rel="noreferrer">
           Abrir el PDF
@@ -291,18 +314,21 @@ function Review({ eventId, invoice }: { eventId: string; invoice: InvoiceQueueIt
             </div>
           )}
           <Field label="Motivo del rechazo (lo ve quien la envió)">
-            <TextInput
-              list="motivos"
-              maxLength={200}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
+            <TextInput maxLength={200} value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>
-          <datalist id="motivos">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Motivos frecuentes">
             {REASONS.map((r) => (
-              <option key={r} value={r} />
+              <button
+                key={r}
+                type="button"
+                aria-pressed={reason === r}
+                onClick={() => setReason(r)}
+                className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${reason === r ? 'border-brand bg-brand text-white' : 'border-slate-200 bg-white text-slate-700'}`}
+              >
+                {r}
+              </button>
             ))}
-          </datalist>
+          </div>
           <button
             type="button"
             disabled={busy || !reason.trim()}

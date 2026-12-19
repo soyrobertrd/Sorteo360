@@ -1,6 +1,7 @@
 import { useState, useMemo, type FormEvent } from 'react'
 import { Calendar, Plus, Link2 } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import { api } from '@/api'
 import { toUpdateRaffleRequest } from '../raffleRequest'
 import { Modal } from '@/components/ui/Modal'
@@ -314,6 +315,19 @@ export function NuevoSorteoModal({
                   </span>
                 </label>
               ))}
+            {conEventos && (
+              <Link
+                to={padreId ? `/eventos/${padreId}/ruleta` : '/sorteo/modulos/ruleta-stand'}
+                className="rounded-lg border border-slate-200 p-2.5 pl-9 text-sm transition-colors hover:border-slate-300 dark:border-slate-700"
+              >
+                <span className="block font-semibold text-slate-900 dark:text-white">
+                  Ruleta de stand
+                </span>
+                <span className="block text-xs text-slate-600 dark:text-slate-300">
+                  Los invitados del evento giran en tu stand y ganan premios al instante.
+                </span>
+              </Link>
+            )}
           </div>
         </fieldset>
 

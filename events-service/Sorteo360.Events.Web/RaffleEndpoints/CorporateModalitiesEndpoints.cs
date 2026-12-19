@@ -222,6 +222,15 @@ public sealed class CorporateModalitiesEndpoints : IEndpoint
         return Results.Ok(new { EventId = eventId, tracker.MinStationsRequired, Stations = tracker.Stations });
     }
 
+    // El id de un stand es el código que se lee en el stand: hacia fuera solo va su posición.
+    private static string PublicStationKey(int index) => $"p{index + 1}";
+
+    private static IEnumerable<string> PublicStationKeys(PassportProgress progress) =>
+        progress.Stations
+            .Select((s, i) => (s.Id, Key: PublicStationKey(i)))
+            .Where(s => progress.VisitedStationIds.Contains(s.Id, StringComparer.OrdinalIgnoreCase))
+            .Select(s => s.Key);
+
     private static IResult HandleGetPassportPublic(Guid eventId, [FromQuery] string? email)
     {
         if (!Passports.TryGetValue(eventId, out var tracker))
@@ -233,8 +242,8 @@ public sealed class CorporateModalitiesEndpoints : IEndpoint
             return Results.Ok(new
             {
                 EventId = eventId,
-                progress.Stations,
-                progress.VisitedStationIds,
+                Stations = progress.Stations.Select((s, i) => new PassportStation(PublicStationKey(i), s.Name)),
+                VisitedStationIds = PublicStationKeys(progress),
                 progress.VisitedCount,
                 progress.MinStationsRequired,
                 progress.UnlockedRaffle,
@@ -277,7 +286,7 @@ public sealed class CorporateModalitiesEndpoints : IEndpoint
                 source: "passport",
                 now: clock.GetUtcNow(),
                 cancellationToken: cancellationToken,
-                bypassAccountFilter: true);
+                bypassAccountFilter: true, preserveExisting: true);
             if (imported.IsFailure)
             {
                 Passports[eventId] = BoothPassportTracker.Restore(before);
@@ -290,7 +299,7 @@ public sealed class CorporateModalitiesEndpoints : IEndpoint
             scan.Value.VisitedCount,
             tracker.MinStationsRequired,
             scan.Value.UnlockedRaffle,
-            progress.VisitedStationIds,
+            VisitedStationIds = PublicStationKeys(progress),
         });
     }
 
@@ -399,7 +408,7 @@ public sealed class CorporateModalitiesEndpoints : IEndpoint
             var imported = await participants.ImportAsync(
                 eventId,
                 [new RaffleParticipantInput(FullName: player.FullName, Email: key, Department: "SpeedTrivia", Location: $"{score.Points}pts", Tickets: score.TicketsEarned)],
-                false, true, "speed_trivia", clock.GetUtcNow(), cancellationToken, bypassAccountFilter: true);
+                false, true, "speed_trivia", clock.GetUtcNow(), cancellationToken, bypassAccountFilter: true, preserveExisting: true);
             if (imported.IsFailure)
                 return imported.Error.ToProblem();
         }

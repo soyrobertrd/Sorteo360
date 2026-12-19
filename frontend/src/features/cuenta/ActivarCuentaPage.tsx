@@ -46,7 +46,7 @@ export function ActivarCuentaPage() {
           )}
           <Link
             to="/app"
-            className="inline-flex w-full justify-center rounded-full bg-brand px-5 py-2.5 font-bold text-(--brand-primary-contrast) hover:bg-brand-deep"
+            className="inline-flex w-full justify-center rounded-md bg-brand px-5 py-2.5 font-bold text-(--brand-primary-contrast) hover:bg-brand-deep"
           >
             Entrar
           </Link>

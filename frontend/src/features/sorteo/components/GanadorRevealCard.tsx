@@ -128,7 +128,7 @@ export function GanadorRevealCard({
               {visible.nombre}
             </h2>
             {visible.detalle && (
-              <p className="relative mt-2 inline-flex items-center gap-1.5 rounded-full bg-brand-deep px-3 py-1 text-sm font-semibold">
+              <p className="relative mt-2 inline-flex items-center gap-1.5 rounded-md bg-brand-deep px-3 py-1 text-sm font-semibold">
                 <Building2 className="h-4 w-4" />
                 {visible.detalle}
               </p>

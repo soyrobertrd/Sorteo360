@@ -2,16 +2,20 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Asp.Versioning;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Sorteo360.Events.Core.Accounts;
 using Sorteo360.Events.Core.Connectors;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.DTOs;
+using Sorteo360.Events.Core.Ingest;
 using Sorteo360.Events.Core.Raffles;
 using Sorteo360.Events.Infrastructure.Connectors;
 using Sorteo360.Events.Web.Auth;
 using Sorteo360.Events.Web.Configuration;
+using Sorteo360.Events.Web.GlobalEndpoints;
 using Sorteo360.Platform.Errors;
+using Sorteo360.Platform.Filters;
 using Sorteo360.Platform.GlobalEndpoints;
 
 namespace Sorteo360.Events.Web.RaffleEndpoints;
@@ -26,7 +30,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
 
     public static void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        // Las dependencias de dominio e infraestructura se registran en DomainServicesConfiguration.
+        services.AddScoped<IValidator<ListRaffleParticipantsPagedRequest>, Validators.ListRaffleParticipantsPagedRequestValidator>();
     }
 
     public static void DefineEndpoints(IEndpointRouteBuilder app)
@@ -47,6 +51,14 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             .WithName("ListRaffleParticipants")
             .WithSummary(RaffleParticipantEndpointsDescriptions.ListSummary)
             .Produces<IReadOnlyList<RaffleParticipantDto>>();
+
+        group.MapGet("participants/paged", ListParticipantsPaged)
+            .MapToApiVersion(1)
+            .WithName("ListRaffleParticipantsPaged")
+            .WithSummary("Lista paginada del padrón con búsqueda, filtro de check-in y enmascaramiento opcional de PII")
+            .WithValidation<ListRaffleParticipantsPagedRequest>()
+            .Produces<PagedResponse<RaffleParticipantDto>>()
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         group.MapGet("participants/ticket-history", ListTicketHistory)
             .MapToApiVersion(1)
@@ -179,6 +191,80 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         return Results.Ok(listResult.Value.Select(p => MapToDto(p, context)).ToList());
     }
 
+    private static async Task<IResult> ListParticipantsPaged(
+        [FromRoute] Guid eventId,
+        [AsParameters] ListRaffleParticipantsPagedRequest request,
+        [FromServices] IRaffleParticipantRepository participants,
+        [FromServices] IRaffleRepository raffles,
+        CancellationToken cancellationToken)
+    {
+        var pageResult = await participants.ListPagedByEventIdAsync(
+            eventId,
+            request.ResolvedPage,
+            request.ResolvedPageSize,
+            request.Search,
+            request.CheckedIn,
+            cancellationToken);
+
+        if (pageResult.IsFailure)
+            return pageResult.Error.ToProblem();
+
+        var context = await LoadRaffleContextAsync(eventId, raffles, cancellationToken);
+        var maskPii = request.MaskPii == true;
+        return Results.Ok(pageResult.Value.ToResponse(p =>
+        {
+            var dto = MapToDto(p, context);
+            return maskPii ? MaskParticipantPii(dto) : dto;
+        }));
+    }
+
+    internal static RaffleParticipantDto MaskParticipantPii(RaffleParticipantDto dto) => new()
+    {
+        Id = dto.Id,
+        FullName = dto.FullName,
+        FirstName = dto.FirstName,
+        LastName = dto.LastName,
+        Email = MaskEmail(dto.Email),
+        IdentityKey = dto.IdentityKey,
+        Company = dto.Company,
+        Department = dto.Department,
+        Location = dto.Location,
+        EmployeeCode = dto.EmployeeCode,
+        Phone = MaskPhone(dto.Phone),
+        QrCode = dto.QrCode,
+        TicketNumber = dto.TicketNumber,
+        Tickets = dto.Tickets,
+        CheckedIn = dto.CheckedIn,
+        CheckedInAt = dto.CheckedInAt,
+        CheckedInDoorName = dto.CheckedInDoorName,
+        CheckedInByName = dto.CheckedInByName,
+        Source = dto.Source,
+        Qualified = dto.Qualified,
+        Override = dto.Override,
+        ExclusionReason = dto.ExclusionReason,
+    };
+
+    private static string? MaskEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+            return email;
+        var at = email.IndexOf('@', StringComparison.Ordinal);
+        if (at <= 0)
+            return "***";
+        var local = email[..at];
+        var domain = email[(at + 1)..];
+        var visible = local.Length <= 2 ? local[..1] : local[..2];
+        return $"{visible}***@{domain}";
+    }
+
+    private static string? MaskPhone(string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone))
+            return phone;
+        var trimmed = phone.Trim();
+        return trimmed.Length <= 4 ? "***" : $"***{trimmed[^4..]}";
+    }
+
     private static async Task<IResult> ListTicketHistory(
         [FromRoute] Guid eventId,
         [FromServices] IRaffleParticipantRepository participants,
@@ -236,13 +322,13 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (importResult.IsFailure)
             return importResult.Error.ToProblem();
 
-        var context = await LoadRaffleContextAsync(eventId, raffles, cancellationToken);
+        // Solo conteos y rechazos: no devolver el padrón completo con PII ni respuestas >5 MB (auditoría run-2 / Fase 1).
         var res = importResult.Value;
         return Results.Ok(new ImportRaffleParticipantsHttpResponse(
             res.Imported,
             res.Updated,
             res.Total,
-            res.Participants.Select(p => MapToDto(p, context)).ToList(),
+            [],
             res.Rejected ?? []));
     }
 
@@ -250,6 +336,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         [FromRoute] Guid eventId,
         [FromBody] RaffleParticipantInputDto guest,
         [FromServices] IRaffleParticipantRepository participants,
+        [FromServices] IIngestRepository ingest,
         [FromServices] IPlanLimitGuard planLimits,
         [FromServices] TimeProvider clock,
         CancellationToken cancellationToken)
@@ -276,7 +363,11 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         var capError = await EnforceParticipantPlanLimitAsync(
             eventId, inputs, replaceExisting: false, participants, planLimits, cancellationToken, bypassAccountFilter: true);
         if (capError is not null)
+        {
+            await LogEnrollmentErrorAsync(eventId, email, "PLAN_PARTICIPANT_LIMIT_REACHED",
+                "No se pudo agregar al sorteo por tope de participantes del plan.", participants, ingest, clock, cancellationToken);
             return capError;
+        }
 
         var imported = await participants.ImportAsync(
             eventId,
@@ -288,7 +379,42 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             cancellationToken: cancellationToken,
             bypassAccountFilter: true);
 
-        return imported.IsFailure ? imported.Error.ToProblem() : Results.NoContent();
+        if (imported.IsFailure)
+        {
+            await LogEnrollmentErrorAsync(eventId, email, imported.Error.Code ?? "ENROLLMENT_FAILED", imported.Error.Message,
+                participants, ingest, clock, cancellationToken);
+            return imported.Error.ToProblem();
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task LogEnrollmentErrorAsync(
+        Guid eventId,
+        string rawIdentifier,
+        string errorCode,
+        string errorMessage,
+        IRaffleParticipantRepository participants,
+        IIngestRepository ingest,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var access = await participants.ResolveEventWebhookAsync(eventId, cancellationToken);
+        if (access.IsFailure || access.Value.HasNoValue)
+            return;
+
+        await ingest.LogErrorAsync(
+            access.Value.Value.AccountId,
+            eventId,
+            IngestErrorStage.RaffleEnrollment,
+            IngestSource.Invitation,
+            IngestHelpers.MaskIdentifier(rawIdentifier),
+            errorCode,
+            errorMessage,
+            queueItemId: null,
+            retryable: true,
+            clock.GetUtcNow(),
+            cancellationToken);
     }
 
     private static async Task<IResult> CheckInParticipant(
@@ -472,6 +598,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         HttpContext httpContext,
         [FromRoute] Guid eventId,
         [FromServices] IRaffleParticipantRepository participants,
+        [FromServices] IIngestRepository ingest,
         [FromServices] IPlanLimitGuard planLimits,
         [FromServices] IApiKeyRepository apiKeys,
         [FromServices] SecretBox secrets,
@@ -510,21 +637,41 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             if (capError is not null)
                 return capError;
 
+            var now = clock.GetUtcNow();
             var importResult = await participants.ImportAsync(
                 eventId,
                 items,
                 replaceExisting: false,
                 markCheckedIn: false,
                 source: "webhook",
-                now: clock.GetUtcNow(),
+                now: now,
                 cancellationToken: cancellationToken,
                 bypassAccountFilter: true);
 
             if (importResult.IsFailure)
                 return importResult.Error.ToProblem();
 
-            // Solo conteos: la clave del webhook es para mandar, no para leer el padrón (auditoría run-2, NV4).
             var res = importResult.Value;
+            foreach (var rejection in res.Rejected ?? [])
+            {
+                var rawId = rejection.Row >= 1 && rejection.Row <= items.Count
+                    ? (items[rejection.Row - 1].Email ?? items[rejection.Row - 1].EmployeeCode ?? items[rejection.Row - 1].FullName)
+                    : $"fila:{rejection.Row}";
+                await ingest.LogErrorAsync(
+                    verified.AccountId,
+                    eventId,
+                    IngestErrorStage.Registration,
+                    IngestSource.Webhook,
+                    IngestHelpers.MaskIdentifier(rawId),
+                    rejection.Reason.ToUpperInvariant(),
+                    $"Fila {rejection.Row} rechazada en webhook: {rejection.Reason}.",
+                    queueItemId: null,
+                    retryable: false,
+                    now,
+                    cancellationToken);
+            }
+
+            // Solo conteos: la clave del webhook es para mandar, no para leer el padrón (auditoría run-2, NV4).
             return Results.Ok(new WebhookImportHttpResponse(res.Imported, res.Updated, res.Total, res.Rejected ?? []));
         }
     }
@@ -533,6 +680,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         HttpContext httpContext,
         [FromRoute] Guid eventId,
         [FromServices] IRaffleParticipantRepository participants,
+        [FromServices] IIngestRepository ingest,
         [FromServices] IPlanLimitGuard planLimits,
         [FromServices] IApiKeyRepository apiKeys,
         [FromServices] SecretBox secrets,
@@ -557,12 +705,13 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         if (request is null)
             return WebhookInvalidJson();
 
+        var now = clock.GetUtcNow();
         var lookup = request.Code ?? request.RegistrationIdOrCode ?? request.QrCode ?? request.Email ?? request.EmployeeCode ?? string.Empty;
         var checkInResult = await participants.SetCheckInAsync(
             eventId,
             lookup,
             request.CheckedIn ?? true,
-            clock.GetUtcNow(),
+            now,
             cancellationToken,
             bypassAccountFilter: true,
             doorName: request.DoorName);
@@ -571,13 +720,27 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             return checkInResult.Error.ToProblem();
 
         if (checkInResult.Value.HasNoValue)
+        {
+            await ingest.LogErrorAsync(
+                verified.AccountId,
+                eventId,
+                IngestErrorStage.CheckIn,
+                IngestSource.Webhook,
+                IngestHelpers.MaskIdentifier(lookup),
+                "REGISTRATION_NOT_FOUND",
+                "Participante no encontrado para check-in.",
+                queueItemId: null,
+                retryable: false,
+                now,
+                cancellationToken);
             return new BaseError("Participante no encontrado para check-in.", "REGISTRATION_NOT_FOUND", ErrorKind.NotFound).ToProblem();
+        }
 
         var participant = checkInResult.Value.Value;
         return Results.Ok(new WebhookCheckInHttpResponse(participant.CheckedIn, participant.CheckedInAt));
     }
 
-    private static async Task<(byte[]? Body, IResult? ErrorResult)> VerifyAndReadWebhookBodyAsync(
+    internal static async Task<(byte[]? Body, Guid AccountId, IResult? ErrorResult)> VerifyAndReadWebhookBodyAsync(
         HttpContext httpContext,
         Guid eventId,
         IRaffleParticipantRepository participants,
@@ -590,12 +753,12 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         // R5: resolver cuenta y clave propia del evento (sin depender del usuario actual).
         var accessResult = await participants.ResolveEventWebhookAsync(eventId, cancellationToken);
         if (accessResult.IsFailure)
-            return (null, accessResult.Error.ToProblem());
+            return (null, Guid.Empty, accessResult.Error.ToProblem());
 
         // Un evento inexistente responde igual que una clave mala: el webhook anónimo no revela qué
         // eventos existen ni qué plan tienen hasta que la clave cuadra (auditoría run-2).
         if (accessResult.Value.HasNoValue)
-            return (null, WebhookUnauthorized());
+            return (null, Guid.Empty, WebhookUnauthorized());
 
         var access = accessResult.Value.Value;
         var presentedKey = RaffleWebhookSignature.ReadPresentedKey(httpContext.Request.Headers);
@@ -607,46 +770,46 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
         {
             var found = await AccountKeyAuth.FindAsync(apiKeys, presentedKey, cancellationToken);
             if (found.IsFailure)
-                return (null, found.Error.ToProblem());
+                return (null, Guid.Empty, found.Error.ToProblem());
             if (found.Value.HasNoValue || found.Value.Value.AccountId != access.AccountId)
             {
-                return (null, WebhookUnauthorized());
+                return (null, Guid.Empty, WebhookUnauthorized());
             }
 
             accountKey = found.Value.Value;
         }
         else if (!RaffleWebhookSignature.KeyMatches(access.WebhookSecret, presentedKey))
         {
-            return (null, WebhookUnauthorized());
+            return (null, Guid.Empty, WebhookUnauthorized());
         }
 
         var apiFeatureCheck = await planLimits.EnsureFeatureEnabledAsync(access.AccountId, "api", cancellationToken);
         if (apiFeatureCheck.IsFailure)
-            return (null, apiFeatureCheck.Error.ToProblem());
+            return (null, Guid.Empty, apiFeatureCheck.Error.ToProblem());
 
         if (httpContext.Request.ContentLength > RaffleWebhookSignature.MaxBodyBytes)
-            return (null, WebhookBodyTooLarge());
+            return (null, Guid.Empty, WebhookBodyTooLarge());
 
         var body = await AccountKeyAuth.ReadBodyAsync(httpContext.Request.Body, cancellationToken);
         if (body is null)
-            return (null, WebhookBodyTooLarge());
+            return (null, Guid.Empty, WebhookBodyTooLarge());
 
         if (accountKey is not null)
         {
             if (!secrets.Available)
-                return (null, ConnectorErrors.SecretKeyMissing().ToProblem());
+                return (null, Guid.Empty, ConnectorErrors.SecretKeyMissing().ToProblem());
 
             if (!AccountKeyAuth.SignatureOk(accountKey, secrets, httpContext.Request.Headers, body, clock.GetUtcNow()))
             {
-                return (null, WebhookUnauthorized());
+                return (null, Guid.Empty, WebhookUnauthorized());
             }
 
             var touched = await apiKeys.TouchAsync(accountKey.Id, clock.GetUtcNow(), cancellationToken);
             if (touched.IsFailure)
-                return (null, touched.Error.ToProblem());
+                return (null, Guid.Empty, touched.Error.ToProblem());
         }
 
-        return (body, null);
+        return (body, access.AccountId, null);
     }
 
     private static IResult WebhookUnauthorized() => Results.Problem(

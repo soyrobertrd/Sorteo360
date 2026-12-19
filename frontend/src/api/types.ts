@@ -2615,7 +2615,7 @@ export interface VendorPortal {
 
 /** Las conexiones del evento con el sistema del cliente (events-service `/connectors`). */
 export type ConnectorKind = 'lookup' | 'roster_url'
-export type ConnectorAuth = 'none' | 'api_key' | 'bearer' | 'basic'
+export type ConnectorAuth = 'none' | 'api_key' | 'api_key_query' | 'bearer' | 'basic'
 
 /** Dónde está cada dato: ruta JSON con puntos (`data.nombre`) o, en un CSV, el nombre de la columna. */
 export interface ConnectorMapping {
@@ -2626,6 +2626,13 @@ export interface ConnectorMapping {
   department: string | null
   location: string | null
   company: string | null
+  checkedIn?: string | null
+  qrCode?: string | null
+  phone?: string | null
+  httpMethod?: 'GET' | 'POST' | null
+  requestBody?: string | null
+  customHeaders?: Record<string, string> | null
+  nextPagePath?: string | null
 }
 
 export interface EventConnector {

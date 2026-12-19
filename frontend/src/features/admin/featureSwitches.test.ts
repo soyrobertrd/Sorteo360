@@ -127,7 +127,8 @@ describe('sidebarPreview', () => {
       guardadas(fila('convocatorias.campaigns', false)),
       convocatorias,
     ).map((i) => i.label)
-    expect(labels).toEqual(['Dashboard', 'Eventos', 'Plantillas', 'Invitados', 'Check-in'])
+    // Invitados y Check-in se abren desde cada evento: no van en la barra.
+    expect(labels).toEqual(['Dashboard', 'Eventos', 'Plantillas'])
   })
 
   it('un módulo apagado no tiene barra', () => {

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { MoreVertical } from 'lucide-react'
+import { ChevronDown, MoreVertical } from 'lucide-react'
 import { ActionMenu } from './ActionMenu'
+import { Button } from './Button'
 import { IconButton } from './IconButton'
 
 interface RowActionMenuProps {
@@ -13,6 +14,10 @@ interface RowActionMenuProps {
   disabled?: boolean
   /** Reemplaza el tooltip, para explicar por qué está deshabilitado. */
   title?: string
+  /** Con texto, el botón es «Acciones ▾» en vez de los tres puntos (cabeceras de página). */
+  texto?: string
+  /** Estilo del botón con texto. */
+  buttonClassName?: string
 }
 
 /**
@@ -26,23 +31,43 @@ export function RowActionMenu({
   menuClassName = 'w-52',
   disabled,
   title,
+  texto,
+  buttonClassName,
 }: RowActionMenuProps) {
   const [open, setOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
 
   return (
     <div className="relative inline-block" onClick={(e) => e.stopPropagation()}>
-      <IconButton
-        ref={buttonRef}
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title={title ?? label}
-        disabled={disabled}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <MoreVertical size={16} />
-      </IconButton>
+      {texto ? (
+        <Button
+          ref={buttonRef}
+          type="button"
+          variant="outline"
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          title={title}
+          disabled={disabled}
+          className={buttonClassName}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          {texto}
+          <ChevronDown className="ml-1.5 h-4 w-4" />
+        </Button>
+      ) : (
+        <IconButton
+          ref={buttonRef}
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          title={title ?? label}
+          disabled={disabled}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          <MoreVertical size={16} />
+        </IconButton>
+      )}
       <ActionMenu
         open={open}
         onClose={() => setOpen(false)}

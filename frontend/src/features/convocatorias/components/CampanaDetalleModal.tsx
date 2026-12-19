@@ -155,25 +155,25 @@ export function CampanaDetalleModal({
 
         <div className="grid grid-cols-4 gap-2 text-center">
           <div className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
-            <p className="font-sans text-base font-extrabold text-slate-900 dark:text-white">
+            <p className="font-sans text-base font-bold text-slate-900 dark:text-white">
               {enviados}
             </p>
             <p className="text-[10px] font-bold text-slate-400">Enviados</p>
           </div>
           <div className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
-            <p className="font-sans text-base font-extrabold text-emerald-600">
+            <p className="font-sans text-base font-bold text-emerald-600">
               {numero(campana.entregados)}
             </p>
             <p className="text-[10px] font-bold text-slate-400">Entregados</p>
           </div>
           <div className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
-            <p className="font-sans text-base font-extrabold text-amber-600">
+            <p className="font-sans text-base font-bold text-amber-600">
               {numero(campana.rebotados)}
             </p>
             <p className="text-[10px] font-bold text-slate-400">Rebotados</p>
           </div>
           <div className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
-            <p className="font-sans text-base font-extrabold text-blue-600">
+            <p className="font-sans text-base font-bold text-blue-600">
               {numero(campana.reenviados)}
             </p>
             <p className="text-[10px] font-bold text-slate-400">Reenviados</p>
@@ -205,7 +205,7 @@ export function CampanaDetalleModal({
                       </td>
                       <td className="px-3 py-2 text-right">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${d.className}`}
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold ${d.className}`}
                         >
                           <Icon size={11} /> {d.estado}
                         </span>

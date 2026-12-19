@@ -39,7 +39,7 @@ export function ClavesApiTab() {
   return (
     <Card className="space-y-5 rounded-2xl p-6 text-xs">
       <div className="space-y-1">
-        <h2 className="text-lg font-extrabold text-slate-900 dark:text-white">Claves de API</h2>
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Claves de API</h2>
         <p className="text-slate-500">
           Con una clave, el sistema de tu empresa envía participantes y entradas sin iniciar sesión.
           Cada petición lleva <code>X-Api-Key</code> y la firma <code>X-Webhook-Signature</code>.

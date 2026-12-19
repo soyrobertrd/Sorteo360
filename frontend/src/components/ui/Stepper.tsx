@@ -41,7 +41,7 @@ export function Stepper({
               onClick={() => enabled && onStepClick?.(step)}
               aria-current={active ? 'step' : undefined}
               className={cn(
-                'flex items-center gap-2 text-xs font-extrabold transition-colors',
+                'flex items-center gap-2 text-xs font-bold transition-colors',
                 enabled ? 'cursor-pointer' : 'cursor-default',
                 active || done
                   ? 'text-brand-deep dark:text-blue-400'

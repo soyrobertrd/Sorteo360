@@ -53,13 +53,13 @@ export function UploadReconciliationModal({
           <div className="flex items-center gap-2">
             <FileSpreadsheet size={20} className="text-emerald-600" />
             <div>
-              <p className="font-extrabold text-slate-900 dark:text-white">{fileName}</p>
+              <p className="font-bold text-slate-900 dark:text-white">{fileName}</p>
               <p className="text-[11px] text-slate-400">
                 {totalProcesados} filas detectadas y parseadas en streaming UTF-8
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-blue-100 px-3 py-1 text-[11px] font-black text-blue-900 dark:bg-blue-950 dark:text-blue-300">
+          <span className="rounded-md bg-blue-100 px-3 py-1 text-[11px] font-bold text-blue-900 dark:bg-blue-950 dark:text-blue-300">
             {step === 1 ? 'Paso 1 de 2: Análisis & Buckets' : 'Paso 2 de 2: Confirmación'}
           </span>
         </div>
@@ -74,10 +74,10 @@ export function UploadReconciliationModal({
             {/* Grid de Buckets */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/30">
-                <p className="text-[10px] font-extrabold text-emerald-800 dark:text-emerald-300">
+                <p className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                   Coinciden con CRM
                 </p>
-                <p className="text-2xl font-black text-emerald-700 dark:text-emerald-400 mt-1">
+                <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">
                   {metrics.matched}
                 </p>
                 <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5">
@@ -86,10 +86,10 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 dark:border-blue-900/40 dark:bg-blue-950/30">
-                <p className="text-[10px] font-extrabold text-blue-800 dark:text-blue-300">
+                <p className="text-[10px] font-bold text-blue-800 dark:text-blue-300">
                   Nuevos sin match
                 </p>
-                <p className="text-2xl font-black text-blue-700 dark:text-blue-400 mt-1">
+                <p className="text-2xl font-bold text-blue-700 dark:text-blue-400 mt-1">
                   {metrics.unmatched}
                 </p>
                 <p className="text-[10px] text-blue-600 dark:text-blue-400 mt-0.5">
@@ -98,10 +98,10 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-3 dark:border-rose-900/40 dark:bg-rose-950/30">
-                <p className="text-[10px] font-extrabold text-rose-800 dark:text-rose-300">
+                <p className="text-[10px] font-bold text-rose-800 dark:text-rose-300">
                   Excluidos Supresión
                 </p>
-                <p className="text-2xl font-black text-rose-700 dark:text-rose-400 mt-1">
+                <p className="text-2xl font-bold text-rose-700 dark:text-rose-400 mt-1">
                   {metrics.suppressed}
                 </p>
                 <p className="text-[10px] text-rose-600 dark:text-rose-400 mt-0.5">
@@ -110,7 +110,7 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-                <p className="text-[10px] font-extrabold text-slate-500 ">Ya en la campaña</p>
+                <p className="text-[10px] font-bold text-slate-500 ">Ya en la campaña</p>
                 <p className="text-xl font-bold text-slate-700 dark:text-slate-300 mt-1">
                   {metrics.alreadyRecipient}
                 </p>
@@ -118,7 +118,7 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-                <p className="text-[10px] font-extrabold text-slate-500 ">Duplicados en archivo</p>
+                <p className="text-[10px] font-bold text-slate-500 ">Duplicados en archivo</p>
                 <p className="text-xl font-bold text-slate-700 dark:text-slate-300 mt-1">
                   {metrics.duplicateInFile}
                 </p>
@@ -126,7 +126,7 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900/40 dark:bg-amber-950/30">
-                <p className="text-[10px] font-extrabold text-amber-800 dark:text-amber-300">
+                <p className="text-[10px] font-bold text-amber-800 dark:text-amber-300">
                   Mal formados
                 </p>
                 <p className="text-xl font-bold text-amber-700 dark:text-amber-400 mt-1">
@@ -157,7 +157,7 @@ export function UploadReconciliationModal({
           <div className="space-y-4">
             {error != null && <ErrorNote error={error} />}
             <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900/40 dark:bg-blue-950/40 text-blue-900 dark:text-blue-300 space-y-2">
-              <h4 className="font-extrabold text-sm">Resumen Final de Confirmación</h4>
+              <h4 className="font-bold text-sm">Resumen Final de Confirmación</h4>
               <p className="leading-relaxed">
                 Al hacer clic en <strong>Confirmar Importación</strong>:
               </p>

@@ -18,7 +18,7 @@ export function PublicNav() {
             key={to}
             to={to}
             className={({ isActive }) =>
-              `flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${
+              `flex items-center gap-1.5 rounded-md border px-4 py-2 text-xs font-bold transition-colors ${
                 isActive
                   ? 'border-brand-deep bg-brand-deep text-white'
                   : 'border-border bg-card text-muted-foreground hover:text-foreground'

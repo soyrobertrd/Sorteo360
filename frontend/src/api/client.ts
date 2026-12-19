@@ -640,6 +640,7 @@ export interface ApiClient {
     eventId: string,
     registrationIdOrCode: string,
     checkedIn: boolean,
+    idempotencyKey?: string,
   ): Promise<RaffleParticipantItem>
   bulkRaffleCheckIn(eventId: string, checkedIn: boolean): Promise<void>
   removeRaffleParticipant(eventId: string, email: string): Promise<void>

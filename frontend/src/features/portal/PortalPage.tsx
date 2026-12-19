@@ -23,16 +23,7 @@ import { useModulosVisibles } from './modulosVisibles'
 import { useBranding } from '@/lib/branding'
 
 type ColorScheme =
-  | 'blue'
-  | 'emerald'
-  | 'purple'
-  | 'amber'
-  | 'rose'
-  | 'cyan'
-  | 'orange'
-  | 'teal'
-  | 'indigo'
-  | 'slate'
+  'blue' | 'emerald' | 'purple' | 'amber' | 'rose' | 'cyan' | 'orange' | 'teal' | 'indigo' | 'slate'
 
 interface ModuleCardProps {
   title: string
@@ -88,12 +79,12 @@ function ModuleCard({
       className={`group relative flex flex-col justify-between overflow-hidden p-5 lg:p-6 transition duration-200 hover:border-brand/40 hover:shadow-lg dark:hover:border-brand/40 ${comingSoon ? 'opacity-80' : ''}`}
     >
       {comingSoon && (
-        <span className="absolute top-3.5 right-3.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+        <span className="absolute top-3.5 right-3.5 rounded-md bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
           Próximamente
         </span>
       )}
       {!comingSoon && badge && (
-        <span className="absolute top-3.5 right-3.5 rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+        <span className="absolute top-3.5 right-3.5 rounded-md border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
           {badge}
         </span>
       )}
@@ -104,7 +95,7 @@ function ModuleCard({
           <Icon size={26} className="stroke-[1.8]" />
         </div>
 
-        <h2 className="mb-2 font-sans text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl dark:text-white">
+        <h2 className="mb-2 font-sans text-lg font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
           {title}
         </h2>
 
@@ -231,12 +222,12 @@ export function PortalPage() {
       {/* Sección Hero / Título Principal */}
       <div className="-mt-2">
         {branding.organizationName.trim() && (
-          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/8 px-3 py-1 text-xs font-semibold text-brand-deep dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent">
+          <span className="mb-3 inline-flex items-center gap-2 rounded-md border border-brand/20 bg-brand/8 px-3 py-1 text-xs font-semibold text-brand-deep dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent">
             <span className="h-1.5 w-1.5 rounded-full bg-brand dark:bg-brand-accent" />
             {branding.organizationName}
           </span>
         )}
-        <h1 className="max-w-4xl font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] leading-tight dark:text-white">
+        <h1 className="max-w-4xl font-sans text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl lg:text-[42px] leading-tight dark:text-white">
           {branding.appName}
         </h1>
         <p className="mt-2.5 max-w-2xl text-sm text-slate-600 sm:text-base dark:text-slate-400">
@@ -248,7 +239,7 @@ export function PortalPage() {
       {spaceCards.length > 0 || isLoading ? (
         <section className="space-y-4">
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="font-sans text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h2 className="font-sans text-sm font-bold text-slate-500 dark:text-slate-400">
               Espacios de trabajo
             </h2>
           </div>
@@ -275,7 +266,7 @@ export function PortalPage() {
       {puedeCrearSorteo && (
         <section className="space-y-4">
           <div>
-            <h2 className="font-sans text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <h2 className="font-sans text-sm font-bold text-slate-500 dark:text-slate-400">
               Variedades de sorteos
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
@@ -299,6 +290,49 @@ export function PortalPage() {
                 />
               )
             })}
+            <ModuleCard
+              title="Ruleta de stand"
+              description="Quien visita tu stand gira la ruleta y sabe al instante qué premio ganó."
+              icon={IconoRuleta}
+              colorScheme="amber"
+              badge="Visitantes del stand"
+              ctaLabel="Abrir"
+              to="/sorteo/modulos/ruleta-stand"
+            />
+          </div>
+        </section>
+      )}
+
+      {puedeCrearSorteo && (
+        <section className="space-y-4">
+          <h2 className="font-sans text-sm font-bold text-slate-500 dark:text-slate-400">
+            Más formas de participar
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+            <ModuleCard
+              title="Facturas"
+              description="Tus clientes suben su factura y cada una aprobada suma boletos."
+              icon={FileText}
+              colorScheme="blue"
+              ctaLabel="Abrir"
+              to="/sorteo/modulos/facturas"
+            />
+            <ModuleCard
+              title="Puntos de fidelidad"
+              description="Convierte montos o puntos de tu programa en boletos, a mano o por API."
+              icon={Layers}
+              colorScheme="blue"
+              ctaLabel="Abrir"
+              to="/sorteo/modulos/puntos"
+            />
+            <ModuleCard
+              title="Dinámicas"
+              description="Pasaporte de stands, trivia, álbum, quiniela y referidos para sumar boletos."
+              icon={Zap}
+              colorScheme="blue"
+              ctaLabel="Abrir"
+              to="/sorteo/modulos/dinamicas"
+            />
           </div>
         </section>
       )}

@@ -37,6 +37,30 @@ internal static class SampleFiles
     /// El libro de la auditoría run-1: el de <see cref="Xlsx"/> con una celda más en
     /// <paramref name="lastColumn"/> de la primera fila de datos, y la dimensión declarada hasta ahí.
     /// </summary>
+    /// <summary>Un libro normal cuya hoja solo miente en <c>&lt;dimension ref&gt;</c>.</summary>
+    public static MemoryStream DimensionXlsx(string reference, params string?[][] rows)
+    {
+        var stream = Xlsx(rows);
+
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            var entry = archive.GetEntry("xl/worksheets/sheet1.xml")!;
+            string xml;
+
+            using (var reader = new StreamReader(entry.Open()))
+                xml = reader.ReadToEnd();
+
+            xml = System.Text.RegularExpressions.Regex.Replace(xml, "dimension ref=\"[^\"]*\"", $"dimension ref=\"{reference}\"");
+
+            entry.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("xl/worksheets/sheet1.xml").Open());
+            writer.Write(xml);
+        }
+
+        stream.Position = 0;
+        return stream;
+    }
+
     public static MemoryStream WideXlsx(string lastColumn, params string?[][] rows)
     {
         var stream = Xlsx(rows);

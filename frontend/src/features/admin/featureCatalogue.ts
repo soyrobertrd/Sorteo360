@@ -75,12 +75,16 @@ export const FEATURE_CATALOGUE = [
         label: 'Invitados',
         icon: IconoParticipantes,
         route: '/convocatorias/invitados',
+        // Se abre desde Eventos, no desde la barra.
+        fueraDelMenu: true,
       },
       {
         key: 'convocatorias.check-in',
         label: 'Check-in',
         icon: IconoCheckInQr,
         route: '/convocatorias/checkin',
+        // Se abre desde Eventos, no desde la barra.
+        fueraDelMenu: true,
       },
     ],
   },
@@ -93,6 +97,8 @@ export interface CatalogueFeature {
   corto?: string
   icon: LucideIcon
   route: string
+  /** La pantalla existe y se apaga con su interruptor, pero no sale en la barra. */
+  fueraDelMenu?: boolean
   /** La entrada solo sale con este rol; la vista previa la marca "según rol". */
   role?: FunctionRole
 }

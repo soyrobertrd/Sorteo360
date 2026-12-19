@@ -322,7 +322,8 @@ public interface IVendorRepository
 
     Task<Result<IReadOnlyList<VendorDocument>, BaseError>> ListDocumentsAsync(Guid vendorId, CancellationToken ct);
     Task<UnitResult<BaseError>> AddDocumentAsync(VendorDocument document, StoredFile file, CancellationToken ct);
-    Task<Result<bool, BaseError>> DeleteDocumentAsync(Guid vendorId, Guid documentId, CancellationToken ct);
+    /// <summary>Devuelve la clave de almacenamiento del archivo del documento borrado.</summary>
+    Task<Result<Maybe<string>, BaseError>> DeleteDocumentAsync(Guid vendorId, Guid documentId, CancellationToken ct);
 
     /// <summary>Un archivo que es foto de alguien del proveedor o uno de sus documentos; sin filtro de cuenta (portal).</summary>
     Task<Result<Maybe<VendorFile>, BaseError>> FindVendorFileAsync(Guid vendorId, Guid fileId, CancellationToken ct);

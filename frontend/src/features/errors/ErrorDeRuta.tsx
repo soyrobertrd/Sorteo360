@@ -46,7 +46,7 @@ export function ErrorDeRuta() {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background px-4 text-center text-foreground">
-      <h1 className="text-2xl font-black text-balance">{titulo}</h1>
+      <h1 className="text-2xl font-bold text-balance">{titulo}</h1>
       <p className="max-w-sm text-sm text-pretty text-muted-foreground">{descripcion}</p>
       <div className="flex flex-wrap justify-center gap-3">
         <Button onClick={() => window.location.reload()}>Volver a cargar</Button>

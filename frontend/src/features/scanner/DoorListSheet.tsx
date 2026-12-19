@@ -158,7 +158,7 @@ export function DoorListSheet({
                         checkIn.mutate(fila.registrationId, { onSuccess: onCheckedIn })
                       }
                       aria-label={`Hacer check-in de ${nombre}`}
-                      className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-black bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
+                      className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
                     >
                       {enCurso && <Loader2 className="w-3 h-3 animate-spin" />}
                       Check-in

@@ -79,7 +79,7 @@ export function Minimalista({ datos }: { datos: DatosPantallaPropia }) {
           )}
           {premio && <p className="text-[4vmin] font-black">{premio.nombre}</p>}
           {visible('presencia') && ganador.presente && (
-            <p className="rounded-full bg-emerald-600 px-[3vmin] py-[1.2vmin] text-[2.6vmin] font-bold">
+            <p className="rounded-md bg-emerald-600 px-[3vmin] py-[1.2vmin] text-[2.6vmin] font-bold">
               Presente en la sala
             </p>
           )}

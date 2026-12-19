@@ -47,7 +47,10 @@ public sealed class RegistrationWindowRepository : IRegistrationWindowRepository
             if (eventIds.Count == 0)
                 return new HashSet<Guid>();
 
+            // Sin filtro de cuenta: la ruta pública puede llegar con el token de otra cuenta, y una
+            // fila oculta se leería como "abierta".
             var shut = await _context.RegistrationWindows
+                .IgnoreQueryFilters()
                 .AsNoTracking()
                 .Where(w => eventIds.Contains(w.EventId) && w.RegistrationsClosedAt != null)
                 .Select(w => w.EventId)
@@ -109,6 +112,7 @@ public sealed class RegistrationWindowRepository : IRegistrationWindowRepository
     private async Task<RegistrationWindow> ReadAsync(Guid eventId, CancellationToken cancellationToken)
     {
         var row = await _context.RegistrationWindows
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .FirstOrDefaultAsync(w => w.EventId == eventId, cancellationToken);
 

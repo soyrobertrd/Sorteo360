@@ -12,11 +12,12 @@ namespace Sorteo360.Events.Infrastructure.Connectors;
 /// <summary>
 /// Llama al sistema del cliente. La dirección la escribe el cliente, así que se cuida del SSRF: solo
 /// https, sin redirecciones, y cada IP a la que se conecta se revisa (ni privadas, ni loopback, ni
-/// link-local), también después de resolver el nombre. Respuestas de hasta 5 MB.
+/// link-local), también después de resolver el nombre. Soporta gzip/brotli y respuestas de hasta 25 MB
+/// para cubrir eventos con más de 10.000 participantes.
 /// </summary>
 public sealed class ConnectorHttp : IConnectorHttp
 {
-    public const long MaxBytes = 5 * 1024 * 1024;
+    public const long MaxBytes = 25 * 1024 * 1024;
 
     private readonly HttpClient _client;
     private readonly ILogger<ConnectorHttp> _logger;
@@ -27,10 +28,11 @@ public sealed class ConnectorHttp : IConnectorHttp
         _logger = logger;
     }
 
-    /// <summary>El manejador: conecta solo a IPs públicas y no sigue redirecciones.</summary>
+    /// <summary>El manejador: conecta solo a IPs públicas, no sigue redirecciones y descomprime gzip/brotli.</summary>
     public static SocketsHttpHandler CreateHandler() => new()
     {
         AllowAutoRedirect = false,
+        AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Brotli | DecompressionMethods.Deflate,
         ConnectCallback = async (context, ct) =>
         {
             var addresses = await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host, ct);
@@ -67,14 +69,53 @@ public sealed class ConnectorHttp : IConnectorHttp
             || b[0] == 0 || b[0] >= 224);
     }
 
-    public async Task<Result<(int Status, string Body, string? ContentType), BaseError>> GetAsync(
-        string url, string authType, string? authHeaderName, string? secret, TimeSpan timeout, CancellationToken cancellationToken)
+    public Task<Result<(int Status, string Body, string? ContentType), BaseError>> GetAsync(
+        string url, string authType, string? authHeaderName, string? secret, TimeSpan timeout, CancellationToken cancellationToken) =>
+        SendAsync(url, authType, authHeaderName, secret, timeout, options: null, cancellationToken);
+
+    public async Task<Result<(int Status, string Body, string? ContentType), BaseError>> SendAsync(
+        string url,
+        string authType,
+        string? authHeaderName,
+        string? secret,
+        TimeSpan timeout,
+        ConnectorHttpOptions? options,
+        CancellationToken cancellationToken)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
             return Result.Failure<(int, string, string?), BaseError>(ConnectorErrors.Invalid("Solo direcciones https://."));
 
-        using var request = new HttpRequestMessage(HttpMethod.Get, uri);
+        if (authType == ConnectorAuth.ApiKeyQuery && !string.IsNullOrEmpty(secret) && !string.IsNullOrWhiteSpace(authHeaderName))
+        {
+            var sep = string.IsNullOrEmpty(uri.Query) ? "?" : "&";
+            var withQuery = $"{uri.AbsoluteUri}{sep}{Uri.EscapeDataString(authHeaderName.Trim())}={Uri.EscapeDataString(secret)}";
+            uri = new Uri(withQuery, UriKind.Absolute);
+        }
+
+        var method = string.Equals(options?.HttpMethod?.Trim(), "POST", StringComparison.OrdinalIgnoreCase)
+            ? HttpMethod.Post
+            : HttpMethod.Get;
+
+        using var request = new HttpRequestMessage(method, uri);
         request.Headers.Accept.ParseAdd("application/json, text/csv;q=0.9, */*;q=0.5");
+
+        if (options?.CustomHeaders is { Count: > 0 } customHeaders)
+        {
+            foreach (var (name, value) in customHeaders)
+            {
+                if (string.IsNullOrWhiteSpace(name) || ConnectorHttpGuards.BlockedHeaders.Contains(name.Trim()))
+                    continue;
+                request.Headers.TryAddWithoutValidation(name.Trim(), value);
+            }
+        }
+
+        if (method == HttpMethod.Post && !string.IsNullOrWhiteSpace(options?.RequestBody))
+        {
+            if (Encoding.UTF8.GetByteCount(options.RequestBody) > ConnectorHttpGuards.MaxRequestBodyBytes)
+                return Result.Failure<(int, string, string?), BaseError>(ConnectorErrors.Invalid("El cuerpo POST no puede superar 64 KB."));
+            request.Content = new StringContent(options.RequestBody, Encoding.UTF8, "application/json");
+        }
+
         if (!string.IsNullOrEmpty(secret))
         {
             switch (authType)
@@ -100,7 +141,7 @@ public sealed class ConnectorHttp : IConnectorHttp
             if ((int)response.StatusCode is >= 300 and < 400)
                 return Result.Failure<(int, string, string?), BaseError>(ConnectorErrors.Unavailable("El sistema del cliente redirige: no se siguen redirecciones."));
             if (response.Content.Headers.ContentLength > MaxBytes)
-                return Result.Failure<(int, string, string?), BaseError>(ConnectorErrors.Unavailable("La respuesta pasa de 5 MB."));
+                return Result.Failure<(int, string, string?), BaseError>(ConnectorErrors.Unavailable("La respuesta pasa de 25 MB."));
             await using var stream = await response.Content.ReadAsStreamAsync(cts.Token);
             using var buffer = new MemoryStream();
             var chunk = new byte[81920];
@@ -109,7 +150,7 @@ public sealed class ConnectorHttp : IConnectorHttp
             {
                 buffer.Write(chunk, 0, read);
                 if (buffer.Length > MaxBytes)
-                    return Result.Failure<(int, string, string?), BaseError>(ConnectorErrors.Unavailable("La respuesta pasa de 5 MB."));
+                    return Result.Failure<(int, string, string?), BaseError>(ConnectorErrors.Unavailable("La respuesta pasa de 25 MB."));
             }
             var body = Encoding.UTF8.GetString(buffer.ToArray());
             var status = (int)response.StatusCode;

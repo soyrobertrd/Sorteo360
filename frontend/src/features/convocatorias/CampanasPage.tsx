@@ -377,7 +377,7 @@ export function CampanasPage() {
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+          <h1 className="font-sans text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
             Campañas de Convocatoria
           </h1>
           <p className="mt-1 font-body text-xs text-slate-500 sm:text-sm dark:text-slate-400">
@@ -565,7 +565,7 @@ export function CampanasPage() {
                 align: 'center',
                 cell: (c) => (
                   <span
-                    className={`rounded-md px-2.5 py-0.5 text-[11px] font-extrabold ${
+                    className={`rounded-md px-2.5 py-0.5 text-[11px] font-bold ${
                       c.campaign
                         ? CAMPAIGN_STATE_CLASS[c.campaign.state]
                         : c.estado === 'PendienteAprobacion'
@@ -1307,7 +1307,7 @@ export function NuevaCampanaModal({
           {eventoId && (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
               <p className="text-[10px] font-bold text-slate-400">Campaña para el evento</p>
-              <p className="mt-0.5 font-sans text-sm font-extrabold leading-snug text-brand-deep dark:text-white">
+              <p className="mt-0.5 font-sans text-sm font-bold leading-snug text-brand-deep dark:text-white">
                 {eventoNombre}
               </p>
               <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
@@ -1539,11 +1539,11 @@ export function NuevaCampanaModal({
                 <div className="bg-white dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-2xs">
                   <div className="border-b border-slate-100 dark:border-slate-800 pb-2.5 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="h-6 w-6 rounded-lg bg-brand-deep text-white flex items-center justify-center text-[10px] font-black">
+                      <div className="h-6 w-6 rounded-lg bg-brand-deep text-white flex items-center justify-center text-[10px] font-bold">
                         RD
                       </div>
                       <div>
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white">
                           Organización Anfitriona
                         </p>
                         <p className="text-[10px] text-slate-400">convocatorias@empresa.com</p>
@@ -1554,7 +1554,7 @@ export function NuevaCampanaModal({
 
                   <div>
                     <span className="text-[10px] font-bold text-slate-400 ">Asunto:</span>
-                    <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">
+                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">
                       {conDatosDelEvento(asunto || 'Sin asunto configurado todavía')}
                     </h4>
                   </div>
@@ -1728,7 +1728,7 @@ export function NuevaCampanaModal({
                   <div className="flex items-center justify-between">
                     <p className="text-[11px] font-bold text-slate-400">Directorio de contactos</p>
                     {formPersonalizado && (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300">
                         Formulario Vinculado ({formPersonalizado.campos.length} campos)
                       </span>
                     )}
@@ -1867,7 +1867,7 @@ export function NuevaCampanaModal({
                             <span className="text-slate-700 dark:text-slate-200">
                               Destinatarios seleccionados ({seleccionados.length}):
                             </span>
-                            <span className="text-emerald-600 dark:text-emerald-400 font-black">
+                            <span className="text-emerald-600 dark:text-emerald-400 font-bold">
                               {enviables.length} enviables
                             </span>
                           </div>
@@ -2028,7 +2028,7 @@ export function NuevaCampanaModal({
                           <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold">
                             <CheckCircle2 size={14} /> Válidos
                           </div>
-                          <div className="text-lg font-black text-emerald-900 dark:text-emerald-200 mt-1">
+                          <div className="text-lg font-bold text-emerald-900 dark:text-emerald-200 mt-1">
                             {fileValidation.totalValidos}
                           </div>
                           <p className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80">
@@ -2047,7 +2047,7 @@ export function NuevaCampanaModal({
                           <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400 text-[11px] font-bold">
                             <XCircle size={14} /> Inválidos
                           </div>
-                          <div className="text-lg font-black text-rose-900 dark:text-rose-200 mt-1">
+                          <div className="text-lg font-bold text-rose-900 dark:text-rose-200 mt-1">
                             {fileValidation.invalidos.length}
                           </div>
                           <p className="text-[10px] text-rose-700/80 dark:text-rose-400/80">
@@ -2066,7 +2066,7 @@ export function NuevaCampanaModal({
                           <div className="flex items-center gap-1.5 text-purple-700 dark:text-purple-400 text-[11px] font-bold">
                             <Copy size={14} /> Duplicados
                           </div>
-                          <div className="text-lg font-black text-purple-900 dark:text-purple-200 mt-1">
+                          <div className="text-lg font-bold text-purple-900 dark:text-purple-200 mt-1">
                             {fileValidation.duplicados.length}
                           </div>
                           <p className="text-[10px] text-purple-700/80 dark:text-purple-400/80">
@@ -2085,7 +2085,7 @@ export function NuevaCampanaModal({
                           <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 text-[11px] font-bold">
                             <UserX size={14} /> Sin nombre
                           </div>
-                          <div className="text-lg font-black text-amber-900 dark:text-amber-200 mt-1">
+                          <div className="text-lg font-bold text-amber-900 dark:text-amber-200 mt-1">
                             {fileValidation.sinNombre.length}
                           </div>
                           <p className="text-[10px] text-amber-700/80 dark:text-amber-400/80">
@@ -2104,7 +2104,7 @@ export function NuevaCampanaModal({
                           <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 text-[11px] font-bold">
                             <MailX size={14} /> Sin correo
                           </div>
-                          <div className="text-lg font-black text-amber-900 dark:text-amber-200 mt-1">
+                          <div className="text-lg font-bold text-amber-900 dark:text-amber-200 mt-1">
                             {fileValidation.sinCorreo.length}
                           </div>
                           <p className="text-[10px] text-amber-700/80 dark:text-amber-400/80">
@@ -2190,7 +2190,7 @@ export function NuevaCampanaModal({
                                       </p>
                                     </div>
                                     <span
-                                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${badgeColor}`}
+                                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold shrink-0 ${badgeColor}`}
                                     >
                                       {badgeLabel}
                                     </span>

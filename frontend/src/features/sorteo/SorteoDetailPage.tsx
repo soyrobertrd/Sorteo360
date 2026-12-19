@@ -160,7 +160,14 @@ const menuItemClass =
 
 type Grupo = 'reglas' | 'pantalla' | 'acta'
 
-const PESTANAS = ['premios', 'participantes', 'proveedores', 'ganadores', 'dinamicas', 'reglas'] as const
+const PESTANAS = [
+  'premios',
+  'participantes',
+  'proveedores',
+  'ganadores',
+  'dinamicas',
+  'reglas',
+] as const
 
 const GANADORES_POR_PAGINA = 50
 type Pestana = (typeof PESTANAS)[number]
@@ -713,8 +720,14 @@ export function SorteoDetailPage() {
                   </MenuItem>
                   <MenuItem
                     tone="danger"
-                    disabled={!canDraw.allowed}
-                    title={canDraw.allowed ? undefined : canDraw.title}
+                    disabled={!canDraw.allowed || !canWrite.allowed}
+                    title={
+                      !canDraw.allowed
+                        ? canDraw.title
+                        : canWrite.allowed
+                          ? undefined
+                          : canWrite.title
+                    }
                     onClick={() => {
                       setShowSecondaryMenu(false)
                       setShowReset(true)
@@ -1373,15 +1386,20 @@ export function SorteoDetailPage() {
                   <ModulosPantallaCard
                     diseno={disenoDe(sorteo)}
                     canEdit={canWrite.allowed && sorteo.state !== 'completed'}
-                    onChange={(cambio) => saveChanges({ displaySettings: conDiseno(sorteo, cambio) })}
+                    onChange={(cambio) =>
+                      saveChanges({ displaySettings: conDiseno(sorteo, cambio) })
+                    }
                     onAplicarCliente={
-                      esSoporte
-                        ? (displaySettings) => saveChanges({ displaySettings })
-                        : undefined
+                      esSoporte ? (displaySettings) => saveChanges({ displaySettings }) : undefined
                     }
                     onUsarPlantilla={
                       plantillaEmpresa
-                        ? () => saveChanges({ displaySettings: disenoDePlantilla(plantillaEmpresa.template) as Record<string, unknown> })
+                        ? () =>
+                            saveChanges({
+                              displaySettings: disenoDePlantilla(
+                                plantillaEmpresa.template,
+                              ) as Record<string, unknown>,
+                            })
                         : undefined
                     }
                     pantallaPropia={
@@ -1390,7 +1408,9 @@ export function SorteoDetailPage() {
                             definicion: pantallaPropiaEmpresa,
                             activa: Boolean(disenoDe(sorteo).usarPantallaPropia),
                             onToggle: (activa) =>
-                              saveChanges({ displaySettings: conDiseno(sorteo, { usarPantallaPropia: activa }) }),
+                              saveChanges({
+                                displaySettings: conDiseno(sorteo, { usarPantallaPropia: activa }),
+                              }),
                           }
                         : undefined
                     }

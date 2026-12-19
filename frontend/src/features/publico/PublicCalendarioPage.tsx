@@ -87,7 +87,7 @@ export function PublicCalendarioPage() {
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-black tracking-tight sm:text-5xl">
+            <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">
               {MONTH_NAMES[currentMonth]} {currentYear}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">Los eventos abiertos, por mes.</p>
@@ -97,7 +97,7 @@ export function PublicCalendarioPage() {
             aria-label="Tipo de evento"
             value={filterType}
             onChange={(e) => setFilterType(e.target.value as EventoType | '')}
-            className="cursor-pointer rounded-full border border-border bg-card px-4 py-2 text-xs font-bold focus:border-brand focus:outline-none"
+            className="cursor-pointer rounded-md border border-border bg-card px-4 py-2 text-xs font-bold focus:border-brand focus:outline-none"
           >
             <option value="">Todos los tipos</option>
             {EVENTO_TYPES.map((t) => (
@@ -197,7 +197,7 @@ export function PublicCalendarioPage() {
                         {dayNum}
                       </span>
                       {dayEvents.length > 0 && (
-                        <span className="text-[10px] font-extrabold text-brand dark:text-brand-accent">
+                        <span className="text-[10px] font-bold text-brand dark:text-brand-accent">
                           {dayEvents.length}{' '}
                           <span className="max-sm:sr-only">
                             {dayEvents.length === 1 ? 'evento' : 'eventos'}
@@ -227,7 +227,7 @@ export function PublicCalendarioPage() {
 
           <div className="space-y-6">
             <Card className="p-5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
-              <h3 className="font-sans text-base font-extrabold text-slate-900 dark:text-white mb-3">
+              <h3 className="font-sans text-base font-bold text-slate-900 dark:text-white mb-3">
                 Eventos de {MONTH_NAMES[currentMonth]}
               </h3>
 
@@ -244,7 +244,7 @@ export function PublicCalendarioPage() {
                       className="group cursor-pointer rounded-xl border border-border bg-background p-3 transition hover:border-brand"
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-extrabold text-brand dark:text-brand-accent">
+                        <span className="text-[10px] font-bold text-brand dark:text-brand-accent">
                           {eventoTypeLabel[evt.type]}
                         </span>
                         <span className="text-[11px] font-bold text-slate-500">
@@ -252,7 +252,7 @@ export function PublicCalendarioPage() {
                         </span>
                       </div>
 
-                      <h4 className="font-sans text-xs font-extrabold text-slate-900 group-hover:text-brand dark:text-white">
+                      <h4 className="font-sans text-xs font-bold text-slate-900 group-hover:text-brand dark:text-white">
                         {evt.name}
                       </h4>
                     </div>

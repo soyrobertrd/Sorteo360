@@ -37,10 +37,7 @@ function Tarjeta({ paso, solo }: { paso: Paso; solo?: boolean }) {
       ) : (
         <ul className="mt-3 flex flex-wrap justify-center gap-2">
           {paso.valores.map((v, i) => (
-            <li
-              key={i}
-              className="rounded-full bg-white/15 px-3 py-1 text-lg font-bold break-words"
-            >
+            <li key={i} className="rounded-md bg-white/15 px-3 py-1 text-lg font-bold break-words">
               {v}
             </li>
           ))}
@@ -144,7 +141,7 @@ export function EscenarioSorteo({
         type="button"
         onClick={() => setMudo(!mudo)}
         aria-pressed={mudo}
-        className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-full border border-white/30 px-3 py-1 text-sm font-semibold text-white/80 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+        className="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-md border border-white/30 px-3 py-1 text-sm font-semibold text-white/80 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
       >
         {mudo ? (
           <>

@@ -1,3 +1,4 @@
+import { EnlaceNoDisponible } from '@/components/ui/PaginaPublica'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -46,14 +47,9 @@ export function RuletaRegistroPublicoPage() {
 
   if (error || !info) {
     return (
-      <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-6">
-        <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
-          <h1 className="text-lg font-semibold text-slate-900">Ruleta no disponible</h1>
-          <p className="text-sm text-slate-600">
-            No encontramos esta ruleta o el registro público no está activo.
-          </p>
-        </div>
-      </div>
+      <EnlaceNoDisponible titulo="Ruleta no disponible">
+        No encontramos esta ruleta o el registro público no está activo.
+      </EnlaceNoDisponible>
     )
   }
 
@@ -63,9 +59,7 @@ export function RuletaRegistroPublicoPage() {
         <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-5 shadow-sm">
           <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
           <div>
-            <p className="text-xs uppercase tracking-wider text-brand font-semibold">
-              {info.eventName}
-            </p>
+            <p className="text-xs text-brand font-semibold">{info.eventName}</p>
             <p className="text-xs text-slate-500 mt-0.5">{registered.wheelName}</p>
             <h1 className="text-2xl font-bold text-slate-900 mt-1">Tu turno está listo</h1>
             <p className="text-sm text-slate-600 mt-1">
@@ -93,9 +87,7 @@ export function RuletaRegistroPublicoPage() {
     <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-6">
       <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 p-6 space-y-5 shadow-sm">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-brand">
-            {info.eventName}
-          </p>
+          <p className="text-xs font-semibold text-brand">{info.eventName}</p>
           <h1 className="text-2xl font-bold text-slate-900 mt-1">{info.wheelName}</h1>
           <p className="text-sm text-slate-600 mt-1">
             Regístrate para obtener tu código de turno y girar la ruleta en el stand.

@@ -13,7 +13,7 @@ import type {
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ErrorNote } from '@/components/ui/Feedback'
-import { Field, Select, TextInput } from '@/components/ui/Field'
+import { Field, Select, TextArea, TextInput } from '@/components/ui/Field'
 import { errorMessage } from '@/lib/errorMessage'
 
 const TEXTOS: Record<ConnectorKind, { titulo: string; ayuda: string; url: string }> = {
@@ -33,7 +33,8 @@ const TEXTOS: Record<ConnectorKind, { titulo: string; ayuda: string; url: string
 
 const AUTH: { valor: ConnectorAuth; etiqueta: string }[] = [
   { valor: 'none', etiqueta: 'Sin credenciales' },
-  { valor: 'api_key', etiqueta: 'API key en una cabecera' },
+  { valor: 'api_key', etiqueta: 'API key en cabecera' },
+  { valor: 'api_key_query', etiqueta: 'API key en parámetro URL (?key=...)' },
   { valor: 'bearer', etiqueta: 'Token Bearer' },
   { valor: 'basic', etiqueta: 'Usuario y contraseña (usuario:clave)' },
 ]
@@ -46,11 +47,17 @@ const CAMPOS = [
   ['department', 'Departamento', 'area'],
   ['location', 'Ubicación', 'sucursal'],
   ['company', 'Empresa', 'empresa'],
+  ['checkedIn', 'Check-in (bool)', 'presente'],
+  ['qrCode', 'Código QR', 'codigo_qr'],
+  ['phone', 'Teléfono', 'telefono'],
+  ['nextPagePath', 'Siguiente página (JSON)', 'pagination.next_url'],
 ] as const
 
 type Formulario = Omit<ConnectorInput, 'secret' | 'mapping' | 'intervalMinutes'> & {
   secret: string
   intervalMinutes: string
+  httpMethod: 'GET' | 'POST'
+  requestBody: string
   mapping: Record<(typeof CAMPOS)[number][0], string>
 }
 
@@ -60,6 +67,8 @@ const vacio = (c?: EventConnector): Formulario => ({
   authHeaderName: c?.authHeaderName ?? '',
   secret: '',
   intervalMinutes: c?.intervalMinutes?.toString() ?? '',
+  httpMethod: c?.mapping.httpMethod === 'POST' ? 'POST' : 'GET',
+  requestBody: c?.mapping.requestBody ?? '',
   mapping: {
     listPath: c?.mapping.listPath ?? '',
     name: c?.mapping.name ?? '',
@@ -68,6 +77,10 @@ const vacio = (c?: EventConnector): Formulario => ({
     department: c?.mapping.department ?? '',
     location: c?.mapping.location ?? '',
     company: c?.mapping.company ?? '',
+    checkedIn: c?.mapping.checkedIn ?? '',
+    qrCode: c?.mapping.qrCode ?? '',
+    phone: c?.mapping.phone ?? '',
+    nextPagePath: c?.mapping.nextPagePath ?? '',
   },
 })
 
@@ -124,7 +137,10 @@ function Conexion({
       api.saveConnector(eventId, kind, {
         urlTemplate: form.urlTemplate.trim(),
         authType: form.authType,
-        authHeaderName: form.authType === 'api_key' ? nulo(form.authHeaderName ?? '') : null,
+        authHeaderName:
+          form.authType === 'api_key' || form.authType === 'api_key_query'
+            ? nulo(form.authHeaderName ?? '')
+            : null,
         // Vacío en el formulario = no tocar el guardado; "Quitar credencial" lo borra.
         secret: form.authType === 'none' ? '' : form.secret ? form.secret : null,
         mapping: {
@@ -135,6 +151,12 @@ function Conexion({
           department: nulo(form.mapping.department),
           location: nulo(form.mapping.location),
           company: nulo(form.mapping.company),
+          checkedIn: nulo(form.mapping.checkedIn),
+          qrCode: nulo(form.mapping.qrCode),
+          phone: nulo(form.mapping.phone),
+          nextPagePath: nulo(form.mapping.nextPagePath),
+          httpMethod: form.httpMethod,
+          requestBody: form.httpMethod === 'POST' ? nulo(form.requestBody) : null,
         },
         intervalMinutes: form.intervalMinutes ? Number(form.intervalMinutes) : null,
       }),
@@ -210,7 +232,18 @@ function Conexion({
               inputMode="url"
             />
           </Field>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <Field label="Método HTTP">
+              <Select
+                value={form.httpMethod}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, httpMethod: e.target.value as 'GET' | 'POST' }))
+                }
+              >
+                <option value="GET">GET</option>
+                <option value="POST">POST (JSON)</option>
+              </Select>
+            </Field>
             <Field label="Credencial">
               <Select
                 value={form.authType}
@@ -225,12 +258,12 @@ function Conexion({
                 ))}
               </Select>
             </Field>
-            {form.authType === 'api_key' && (
-              <Field label="Cabecera">
+            {(form.authType === 'api_key' || form.authType === 'api_key_query') && (
+              <Field label={form.authType === 'api_key' ? 'Cabecera' : 'Parámetro URL'}>
                 <TextInput
                   value={form.authHeaderName ?? ''}
                   onChange={(e) => setForm((f) => ({ ...f, authHeaderName: e.target.value }))}
-                  placeholder="X-Api-Key"
+                  placeholder={form.authType === 'api_key' ? 'X-Api-Key' : 'api_key'}
                 />
               </Field>
             )}
@@ -248,6 +281,25 @@ function Conexion({
               </Field>
             )}
           </div>
+          {form.authType === 'none' && (
+            <p
+              role="note"
+              className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200"
+            >
+              Sin autenticación: cualquier persona con este enlace podría consultar los datos de tus
+              asistentes. Recomendamos activar API key o Token Bearer siempre que sea posible.
+            </p>
+          )}
+          {form.httpMethod === 'POST' && (
+            <Field label="Cuerpo JSON (POST)" hint="Máximo 64 KB. Se envía desde el servidor.">
+              <TextArea
+                rows={3}
+                value={form.requestBody}
+                onChange={(e) => setForm((f) => ({ ...f, requestBody: e.target.value }))}
+                placeholder='{"eventId": 123, "checkedIn": true}'
+              />
+            </Field>
+          )}
           <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <legend className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
               Dónde está cada dato (ruta JSON con puntos o columna del CSV)

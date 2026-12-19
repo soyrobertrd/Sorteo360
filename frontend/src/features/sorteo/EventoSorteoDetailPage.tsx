@@ -1,3 +1,6 @@
+import { Encabezado } from '@/components/ui/Encabezado'
+import { Badge } from '@/components/ui/Badge'
+import { eventoStatusLabel, eventoTypeLabel } from '@/lib/labels'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -8,6 +11,8 @@ import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Button } from '@/components/ui/Button'
+import { MenuItem } from '@/components/ui/MenuItem'
+import { RowActionMenu } from '@/components/ui/RowActionMenu'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
@@ -57,6 +62,7 @@ export function EventoSorteoDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { stored: storedSwitches } = useFeatureSwitches()
   const ruletaHabilitada = estiloClasicoActivo(storedSwitches, RULETA_PREMIOS_KEY)
+  const conFacturas = estiloClasicoActivo(storedSwitches, FACTURAS_KEY)
   const modulos = detalle?.modules
   // Las pestañas salen de lo que el evento usa; Resumen y Participantes están siempre.
   const visibles: { key: Pestana; label: string }[] = [
@@ -91,61 +97,68 @@ export function EventoSorteoDetailPage() {
   return (
     <div className="space-y-6">
       <Breadcrumbs items={[{ label: 'Eventos', to: '/eventos' }, { label: evento.name }]} />
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-sans text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl dark:text-white">
+      <Encabezado
+        titulo={
+          <span className="flex flex-wrap items-center gap-3">
             {evento.name}
-          </h1>
-          <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
-            <span className="flex items-center gap-1">
-              <CalendarDays className="h-4 w-4" aria-hidden /> {cuandoEs(evento)}
-            </span>
-            {evento.cities?.[0] && (
+            {detalle && <Badge variant="slate">{eventoStatusLabel[detalle.status]}</Badge>}
+          </span>
+        }
+        descripcion={
+          <>
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {detalle && <span>{eventoTypeLabel[detalle.type]}</span>}
               <span className="flex items-center gap-1">
-                <MapPin className="h-4 w-4" aria-hidden /> {evento.cities[0].name}
+                <CalendarDays className="h-4 w-4" aria-hidden /> {cuandoEs(evento)}
               </span>
-            )}
-          </p>
-          {detalle?.description && (
-            <p className="mt-2 max-w-2xl text-sm whitespace-pre-line text-slate-600 dark:text-slate-300">
-              {detalle.description}
+              {evento.cities?.[0] && (
+                <span className="flex items-center gap-1">
+                  <MapPin className="h-4 w-4" aria-hidden /> {evento.cities[0].name}
+                </span>
+              )}
             </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {canWrite && (
-            <Button type="button" variant="outline" onClick={() => setEditando(true)}>
-              <Pencil className="mr-1.5 h-4 w-4" /> Editar
-            </Button>
-          )}
-          {canDelete && sorteos.length === 0 && (
-            <Button type="button" variant="outline" onClick={() => setConfirmarBorrado(true)}>
-              <Trash2 className="mr-1.5 h-4 w-4" /> Eliminar evento
-            </Button>
-          )}
-          {canWrite && usaModulo(modulos, 'raffles') && (
-            <Button type="button" onClick={() => setNuevoSorteo(true)}>
-              <Plus className="mr-1.5 h-4 w-4" /> Nuevo sorteo
-            </Button>
-          )}
-          {estiloClasicoActivo(storedSwitches, FACTURAS_KEY) && (
-            <Link
-              to={`/eventos/${evento.id}/facturas`}
-              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Facturas
-            </Link>
-          )}
-          {ruletaHabilitada && (
-            <Link
-              to={`/eventos/${evento.id}/ruleta`}
-              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Ruleta de stand
-            </Link>
-          )}
-        </div>
-      </div>
+            {detalle?.description && (
+              <p className="mt-2 whitespace-pre-line">{detalle.description}</p>
+            )}
+          </>
+        }
+        acciones={
+          <>
+            {canWrite && usaModulo(modulos, 'raffles') && (
+              <Button type="button" onClick={() => setNuevoSorteo(true)}>
+                <Plus className="mr-1.5 h-4 w-4" /> Nuevo sorteo
+              </Button>
+            )}
+            {(canWrite ||
+              (canDelete && sorteos.length === 0) ||
+              conFacturas ||
+              ruletaHabilitada) && (
+              <RowActionMenu texto="Acciones" label="Acciones del evento">
+                {canWrite && (
+                  <MenuItem onClick={() => setEditando(true)}>
+                    <Pencil className="h-4 w-4" /> Editar
+                  </MenuItem>
+                )}
+                {conFacturas && (
+                  <MenuItem onClick={() => navigate(`/eventos/${evento.id}/facturas`)}>
+                    Facturas
+                  </MenuItem>
+                )}
+                {ruletaHabilitada && (
+                  <MenuItem onClick={() => navigate(`/eventos/${evento.id}/ruleta`)}>
+                    Ruleta de stand
+                  </MenuItem>
+                )}
+                {canDelete && sorteos.length === 0 && (
+                  <MenuItem tone="danger" onClick={() => setConfirmarBorrado(true)}>
+                    <Trash2 className="h-4 w-4" /> Eliminar evento
+                  </MenuItem>
+                )}
+              </RowActionMenu>
+            )}
+          </>
+        }
+      />
 
       <Tabs
         value={tab}

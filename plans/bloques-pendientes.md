@@ -135,3 +135,17 @@ de integración ni Playwright (Docker apagado).
   - `SendQueue.SettleSql` protegido contra sobrescritura de estados terminales de webhooks SendGrid.
   - `scripts/backup-postgres.sh` respalda también volúmenes `events-files` y `events-dataprotection`.
   - Pendientes reales de código: auto-inscripción/correo al subir en lista de espera de sesiones, pruebas de integración/E2E con Docker y decisiones de negocio/despliegue.
+
+### Campañas de fidelidad sin evento (2026-12-17, solo especificación)
+
+Spec en `docs/specs/loyalty/00-campaigns.md`: `campaign_id` real, puntos con vencimiento (12 meses por
+omisión), canje por boletos, premios instantáneos y pago en caja, bono por BIN/producto/método de pago.
+
+- [ ] Construir en el orden de la spec (dominio y migración → API → canjes → `campaign_id` en el motor → consola).
+
+### Funciones de la competencia (2026-12-18, solo plan)
+
+Plan por fases en `plans/plan-funciones-competencia.md` (check-in y puerta, registro, gafetes, campaña
+de fidelidad, integraciones). Empieza con la Fase 0: verificar en el código qué ya existe.
+
+- [x] Fase 0: tabla «ya está / parcial / falta» (verificada en `plans/plan-funciones-competencia.md`).

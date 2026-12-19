@@ -144,4 +144,95 @@ public sealed class ConnectorTests
         result.Value.Status.ShouldBe(DoorCheckInStatus.NotFound);
         result.Value.Detail.ShouldBe("No se pudo verificar en el sistema del cliente.");
     }
+
+    [Fact]
+    public void Validate_AllowsPostmanPostAndApiKeyQuery_AndRejectsBlockedHeadersOrDelete()
+    {
+        var okPost = new ConnectorInput(
+            "https://api.cliente.do/v1/asistentes",
+            ConnectorAuth.ApiKeyQuery,
+            "api_key",
+            "secret-123",
+            Mapping with
+            {
+                HttpMethod = "POST",
+                RequestBody = """{"eventId": 42}""",
+                CustomHeaders = new Dictionary<string, string> { ["X-Tenant"] = "acme" },
+                NextPagePath = "pagination.next_url",
+            },
+            30);
+        ConnectorService.Validate(ConnectorKind.RosterUrl, okPost).IsSuccess.ShouldBeTrue();
+
+        var blockedHeader = okPost with
+        {
+            Mapping = okPost.Mapping! with { CustomHeaders = new Dictionary<string, string> { ["Host"] = "evil.local" } },
+        };
+        ConnectorService.Validate(ConnectorKind.RosterUrl, blockedHeader).IsFailure.ShouldBeTrue();
+
+        var badMethod = okPost with { Mapping = okPost.Mapping! with { HttpMethod = "DELETE" } };
+        ConnectorService.Validate(ConnectorKind.RosterUrl, badMethod).IsFailure.ShouldBeTrue();
+    }
+
+    [Fact]
+    public void Parse_MapsCheckedInQrCodePhone_AndExtractsNextUrl()
+    {
+        var mapping = Mapping with
+        {
+            CheckedIn = "presente",
+            QrCode = "qr",
+            Phone = "tel",
+            NextPagePath = "meta.next",
+        };
+        var body = """{"data":{"people":[{"nombre":"Ana","correo":"a@x.do","id":"E-1","presente":true,"qr":"QR-1","tel":"8095550001"}]},"meta":{"next":"https://api.cliente.do/v1/asistentes?page=2"}}""";
+
+        var people = ConnectorParsing.Parse(body, "application/json", mapping);
+
+        people.ShouldHaveSingleItem();
+        people[0].CheckedIn.ShouldBe(true);
+        people[0].QrCode.ShouldBe("QR-1");
+        people[0].Phone.ShouldBe("8095550001");
+        ConnectorParsing.ExtractNextUrl(body, mapping.NextPagePath).ShouldBe("https://api.cliente.do/v1/asistentes?page=2");
+    }
+
+    [Fact]
+    public async Task SyncRoster_FollowsSameHostPagination_AndStopsOnCrossHostNextUrl()
+    {
+        var eventId = Guid.NewGuid();
+        var connector = new Connector(
+            Guid.NewGuid(),
+            eventId,
+            ConnectorKind.RosterUrl,
+            "https://api.cliente.do/asistentes?page=1",
+            ConnectorAuth.None,
+            null,
+            false,
+            Mapping with { NextPagePath = "next" },
+            60,
+            null,
+            null);
+
+        var repo = Substitute.For<IConnectorRepository>();
+        repo.SecretAsync(connector.Id, Arg.Any<CancellationToken>())
+            .Returns(Result.Success<string?, BaseError>(null));
+        repo.MarkSyncAsync(connector.Id, Arg.Any<DateTimeOffset>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(UnitResult.Success<BaseError>());
+
+        var http = Substitute.For<IConnectorHttp>();
+        http.SendAsync("https://api.cliente.do/asistentes?page=1", Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<TimeSpan>(), Arg.Any<ConnectorHttpOptions?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<(int, string, string?), BaseError>((200, """{"data":{"people":[{"nombre":"Ana","correo":"a@x.do"}]},"next":"https://api.cliente.do/asistentes?page=2"}""", "application/json")));
+        http.SendAsync("https://api.cliente.do/asistentes?page=2", Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<TimeSpan>(), Arg.Any<ConnectorHttpOptions?>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<(int, string, string?), BaseError>((200, """{"data":{"people":[{"nombre":"Luis","correo":"l@x.do"}]},"next":"https://otro-host.evil/robar"}""", "application/json")));
+
+        var participants = Substitute.For<IRaffleParticipantRepository>();
+        participants.ImportAsync(eventId, Arg.Any<IReadOnlyList<Sorteo360.Events.Core.DTOs.RaffleParticipantInput>>(), false, false, "api", Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>(), true)
+            .Returns(Result.Success<Sorteo360.Events.Core.DTOs.RaffleParticipantImportResult, BaseError>(
+                new Sorteo360.Events.Core.DTOs.RaffleParticipantImportResult(1, 0, 2, [], [])));
+
+        var sut = new ConnectorService(repo, http, participants, new TestTimeProvider());
+        var res = await sut.SyncRosterAsync(connector, anonymous: true, CancellationToken.None);
+
+        res.IsSuccess.ShouldBeTrue();
+        res.Value.Imported.ShouldBe(2);
+        await http.DidNotReceive().SendAsync("https://otro-host.evil/robar", Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<string?>(), Arg.Any<TimeSpan>(), Arg.Any<ConnectorHttpOptions?>(), Arg.Any<CancellationToken>());
+    }
 }
