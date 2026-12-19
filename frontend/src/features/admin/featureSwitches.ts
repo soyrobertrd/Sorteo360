@@ -34,12 +34,16 @@ export const RULETA_PREMIOS_KEY = 'sorteo.prize-wheel'
 /** El portal público de facturas, apagado de nacimiento; además exige el ponderado. */
 export const FACTURAS_KEY = 'sorteo.invoices'
 
+/** Mensajes entre compañeros, apagado de nacimiento. La misma clave que exige el servicio. */
+export const MENSAJES_KEY = 'evento.peer-messages'
+
 export type NacidaApagadaKey =
   | EstiloClasicoKey
   | typeof PONDERADO_KEY
   | typeof API_ENTRADAS_KEY
   | typeof RULETA_PREMIOS_KEY
   | typeof FACTURAS_KEY
+  | typeof MENSAJES_KEY
 
 export const estiloClasicoActivo = (stored: StoredSwitches, key: NacidaApagadaKey): boolean =>
   stored.get(key)?.enabled === true

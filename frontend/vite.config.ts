@@ -28,7 +28,7 @@ const proxy = {
     target: process.env.EVENTOS_PROXY_TARGET ?? 'http://localhost:5170',
     changeOrigin: true,
   },
-  '^/v1/public/(raffles/verify/|secret-santa/|events/[^/]+/(baskets|passport|speed-trivia|survey-config|survey-entry|pickem|geofence|referrals|album|promo-pins|sessions|calendar\\.ics))':
+  '^/v1/public/(raffles/verify/|secret-santa/|events/[^/]+/(baskets|passport|speed-trivia|survey-config|survey-entry|pickem|geofence|referrals|album|promo-pins|peer-messages|sessions|calendar\\.ics))':
     {
       target: process.env.EVENTOS_PROXY_TARGET ?? 'http://localhost:5170',
       changeOrigin: true,

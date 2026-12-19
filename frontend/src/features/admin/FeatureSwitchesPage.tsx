@@ -22,6 +22,7 @@ import {
   PONDERADO_KEY,
   RULETA_PREMIOS_KEY,
   FACTURAS_KEY,
+  MENSAJES_KEY,
   sidebarPreview,
 } from './featureSwitches'
 import { useFeatureSwitches, useSetFeatureSwitch } from './hooks'
@@ -217,6 +218,11 @@ export function FeatureSwitchesPage() {
                     RULETA_PREMIOS_KEY,
                     'Ruleta de premios en stand',
                     'Premios al instante para los invitados del evento.',
+                  ],
+                  [
+                    MENSAJES_KEY,
+                    'Mensajes entre compañeros',
+                    'Los asistentes se dejan mensajes; tú moderas el muro.',
                   ],
                 ],
               },

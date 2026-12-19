@@ -60,6 +60,10 @@ const SorteosIndexPage = () =>
   lazyPage(() => import('@/features/sorteos/SorteosIndexPage'), 'SorteosIndexPage')
 const SorteoPaginaPage = () =>
   lazyPage(() => import('@/features/sorteos/SorteoPaginaPage'), 'SorteoPaginaPage')
+const MensajesPublicoPage = () =>
+  lazyPage(() => import('@/features/peerMessages/pages'), 'MensajesPublicoPage')
+const MensajesProyectorPage = () =>
+  lazyPage(() => import('@/features/peerMessages/pages'), 'MensajesProyectorPage')
 const PortalPage = () => lazyPage(() => import('@/features/portal/PortalPage'), 'PortalPage')
 const PublicEventosListPage = () =>
   lazyPage(() => import('@/features/publico/PublicEventosListPage'), 'PublicEventosListPage')
@@ -222,6 +226,8 @@ const router = createBrowserRouter([
       { path: '/sorteos/:slug', element: SorteoPaginaPage() },
       // El formulario público de inscripción a las sesiones de un evento: sin sesión.
       { path: '/inscripcion/:eventId', element: InscripcionPublicaPage() },
+      // Mensajes entre compañeros: el código del pase es la credencial, sin sesión.
+      { path: '/publico/mensajes/:eventId', element: MensajesPublicoPage() },
       // Portal público de facturas: sin sesión.
       { path: '/facturas/:eventId', element: FacturasPublicaPage() },
       // Portal público de dinámicas interactivas, revelación de Angelito y verificador SHA-256: sin sesión.
@@ -254,6 +260,7 @@ const router = createBrowserRouter([
         element: <RequireModule module="sorteo" />,
         children: [
           { path: '/proyector/:eventId', element: ProyectorPage() },
+          { path: '/mensajes-proyector/:eventId', element: MensajesProyectorPage() },
           { path: '/ruleta/:wheelId', element: RuletaStandPage() },
           { path: '/ruleta/:wheelId/control', element: RuletaControlMovilPage() },
           { path: '/control/:eventId', element: ControlRemotoPage() },

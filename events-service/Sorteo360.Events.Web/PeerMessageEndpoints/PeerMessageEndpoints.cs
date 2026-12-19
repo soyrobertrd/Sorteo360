@@ -21,6 +21,8 @@ public sealed record SavePeerMessageConfigRequest(
 
 public sealed record ModeratePeerMessageRequest(string Decision);
 
+public sealed record PeerMessageOptions(string VisibilityMode, bool AllowAnonymous, int MaxLength);
+
 public sealed class PeerMessageEndpoints : IEndpoint
 {
     private const string CodeHeader = "X-Participant-Code";
@@ -44,6 +46,8 @@ public sealed class PeerMessageEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
+        guest.MapGet("options", Options).WithSummary("Lo que el evento permite al escribir un mensaje.")
+            .Produces<PeerMessageOptions>();
         guest.MapGet("peers", SearchPeers).WithSummary("Busca compañeros del evento por nombre.")
             .Produces<IReadOnlyList<PeerRecipient>>();
         guest.MapPost("", Send).WithSummary("Deja un mensaje a un compañero.")
@@ -103,6 +107,16 @@ public sealed class PeerMessageEndpoints : IEndpoint
             return own;
         var list = await switches.ListAsync(ct);
         return list.IsSuccess && list.Value.Any(s => s.Key == FeatureSwitchSetting.PeerMessagesKey && s.Enabled);
+    }
+
+    private static async Task<IResult> Options(
+        Guid eventId, HttpContext http, IPeerMessageRepository repo,
+        IFeatureSwitchRepository switches, IModalityStateStore store, CancellationToken ct)
+    {
+        var (guest, problem) = await EnterAsync(http, eventId, repo, switches, store, ct);
+        return guest is null
+            ? problem!
+            : Results.Ok(new PeerMessageOptions(guest.Config.VisibilityMode, guest.Config.AllowAnonymous, guest.Config.MaxLength));
     }
 
     private static async Task<IResult> SearchPeers(

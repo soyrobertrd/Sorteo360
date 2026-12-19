@@ -91,6 +91,7 @@ import { conDiseno, disenoDe, disenoDePlantilla } from './diseno'
 import { pantallaPropiaDe } from './pantallasEmpresa/registro'
 import { ConexionesCard } from './components/ConexionesCard'
 import { PuertasCard } from './components/PuertasCard'
+import { MensajesCard } from './components/MensajesCard'
 import { ProveedoresCard } from './components/ProveedoresCard'
 import { PuntualidadCard } from './components/PuntualidadCard'
 import { QuienesParticipanCard } from './components/QuienesParticipanCard'
@@ -974,6 +975,7 @@ export function SorteoDetailPage() {
               )}
               <ParticipantesTable raffle={sorteo} />
               <PuertasCard eventId={eventId} canEdit={canWrite.allowed} />
+              {canWrite.allowed && <MensajesCard eventId={eventId} />}
               {canWrite.allowed && <ConexionesCard eventId={eventId} />}
               {excluirEnLote && (
                 <Suspense fallback={null}>
