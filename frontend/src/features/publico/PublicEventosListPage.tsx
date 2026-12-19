@@ -72,7 +72,7 @@ export function PublicEventosListPage() {
               aria-label="Buscar por nombre de evento o ciudad"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full rounded-md border border-border bg-card py-3 pr-4 pl-11 text-sm focus:border-brand focus:outline-none"
+              className="w-full rounded-full border border-transparent bg-card py-3 pr-4 pl-11 text-sm shadow-sm focus:border-brand focus:outline-none"
             />
           </div>
 
@@ -81,7 +81,7 @@ export function PublicEventosListPage() {
               aria-label="Tipo de evento"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value)}
-              className="w-full rounded-md border border-border bg-card px-4 py-3 text-sm focus:border-brand focus:outline-none"
+              className="w-full rounded-full border border-transparent bg-card px-4 py-3 text-sm shadow-sm focus:border-brand focus:outline-none"
             >
               <option value="">Todos los tipos de eventos</option>
               {EVENTO_TYPES.map((t) => (
@@ -107,7 +107,7 @@ export function PublicEventosListPage() {
                 <li key={evento.id}>
                   <Link
                     to={`/publico/eventos/${evento.id}`}
-                    className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card transition hover:border-brand/40 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-row"
+                    className="flex flex-col overflow-hidden rounded-2xl bg-card shadow-sm transition hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:flex-row"
                   >
                     <img
                       src={coverImageFor(evento.type)}
