@@ -35,7 +35,7 @@ async function deshacerCheckInDe(page: Page, nombre: string) {
 test('elige el evento, lo recuerda, y una entrada hace check-in una sola vez', async ({ page }) => {
   await abrir(page, '/scanner')
   // Sin pantalla de escritorio: el terminal se abre en cualquier ancho
-  await expect(page.getByText('Elija el evento de esta puerta')).toBeVisible()
+  await expect(page.getByText('Elige tu evento')).toBeVisible()
   await elegirEvento(page)
   await expect(pie(page)).toContainText('Entradas: 51/51')
   await deshacerCheckInDe(page, ANA)

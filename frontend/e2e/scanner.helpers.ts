@@ -22,5 +22,6 @@ export const pie = (page: Page) => page.locator('footer')
 
 export async function elegirEvento(page: Page) {
   await page.getByRole('button', { name: new RegExp(EVENTO.replace(/\./g, '\\.')) }).click()
+  await page.getByRole('button', { name: 'Empezar a escanear' }).click()
   await expect(page.locator('header')).toContainText(EVENTO)
 }
