@@ -33,6 +33,7 @@ function colorDelTipo(tipo: string): [number, number, number] {
   return hexToRgb(paleta[i % paleta.length])
 }
 
+const PASOS = ['A quién', 'Diseño', 'Descargar']
 const MAX_PORTADA_BYTES = 5 * 1024 * 1024
 
 export function BadgesGeneratorModal({
@@ -51,6 +52,7 @@ export function BadgesGeneratorModal({
   })
   const [excluidos, setExcluidos] = useState<Set<string>>(new Set())
   const [busqueda, setBusqueda] = useState('')
+  const [paso, setPaso] = useState<1 | 2 | 3>(1)
   const archivo = useRef<HTMLInputElement>(null)
 
   const set = <K extends keyof OpcionesGafete>(k: K, v: OpcionesGafete[K]) =>
@@ -149,233 +151,284 @@ export function BadgesGeneratorModal({
 
   return (
     <Modal title="Gafetes con QR" onClose={onClose} width="sm:max-w-5xl">
-      <div className="grid gap-6 text-xs lg:grid-cols-[1fr_1fr_220px]">
-        {/* 1. A quién */}
-        <section className="space-y-3">
-          <h4 className="text-sm font-bold text-slate-900 dark:text-white">1. A quién imprimir</h4>
-          <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar por nombre, empresa o tipo"
-              aria-label="Buscar asistente"
-              className={`${campo} pl-9`}
-            />
-          </div>
-          <div className="flex items-center justify-between text-slate-500">
-            <span>
-              {elegidos.length} de {invitados.length} seleccionados
-            </span>
-            <span className="flex gap-3 font-semibold text-brand">
-              <button type="button" onClick={() => setExcluidos(new Set())}>
-                Todos
-              </button>
-              <button
-                type="button"
-                onClick={() => setExcluidos(new Set(invitados.map((i) => i.id)))}
-              >
-                Ninguno
-              </button>
-            </span>
-          </div>
-          <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
-            {visibles.map((i) => (
-              <li key={i.id}>
-                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">
-                  <input
-                    type="checkbox"
-                    checked={!excluidos.has(i.id)}
-                    onChange={() => alternar(i.id)}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
-                      {i.nombre}
+      <ol className="mb-5 flex gap-2 text-xs font-semibold" aria-label="Pasos">
+        {PASOS.map((nombre, i) => (
+          <li
+            key={nombre}
+            aria-current={paso === i + 1 ? 'step' : undefined}
+            className={`flex-1 rounded-full px-3 py-1.5 text-center ${
+              paso === i + 1
+                ? 'bg-brand text-[var(--brand-primary-contrast)]'
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+            }`}
+          >
+            {i + 1}. {nombre}
+          </li>
+        ))}
+      </ol>
+      <div className={`grid gap-6 text-xs ${paso > 1 ? 'lg:grid-cols-[1fr_220px]' : ''}`}>
+        {paso === 1 && (
+          <section className="space-y-3">
+            <div className="relative">
+              <Search
+                size={14}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Buscar por nombre, empresa o tipo"
+                aria-label="Buscar asistente"
+                className={`${campo} pl-9`}
+              />
+            </div>
+            <div className="flex items-center justify-between text-slate-500">
+              <span>
+                {elegidos.length} de {invitados.length} seleccionados
+              </span>
+              <span className="flex gap-3 font-semibold text-brand">
+                <button type="button" onClick={() => setExcluidos(new Set())}>
+                  Todos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExcluidos(new Set(invitados.map((i) => i.id)))}
+                >
+                  Ninguno
+                </button>
+              </span>
+            </div>
+            <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
+              {visibles.map((i) => (
+                <li key={i.id}>
+                  <label className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <input
+                      type="checkbox"
+                      checked={!excluidos.has(i.id)}
+                      onChange={() => alternar(i.id)}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                        {i.nombre}
+                      </span>
+                      <span className="block truncate text-slate-500">
+                        {i.tipo}
+                        {i.empresa ? ` · ${i.empresa}` : ''}
+                      </span>
                     </span>
-                    <span className="block truncate text-slate-500">
-                      {i.tipo}
-                      {i.empresa ? ` · ${i.empresa}` : ''}
-                    </span>
-                  </span>
-                </label>
-              </li>
-            ))}
-            {visibles.length === 0 && (
-              <li className="py-4 text-center text-slate-500">Nadie coincide con la búsqueda.</li>
-            )}
-          </ul>
-        </section>
+                  </label>
+                </li>
+              ))}
+              {visibles.length === 0 && (
+                <li className="py-4 text-center text-slate-500">Nadie coincide con la búsqueda.</li>
+              )}
+            </ul>
+          </section>
+        )}
 
-        {/* 2. Qué lleva */}
-        <section className="space-y-4">
-          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-            2. Portada y detalles
-          </h4>
-          <div>
-            <span className="mb-1.5 block font-semibold text-slate-700 dark:text-slate-300">
-              Portada o fondo de la cabecera
-            </span>
-            <input
-              ref={archivo}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="sr-only"
-              aria-label="Subir portada"
-              onChange={(e) => {
-                cargarPortada(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                className="gap-1.5 rounded-full"
-                onClick={() => archivo.current?.click()}
-              >
-                <ImagePlus size={14} />
-                {opciones.portada ? 'Cambiar imagen' : 'Subir imagen'}
-              </Button>
-              {opciones.portada && (
+        {paso === 2 && (
+          <section className="space-y-4">
+            <div>
+              <span className="mb-1.5 block font-semibold text-slate-700 dark:text-slate-300">
+                Portada o fondo de la cabecera
+              </span>
+              <input
+                ref={archivo}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="sr-only"
+                aria-label="Subir portada"
+                onChange={(e) => {
+                  cargarPortada(e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+              <div className="flex gap-2">
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
-                  className="gap-1 rounded-full"
-                  onClick={() => set('portada', null)}
+                  className="gap-1.5 rounded-full"
+                  onClick={() => archivo.current?.click()}
                 >
-                  <X size={14} />
-                  Quitar
+                  <ImagePlus size={14} />
+                  {opciones.portada ? 'Cambiar imagen' : 'Subir imagen'}
                 </Button>
-              )}
-            </div>
-            <p className="mt-1 text-slate-500">PNG, JPG o WebP de hasta 5 MB. Se recorta sola.</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-            {interruptores.map(([k, etiqueta]) => (
-              <label
-                key={k}
-                className="flex cursor-pointer items-center gap-2 text-slate-700 dark:text-slate-300"
-              >
-                <input
-                  type="checkbox"
-                  checked={opciones[k] as boolean}
-                  onChange={(e) => set(k, e.target.checked as never)}
-                />
-                {etiqueta}
-              </label>
-            ))}
-          </div>
-
-          <div className="space-y-2">
-            <label className="block">
-              <span className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
-                Fecha
-              </span>
-              <input
-                value={opciones.fecha}
-                onChange={(e) => set('fecha', e.target.value)}
-                placeholder="Ej.: 18 de diciembre de 2026"
-                className={campo}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
-                Ubicación
-              </span>
-              <input
-                value={opciones.ubicacion}
-                onChange={(e) => set('ubicacion', e.target.value)}
-                placeholder="Ej.: Hotel Embajador, Santo Domingo"
-                className={campo}
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
-                Línea extra (opcional)
-              </span>
-              <input
-                value={opciones.linea}
-                onChange={(e) => set('linea', e.target.value)}
-                maxLength={60}
-                placeholder="Ej.: Salón Bávaro"
-                className={campo}
-              />
-            </label>
-          </div>
-        </section>
-
-        {/* 3. Vista previa */}
-        <section>
-          <h4 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">Vista previa</h4>
-          <div className="select-none overflow-hidden rounded-2xl bg-white text-center text-slate-900 shadow-xl">
-            <div
-              className="relative flex flex-col items-center justify-center bg-slate-900 px-3 py-4 text-white"
-              style={{
-                aspectRatio: `${GAFETE.w} / ${GAFETE.cabecera}`,
-                backgroundImage: opciones.portada ? `url(${opciones.portada})` : undefined,
-                backgroundSize: 'cover',
-              }}
-            >
-              {opciones.portada && <span className="absolute inset-0 bg-slate-900/50" />}
-              <span className="relative space-y-0.5">
-                {lineas.map((t, i) => (
-                  <span
-                    key={i}
-                    className={
-                      i === 0 && opciones.mostrarEvento
-                        ? 'block text-xs font-extrabold leading-tight'
-                        : 'block text-[10px] opacity-90'
-                    }
+                {opciones.portada && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="gap-1 rounded-full"
+                    onClick={() => set('portada', null)}
                   >
-                    {t}
-                  </span>
-                ))}
-              </span>
+                    <X size={14} />
+                    Quitar
+                  </Button>
+                )}
+              </div>
+              <p className="mt-1 text-slate-500">PNG, JPG o WebP de hasta 5 MB. Se recorta sola.</p>
             </div>
-            {opciones.mostrarTipo && (
+
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+              {interruptores.map(([k, etiqueta]) => (
+                <label
+                  key={k}
+                  className="flex cursor-pointer items-center gap-2 text-slate-700 dark:text-slate-300"
+                >
+                  <input
+                    type="checkbox"
+                    checked={opciones[k] as boolean}
+                    onChange={(e) => set(k, e.target.checked as never)}
+                  />
+                  {etiqueta}
+                </label>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              <label className="block">
+                <span className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                  Fecha
+                </span>
+                <input
+                  value={opciones.fecha}
+                  onChange={(e) => set('fecha', e.target.value)}
+                  placeholder="Ej.: 18 de diciembre de 2026"
+                  className={campo}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                  Ubicación
+                </span>
+                <input
+                  value={opciones.ubicacion}
+                  onChange={(e) => set('ubicacion', e.target.value)}
+                  placeholder="Ej.: Hotel Embajador, Santo Domingo"
+                  className={campo}
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                  Línea extra (opcional)
+                </span>
+                <input
+                  value={opciones.linea}
+                  onChange={(e) => set('linea', e.target.value)}
+                  maxLength={60}
+                  placeholder="Ej.: Salón Bávaro"
+                  className={campo}
+                />
+              </label>
+            </div>
+          </section>
+        )}
+
+        {paso === 3 && (
+          <section className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+            <p className="text-base font-bold text-slate-900 dark:text-white">Todo listo</p>
+            <p>
+              {elegidos.length} {elegidos.length === 1 ? 'gafete' : 'gafetes'} de 88 × 125 mm en{' '}
+              {Math.ceil(elegidos.length / 4)}{' '}
+              {Math.ceil(elegidos.length / 4) === 1 ? 'hoja' : 'hojas'} A4, con guía de corte.
+            </p>
+            <p className="text-slate-500">
+              {opciones.portada ? 'Con portada. ' : 'Sin portada. '}Revisa la vista previa y
+              descarga el PDF.
+            </p>
+          </section>
+        )}
+
+        {paso > 1 && (
+          <section>
+            <h4 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">Vista previa</h4>
+            <div className="select-none overflow-hidden rounded-2xl bg-white text-center text-slate-900 shadow-xl">
               <div
-                className="py-1 text-[10px] font-bold uppercase text-white"
-                style={{ backgroundColor: `rgb(${r} ${g} ${b})` }}
+                className="relative flex flex-col items-center justify-center bg-slate-900 px-3 py-4 text-white"
+                style={{
+                  aspectRatio: `${GAFETE.w} / ${GAFETE.cabecera}`,
+                  backgroundImage: opciones.portada ? `url(${opciones.portada})` : undefined,
+                  backgroundSize: 'cover',
+                }}
               >
-                {muestra?.tipo ?? 'Invitado General'}
+                {opciones.portada && <span className="absolute inset-0 bg-slate-900/50" />}
+                <span className="relative space-y-0.5">
+                  {lineas.map((t, i) => (
+                    <span
+                      key={i}
+                      className={
+                        i === 0 && opciones.mostrarEvento
+                          ? 'block text-xs font-extrabold leading-tight'
+                          : 'block text-[10px] opacity-90'
+                      }
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </span>
               </div>
-            )}
-            <div className="px-3 pb-3 pt-3">
-              <p className="text-sm font-black leading-tight">
-                {muestra?.nombre ?? 'Nombre del asistente'}
-              </p>
-              {opciones.mostrarEmpresa && (
-                <p className="text-[10px] text-slate-500">{muestra?.empresa || 'Empresa'}</p>
+              {opciones.mostrarTipo && (
+                <div
+                  className="py-1 text-[10px] font-bold uppercase text-white"
+                  style={{ backgroundColor: `rgb(${r} ${g} ${b})` }}
+                >
+                  {muestra?.tipo ?? 'Invitado General'}
+                </div>
               )}
-              <div className="mx-auto mt-2 flex h-16 w-16 items-center justify-center rounded-xl bg-slate-50">
-                <QrCode className="h-12 w-12 text-slate-900" />
-              </div>
-              {opciones.mostrarId && (
-                <p className="mt-1 font-mono text-[9px] text-slate-400">
-                  {muestra ? `ID: ${muestra.id.toUpperCase()}` : 'ID'}
+              <div className="px-3 pb-3 pt-3">
+                <p className="text-sm font-black leading-tight">
+                  {muestra?.nombre ?? 'Nombre del asistente'}
                 </p>
-              )}
+                {opciones.mostrarEmpresa && (
+                  <p className="text-[10px] text-slate-500">{muestra?.empresa || 'Empresa'}</p>
+                )}
+                <div className="mx-auto mt-2 flex h-16 w-16 items-center justify-center rounded-xl bg-slate-50">
+                  <QrCode className="h-12 w-12 text-slate-900" />
+                </div>
+                {opciones.mostrarId && (
+                  <p className="mt-1 font-mono text-[9px] text-slate-400">
+                    {muestra ? `ID: ${muestra.id.toUpperCase()}` : 'ID'}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-          <p className="mt-2 text-slate-500">Gafete de 88 × 125 mm, 4 por hoja A4.</p>
-        </section>
+            <p className="mt-2 text-slate-500">Gafete de 88 × 125 mm, 4 por hoja A4.</p>
+          </section>
+        )}
       </div>
 
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex justify-between gap-2">
         <Button
           type="button"
-          onClick={descargar}
-          disabled={generandoPdf || elegidos.length === 0}
-          className="gap-1.5 rounded-full px-6 font-bold"
+          variant="ghost"
+          className="rounded-full"
+          onClick={() => (paso === 1 ? onClose() : setPaso((paso - 1) as 1 | 2))}
         >
-          <Download className="h-4 w-4" />
-          {generandoPdf
-            ? 'Generando PDF…'
-            : `Descargar ${elegidos.length} ${elegidos.length === 1 ? 'gafete' : 'gafetes'} en PDF`}
+          {paso === 1 ? 'Cancelar' : 'Atrás'}
         </Button>
+        {paso < 3 ? (
+          <Button
+            type="button"
+            className="rounded-full px-6 font-bold"
+            disabled={paso === 1 && elegidos.length === 0}
+            onClick={() => setPaso((paso + 1) as 2 | 3)}
+          >
+            Siguiente
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            onClick={descargar}
+            disabled={generandoPdf || elegidos.length === 0}
+            className="gap-1.5 rounded-full px-6 font-bold"
+          >
+            <Download className="h-4 w-4" />
+            {generandoPdf
+              ? 'Generando PDF…'
+              : `Descargar ${elegidos.length} ${elegidos.length === 1 ? 'gafete' : 'gafetes'} en PDF`}
+          </Button>
+        )}
       </div>
     </Modal>
   )
