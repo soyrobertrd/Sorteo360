@@ -75,7 +75,7 @@ export function DataTable<T>({
   return (
     <div
       className={cn(
-        'w-full table-scrollbar overflow-hidden rounded-2xl border border-slate-200 bg-card shadow-2xs dark:border-slate-800',
+        'w-full table-scrollbar overflow-hidden rounded-3xl bg-card shadow-md',
         className,
       )}
     >
@@ -85,7 +85,7 @@ export function DataTable<T>({
             stickyHeader && 'sticky top-0 z-10',
             isStripedBlue
               ? 'bg-brand text-white font-bold '
-              : 'border-b border-slate-200 bg-slate-50/80 text-[11px] font-bold text-slate-500 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400',
+              : 'bg-stone-100/80 text-[11px] font-bold text-slate-500 dark:bg-slate-900/60 dark:text-slate-400',
           )}
         >
           <tr>
@@ -100,7 +100,7 @@ export function DataTable<T>({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+        <tbody className="divide-y divide-slate-100/70 dark:divide-slate-800/40">
           {rows.map((row, i) => {
             const defaultRowClass = isStripedBlue
               ? i % 2 === 0

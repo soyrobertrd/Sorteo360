@@ -97,7 +97,7 @@ export function PublicCalendarioPage() {
             aria-label="Tipo de evento"
             value={filterType}
             onChange={(e) => setFilterType(e.target.value as EventoType | '')}
-            className="cursor-pointer rounded-md border border-border bg-card px-4 py-2 text-xs font-bold focus:border-brand focus:outline-none"
+            className="cursor-pointer rounded-full bg-white px-4 py-2 text-xs font-bold shadow-sm focus:outline-none focus:ring-2 focus:ring-brand dark:bg-slate-900"
           >
             <option value="">Todos los tipos</option>
             {EVENTO_TYPES.map((t) => (
@@ -109,8 +109,8 @@ export function PublicCalendarioPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-          <Card className="p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs lg:col-span-3 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-slate-800">
+          <Card className="space-y-4 rounded-3xl border-0 bg-white p-6 shadow-lg dark:bg-slate-900 lg:col-span-3">
+            <div className="flex items-center justify-between pb-2">
               <p className="text-sm font-semibold text-muted-foreground">
                 {monthEvents.length} eventos vigentes este mes
               </p>
@@ -124,7 +124,7 @@ export function PublicCalendarioPage() {
                     setCurrentMonth(now.getMonth())
                     setCurrentYear(now.getFullYear())
                   }}
-                  className="text-xs font-bold border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 cursor-pointer"
+                  className="cursor-pointer rounded-full border-0 bg-slate-100 text-xs font-bold hover:bg-slate-200 dark:bg-slate-800"
                 >
                   Hoy
                 </Button>
@@ -134,7 +134,7 @@ export function PublicCalendarioPage() {
                     size="icon"
                     onClick={handlePrevMonth}
                     aria-label="Mes anterior"
-                    className="h-8 w-8 rounded-lg border-slate-200 dark:border-slate-700 cursor-pointer"
+                    className="h-8 w-8 cursor-pointer rounded-full border-0 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800"
                   >
                     <ChevronLeft size={16} />
                   </Button>
@@ -143,7 +143,7 @@ export function PublicCalendarioPage() {
                     size="icon"
                     onClick={handleNextMonth}
                     aria-label="Mes siguiente"
-                    className="h-8 w-8 rounded-lg border-slate-200 dark:border-slate-700 cursor-pointer"
+                    className="h-8 w-8 cursor-pointer rounded-full border-0 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800"
                   >
                     <ChevronRight size={16} />
                   </Button>
@@ -151,7 +151,7 @@ export function PublicCalendarioPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-7 text-center font-sans text-xs font-bold text-slate-400 border-b border-slate-100 pb-2 dark:border-slate-800">
+            <div className="grid grid-cols-7 text-center font-sans text-xs font-bold text-slate-400">
               {DAYS_OF_WEEK.map((d) => (
                 <div key={d} className="py-1">
                   {d}
@@ -161,10 +161,7 @@ export function PublicCalendarioPage() {
 
             <div className="grid grid-cols-7 gap-1 sm:gap-2">
               {Array.from({ length: firstDayIndex }).map((_, idx) => (
-                <div
-                  key={`empty-${idx}`}
-                  className="min-h-22.5 rounded-xl bg-slate-50/40 p-2 dark:bg-slate-900/30 opacity-40"
-                />
+                <div key={`empty-${idx}`} className="min-h-22.5 p-2" />
               ))}
 
               {Array.from({ length: daysInMonth }).map((_, idx) => {
@@ -178,26 +175,28 @@ export function PublicCalendarioPage() {
                 return (
                   <div
                     key={`day-${dayNum}`}
-                    className={`min-h-25 flex min-w-0 flex-col justify-between rounded-xl border p-1 transition sm:p-2 ${
-                      isToday
-                        ? 'border-brand bg-brand/5'
-                        : dayEvents.length > 0
-                          ? 'border-brand-deep/40 bg-brand-accent/15'
-                          : 'border-border bg-card'
+                    className={`min-h-25 flex min-w-0 flex-col justify-between rounded-2xl p-1 transition sm:p-2 ${
+                      dayEvents.length > 0
+                        ? 'bg-brand-night text-white'
+                        : isToday
+                          ? 'bg-brand/10 ring-2 ring-brand'
+                          : 'bg-stone-100 dark:bg-slate-800/60'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span
                         className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
                           isToday
-                            ? 'bg-brand-deep text-white shadow-xs'
-                            : 'text-slate-700 dark:text-slate-300'
+                            ? 'bg-brand-accent text-brand-night'
+                            : dayEvents.length > 0
+                              ? 'text-white'
+                              : 'text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         {dayNum}
                       </span>
                       {dayEvents.length > 0 && (
-                        <span className="text-[10px] font-bold text-brand dark:text-brand-accent">
+                        <span className="text-[10px] font-bold text-brand-accent">
                           {dayEvents.length}{' '}
                           <span className="max-sm:sr-only">
                             {dayEvents.length === 1 ? 'evento' : 'eventos'}
@@ -213,7 +212,7 @@ export function PublicCalendarioPage() {
                           key={evt.id}
                           onClick={() => navigate(`/publico/eventos/${evt.id}`)}
                           title={`${evt.name} (${eventoTypeLabel[evt.type]})`}
-                          className="block w-full cursor-pointer truncate rounded-lg bg-brand-deep px-1.5 py-1 text-left text-[11px] font-bold text-white"
+                          className="block w-full cursor-pointer truncate rounded-lg bg-white/15 px-1.5 py-1 text-left text-[11px] font-bold text-white hover:bg-white/25"
                         >
                           {evt.name}
                         </button>
@@ -226,7 +225,7 @@ export function PublicCalendarioPage() {
           </Card>
 
           <div className="space-y-6">
-            <Card className="p-5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
+            <Card className="rounded-3xl border-0 bg-white p-5 shadow-lg dark:bg-slate-900">
               <h3 className="font-sans text-base font-bold text-slate-900 dark:text-white mb-3">
                 Eventos de {MONTH_NAMES[currentMonth]}
               </h3>
@@ -236,25 +235,26 @@ export function PublicCalendarioPage() {
                   No hay eventos vigentes en este mes.
                 </p>
               ) : (
-                <div className="space-y-3 max-h-125 overflow-y-auto pr-1">
+                <div className="max-h-125 space-y-3 overflow-y-auto pr-1">
                   {monthEvents.map((evt) => (
-                    <div
-                      key={evt.id}
-                      onClick={() => navigate(`/publico/eventos/${evt.id}`)}
-                      className="group cursor-pointer rounded-xl border border-border bg-background p-3 transition hover:border-brand"
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[10px] font-bold text-brand dark:text-brand-accent">
-                          {eventoTypeLabel[evt.type]}
-                        </span>
-                        <span className="text-[11px] font-bold text-slate-500">
-                          {formatDateRange(evt.startDate, evt.endDate)}
-                        </span>
-                      </div>
-
-                      <h4 className="font-sans text-xs font-bold text-slate-900 group-hover:text-brand dark:text-white">
+                    <div key={evt.id} className="rounded-2xl bg-stone-100 p-4 dark:bg-slate-800/60">
+                      <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-brand dark:bg-slate-900 dark:text-brand-accent">
+                        {formatDateRange(evt.startDate, evt.endDate)}
+                      </span>
+                      <h4 className="mt-2 font-sans text-sm font-bold text-slate-900 dark:text-white">
                         {evt.name}
                       </h4>
+                      <p className="text-[11px] font-semibold text-slate-500">
+                        {eventoTypeLabel[evt.type]}
+                      </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        className="mt-3 rounded-full"
+                        onClick={() => navigate(`/publico/eventos/${evt.id}`)}
+                      >
+                        Registrarme
+                      </Button>
                     </div>
                   ))}
                 </div>
