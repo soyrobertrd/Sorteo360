@@ -455,7 +455,7 @@ export function CampanasPage() {
       </div>
 
       {filtradas.length === 0 ? (
-        <Card className="p-8 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
+        <Card className="p-8 bg-white dark:bg-slate-900 border-0 rounded-3xl shadow-md">
           <EmptyState>No se encontraron campañas con los filtros seleccionados.</EmptyState>
         </Card>
       ) : viewMode === 'grid' ? (
@@ -495,7 +495,7 @@ export function CampanasPage() {
           ))}
         </CardGrid>
       ) : (
-        <Card className="p-0 overflow-hidden bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
+        <Card className="p-0 overflow-hidden bg-white dark:bg-slate-900 border-0 rounded-3xl shadow-md">
           <DataTable
             rows={filtradas}
             getRowKey={(c) => c.id}
@@ -516,7 +516,7 @@ export function CampanasPage() {
                 key: 'tipo',
                 header: 'Tipo de Campaña',
                 cell: (c) => (
-                  <span className="rounded-md bg-blue-100 px-2 py-0.5 font-bold text-blue-900 dark:bg-blue-950 dark:text-blue-300">
+                  <span className="rounded-full bg-blue-100 px-2 py-0.5 font-bold text-blue-900 dark:bg-blue-950 dark:text-blue-300">
                     {c.tipo}
                   </span>
                 ),
@@ -565,7 +565,7 @@ export function CampanasPage() {
                 align: 'center',
                 cell: (c) => (
                   <span
-                    className={`rounded-md px-2.5 py-0.5 text-[11px] font-bold ${
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                       c.campaign
                         ? CAMPAIGN_STATE_CLASS[c.campaign.state]
                         : c.estado === 'PendienteAprobacion'
@@ -2190,7 +2190,7 @@ export function NuevaCampanaModal({
                                       </p>
                                     </div>
                                     <span
-                                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold shrink-0 ${badgeColor}`}
+                                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${badgeColor}`}
                                     >
                                       {badgeLabel}
                                     </span>

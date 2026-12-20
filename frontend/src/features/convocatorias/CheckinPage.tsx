@@ -39,6 +39,7 @@ import { StatCard } from '@/components/ui/StatCard'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { IconButton } from '@/components/ui/IconButton'
 import { MenuItem } from '@/components/ui/MenuItem'
+import { EventoStatusBadge } from '@/components/ui/Badge'
 import { DataTable } from '@/components/ui/DataTable'
 import { Modal } from '@/components/ui/Modal'
 import { Field, TextInput } from '@/components/ui/Field'
@@ -447,7 +448,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
         </div>
 
         {/* Post check-in: rifa y cancelaciones */}
-        <Card className="p-5 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
+        <Card className="p-5 bg-white dark:bg-slate-900 border-0 rounded-3xl shadow-md">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900">
@@ -510,7 +511,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
         </Card>
 
         {/* Tabla de Invitados para Check-in con colores intercalados de empresa */}
-        <Card className="bg-white p-6 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xs">
+        <Card className="bg-white p-6 dark:bg-slate-900 border-0 rounded-3xl shadow-md">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="relative max-w-sm flex-1">
               <Search
@@ -588,7 +589,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                             return (
                               <span
                                 title={textoAsiento(asiento, configMesas, et)}
-                                className="inline-flex rounded-md bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-brand ring-1 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-900"
+                                className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-brand ring-1 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-900"
                               >
                                 {textoCorto(asiento, et)}
                               </span>
@@ -769,8 +770,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                 key: 'estado',
                 header: 'Estado',
                 align: 'center',
-                cellClassName: 'font-semibold text-slate-700 dark:text-slate-300 text-xs',
-                cell: (f) => eventoStatusLabel[f.evento.status] ?? f.evento.status,
+                cell: (f) => <EventoStatusBadge status={f.evento.status} />,
               },
               {
                 key: 'capacidad',

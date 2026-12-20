@@ -14,6 +14,7 @@ import { IconoCheckInQr, IconoParticipantes } from '@/components/icons/sorteo360
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { Card } from '@/components/ui/Card'
 import { EmptyState, ErrorNote, Spinner } from '@/components/ui/Feedback'
+import { EventoStatusBadge } from '@/components/ui/Badge'
 import { DataTable } from '@/components/ui/DataTable'
 import { ActionMenu } from '@/components/ui/ActionMenu'
 import { IconButton } from '@/components/ui/IconButton'
@@ -212,11 +213,7 @@ export function InvitadosPage() {
                 key: 'estado',
                 header: 'Estado',
                 align: 'center',
-                cell: (f) => (
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                    {eventoStatusLabel[f.evento.status]}
-                  </span>
-                ),
+                cell: (f) => <EventoStatusBadge status={f.evento.status} />,
               },
               {
                 key: 'capacidad',
