@@ -452,6 +452,34 @@ export function PuertaPage() {
             </fieldset>
           </details>
 
+          {modo === 'lector' && (
+            <EntradaLector
+              ocupado={registrar.isPending}
+              onCodigo={(code, method) => registrar.mutate({ code, method })}
+            />
+          )}
+          {modo === 'camara' && (
+            <div className="rounded-2xl bg-slate-950 p-4">
+              <div className="mx-auto max-w-72 rounded-2xl ring-2 ring-brand-accent">
+                <ScannerCamera
+                  formats={FORMATOS_PUERTA}
+                  paused={registrar.isPending}
+                  onRead={(code) => registrar.mutate({ code, method: 'qr' })}
+                />
+              </div>
+              <p className="mt-3 text-center text-sm font-semibold text-white">
+                Apunta al código QR
+              </p>
+            </div>
+          )}
+          {modo === 'nombre' && (
+            <BuscarPorNombre
+              eventId={eventId}
+              version={resultado}
+              onRegistrar={(p) => registrar.mutate({ participantId: p.id, method: 'name' })}
+            />
+          )}
+
           {proveedor && (
             <ResultadoProveedor
               r={proveedor.r}
@@ -528,34 +556,6 @@ export function PuertaPage() {
             </div>
           )}
           {deshacer.error != null && <ErrorNote error={deshacer.error} />}
-
-          {modo === 'lector' && (
-            <EntradaLector
-              ocupado={registrar.isPending}
-              onCodigo={(code, method) => registrar.mutate({ code, method })}
-            />
-          )}
-          {modo === 'camara' && (
-            <div className="rounded-2xl bg-slate-950 p-4">
-              <div className="mx-auto max-w-72 rounded-2xl ring-2 ring-brand-accent">
-                <ScannerCamera
-                  formats={FORMATOS_PUERTA}
-                  paused={registrar.isPending}
-                  onRead={(code) => registrar.mutate({ code, method: 'qr' })}
-                />
-              </div>
-              <p className="mt-3 text-center text-sm font-semibold text-white">
-                Apunta al código QR
-              </p>
-            </div>
-          )}
-          {modo === 'nombre' && (
-            <BuscarPorNombre
-              eventId={eventId}
-              version={resultado}
-              onRegistrar={(p) => registrar.mutate({ participantId: p.id, method: 'name' })}
-            />
-          )}
 
           {recientes.length > 0 && (
             <section aria-label="Últimas entradas">
@@ -741,7 +741,11 @@ function ResultadoPuerta({
     not_registered: 'No está inscrita en esta sesión',
   }[resultado.status]
   return (
-    <section role="status" aria-live="polite" className={cn('rounded-2xl border-2 p-4', tono)}>
+    <section
+      role="status"
+      aria-live="polite"
+      className={cn('rounded-3xl border-2 p-5 shadow-lg', tono)}
+    >
       <p className="text-sm font-bold ">{titulo}</p>
       {resultado.status === 'not_found' &&
         (permiteWalkIn ? (
