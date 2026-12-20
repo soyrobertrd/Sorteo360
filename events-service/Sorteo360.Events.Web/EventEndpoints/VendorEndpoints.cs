@@ -127,6 +127,13 @@ public sealed class VendorEndpoints : IEndpoint
             .WithTags("Vendors")
             .AllowAnonymous()
             .RequireRateLimiting(PublicRateLimits.VendorPortal)
+            // La ficha trae cédulas y teléfonos: ni el navegador ni un proxy la guardan. Los archivos
+            // (PortalFile) fijan su propia caché más abajo, que pisa a esta.
+            .AddEndpointFilter(async (ctx, next) =>
+            {
+                ctx.HttpContext.Response.Headers.CacheControl = "no-store";
+                return await next(ctx);
+            })
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
