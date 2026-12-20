@@ -10,8 +10,7 @@ export interface PeerMessagesWallProps {
   pollIntervalMs?: number
   rotateIntervalMs?: number
   brandTitle?: string
-  accentColor?: string
-  mode?: 'spotlight' | 'grid'
+  mode?: 'mosaic' | 'spotlight' | 'grid'
   className?: string
 }
 
@@ -20,8 +19,7 @@ export function PeerMessagesWall({
   pollIntervalMs = 8000,
   rotateIntervalMs = 7000,
   brandTitle = 'Mensajes entre compañeros',
-  accentColor = '#1e3a8a',
-  mode = 'spotlight',
+  mode = 'mosaic',
   className,
 }: PeerMessagesWallProps) {
   const [messages, setMessages] = useState<PeerWallMessage[]>([])
@@ -59,7 +57,7 @@ export function PeerMessagesWall({
   }, [activeIndex, messages.length])
 
   useEffect(() => {
-    if (mode !== 'spotlight' || paused || messages.length <= 1 || rotateIntervalMs <= 0) {
+    if (mode === 'grid' || paused || messages.length <= 1 || rotateIntervalMs <= 0) {
       return
     }
     const timer = setInterval(() => {
@@ -68,30 +66,31 @@ export function PeerMessagesWall({
     return () => clearInterval(timer)
   }, [mode, paused, messages.length, rotateIntervalMs])
 
-  const featured = messages[activeIndex] ?? null
+  // En mosaico el destacado es el primero fijado; si no hay, el que toca en la rotación.
+  const featured =
+    (mode === 'mosaic' ? messages.find((m) => m.pinned) : undefined) ??
+    messages[activeIndex] ??
+    null
+  const others = messages.filter((m) => m !== featured)
 
   return (
     <section
       aria-label={brandTitle}
       className={cn(
-        'relative overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 text-white shadow-xl sm:p-8',
+        'relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 p-6 text-white shadow-xl sm:p-8',
         className,
       )}
     >
       {/* Acento de marca del evento */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full opacity-25 blur-3xl"
-        style={{ backgroundColor: accentColor }}
+        className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-brand opacity-25 blur-3xl"
       />
 
       {/* Cabecera */}
       <header className="relative z-10 mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span
-            className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shadow-sm"
-            style={{ backgroundColor: accentColor }}
-          >
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand text-(--brand-primary-contrast) shadow-sm">
             <MessageSquareHeart size={20} />
           </span>
           <div>
@@ -131,10 +130,47 @@ export function PeerMessagesWall({
             Escanea tu pase de asistente para enviar un mensaje a tus compañeros y verlo aquí.
           </p>
         </div>
+      ) : mode === 'mosaic' && featured ? (
+        <div className="relative z-10 space-y-4">
+          <div className="grid gap-4 lg:grid-cols-3">
+            <article className="rounded-3xl bg-white/10 p-6 shadow-lg backdrop-blur-md sm:p-8 lg:col-span-2">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="text-sm font-bold text-brand-accent sm:text-base">
+                  Para: {featured.recipientName}
+                </span>
+                {featured.pinned && (
+                  <Badge variant="amber" className="gap-1">
+                    <Pin size={11} />
+                    Destacado
+                  </Badge>
+                )}
+              </div>
+              <blockquote className="text-2xl font-semibold leading-snug text-white sm:text-4xl">
+                “{featured.body}”
+              </blockquote>
+              <p className="mt-5 text-sm font-semibold text-slate-300">
+                — De: {featured.isAnonymous ? 'Anónimo' : featured.senderName}
+              </p>
+            </article>
+            {others.slice(0, 1).map((m) => (
+              <MosaicoTarjeta key={m.id} msg={m} />
+            ))}
+          </div>
+          {others.length > 1 && (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {others.slice(1).map((m) => (
+                <MosaicoTarjeta key={m.id} msg={m} />
+              ))}
+            </div>
+          )}
+          <p className="pt-2 text-sm text-brand-accent">
+            Escanea tu pase y deja el tuyo · los mensajes nuevos aparecen solos
+          </p>
+        </div>
       ) : mode === 'spotlight' && featured ? (
         <div className="relative z-10 space-y-6">
           {/* Tarjeta destacada del proyector */}
-          <article className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-md sm:p-8">
+          <article className="rounded-3xl bg-white/10 p-6 backdrop-blur-md sm:p-8">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-bold text-amber-300 sm:text-base">
@@ -194,8 +230,8 @@ export function PeerMessagesWall({
             <article
               key={msg.id}
               className={cn(
-                'flex flex-col justify-between rounded-2xl border p-5 backdrop-blur-sm',
-                msg.pinned ? 'border-amber-300/60 bg-amber-500/10' : 'border-white/10 bg-white/5',
+                'flex flex-col justify-between rounded-3xl p-5 backdrop-blur-sm',
+                msg.pinned ? 'bg-amber-500/15' : 'bg-white/5',
               )}
             >
               <div>
@@ -220,5 +256,19 @@ export function PeerMessagesWall({
         </div>
       )}
     </section>
+  )
+}
+
+function MosaicoTarjeta({ msg }: { msg: PeerWallMessage }) {
+  return (
+    <article className="flex flex-col justify-between rounded-3xl bg-white/5 p-5 shadow-md backdrop-blur-sm">
+      <div>
+        <p className="mb-2 text-xs font-bold text-brand-accent">Para: {msg.recipientName}</p>
+        <p className="text-base leading-relaxed text-white">“{msg.body}”</p>
+      </div>
+      <p className="mt-4 text-xs font-medium text-slate-300">
+        — De: {msg.isAnonymous ? 'Anónimo' : msg.senderName}
+      </p>
+    </article>
   )
 }

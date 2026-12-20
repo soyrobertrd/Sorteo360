@@ -176,7 +176,7 @@ export function PeerMessagesGuestView({
   )
 
   return (
-    <div className={cn('space-y-6', className)}>
+    <div className={cn('flex flex-col gap-6', className)}>
       {/* Formulario de envío */}
       {closed ? (
         <Card>
@@ -392,8 +392,36 @@ export function PeerMessagesGuestView({
         </Card>
       )}
 
+      {/* Bandeja primero: lo que otros te dejaron va antes del formulario. */}
+      <section
+        className="order-first rounded-3xl bg-brand-accent/10 p-5 shadow-sm"
+        aria-label="Resumen de tu bandeja"
+      >
+        <p className="text-lg font-bold text-slate-900 dark:text-white">Hola 👋</p>
+        <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">
+          {inbox.length === 0
+            ? 'Aún no tienes mensajes.'
+            : inbox.length === 1
+              ? 'Tienes 1 mensaje.'
+              : `Tienes ${inbox.length} mensajes.`}
+        </p>
+        {inbox.length > 0 && (
+          <Button
+            type="button"
+            size="sm"
+            className="mt-3"
+            onClick={() => {
+              setActiveTab('inbox')
+              document.getElementById('mensajes-para-ti')?.scrollIntoView({ behavior: 'smooth' })
+            }}
+          >
+            Leer mis mensajes
+          </Button>
+        )}
+      </section>
+
       {/* Mensajes para ti / Muro público */}
-      <Card>
+      <Card id="mensajes-para-ti" className="order-first">
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
