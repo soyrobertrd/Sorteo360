@@ -47,23 +47,6 @@ function usePortadaUrl(cover: EventoImage | null | undefined): string | null {
   return url
 }
 
-/** Miniatura de portada para las tarjetas de `/eventos`. No ocupa espacio si el evento no tiene portada. */
-export function PortadaMiniatura({
-  cover,
-  alt,
-}: {
-  cover: EventoImage | null | undefined
-  alt: string
-}) {
-  const url = usePortadaUrl(cover)
-  if (!url) return null
-  return (
-    <div className="-mx-5 -mt-5 mb-4 overflow-hidden rounded-t-xl border-b border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
-      <img src={url} alt={alt} className="h-32 w-full object-cover" loading="lazy" />
-    </div>
-  )
-}
-
 /** Tarjeta de portada en la ficha del evento: muestra la imagen actual y permite subir o quitar. */
 export function PortadaEventoCard({
   eventId,

@@ -25,8 +25,8 @@ function calendarioUrl(event: PublicEventoDetail): string {
     `DTSTAMP:${new Date().toISOString().replaceAll(/[-:]|\.\d{3}/g, '')}`,
     `DTSTART;VALUE=DATE:${dia(event.startDate)}`,
     `DTEND;VALUE=DATE:${dia(event.endDate, 1)}`,
-    `SUMMARY:${event.name.replaceAll(/[,;\\]/g, ' ')}`,
-    `LOCATION:${lugar.replaceAll(/[,;\\]/g, ' ')}`,
+    `SUMMARY:${event.name.replaceAll(/[,;\\\r\n]/g, ' ')}`,
+    `LOCATION:${lugar.replaceAll(/[,;\\\r\n]/g, ' ')}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ].join('\r\n')

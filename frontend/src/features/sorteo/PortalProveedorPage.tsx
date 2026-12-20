@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/Button'
 import { EnlaceNoDisponible } from '@/components/ui/PaginaPublica'
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -148,7 +149,7 @@ export function PortalProveedorPage() {
 
   return (
     <main className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
-      <header className="space-y-1 rounded-2xl bg-brand-deep p-6 text-white sm:p-8 print:bg-transparent print:p-0 print:text-black">
+      <header className="space-y-1 rounded-3xl bg-brand-night p-6 text-white shadow-lg sm:p-8 print:bg-transparent print:p-0 print:text-black print:shadow-none">
         <div className="float-right -mt-3 -mr-3 print:hidden">
           <MenuMovil />
         </div>
@@ -156,9 +157,11 @@ export function PortalProveedorPage() {
           {portal.eventName}
         </p>
         <h1 className="text-3xl font-black tracking-tight">{portal.vendorName}</h1>
-        <p className="text-sm">
-          Estado: <strong>{vendorStatusLabel[portal.status]}</strong> · hasta {portal.maxStaff}{' '}
-          personas
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span className="rounded-full bg-brand-accent px-3 py-0.5 text-xs font-extrabold text-brand-night print:bg-transparent print:p-0 print:text-black">
+            {vendorStatusLabel[portal.status]}
+          </span>
+          <span>hasta {portal.maxStaff} personas</span>
           {portal.registrationDeadline &&
             ` · registro abierto hasta ${formatDateTime(portal.registrationDeadline)}`}
         </p>
@@ -205,11 +208,11 @@ export function PortalProveedorPage() {
               <button
                 type="button"
                 onClick={plantilla}
-                className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-2 font-semibold"
+                className="inline-flex items-center gap-1 rounded-full bg-card px-3 py-2 font-semibold shadow-sm"
               >
                 <Download className="h-4 w-4" aria-hidden /> Plantilla Excel
               </button>
-              <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border px-3 py-2 font-semibold">
+              <label className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-card px-3 py-2 font-semibold shadow-sm">
                 <Upload className="h-4 w-4" aria-hidden /> Cargar Excel
                 <input
                   type="file"
@@ -233,7 +236,7 @@ export function PortalProveedorPage() {
             return (
               <li
                 key={i}
-                className="grid grid-cols-2 gap-2 rounded-xl border border-border p-3 sm:grid-cols-6"
+                className="grid grid-cols-2 gap-2 rounded-2xl bg-card p-4 shadow-sm sm:grid-cols-6"
               >
                 <input
                   aria-label={`Nombre ${i + 1}`}
@@ -241,7 +244,7 @@ export function PortalProveedorPage() {
                   value={f.fullName}
                   disabled={!portal.editable}
                   onChange={cambiar(i, 'fullName')}
-                  className="col-span-2 rounded-lg border border-border bg-card px-3 py-2"
+                  className="col-span-2 rounded-xl bg-slate-100 px-3 py-2 disabled:opacity-60 dark:bg-slate-800"
                 />
                 <input
                   aria-label={`ID ${i + 1}`}
@@ -249,7 +252,7 @@ export function PortalProveedorPage() {
                   value={f.idNumber}
                   disabled={!portal.editable}
                   onChange={cambiar(i, 'idNumber')}
-                  className="rounded-lg border border-border bg-card px-3 py-2"
+                  className="rounded-xl bg-slate-100 px-3 py-2 disabled:opacity-60 dark:bg-slate-800"
                 />
                 <input
                   aria-label={`Cargo ${i + 1}`}
@@ -257,7 +260,7 @@ export function PortalProveedorPage() {
                   value={f.position ?? ''}
                   disabled={!portal.editable}
                   onChange={cambiar(i, 'position')}
-                  className="rounded-lg border border-border bg-card px-3 py-2"
+                  className="rounded-xl bg-slate-100 px-3 py-2 disabled:opacity-60 dark:bg-slate-800"
                 />
                 <input
                   aria-label={`Placa ${i + 1}`}
@@ -265,7 +268,7 @@ export function PortalProveedorPage() {
                   value={f.plate ?? ''}
                   disabled={!portal.editable}
                   onChange={cambiar(i, 'plate')}
-                  className="rounded-lg border border-border bg-card px-3 py-2"
+                  className="rounded-xl bg-slate-100 px-3 py-2 disabled:opacity-60 dark:bg-slate-800"
                 />
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <span>{estado ? vendorStaffStatusLabel[estado] : 'Nueva'}</span>
@@ -313,28 +316,29 @@ export function PortalProveedorPage() {
             </button>
             {guardar.error != null && <ErrorNote error={guardar.error} />}
             <div className="flex flex-wrap gap-2">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 disabled={guardar.isPending}
                 onClick={() => guardar.mutate(false)}
-                className="rounded-lg border border-border px-4 py-2.5 font-bold"
+                className="rounded-full px-5 font-bold"
               >
                 Guardar
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 disabled={guardar.isPending || filas.length === 0}
                 onClick={() => guardar.mutate(true)}
-                className="rounded-lg bg-brand px-4 py-2.5 font-bold text-(--brand-primary-contrast) disabled:opacity-50"
+                className="rounded-full px-5 font-bold"
               >
                 Enviar para aprobación
-              </button>
+              </Button>
             </div>
           </>
         )}
       </section>
 
-      <section className="space-y-2 print:hidden">
+      <section className="space-y-2 rounded-3xl bg-card p-5 shadow-sm print:hidden">
         <p className="text-sm text-muted-foreground">
           Sube aquí lo que pida el organizador: póliza de seguro, permisos o licencias, con su fecha
           de vencimiento.
