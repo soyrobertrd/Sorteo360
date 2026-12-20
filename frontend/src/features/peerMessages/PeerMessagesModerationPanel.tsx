@@ -223,7 +223,7 @@ export function PeerMessagesModerationPanel({
                 size="sm"
                 disabled={Boolean(actingId)}
                 onClick={() => void handleApproveVisible()}
-                className="gap-1 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600"
+                className="gap-1"
               >
                 <Check size={14} />
                 Aprobar los {pendingVisible} visibles
@@ -323,7 +323,7 @@ export function PeerMessagesModerationPanel({
                           size="sm"
                           disabled={busy}
                           onClick={() => void handleModerate(msg.id, 'approve')}
-                          className="gap-1 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600"
+                          className="gap-1"
                         >
                           <Check size={14} />
                           Aprobar
@@ -334,10 +334,10 @@ export function PeerMessagesModerationPanel({
                         <Button
                           type="button"
                           size="sm"
-                          variant="outline"
+                          variant="destructive"
                           disabled={busy}
                           onClick={() => void handleModerate(msg.id, 'reject')}
-                          className="gap-1 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                          className="gap-1"
                         >
                           <X size={14} />
                           Rechazar
