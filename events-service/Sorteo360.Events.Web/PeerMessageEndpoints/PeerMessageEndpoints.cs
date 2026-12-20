@@ -1,5 +1,7 @@
 using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
+using Sorteo360.Events.Core.QuickRaffles;
 using Sorteo360.Events.Core.Database;
 using Sorteo360.Events.Core.FeatureSwitches;
 using Sorteo360.Events.Core.Identity;
@@ -26,6 +28,9 @@ public sealed record PeerMessageOptions(string VisibilityMode, bool AllowAnonymo
 public sealed class PeerMessageEndpoints : IEndpoint
 {
     private const string CodeHeader = "X-Participant-Code";
+
+    /// <summary>Códigos inexistentes que se toleran por IP y evento en 10 minutos (la fiesta sale por un solo wifi).</summary>
+    private const int MaxFailedCodes = 30;
 
     public static void AddServices(IServiceCollection services, IConfiguration configuration)
     {
@@ -92,11 +97,22 @@ public sealed class PeerMessageEndpoints : IEndpoint
         if (!config.Enabled || !await SwitchedOnAsync(switches, store, info.AccountId, ct))
             return (null, PeerMessageRules.Disabled.ToProblem());
 
+        // El código del pase es la credencial y su entropía la fija quien carga el padrón (puede ser
+        // secuencial): se frenan los intentos fallidos por IP y evento para que no se pueda barrer.
+        var cache = http.RequestServices.GetRequiredService<IMemoryCache>();
+        var failKey = $"peer-pass-fail:{eventId}:{QuickRaffleLimits.ClientKey(http.Connection.RemoteIpAddress)}";
+        if (cache.TryGetValue(failKey, out int fails) && fails >= MaxFailedCodes)
+            return (null, new BaseError("Demasiados intentos con un código que no existe. Espera unos minutos.",
+                "PEER_MESSAGES_TOO_MANY_ATTEMPTS", ErrorKind.TooManyRequests).ToProblem());
+
         var code = http.Request.Headers[CodeHeader].ToString().Trim();
         var participantId = code.Length is 0 or > 100 ? null : await repo.FindParticipantAsync(eventId, code, ct);
-        return participantId is { } id
-            ? (new Guest(info.AccountId, id, config, info.EndsAt), null)
-            : (null, PeerMessageRules.ParticipantNotFound.ToProblem());
+        if (participantId is not { } id)
+        {
+            cache.Set(failKey, fails + 1, TimeSpan.FromMinutes(10));
+            return (null, PeerMessageRules.ParticipantNotFound.ToProblem());
+        }
+        return (new Guest(info.AccountId, id, config, info.EndsAt), null);
     }
 
     /// <summary>Nace apagado: manda el interruptor de la cuenta y, sin él, solo un global en <c>true</c>.</summary>
