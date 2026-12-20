@@ -51,7 +51,7 @@ export function EntradaPage() {
     content = <Spinner />
   } else if (ticket.error || !ticket.data) {
     content = (
-      <div className="rounded-2xl bg-white p-6 text-slate-900 sm:col-span-2">
+      <div className="rounded-2xl bg-card p-6 text-foreground sm:col-span-2">
         <PortalNotice tone="danger" title="No encontramos esta entrada">
           {portalErrorMessage(ticket.error)}
         </PortalNotice>

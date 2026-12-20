@@ -32,14 +32,19 @@ export function LegalLayout({
     )
   }, [pathname])
   return (
-    <div className="min-h-dvh bg-stone-50 text-foreground">
+    <div className="min-h-dvh bg-stone-50 text-foreground dark:bg-background">
       <header>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-5 sm:px-6">
           <Link to="/" aria-label="Sorteo360, página principal">
             <img
               src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-claro.svg"
               alt="Sorteo360"
-              className="h-9 w-auto"
+              className="h-9 w-auto dark:hidden"
+            />
+            <img
+              src="/Sorteo360-logos/SVG/sorteo360-logo-horizontal-color-oscuro.svg"
+              alt="Sorteo360"
+              className="hidden h-9 w-auto dark:block"
             />
           </Link>
           <nav
