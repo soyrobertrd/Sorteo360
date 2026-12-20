@@ -668,7 +668,7 @@ function DetalleProveedor({
         <a
           href={`/credenciales/${eventId}/${proveedor.id}`}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold dark:border-slate-700"
         >
           <Printer className="h-4 w-4" aria-hidden /> Credenciales

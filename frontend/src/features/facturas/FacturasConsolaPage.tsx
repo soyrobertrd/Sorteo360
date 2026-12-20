@@ -60,7 +60,7 @@ export function FacturasConsolaPage() {
               className="text-sm font-bold text-brand hover:underline"
               href={publicUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               Ver formulario público
             </a>
@@ -245,11 +245,11 @@ function Review({ eventId, invoice }: { eventId: string; invoice: InvoiceQueueIt
   return (
     <aside className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 lg:sticky lg:top-20">
       {url?.pdf ? (
-        <a className="underline" href={url.href} target="_blank" rel="noreferrer">
+        <a className="underline" href={url.href} target="_blank" rel="noopener noreferrer">
           Abrir el PDF
         </a>
       ) : url ? (
-        <a href={url.href} target="_blank" rel="noreferrer">
+        <a href={url.href} target="_blank" rel="noopener noreferrer">
           <img
             src={url.href}
             alt={`Factura ${invoice.ncf}`}

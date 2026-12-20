@@ -36,7 +36,7 @@ export function ControlRemotoModal({ eventId, onClose }: { eventId: string; onCl
         <a
           href={rutaPantallaPremio(eventId)}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"
         >
           <ExternalLink className="h-4 w-4" aria-hidden /> Abrir la pantalla del premio

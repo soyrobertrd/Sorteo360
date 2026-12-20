@@ -162,7 +162,7 @@ export function DinamicasAvanzadasPanel({
             <a
               href={publicPortalUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="font-semibold text-brand underline"
             >
               {publicPortalUrl}
@@ -185,7 +185,7 @@ export function DinamicasAvanzadasPanel({
           <a
             href="/verificar"
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
           >
             Verificador público SHA-256
@@ -490,7 +490,7 @@ export function DinamicasAvanzadasPanel({
                     <a
                       href={l.revealPath}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="text-brand underline"
                     >
                       {l.revealPath}

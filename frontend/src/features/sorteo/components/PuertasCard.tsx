@@ -171,7 +171,7 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
         <a
           href={`/puerta/${eventId}`}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 rounded-xl border border-brand/25 bg-brand/8 px-3.5 py-2 text-xs font-semibold text-brand-deep transition-colors hover:bg-brand/15 dark:border-brand/30 dark:bg-brand/15 dark:text-brand-accent"
         >
           <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Abrir la puerta

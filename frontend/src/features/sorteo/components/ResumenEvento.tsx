@@ -216,7 +216,7 @@ function EstadoEvento({ evento, canWrite }: { evento: EventoDetail; canWrite: bo
               <a
                 href={evento.externalUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="text-brand underline"
               >
                 {evento.externalUrl}
