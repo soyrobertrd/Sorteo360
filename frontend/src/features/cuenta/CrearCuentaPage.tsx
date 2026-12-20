@@ -133,7 +133,7 @@ export function CrearCuentaPage() {
           </span>
         </Field>
         {err != null && !errorDeCampo(err, 'email') && <ErrorNote error={err} />}
-        <Button type="submit" className="w-full" disabled={registro.isPending}>
+        <Button type="submit" className="w-full rounded-full" disabled={registro.isPending}>
           {registro.isPending ? 'Creando…' : 'Crear cuenta'}
         </Button>
         <p className="text-center text-sm text-muted-foreground">
