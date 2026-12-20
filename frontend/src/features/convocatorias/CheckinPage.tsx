@@ -55,7 +55,7 @@ import { useEventosList } from '@/features/eventos/hooks'
 import { BadgesGeneratorModal } from './components/BadgesGeneratorModal'
 import { type Invitado, type ParticipantStatus, PARTICIPANT_STATUS_LABEL } from './mockParticipants'
 import { addCampanaExtra, setEstadoInvitado } from './store'
-import { formatDateRange } from '@/lib/format'
+import { formatDate, formatDateRange } from '@/lib/format'
 import { eventoStatusLabel } from '@/lib/labels'
 import { useEventTrackings } from './tracking'
 import {
@@ -637,7 +637,9 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
           <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900">
             <span>
               {pendientesOffline}{' '}
-              {pendientesOffline === 1 ? 'check-in pendiente sin conexión' : 'check-ins pendientes sin conexión'}
+              {pendientesOffline === 1
+                ? 'check-in pendiente sin conexión'
+                : 'check-ins pendientes sin conexión'}
             </span>
             <Button size="sm" variant="outline" onClick={() => void sincronizarCola()}>
               Sincronizar ahora
@@ -678,6 +680,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
             isOpen={showBadgesModal}
             onClose={() => setShowBadgesModal(false)}
             eventoNombre={eventoSeleccionado.name}
+            fecha={formatDate(eventoSeleccionado.startDate)}
             invitados={invitadosEventoSeleccionado}
           />
         )}

@@ -1,145 +1,129 @@
+import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { getBrandPalette, hexToRgb } from '@/lib/branding'
-import { useState } from 'react'
-import { Download, QrCode } from 'lucide-react'
+import { Download, ImagePlus, QrCode, Search, X } from 'lucide-react'
 import jsPDF from 'jspdf'
+import { getBrandPalette, hexToRgb } from '@/lib/branding'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { PARTICIPANT_TYPES, type Invitado, type ParticipantType } from '../mockParticipants'
-import { dibujarQr } from './gafetes'
+import {
+  GAFETE,
+  OPCIONES_INICIALES,
+  dibujarGafete,
+  lineasCabecera,
+  recortarPortada,
+  type OpcionesGafete,
+} from './gafetes'
 
 interface BadgesGeneratorModalProps {
   eventoNombre: string
   invitados: Invitado[]
   isOpen: boolean
   onClose: () => void
+  /** Fecha del evento ya formateada; el organizador puede cambiarla. */
+  fecha?: string
+  /** Lugar del evento; el organizador puede escribirlo o cambiarlo. */
+  ubicacion?: string
 }
 
 // Cada tipo de invitado toma un tono de la marca, en el orden de `PARTICIPANT_TYPES`.
-
 function colorDelTipo(tipo: string): [number, number, number] {
   const paleta = getBrandPalette()
   const i = Math.max(0, PARTICIPANT_TYPES.indexOf(tipo as ParticipantType))
   return hexToRgb(paleta[i % paleta.length])
 }
 
+const MAX_PORTADA_BYTES = 5 * 1024 * 1024
+
 export function BadgesGeneratorModal({
   eventoNombre,
   invitados,
   isOpen,
   onClose,
+  fecha = '',
+  ubicacion = '',
 }: BadgesGeneratorModalProps) {
   const [generandoPdf, setGenerandoPdf] = useState(false)
-  // Generar PDF Masivo de Badges / Gafetes con QR (Formato Estándar A4 con múltiples badges por hoja o tamaño credencial)
-  const handleDescargarBadgesPDF = () => {
+  const [opciones, setOpciones] = useState<OpcionesGafete>({
+    ...OPCIONES_INICIALES,
+    fecha,
+    ubicacion,
+  })
+  const [excluidos, setExcluidos] = useState<Set<string>>(new Set())
+  const [busqueda, setBusqueda] = useState('')
+  const archivo = useRef<HTMLInputElement>(null)
+
+  const set = <K extends keyof OpcionesGafete>(k: K, v: OpcionesGafete[K]) =>
+    setOpciones((o) => ({ ...o, [k]: v }))
+
+  const elegidos = useMemo(
+    () => invitados.filter((i) => !excluidos.has(i.id)),
+    [invitados, excluidos],
+  )
+  const visibles = useMemo(() => {
+    const q = busqueda.trim().toLowerCase()
+    return q
+      ? invitados.filter((i) => `${i.nombre} ${i.empresa} ${i.tipo}`.toLowerCase().includes(q))
+      : invitados
+  }, [invitados, busqueda])
+
+  const alternar = (id: string) =>
+    setExcluidos((prev) => {
+      const n = new Set(prev)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+
+  const cargarPortada = (f: File | undefined) => {
+    if (!f) return
+    if (!/^image\/(png|jpe?g|webp)$/.test(f.type) || f.size > MAX_PORTADA_BYTES) {
+      toast.error('Usa una imagen PNG, JPG o WebP de máximo 5 MB.')
+      return
+    }
+    const lector = new FileReader()
+    lector.onload = () => {
+      recortarPortada(String(lector.result), GAFETE.w, GAFETE.cabecera)
+        .then((p) => set('portada', p))
+        .catch(() => toast.error('No se pudo leer la imagen.'))
+    }
+    lector.readAsDataURL(f)
+  }
+
+  const descargar = () => {
     setGenerandoPdf(true)
     try {
-      const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4',
-      })
-
-      // Dimensiones de Badge: 85mm x 120mm (2 columnas x 2 filas por hoja A4)
-      const badgeW = 88
-      const badgeH = 125
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
       const marginX = 12
       const marginY = 15
-      const gapX = 10
-      const gapY = 12
-
-      invitados.forEach((inv, index) => {
-        const itemOnPage = index % 4
-        if (index > 0 && itemOnPage === 0) {
-          doc.addPage()
-        }
-
-        const col = itemOnPage % 2
-        const row = Math.floor(itemOnPage / 2)
-        const x = marginX + col * (badgeW + gapX)
-        const y = marginY + row * (badgeH + gapY)
-
-        const header = colorDelTipo(inv.tipo)
-
-        // Borde exterior y fondo del gafete
-        doc.setDrawColor(203, 213, 225) // slate-300
-        doc.setFillColor(255, 255, 255)
-        doc.roundedRect(x, y, badgeW, badgeH, 4, 4, 'FD')
-
-        // Cabecera Institucional Marca Blanca
-        doc.setFillColor(15, 23, 42) // slate-900
-        doc.rect(x, y, badgeW, 20, 'F')
-
-        doc.setTextColor(255, 255, 255)
-        doc.setFontSize(8)
-        doc.setFont('helvetica', 'bold')
-        doc.text('ACREDITACIÓN OFICIAL', x + badgeW / 2, y + 8, { align: 'center' })
-        doc.setFontSize(6.5)
-        doc.setFont('helvetica', 'normal')
-        doc.text('CONTROL DE ACCESO & QR', x + badgeW / 2, y + 13, { align: 'center' })
-
-        // Franja de Tipo de Participante
-        doc.setFillColor(header[0], header[1], header[2])
-        doc.rect(x, y + 20, badgeW, 8, 'F')
-        doc.setTextColor(255, 255, 255)
-        doc.setFontSize(8.5)
-        doc.setFont('helvetica', 'bold')
-        doc.text(inv.tipo.toUpperCase(), x + badgeW / 2, y + 25.5, { align: 'center' })
-
-        // Nombre del Participante
-        doc.setTextColor(15, 23, 42)
-        doc.setFontSize(11)
-        doc.setFont('helvetica', 'bold')
-        const splitNombre = doc.splitTextToSize(inv.nombre, badgeW - 10)
-        doc.text(splitNombre, x + badgeW / 2, y + 37, { align: 'center' })
-
-        // Empresa / Cargo
-        doc.setTextColor(71, 85, 105)
-        doc.setFontSize(8.5)
-        doc.setFont('helvetica', 'normal')
-        const splitEmpresa = doc.splitTextToSize(inv.empresa || 'Invitado Oficial', badgeW - 10)
-        doc.text(splitEmpresa, x + badgeW / 2, y + 46, { align: 'center' })
-
-        // Marco del Código QR
-        const qrSize = 38
-        const qrX = x + (badgeW - qrSize) / 2
-        const qrY = y + 54
-
-        doc.setFillColor(248, 250, 252) // slate-50
-        doc.setDrawColor(226, 232, 240)
-        doc.roundedRect(qrX - 2, qrY - 2, qrSize + 4, qrSize + 4, 2, 2, 'FD')
-
-        // El QR que lee la puerta: el código del participante, como matriz real.
-        dibujarQr(doc, inv.id, qrX, qrY, qrSize)
-
-        // Código de Acceso / ID
-        doc.setFontSize(7)
-        doc.setFont('courier', 'bold')
-        doc.setTextColor(100, 116, 139)
-        doc.text(
-          inv.boleto ? `BOLETO ${inv.boleto}` : `ID: ${inv.id.toUpperCase()}`,
-          x + badgeW / 2,
-          y + 101,
-          { align: 'center' },
+      const gap = 10
+      elegidos.forEach((inv, index) => {
+        const enHoja = index % 4
+        if (index > 0 && enHoja === 0) doc.addPage()
+        const x = marginX + (enHoja % 2) * (GAFETE.w + gap)
+        const y = marginY + Math.floor(enHoja / 2) * (GAFETE.h + 12)
+        dibujarGafete(
+          doc,
+          x,
+          y,
+          {
+            nombre: inv.nombre,
+            empresa: inv.empresa,
+            tipo: inv.tipo,
+            codigo: inv.id,
+            etiquetaId: inv.boleto ? `BOLETO ${inv.boleto}` : `ID: ${inv.id.toUpperCase()}`,
+          },
+          eventoNombre,
+          opciones,
+          colorDelTipo(inv.tipo),
         )
-
-        // Pie del Badge con Nombre del Evento
-        doc.setFontSize(6.5)
-        doc.setFont('helvetica', 'italic')
-        doc.setTextColor(148, 163, 184)
-        const splitEvento = doc.splitTextToSize(eventoNombre, badgeW - 8)
-        doc.text(splitEvento, x + badgeW / 2, y + 109, { align: 'center' })
-
-        // Línea punteada de corte
+        // Guía de corte
         doc.setDrawColor(226, 232, 240)
-        doc.setLineDashPattern([2, 2], 0)
-        doc.rect(x - 1, y - 1, badgeW + 2, badgeH + 2)
-        doc.setLineDashPattern([], 0)
+        doc.rect(x - 1, y - 1, GAFETE.w + 2, GAFETE.h + 2)
       })
-
-      doc.save(`Gafetes_Acceso_${eventoNombre.replace(/\s+/g, '_')}.pdf`)
+      doc.save(`Gafetes_${eventoNombre.replace(/\s+/g, '_')}.pdf`)
     } catch (err) {
-      console.error('Error generando badges PDF:', err)
+      console.error('Error generando gafetes PDF:', err)
       toast.error('Ocurrió un error al compilar los gafetes en PDF.')
     } finally {
       setGenerandoPdf(false)
@@ -148,86 +132,250 @@ export function BadgesGeneratorModal({
 
   if (!isOpen) return null
 
+  const muestra = elegidos[0] ?? invitados[0]
+  const lineas = lineasCabecera(eventoNombre, opciones)
+  const [r, g, b] = colorDelTipo(muestra?.tipo ?? '')
+
+  const interruptores: [keyof OpcionesGafete, string][] = [
+    ['mostrarEvento', 'Nombre del evento'],
+    ['mostrarFecha', 'Fecha'],
+    ['mostrarUbicacion', 'Ubicación'],
+    ['mostrarTipo', 'Tipo de pase'],
+    ['mostrarEmpresa', 'Empresa'],
+    ['mostrarId', 'Código o boleto'],
+  ]
+  const campo =
+    'w-full rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand dark:bg-slate-800 dark:text-white'
+
   return (
-    <Modal title="Gafetes con QR" onClose={onClose} wide>
-      <div className="space-y-5 text-xs">
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          Planchas listas para imprimir de <b>{eventoNombre}</b>, con el código QR que lee la
-          puerta.
-        </p>
-
-        <div className="grid gap-6 sm:grid-cols-[1fr_240px]">
-          <div className="space-y-4">
-            <div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">
-                {invitados.length} {invitados.length === 1 ? 'gafete' : 'gafetes'}
-              </h4>
-              <p className="mt-1 text-slate-500 dark:text-slate-400">
-                Un color por tipo de asistente; el color sale de la marca.
-              </p>
-            </div>
-            <ul className="flex flex-wrap gap-2">
-              {PARTICIPANT_TYPES.map((tipo) => {
-                const cantidad = invitados.filter((i) => i.tipo === tipo).length
-                if (cantidad === 0) return null
-                const [r, g, b] = colorDelTipo(tipo)
-                return (
-                  <li
-                    key={tipo}
-                    className="flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-100"
-                  >
-                    <span
-                      aria-hidden
-                      className="h-2.5 w-2.5 rounded-full"
-                      style={{ backgroundColor: `rgb(${r} ${g} ${b})` }}
-                    />
-                    {tipo} · {cantidad}
-                  </li>
-                )
-              })}
-            </ul>
+    <Modal title="Gafetes con QR" onClose={onClose} width="sm:max-w-5xl">
+      <div className="grid gap-6 text-xs lg:grid-cols-[1fr_1fr_220px]">
+        {/* 1. A quién */}
+        <section className="space-y-3">
+          <h4 className="text-sm font-bold text-slate-900 dark:text-white">1. A quién imprimir</h4>
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por nombre, empresa o tipo"
+              aria-label="Buscar asistente"
+              className={`${campo} pl-9`}
+            />
           </div>
-
-          {/* Vista previa con el primer asistente */}
-          <div className="rounded-2xl bg-slate-100 p-4 text-center dark:bg-slate-950">
-            <span className="mb-3 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              Vista previa
+          <div className="flex items-center justify-between text-slate-500">
+            <span>
+              {elegidos.length} de {invitados.length} seleccionados
             </span>
-            <div className="select-none rounded-2xl bg-white p-4 text-slate-900 shadow-xl">
-              <span
-                className="inline-block rounded-full px-3 py-0.5 text-[10px] font-bold text-white"
-                style={{
-                  backgroundColor: `rgb(${colorDelTipo(invitados[0]?.tipo ?? '').join(' ')})`,
-                }}
+            <span className="flex gap-3 font-semibold text-brand">
+              <button type="button" onClick={() => setExcluidos(new Set())}>
+                Todos
+              </button>
+              <button
+                type="button"
+                onClick={() => setExcluidos(new Set(invitados.map((i) => i.id)))}
               >
-                {invitados[0]?.tipo || 'Invitado'}
+                Ninguno
+              </button>
+            </span>
+          </div>
+          <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
+            {visibles.map((i) => (
+              <li key={i.id}>
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={!excluidos.has(i.id)}
+                    onChange={() => alternar(i.id)}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                      {i.nombre}
+                    </span>
+                    <span className="block truncate text-slate-500">
+                      {i.tipo}
+                      {i.empresa ? ` · ${i.empresa}` : ''}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            ))}
+            {visibles.length === 0 && (
+              <li className="py-4 text-center text-slate-500">Nadie coincide con la búsqueda.</li>
+            )}
+          </ul>
+        </section>
+
+        {/* 2. Qué lleva */}
+        <section className="space-y-4">
+          <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+            2. Portada y detalles
+          </h4>
+          <div>
+            <span className="mb-1.5 block font-semibold text-slate-700 dark:text-slate-300">
+              Portada o fondo de la cabecera
+            </span>
+            <input
+              ref={archivo}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              aria-label="Subir portada"
+              onChange={(e) => {
+                cargarPortada(e.target.files?.[0])
+                e.target.value = ''
+              }}
+            />
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="gap-1.5 rounded-full"
+                onClick={() => archivo.current?.click()}
+              >
+                <ImagePlus size={14} />
+                {opciones.portada ? 'Cambiar imagen' : 'Subir imagen'}
+              </Button>
+              {opciones.portada && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1 rounded-full"
+                  onClick={() => set('portada', null)}
+                >
+                  <X size={14} />
+                  Quitar
+                </Button>
+              )}
+            </div>
+            <p className="mt-1 text-slate-500">PNG, JPG o WebP de hasta 5 MB. Se recorta sola.</p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+            {interruptores.map(([k, etiqueta]) => (
+              <label
+                key={k}
+                className="flex cursor-pointer items-center gap-2 text-slate-700 dark:text-slate-300"
+              >
+                <input
+                  type="checkbox"
+                  checked={opciones[k] as boolean}
+                  onChange={(e) => set(k, e.target.checked as never)}
+                />
+                {etiqueta}
+              </label>
+            ))}
+          </div>
+
+          <div className="space-y-2">
+            <label className="block">
+              <span className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                Fecha
               </span>
-              <p className="mt-3 text-sm font-black">
-                {invitados[0]?.nombre || 'Nombre del asistente'}
-              </p>
-              <p className="text-[11px] text-slate-500">{invitados[0]?.empresa || 'Empresa'}</p>
-              <div className="mx-auto mt-3 flex h-20 w-20 items-center justify-center rounded-xl bg-slate-50">
-                <QrCode className="h-14 w-14 text-slate-900" />
+              <input
+                value={opciones.fecha}
+                onChange={(e) => set('fecha', e.target.value)}
+                placeholder="Ej.: 18 de diciembre de 2026"
+                className={campo}
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                Ubicación
+              </span>
+              <input
+                value={opciones.ubicacion}
+                onChange={(e) => set('ubicacion', e.target.value)}
+                placeholder="Ej.: Hotel Embajador, Santo Domingo"
+                className={campo}
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block font-semibold text-slate-700 dark:text-slate-300">
+                Línea extra (opcional)
+              </span>
+              <input
+                value={opciones.linea}
+                onChange={(e) => set('linea', e.target.value)}
+                maxLength={60}
+                placeholder="Ej.: Salón Bávaro"
+                className={campo}
+              />
+            </label>
+          </div>
+        </section>
+
+        {/* 3. Vista previa */}
+        <section>
+          <h4 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">Vista previa</h4>
+          <div className="select-none overflow-hidden rounded-2xl bg-white text-center text-slate-900 shadow-xl">
+            <div
+              className="relative flex flex-col items-center justify-center bg-slate-900 px-3 py-4 text-white"
+              style={{
+                aspectRatio: `${GAFETE.w} / ${GAFETE.cabecera}`,
+                backgroundImage: opciones.portada ? `url(${opciones.portada})` : undefined,
+                backgroundSize: 'cover',
+              }}
+            >
+              {opciones.portada && <span className="absolute inset-0 bg-slate-900/50" />}
+              <span className="relative space-y-0.5">
+                {lineas.map((t, i) => (
+                  <span
+                    key={i}
+                    className={
+                      i === 0 && opciones.mostrarEvento
+                        ? 'block text-xs font-extrabold leading-tight'
+                        : 'block text-[10px] opacity-90'
+                    }
+                  >
+                    {t}
+                  </span>
+                ))}
+              </span>
+            </div>
+            {opciones.mostrarTipo && (
+              <div
+                className="py-1 text-[10px] font-bold uppercase text-white"
+                style={{ backgroundColor: `rgb(${r} ${g} ${b})` }}
+              >
+                {muestra?.tipo ?? 'Invitado General'}
               </div>
-              <p className="mt-2 font-mono text-[9px] text-slate-400">
-                ID: {invitados[0]?.id || 'EVT-INV-001'}
+            )}
+            <div className="px-3 pb-3 pt-3">
+              <p className="text-sm font-black leading-tight">
+                {muestra?.nombre ?? 'Nombre del asistente'}
               </p>
+              {opciones.mostrarEmpresa && (
+                <p className="text-[10px] text-slate-500">{muestra?.empresa || 'Empresa'}</p>
+              )}
+              <div className="mx-auto mt-2 flex h-16 w-16 items-center justify-center rounded-xl bg-slate-50">
+                <QrCode className="h-12 w-12 text-slate-900" />
+              </div>
+              {opciones.mostrarId && (
+                <p className="mt-1 font-mono text-[9px] text-slate-400">
+                  {muestra ? `ID: ${muestra.id.toUpperCase()}` : 'ID'}
+                </p>
+              )}
             </div>
           </div>
-        </div>
+          <p className="mt-2 text-slate-500">Gafete de 88 × 125 mm, 4 por hoja A4.</p>
+        </section>
+      </div>
 
-        {/* Botones de Acción */}
-        <div className="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
-          <Button
-            type="button"
-            onClick={handleDescargarBadgesPDF}
-            disabled={generandoPdf || invitados.length === 0}
-            className="flex-1 gap-1.5 rounded-xl py-2.5 font-bold"
-          >
-            <Download className="w-4 h-4" />
-            <span>{generandoPdf ? 'Generando PDF...' : 'Descargar Plancha PDF de Gafetes'}</span>
-          </Button>
-        </div>
+      <div className="mt-5 flex justify-end">
+        <Button
+          type="button"
+          onClick={descargar}
+          disabled={generandoPdf || elegidos.length === 0}
+          className="gap-1.5 rounded-full px-6 font-bold"
+        >
+          <Download className="h-4 w-4" />
+          {generandoPdf
+            ? 'Generando PDF…'
+            : `Descargar ${elegidos.length} ${elegidos.length === 1 ? 'gafete' : 'gafetes'} en PDF`}
+        </Button>
       </div>
     </Modal>
   )

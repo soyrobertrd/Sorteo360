@@ -22,7 +22,7 @@ import { DataTable } from '@/components/ui/DataTable'
 import { StatCard } from '@/components/ui/StatCard'
 import { ExportButtons } from '@/components/ui/ExportButtons'
 import { useEvento } from '@/features/eventos/hooks'
-import { formatDateRange } from '@/lib/format'
+import { formatDate, formatDateRange } from '@/lib/format'
 import { eventoStatusLabel, idiomaLabel } from '@/lib/labels'
 import type { ReportColumn } from '@/lib/exportUtils'
 import { EstadoParticipanteBadge } from './components/EstadoParticipanteBadge'
@@ -642,6 +642,7 @@ export function InvitadosEventoDetailPage({ embebido = false }: { embebido?: boo
           isOpen={showBadgesModal}
           onClose={() => setShowBadgesModal(false)}
           eventoNombre={evento.name}
+          fecha={formatDate(evento.startDate)}
           invitados={filtrados}
         />
       )}

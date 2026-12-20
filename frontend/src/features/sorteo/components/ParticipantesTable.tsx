@@ -54,7 +54,7 @@ import { useEvento } from '@/features/eventos/hooks'
 import { ScannerCamera } from '@/features/scanner/ScannerCamera'
 import { classifyCode } from '@/features/scanner/classifyCode'
 import { useBranding } from '@/lib/branding'
-import { formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime } from '@/lib/format'
 import { attendeeOverrideDecisionLabel, raffleExclusionReasonLabel } from '@/lib/labels'
 import {
   useBulkRaffleCheckIn,
@@ -1105,6 +1105,7 @@ export function ParticipantesTable({
       {/* Modal: Generador de Gafetes QR en PDF */}
       <BadgesGeneratorModal
         eventoNombre={eventoNombre}
+        fecha={evento?.startDate ? formatDate(evento.startDate) : ''}
         invitados={badgeInvitados}
         isOpen={showBadgesModal}
         onClose={() => setShowBadgesModal(false)}
