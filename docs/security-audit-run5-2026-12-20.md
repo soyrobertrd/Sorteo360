@@ -27,6 +27,16 @@ completa del repo**; sigue el trabajo de las corridas 1 a 4.
 - Dependencias: backend sin paquetes vulnerables; `npm audit` marca 7 avisos (2 altos) que vienen de
   `exceljs` y su arreglo automático lo rebajaría a una versión vieja.
 
+## Segunda pasada (mismo día)
+
+- convocatorias-service: el registro público usa tokens de 43 caracteres, límites por token y por
+  correo, y la documentación de la API solo existe fuera de producción. Sin hallazgos.
+- notification-service: el webhook de SendGrid verifica tamaño, marca de tiempo y firma ECDSA sobre
+  los bytes crudos antes de parsear. Sin hallazgos.
+- nginx: se agregó `Content-Security-Policy-Report-Only` (script solo del propio origen). Está en
+  modo reporte para no romper la SPA; hay que mirar la consola en un despliegue real, corregir lo
+  que reporte (p. ej. el `onclick` en línea de `main.tsx`) y luego pasarla a `Content-Security-Policy`.
+
 ## Abierto
 
 - Los mensajes **privados** no se moderan y el organizador no puede verlos: es un canal de acoso
@@ -36,6 +46,5 @@ completa del repo**; sigue el trabajo de las corridas 1 a 4.
   repetición; solo la clave de cuenta firma.
 - Cualquier `QrCode` que el cliente cargue vale como credencial de mensajes y de puerta: conviene
   avisarle que use códigos aleatorios.
-- Sin cubrir: convocatorias-service, notification-service, Keycloak/realm, nginx/Caddy (CSP), y el
-  envío de correos.
+- Sin cubrir: Keycloak/realm y el envío de correos (plantillas).
 - Sin pruebas automáticas para el tope de intentos ni para `no-store` (requieren Docker).
