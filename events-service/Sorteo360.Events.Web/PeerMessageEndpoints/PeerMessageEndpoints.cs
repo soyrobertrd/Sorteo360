@@ -29,9 +29,6 @@ public sealed class PeerMessageEndpoints : IEndpoint
 {
     private const string CodeHeader = "X-Participant-Code";
 
-    /// <summary>Códigos inexistentes que se toleran por IP y evento en 10 minutos (la fiesta sale por un solo wifi).</summary>
-    private const int MaxFailedCodes = 30;
-
     public static void AddServices(IServiceCollection services, IConfiguration configuration)
     {
     }
@@ -101,7 +98,7 @@ public sealed class PeerMessageEndpoints : IEndpoint
         // secuencial): se frenan los intentos fallidos por IP y evento para que no se pueda barrer.
         var cache = http.RequestServices.GetRequiredService<IMemoryCache>();
         var failKey = $"peer-pass-fail:{eventId}:{QuickRaffleLimits.ClientKey(http.Connection.RemoteIpAddress)}";
-        if (cache.TryGetValue(failKey, out int fails) && fails >= MaxFailedCodes)
+        if (FailedCodeLimiter.IsBlocked(cache, failKey))
             return (null, new BaseError("Demasiados intentos con un código que no existe. Espera unos minutos.",
                 "PEER_MESSAGES_TOO_MANY_ATTEMPTS", ErrorKind.TooManyRequests).ToProblem());
 
@@ -109,7 +106,7 @@ public sealed class PeerMessageEndpoints : IEndpoint
         var participantId = code.Length is 0 or > 100 ? null : await repo.FindParticipantAsync(eventId, code, ct);
         if (participantId is not { } id)
         {
-            cache.Set(failKey, fails + 1, TimeSpan.FromMinutes(10));
+            FailedCodeLimiter.Register(cache, failKey);
             return (null, PeerMessageRules.ParticipantNotFound.ToProblem());
         }
         return (new Guest(info.AccountId, id, config, info.EndsAt), null);
@@ -226,4 +223,16 @@ public sealed class PeerMessageEndpoints : IEndpoint
     private static async Task<IResult> ProjectorWall(
         Guid eventId, DateTimeOffset? since, IPeerMessageRepository repo, CancellationToken ct) =>
         Results.Ok(await repo.WallAsync(eventId, since, ct));
+}
+
+/// <summary>Códigos inexistentes que se toleran por IP y evento en 10 minutos (la fiesta sale por un solo wifi).</summary>
+internal static class FailedCodeLimiter
+{
+    public const int MaxFailedCodes = 30;
+
+    public static bool IsBlocked(IMemoryCache cache, string key) =>
+        cache.TryGetValue(key, out int fails) && fails >= MaxFailedCodes;
+
+    public static void Register(IMemoryCache cache, string key) =>
+        cache.Set(key, (cache.TryGetValue(key, out int fails) ? fails : 0) + 1, TimeSpan.FromMinutes(10));
 }

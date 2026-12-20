@@ -26,9 +26,9 @@ una tarea, moverla a `tareas-completadas.md`.
 - [ ] Seguridad: lo abierto de `docs/security-audit-2026-11.md` (npm audit, prueba de escala).
 - [ ] Seguridad (corrida 5, `docs/security-audit-run5-2026-12-20.md`): pasar el CSP de reporte a
       bloqueo tras mirar la consola en el despliegue real; revisar el realm de Keycloak y las
-      plantillas de correo; clave de webhook por evento sin firma ni anti-repetición; pruebas del
-      límite de códigos fallidos y de `no-store` (piden Docker/Postgres); `exceljs` con avisos
-      de npm audit.
+      plantillas de correo; clave de webhook por evento sin firma ni anti-repetición; prueba de
+      `no-store` (pide Docker/Postgres); `exceljs` deja 5 avisos moderados (glob dentro de
+      archiver; solo exporta en el navegador, donde no se usa).
 - [ ] Rediseño: falta ver en pantalla la entrada con pase real en móvil y las listas de
       Campañas/Invitados en modo oscuro con datos; Campañas/Invitados/Check-in siguen como tablas.
 - [ ] Calidad: partir `api/mock/mockClient.ts` (6.500 líneas). Los 2 ciclos de importación que
