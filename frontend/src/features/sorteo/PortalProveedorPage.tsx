@@ -310,7 +310,7 @@ export function PortalProveedorPage() {
               type="button"
               disabled={filas.length >= portal.maxStaff}
               onClick={() => setFilas((fs) => [...fs, filaVacia()])}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-brand disabled:opacity-50"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-brand disabled:opacity-50 dark:text-brand-accent"
             >
               <Plus className="h-4 w-4" aria-hidden /> Agregar persona
             </button>
