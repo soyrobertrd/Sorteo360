@@ -136,7 +136,9 @@ public sealed class DoorAssignmentRepository : IDoorAssignmentRepository
                 return DoorErrors.AccessDenied();
             }
 
-            var doorMatched = active.Where(a => a.DoorId is null || doorId is null || a.DoorId == doorId).ToList();
+            var doorMatched = doorId is null
+                ? active.Where(a => a.DoorId is null).ToList()
+                : active.Where(a => a.DoorId is null || a.DoorId == doorId).ToList();
             if (doorMatched.Count == 0)
                 return DoorErrors.WrongDoor();
 

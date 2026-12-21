@@ -172,6 +172,12 @@ public sealed class DoorRepository : IDoorRepository
         DbResult.TryAsync<Guid?>(_logger, "registrar la entrada", async () =>
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            if (door?.Capacity is { } _)
+            {
+                await _context.Database
+                    .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM events.event_door WHERE id = {door.Id} FOR UPDATE")
+                    .ToListAsync(cancellationToken);
+            }
             if (door?.SessionId is { } sessionId)
             {
                 // La entrada a una sesión: una por persona y sesión, bajo el bloqueo de la persona.
@@ -315,6 +321,30 @@ public sealed class DoorRepository : IDoorRepository
                 : new BatchCheckInEntryOutcome(DoorCheckInStatus.Duplicate, found.Id, found.At, false, null);
         });
 
+    public Task<Result<IReadOnlyDictionary<string, BatchCheckInEntryOutcome>, BaseError>> FindExistingIdempotencyKeysAsync(
+        Guid rosterId, IReadOnlyCollection<string> keys, CancellationToken cancellationToken) =>
+        DbResult.TryAsync<IReadOnlyDictionary<string, BatchCheckInEntryOutcome>>(_logger, "consultar idempotencia de lote", async () =>
+        {
+            if (keys.Count == 0)
+                return new Dictionary<string, BatchCheckInEntryOutcome>(StringComparer.Ordinal);
+            var found = await _context.CheckIns.AsNoTracking()
+                .Where(c => c.EventId == rosterId && c.IdempotencyKey != null && keys.Contains(c.IdempotencyKey))
+                .Select(c => new { c.IdempotencyKey, c.Id, c.At })
+                .ToListAsync(cancellationToken);
+            return found.ToDictionary(
+                c => c.IdempotencyKey!,
+                c => new BatchCheckInEntryOutcome(DoorCheckInStatus.Duplicate, c.Id, c.At, false, null),
+                StringComparer.Ordinal);
+        });
+
+    public Task<Result<Guid?, BaseError>> GetCheckInDoorIdAsync(
+        Guid rosterId, Guid checkInId, CancellationToken cancellationToken) =>
+        DbResult.TryAsync<Guid?>(_logger, "obtener puerta de la entrada", () =>
+            _context.CheckIns.AsNoTracking()
+                .Where(c => c.Id == checkInId && c.EventId == rosterId)
+                .Select(c => c.DoorId)
+                .FirstOrDefaultAsync(cancellationToken));
+
     public Task<Result<BatchCheckInEntryOutcome, BaseError>> BatchCheckInEntryAsync(
         Guid rosterId, Guid participantId, Door? door, string method, Guid byId, string? byName,
         DateTimeOffset actionAt, string idempotencyKey, bool authorizeOverLimit, CancellationToken cancellationToken) =>
@@ -332,6 +362,9 @@ public sealed class DoorRepository : IDoorRepository
 
             if (door?.Capacity is { } cap && !authorizeOverLimit)
             {
+                await _context.Database
+                    .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM events.event_door WHERE id = {door.Id} FOR UPDATE")
+                    .ToListAsync(cancellationToken);
                 var inside = await _context.CheckIns.AsNoTracking()
                     .Where(c => c.EventId == rosterId && c.DoorId == door.Id && c.Direction == "in" && c.UndoneAt == null && c.CheckedOutAt == null)
                     .Select(c => c.ParticipantId)
@@ -402,6 +435,12 @@ public sealed class DoorRepository : IDoorRepository
                 return new BatchCheckInEntryOutcome(DoorCheckInStatus.Already, liveIn.Id, liveIn.At, false, currentPerson);
             }
 
+            var nextOut = await _context.CheckIns.AsNoTracking()
+                .Where(c => c.EventId == rosterId && c.ParticipantId == participantId && c.Direction == "out" && c.UndoneAt == null && c.At > actionAt)
+                .OrderBy(c => c.At)
+                .Select(c => (DateTimeOffset?)c.At)
+                .FirstOrDefaultAsync(cancellationToken);
+
             var superseded = liveIn is not null && liveIn.At > actionAt;
             var newId = Guid.NewGuid();
             _context.CheckIns.Add(new CheckInData
@@ -416,10 +455,12 @@ public sealed class DoorRepository : IDoorRepository
                 CheckedInById = byId,
                 CheckedInByName = byName,
                 At = actionAt,
+                CheckedOutAt = nextOut,
                 IdempotencyKey = idempotencyKey,
             });
 
-            participant.InsideEvent = true;
+            if (nextOut is null)
+                participant.InsideEvent = true;
             if (!participant.CheckedIn || participant.CheckedInAt is null || actionAt < participant.CheckedInAt)
             {
                 participant.CheckedIn = true;
@@ -528,23 +569,62 @@ public sealed class DoorRepository : IDoorRepository
             }
             if (entry.Direction == "out")
             {
-                await _context.RaffleParticipants
-                    .Where(p => p.Id == entry.ParticipantId)
-                    .ExecuteUpdateAsync(s => s
-                        .SetProperty(p => p.InsideEvent, true)
-                        .SetProperty(p => p.UpdatedAt, now), cancellationToken);
+                await _context.CheckIns
+                    .Where(c => c.EventId == rosterId && c.ParticipantId == entry.ParticipantId
+                        && c.Direction == "in" && c.UndoneAt == null && c.CheckedOutAt == entry.At)
+                    .ExecuteUpdateAsync(s => s.SetProperty(c => c.CheckedOutAt, (DateTimeOffset?)null), cancellationToken);
+
+                var hasActiveIn = await _context.CheckIns.AsNoTracking()
+                    .AnyAsync(c => c.EventId == rosterId && c.ParticipantId == entry.ParticipantId
+                        && c.SessionId == null && c.Direction == "in" && c.UndoneAt == null && c.CheckedOutAt == null, cancellationToken);
+
+                if (hasActiveIn)
+                {
+                    await _context.RaffleParticipants
+                        .Where(p => p.Id == entry.ParticipantId)
+                        .ExecuteUpdateAsync(s => s
+                            .SetProperty(p => p.InsideEvent, true)
+                            .SetProperty(p => p.UpdatedAt, now), cancellationToken);
+                }
                 await transaction.CommitAsync(cancellationToken);
                 return true;
             }
-            await _context.RaffleParticipants
-                .Where(p => p.Id == entry.ParticipantId)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(p => p.CheckedIn, false)
-                    .SetProperty(p => p.CheckedInAt, (DateTimeOffset?)null)
-                    .SetProperty(p => p.InsideEvent, false)
-                    .SetProperty(p => p.CheckedInDoorName, (string?)null)
-                    .SetProperty(p => p.CheckedInByName, (string?)null)
-                    .SetProperty(p => p.UpdatedAt, now), cancellationToken);
+            var nextIn = await _context.CheckIns.AsNoTracking()
+                .Where(c => c.EventId == rosterId && c.ParticipantId == entry.ParticipantId
+                    && c.SessionId == null && c.Direction == "in" && c.UndoneAt == null)
+                .OrderBy(c => c.At)
+                .Select(c => new { c.At, c.CheckedOutAt, c.DoorId, c.CheckedInByName })
+                .FirstOrDefaultAsync(cancellationToken);
+            if (nextIn is not null)
+            {
+                var nextDoorName = nextIn.DoorId is { } ndId
+                    ? await _context.EventDoors.AsNoTracking()
+                        .Where(d => d.Id == ndId)
+                        .Select(d => d.Name)
+                        .FirstOrDefaultAsync(cancellationToken)
+                    : null;
+                await _context.RaffleParticipants
+                    .Where(p => p.Id == entry.ParticipantId)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(p => p.CheckedIn, true)
+                        .SetProperty(p => p.CheckedInAt, nextIn.At)
+                        .SetProperty(p => p.InsideEvent, nextIn.CheckedOutAt == null)
+                        .SetProperty(p => p.CheckedInDoorName, nextDoorName)
+                        .SetProperty(p => p.CheckedInByName, nextIn.CheckedInByName)
+                        .SetProperty(p => p.UpdatedAt, now), cancellationToken);
+            }
+            else
+            {
+                await _context.RaffleParticipants
+                    .Where(p => p.Id == entry.ParticipantId)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(p => p.CheckedIn, false)
+                        .SetProperty(p => p.CheckedInAt, (DateTimeOffset?)null)
+                        .SetProperty(p => p.InsideEvent, false)
+                        .SetProperty(p => p.CheckedInDoorName, (string?)null)
+                        .SetProperty(p => p.CheckedInByName, (string?)null)
+                        .SetProperty(p => p.UpdatedAt, now), cancellationToken);
+            }
             await transaction.CommitAsync(cancellationToken);
             return true;
         });

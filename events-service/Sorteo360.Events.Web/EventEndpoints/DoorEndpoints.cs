@@ -348,7 +348,10 @@ public sealed class DoorEndpoints : IEndpoint
         [FromServices] DoorAssignmentService assignments,
         CancellationToken ct)
     {
-        if (await CheckStaffAccessAsync(httpContext, eventId, null, DoorAssignmentRole.Write, currentUser, assignments, ct) is { } denied)
+        var doorIdResult = await service.GetCheckInDoorIdAsync(eventId, checkInId, ct);
+        if (doorIdResult.IsFailure)
+            return doorIdResult.Error.ToProblem();
+        if (await CheckStaffAccessAsync(httpContext, eventId, doorIdResult.Value, DoorAssignmentRole.Write, currentUser, assignments, ct) is { } denied)
             return denied;
         var result = await service.UndoAsync(eventId, checkInId, ct);
         return result.IsFailure ? result.Error.ToProblem() : Results.NoContent();

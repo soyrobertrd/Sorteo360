@@ -140,6 +140,10 @@ public sealed class DoorFase1Tests
         var overLimit = await _sut.BatchCheckInAsync(EventId, tooMany, UserId, "Op", CancellationToken.None);
         overLimit.Error.Code.ShouldBe("DOOR_INVALID");
 
+        _repository.FindExistingIdempotencyKeysAsync(RosterId, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyDictionary<string, BatchCheckInEntryOutcome>, BaseError>(
+                new Dictionary<string, BatchCheckInEntryOutcome>()));
+
         var futureItem = new BatchCheckInItem("k-fut", null, "A1", null, BatchCheckInAction.In, Now.AddMinutes(6));
         var missingCode = new BatchCheckInItem("k-miss", null, null, null, BatchCheckInAction.In, Now);
         var batch = await _sut.BatchCheckInAsync(EventId, [futureItem, missingCode], UserId, "Op", CancellationToken.None);
@@ -154,11 +158,12 @@ public sealed class DoorFase1Tests
     public async Task BatchCheckIn_OrdersByActionAtAsc_AndHandlesIdempotentDuplicate()
     {
         var existingId = Guid.NewGuid();
-        _repository.FindIdempotentCheckInAsync(RosterId, "k-dup", Arg.Any<CancellationToken>())
-            .Returns(Result.Success<BatchCheckInEntryOutcome?, BaseError>(
-                new BatchCheckInEntryOutcome(DoorCheckInStatus.Duplicate, existingId, Now.AddMinutes(-10), false, null)));
-        _repository.FindIdempotentCheckInAsync(RosterId, Arg.Is<string>(k => k != "k-dup"), Arg.Any<CancellationToken>())
-            .Returns(Result.Success<BatchCheckInEntryOutcome?, BaseError>(null));
+        _repository.FindExistingIdempotencyKeysAsync(RosterId, Arg.Any<IReadOnlyCollection<string>>(), Arg.Any<CancellationToken>())
+            .Returns(Result.Success<IReadOnlyDictionary<string, BatchCheckInEntryOutcome>, BaseError>(
+                new Dictionary<string, BatchCheckInEntryOutcome>
+                {
+                    ["k-dup"] = new BatchCheckInEntryOutcome(DoorCheckInStatus.Duplicate, existingId, Now.AddMinutes(-10), false, null),
+                }));
 
         var p1 = new DoorPerson(Guid.NewGuid(), "Ana", "A1", null, false, null, null, null);
         _repository.FindByCodeAsync(RosterId, "A1", Arg.Any<CancellationToken>())

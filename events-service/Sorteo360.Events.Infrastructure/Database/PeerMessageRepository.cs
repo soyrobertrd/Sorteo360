@@ -12,12 +12,21 @@ public sealed class PeerMessageRepository(EventsDbContext context, TimeProvider 
     {
         var ev = await context.Events.IgnoreQueryFilters()
             .Where(e => e.Id == eventId && e.DeletedAt == null && e.Status != EventStatus.Cancelled)
-            .Select(e => new { e.AccountId, e.EndDate, e.EndTime })
+            .Select(e => new { e.AccountId, e.EndDate, e.EndTime, e.ParentEventId })
             .FirstOrDefaultAsync(ct);
+        if (ev is null)
+            return null;
+        if (ev.ParentEventId is { } parentId)
+        {
+            var parent = await context.Events.IgnoreQueryFilters()
+                .Where(e => e.Id == parentId && e.DeletedAt == null && e.Status != EventStatus.Cancelled)
+                .Select(e => new { e.AccountId, e.EndDate, e.EndTime })
+                .FirstOrDefaultAsync(ct);
+            if (parent is not null)
+                ev = new { parent.AccountId, parent.EndDate, parent.EndTime, ParentEventId = (Guid?)parentId };
+        }
         // Misma lectura de la hora que la caducidad de las puertas.
-        return ev is null
-            ? null
-            : new PeerEventInfo(ev.AccountId, new DateTimeOffset(ev.EndDate.ToDateTime(ev.EndTime ?? new TimeOnly(23, 59, 59)), TimeSpan.Zero));
+        return new PeerEventInfo(ev.AccountId, new DateTimeOffset(ev.EndDate.ToDateTime(ev.EndTime ?? new TimeOnly(23, 59, 59)), TimeSpan.Zero));
     }
 
     public async Task<PeerMessageConfig> GetConfigAsync(Guid eventId, CancellationToken ct)
@@ -170,6 +179,10 @@ public sealed class PeerMessageRepository(EventsDbContext context, TimeProvider 
             m => m.Id == messageId && m.EventId == eventId
                 && (m.Visibility == PeerMessageVisibility.Public || m.ReportedAt != null), ct);
         if (row is null)
+            return null;
+
+        if (decision is "pin" or "unpin"
+            && (row.Visibility != PeerMessageVisibility.Public || row.Status != PeerMessageStatus.Approved))
             return null;
 
         switch (decision)

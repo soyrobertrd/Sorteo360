@@ -265,6 +265,12 @@ public interface IDoorRepository
     Task<Result<BatchCheckInEntryOutcome?, BaseError>> FindIdempotentCheckInAsync(
         Guid rosterId, string idempotencyKey, CancellationToken cancellationToken);
 
+    Task<Result<IReadOnlyDictionary<string, BatchCheckInEntryOutcome>, BaseError>> FindExistingIdempotencyKeysAsync(
+        Guid rosterId, IReadOnlyCollection<string> keys, CancellationToken cancellationToken);
+
+    Task<Result<Guid?, BaseError>> GetCheckInDoorIdAsync(
+        Guid rosterId, Guid checkInId, CancellationToken cancellationToken);
+
     Task<Result<BatchCheckInEntryOutcome, BaseError>> BatchCheckInEntryAsync(
         Guid rosterId, Guid participantId, Door? door, string method, Guid byId, string? byName,
         DateTimeOffset actionAt, string idempotencyKey, bool authorizeOverLimit, CancellationToken cancellationToken);
@@ -667,6 +673,24 @@ public sealed class DoorService
         var results = new List<BatchCheckInItemResult>(items.Count);
 
         // Ordenar por actionAt ASC para que el escaneo más temprano gane en la secuencia.
+        var validKeys = items
+            .Select(i => i.IdempotencyKey?.Trim() ?? string.Empty)
+            .Where(k => k.Length is > 0 and <= 64)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var existingByKey = new Dictionary<string, BatchCheckInEntryOutcome>(StringComparer.Ordinal);
+        if (validKeys.Count > 0)
+        {
+            var existingResult = await _repository.FindExistingIdempotencyKeysAsync(roster.Value, validKeys, cancellationToken);
+            if (existingResult.IsFailure)
+                return Result.Failure<IReadOnlyList<BatchCheckInItemResult>, BaseError>(existingResult.Error);
+            foreach (var kv in existingResult.Value)
+                existingByKey[kv.Key] = kv.Value;
+        }
+
+        var seenInBatch = new Dictionary<string, BatchCheckInItemResult>(StringComparer.Ordinal);
+
         foreach (var item in items.OrderBy(i => i.ActionAt))
         {
             var key = item.IdempotencyKey?.Trim() ?? string.Empty;
@@ -691,12 +715,15 @@ public sealed class DoorService
                 continue;
             }
 
-            var existing = await _repository.FindIdempotentCheckInAsync(roster.Value, key, cancellationToken);
-            if (existing.IsFailure)
-                return Result.Failure<IReadOnlyList<BatchCheckInItemResult>, BaseError>(existing.Error);
-            if (existing.Value is { } dup)
+            if (existingByKey.TryGetValue(key, out var dup))
             {
                 results.Add(new BatchCheckInItemResult(key, DoorCheckInStatus.Duplicate, dup.CheckInId, dup.EffectiveAt, null, dup.Detail, dup.SupersededLaterScan, dup.Person));
+                continue;
+            }
+
+            if (seenInBatch.TryGetValue(key, out var prev))
+            {
+                results.Add(new BatchCheckInItemResult(key, DoorCheckInStatus.Duplicate, prev.CheckInId, prev.EffectiveAt, prev.ErrorCode, prev.Detail, prev.SupersededLaterScan, prev.Person));
                 continue;
             }
 
@@ -785,9 +812,11 @@ public sealed class DoorService
                     roster.Value, person.Id, door, how, byId, byName, item.ActionAt, key, allowOver, cancellationToken);
                 if (entry.IsFailure)
                     return Result.Failure<IReadOnlyList<BatchCheckInItemResult>, BaseError>(entry.Error);
-                results.Add(new BatchCheckInItemResult(
+                var res = new BatchCheckInItemResult(
                     key, entry.Value.Status, entry.Value.CheckInId, entry.Value.EffectiveAt,
-                    entry.Value.ErrorCode, entry.Value.Detail, entry.Value.SupersededLaterScan, entry.Value.Person ?? person));
+                    entry.Value.ErrorCode, entry.Value.Detail, entry.Value.SupersededLaterScan, entry.Value.Person ?? person);
+                seenInBatch[key] = res;
+                results.Add(res);
             }
             else
             {
@@ -795,13 +824,23 @@ public sealed class DoorService
                     roster.Value, person.Id, door, how, byId, byName, item.ActionAt, key, cancellationToken);
                 if (exit.IsFailure)
                     return Result.Failure<IReadOnlyList<BatchCheckInItemResult>, BaseError>(exit.Error);
-                results.Add(new BatchCheckInItemResult(
+                var res = new BatchCheckInItemResult(
                     key, exit.Value.Status, exit.Value.CheckInId, exit.Value.EffectiveAt,
-                    exit.Value.ErrorCode, exit.Value.Detail, exit.Value.SupersededLaterScan, exit.Value.Person ?? person));
+                    exit.Value.ErrorCode, exit.Value.Detail, exit.Value.SupersededLaterScan, exit.Value.Person ?? person);
+                seenInBatch[key] = res;
+                results.Add(res);
             }
         }
 
         return results;
+    }
+
+    public async Task<Result<Guid?, BaseError>> GetCheckInDoorIdAsync(Guid eventId, Guid checkInId, CancellationToken cancellationToken)
+    {
+        var roster = await RosterAsync(eventId, cancellationToken);
+        if (roster.IsFailure)
+            return Result.Failure<Guid?, BaseError>(roster.Error);
+        return await _repository.GetCheckInDoorIdAsync(roster.Value, checkInId, cancellationToken);
     }
 
     public async Task<UnitResult<BaseError>> UndoAsync(Guid eventId, Guid checkInId, CancellationToken cancellationToken)
