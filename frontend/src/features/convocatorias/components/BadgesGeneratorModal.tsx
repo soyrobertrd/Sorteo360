@@ -437,7 +437,7 @@ export function BadgesGeneratorModal({
                   <QrCode className="h-12 w-12 text-slate-900" />
                 </div>
                 {opciones.mostrarId && (
-                  <p className="mt-1 font-mono text-xs text-slate-400">
+                  <p className="mt-1 break-all font-mono text-xs leading-tight text-slate-400">
                     {muestra ? `ID: ${muestra.id.toUpperCase()}` : 'ID'}
                   </p>
                 )}
