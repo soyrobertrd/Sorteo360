@@ -69,9 +69,15 @@ import type {
   PublicEventoDetail,
   PublicRegisterRequest,
   PublicRegistrationResponse,
+  RegistrationApprovalDecisionResponse,
+  RegistrationFormSchemaResponse,
   RegistrationTicketResponse,
   ResolvedInvitationResponse,
+  SaveRegistrationFormSchemaRequest,
+  SubmitPublicRsvpRequest,
+  SubmitPublicRsvpResponse,
   UnsubscribeResponse,
+  DecideRegistrationApprovalRequest,
   RecipientSelectionResponse,
   RecipientUploadResponse,
   SelectRecipientsRequest,
@@ -1250,6 +1256,55 @@ export class HttpApiClient implements ApiClient {
 
   unsubscribe(token: string): Promise<UnsubscribeResponse> {
     return request(`/v1/public/unsubscribe`, { method: 'POST', body: JSON.stringify({ token }) })
+  }
+
+  getRegistrationFormSchema(
+    eventId: string,
+    participantType?: string,
+  ): Promise<RegistrationFormSchemaResponse> {
+    return request(
+      `/v1/convocatorias/events/${encodeURIComponent(eventId)}/form-schema${query({ participantType })}`,
+    )
+  }
+
+  saveRegistrationFormSchema(
+    eventId: string,
+    body: SaveRegistrationFormSchemaRequest,
+  ): Promise<RegistrationFormSchemaResponse> {
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/form-schema`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  }
+
+  getPublicFormSchema(
+    eventId: string,
+    participantType?: string,
+  ): Promise<RegistrationFormSchemaResponse> {
+    return request(
+      `/v1/public/events/${encodeURIComponent(eventId)}/form-schema${query({ participantType })}`,
+    )
+  }
+
+  decideRegistrationApproval(
+    _eventId: string,
+    registrationId: string,
+    body: DecideRegistrationApprovalRequest,
+  ): Promise<RegistrationApprovalDecisionResponse> {
+    return request(
+      `/v1/convocatorias/registrations/${encodeURIComponent(registrationId)}/approval`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    )
+  }
+
+  submitPublicRsvp(body: SubmitPublicRsvpRequest): Promise<SubmitPublicRsvpResponse> {
+    return request('/v1/public/invitations/rsvp', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
   }
 
   cerrarEvento(id: string): Promise<EventoDetail> {

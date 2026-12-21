@@ -80,8 +80,14 @@ import {
   PublicEventoDetail,
   type PublicRegisterRequest,
   type PublicRegistrationResponse,
+  type DecideRegistrationApprovalRequest,
+  type RegistrationApprovalDecisionResponse,
+  type RegistrationFormSchemaResponse,
   type RegistrationTicketResponse,
   type ResolvedInvitationResponse,
+  type SaveRegistrationFormSchemaRequest,
+  type SubmitPublicRsvpRequest,
+  type SubmitPublicRsvpResponse,
   type UnsubscribeResponse,
   EventoVisibility,
   type RecipientSelectionResponse,
@@ -3599,6 +3605,94 @@ export class MockApiClient implements ApiClient {
     contacto.suppressionReason = 'opted_out'
     const email = contacto.email!
     return { maskedEmail: `${email[0]}***${email.slice(email.indexOf('@'))}` }
+  }
+
+  private readonly formSchemas = new Map<string, RegistrationFormSchemaResponse>()
+  private readonly registrationApprovals = new Map<string, RegistrationApprovalDecisionResponse>()
+  private readonly publicRsvps = new Map<string, SubmitPublicRsvpResponse>()
+
+  private formSchemaKey(eventId: string, participantType = 'general'): string {
+    return `${eventId}::${participantType.trim().toLowerCase() || 'general'}`
+  }
+
+  async getRegistrationFormSchema(
+    eventId: string,
+    participantType = 'general',
+  ): Promise<RegistrationFormSchemaResponse> {
+    await this.delay()
+    const key = this.formSchemaKey(eventId, participantType)
+    const existing = this.formSchemas.get(key)
+    if (existing) return structuredClone(existing)
+    const now = new Date().toISOString()
+    return {
+      id: `schema-${key}`,
+      eventId,
+      participantType: participantType.trim() || 'general',
+      version: 1,
+      isActive: true,
+      fields: [],
+      createdAt: now,
+      updatedAt: now,
+    }
+  }
+
+  async saveRegistrationFormSchema(
+    eventId: string,
+    body: SaveRegistrationFormSchemaRequest,
+  ): Promise<RegistrationFormSchemaResponse> {
+    await this.delay()
+    const participantType = body.participantType.trim() || 'general'
+    const key = this.formSchemaKey(eventId, participantType)
+    const prev = this.formSchemas.get(key)
+    const now = new Date().toISOString()
+    const next: RegistrationFormSchemaResponse = {
+      id: prev?.id ?? `schema-${key}`,
+      eventId,
+      participantType,
+      version: (prev?.version ?? 0) + 1,
+      isActive: body.isActive ?? true,
+      fields: structuredClone(body.fields),
+      createdAt: prev?.createdAt ?? now,
+      updatedAt: now,
+    }
+    this.formSchemas.set(key, next)
+    return structuredClone(next)
+  }
+
+  async getPublicFormSchema(
+    eventId: string,
+    participantType = 'general',
+  ): Promise<RegistrationFormSchemaResponse> {
+    return this.getRegistrationFormSchema(eventId, participantType)
+  }
+
+  async decideRegistrationApproval(
+    eventId: string,
+    registrationId: string,
+    body: DecideRegistrationApprovalRequest,
+  ): Promise<RegistrationApprovalDecisionResponse> {
+    await this.delay()
+    const decision: RegistrationApprovalDecisionResponse = {
+      registrationId,
+      approvalStatus: body.status,
+      approvalDecidedAt: new Date().toISOString(),
+      approvalDecidedBy: 'mock-operator',
+      approvalNote: body.note ?? null,
+    }
+    this.registrationApprovals.set(`${eventId}::${registrationId}`, decision)
+    return { ...decision }
+  }
+
+  async submitPublicRsvp(body: SubmitPublicRsvpRequest): Promise<SubmitPublicRsvpResponse> {
+    await this.delay()
+    if (!body.token?.trim()) throw rechazo('PUBLIC_REGISTRATION_NOT_FOUND', 404)
+    if (body.token.endsWith('-limite')) throw rechazo('RATE_LIMITED', 429)
+    const result: SubmitPublicRsvpResponse = {
+      rsvpStatus: body.status,
+      rsvpRespondedAt: new Date().toISOString(),
+    }
+    this.publicRsvps.set(body.token, result)
+    return { ...result }
   }
 
   /** El evento de un token de demostración, con los mismos rechazos que el servicio. */

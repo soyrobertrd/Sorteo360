@@ -1039,6 +1039,14 @@ export interface PublicRegisterRequest {
   company?: string | null
   jobTitle?: string | null
   country?: string | null
+  /** Tipo de participante para seleccionar el esquema de formulario dinámico (Fase 2 §1.4). */
+  participantType?: string
+  /** Respuestas personalizadas opcionales validadas contra `registration_form_schema`. */
+  answers?: Record<string, unknown> | null
+  /** Identificadores opcionales de sesiones solicitadas (Fase 2 §4.1). */
+  sessionIds?: string[] | null
+  /** Grupo de inscripción opcional (Fase 2 §4.2). */
+  groupId?: string | null
 }
 
 /**
@@ -1065,6 +1073,87 @@ export interface RegistrationTicketResponse {
 /** `POST /v1/public/unsubscribe`: la dirección dada de baja, enmascarada (`a***@acme.com`). */
 export interface UnsubscribeResponse {
   maskedEmail: string
+}
+
+// ---------- Registro e invitaciones Fase 2 (convocatorias-service) ----------
+
+/** Estados de aprobación de una inscripción (Fase 2 §2.1). Ortogonal a `RegistrationRsvpStatus`. */
+export type RegistrationApprovalStatus = 'pending_approval' | 'approved' | 'rejected'
+
+/** Estados de respuesta RSVP de una inscripción (Fase 2 §2.1). */
+export type RegistrationRsvpStatus = 'no_response' | 'rsvp_yes' | 'rsvp_no'
+
+export type FormFieldType =
+  | 'text'
+  | 'textarea'
+  | 'email'
+  | 'phone'
+  | 'number'
+  | 'select'
+  | 'multiselect'
+  | 'checkbox'
+  | 'date'
+
+export type FieldVisibilityOperator = 'eq' | 'neq' | 'in' | 'not_empty'
+
+/** Condición de visibilidad de profundidad 1 (`eq`, `neq`, `in`, `not_empty`). */
+export interface FieldVisibilityCondition {
+  field: string
+  operator: FieldVisibilityOperator
+  value?: unknown
+}
+
+/** Descriptor de un campo dinámico en `fields_json`. */
+export interface RegistrationFormField {
+  key: string
+  label: string
+  type: FormFieldType
+  required?: boolean
+  maxLength?: number | null
+  min?: number | null
+  max?: number | null
+  options?: string[] | null
+  visibleWhen?: FieldVisibilityCondition | null
+}
+
+export interface RegistrationFormSchemaResponse {
+  id: string
+  eventId: string
+  participantType: string
+  version: number
+  isActive: boolean
+  fields: RegistrationFormField[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface SaveRegistrationFormSchemaRequest {
+  participantType: string
+  fields: RegistrationFormField[]
+  isActive?: boolean
+}
+
+export interface DecideRegistrationApprovalRequest {
+  status: 'approved' | 'rejected'
+  note?: string | null
+}
+
+export interface RegistrationApprovalDecisionResponse {
+  registrationId: string
+  approvalStatus: RegistrationApprovalStatus
+  approvalDecidedAt: string
+  approvalDecidedBy?: string | null
+  approvalNote?: string | null
+}
+
+export interface SubmitPublicRsvpRequest {
+  token: string
+  status: 'rsvp_yes' | 'rsvp_no'
+}
+
+export interface SubmitPublicRsvpResponse {
+  rsvpStatus: RegistrationRsvpStatus
+  rsvpRespondedAt: string
 }
 
 export interface CiudadRequest {
@@ -1290,6 +1379,8 @@ export interface CampaignResponse {
   exclusionCount: number
   launchedById?: string | null
   launchedAt?: string | null
+  /** Fecha programada opcional para recordatorios/envíos diferidos (Fase 2 §3.2). */
+  scheduledAt?: string | null
   /** Lo estampa el worker de la entrega; sigue nulo justo después de lanzar. */
   sentAt?: string | null
   createdAt: string
@@ -1317,6 +1408,8 @@ export interface CreateCampaignRequest {
   language: string
   subject?: string
   message?: string
+  /** Fecha/hora ISO futura opcional para programar el envío (Fase 2 §3.2). */
+  scheduledAt?: string | null
 }
 
 /** PATCH de un borrador: plantilla e idioma, y el asunto y el texto solo de un mensaje directo. */
@@ -1325,6 +1418,7 @@ export interface UpdateCampaignRequest {
   language?: string
   subject?: string
   message?: string
+  scheduledAt?: string | null
 }
 
 export interface ListCampaignsParams {
@@ -1372,6 +1466,8 @@ export interface RecipientSelectionResponse {
 export interface LaunchCampaignRequest {
   /** Los destinatarios que quien lanza tenía en pantalla. Obligatorio: omitirlo es 400. */
   expectedRecipientCount: number
+  /** Fecha/hora ISO futura opcional para programar el envío (Fase 2 §3.2). */
+  scheduledAt?: string | null
 }
 
 export type UploadRowBucket =
@@ -1509,6 +1605,12 @@ export interface ParticipantResponse {
   detailsDiffer: boolean
   /** Solo en la lista de una campaña y en una fila entregada al proveedor; si no, no viaja. */
   deliveryStatus?: CampaignDeliveryStatus
+  /** Estado de aprobación de la inscripción (Fase 2 §2.1). */
+  approvalStatus?: RegistrationApprovalStatus
+  /** Respuesta RSVP de la inscripción (Fase 2 §2.1). */
+  rsvpStatus?: RegistrationRsvpStatus
+  /** Tipo de participante (Fase 2 §1.1). */
+  participantType?: string
 }
 
 /**

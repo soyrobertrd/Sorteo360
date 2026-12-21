@@ -69,9 +69,15 @@ import type {
   PublicEventoDetail,
   PublicRegisterRequest,
   PublicRegistrationResponse,
+  RegistrationApprovalDecisionResponse,
+  RegistrationFormSchemaResponse,
   RegistrationTicketResponse,
   ResolvedInvitationResponse,
+  SaveRegistrationFormSchemaRequest,
+  SubmitPublicRsvpRequest,
+  SubmitPublicRsvpResponse,
   UnsubscribeResponse,
+  DecideRegistrationApprovalRequest,
   TemplateListItem,
   UpdateCampaignRequest,
   UpdateEventoRequest,
@@ -427,6 +433,27 @@ export interface ApiClient {
   /** La URL de la imagen del QR de una entrada, para un `<img src>`. */
   ticketQrUrl(qrCode: string): string
   unsubscribe(token: string): Promise<UnsubscribeResponse>
+  /** Esquema de formulario dinámico/condicional de un evento (Fase 2 §1). */
+  getRegistrationFormSchema(
+    eventId: string,
+    participantType?: string,
+  ): Promise<RegistrationFormSchemaResponse>
+  saveRegistrationFormSchema(
+    eventId: string,
+    body: SaveRegistrationFormSchemaRequest,
+  ): Promise<RegistrationFormSchemaResponse>
+  getPublicFormSchema(
+    eventId: string,
+    participantType?: string,
+  ): Promise<RegistrationFormSchemaResponse>
+  /** Aprueba o rechaza una inscripción pendiente (Fase 2 §2.2). */
+  decideRegistrationApproval(
+    eventId: string,
+    registrationId: string,
+    body: DecideRegistrationApprovalRequest,
+  ): Promise<RegistrationApprovalDecisionResponse>
+  /** Registra la respuesta RSVP con el token en el cuerpo del POST (Fase 2 §2.2). */
+  submitPublicRsvp(body: SubmitPublicRsvpRequest): Promise<SubmitPublicRsvpResponse>
 
   // Ciudades
   updateCiudad(eventoId: string, ciudadId: string, body: CiudadRequest): Promise<CiudadResponse>
