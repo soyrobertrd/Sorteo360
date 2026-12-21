@@ -500,6 +500,15 @@ dialog::backdrop {
   }
 }
 
+/* Foco visible para quien navega con teclado; en capa base, así cualquier `outline-none` o
+   `focus-visible:outline-*` de una utilidad lo sigue pisando. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

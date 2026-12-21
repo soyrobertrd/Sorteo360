@@ -107,7 +107,7 @@ export function MobileTabBar({ menu }: { menu: SidebarMenu }) {
           to={entry.to}
           end={entry === menu.dashboard}
           className={({ isActive }) =>
-            `flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold outline-none transition-colors focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800 ${
+            `flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand focus-visible:bg-slate-100 dark:focus-visible:bg-slate-800 ${
               isActive
                 ? 'text-brand-deep dark:text-brand-accent'
                 : 'text-slate-500 dark:text-slate-400'
