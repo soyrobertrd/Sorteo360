@@ -157,6 +157,13 @@ const FacturasPublicaPage = () =>
   lazyPage(() => import('@/features/facturas/FacturasPublicaPage'), 'FacturasPublicaPage')
 const FacturasConsolaPage = () =>
   lazyPage(() => import('@/features/facturas/FacturasConsolaPage'), 'FacturasConsolaPage')
+const OperacionEventoPage = () =>
+  lazyPage(
+    () => import('@/features/staffOperations/OperacionEventoPage'),
+    'OperacionEventoPage',
+  )
+const FidelidadPage = () =>
+  lazyPage(() => import('@/features/loyaltyCampaigns/FidelidadPage'), 'FidelidadPage')
 const RuletaConfigPage = () =>
   lazyPage(() => import('@/features/ruleta-stand/RuletaConfigPage'), 'RuletaConfigPage')
 const ModuloPage = () => lazyPage(() => import('@/features/portal/ModuloPage'), 'ModuloPage')
@@ -315,6 +322,8 @@ const router = createBrowserRouter([
                 element: RuletaSeguimientoPage(),
               },
               { path: '/eventos/:eventId/facturas', element: FacturasConsolaPage() },
+              { path: '/eventos/:eventId/operacion', element: OperacionEventoPage() },
+              { path: '/fidelidad', element: FidelidadPage() },
               { path: '/mensajes/:eventId', element: MensajesConsolaPage() },
               feature('sorteo.events', [
                 { path: '/eventos', element: EventosSorteoPage() },
