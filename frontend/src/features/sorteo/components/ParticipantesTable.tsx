@@ -1411,10 +1411,14 @@ function EscanerCheckinModal({
         })
         return
       }
+      const msg =
+        error instanceof Error && 'status' in error
+          ? error.message
+          : 'No se encontró un participante con ese código QR, código de empleado o correo.'
       anotar({
         code,
         estado: 'error',
-        message: 'No se encontró un participante con ese código QR, código de empleado o correo.',
+        message: msg,
       })
     }
   }

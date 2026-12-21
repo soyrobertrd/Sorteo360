@@ -48,8 +48,8 @@ function formatDoorMeta(d: EventDoor): string[] {
       `Horario: ${d.opensAt ? fmt(d.opensAt) : '…'} – ${d.closesAt ? fmt(d.closesAt) : '…'}`,
     )
   }
-  if (d.allowedAttendeeTypes && d.allowedAttendeeTypes.length > 0) {
-    parts.push(`Tipos: ${d.allowedAttendeeTypes.join(', ')}`)
+  if (d.allowedTypes && d.allowedTypes.length > 0) {
+    parts.push(`Tipos: ${d.allowedTypes.join(', ')}`)
   }
   return parts
 }
@@ -95,7 +95,7 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
         capacity: capNum && Number.isFinite(capNum) && capNum > 0 ? Math.floor(capNum) : null,
         opensAt: toIsoOrNull(abreA),
         closesAt: toIsoOrNull(cierraA),
-        allowedAttendeeTypes: parseTypes(tiposPermitidos),
+        allowedTypes: parseTypes(tiposPermitidos),
       }
       return api.createDoor(eventId, nombre.trim(), sesionId || null, publico, config)
     },
@@ -134,7 +134,7 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
     setEditCap(d.capacity != null ? String(d.capacity) : '')
     setEditAbre(toLocalInput(d.opensAt))
     setEditCierra(toLocalInput(d.closesAt))
-    setEditTipos((d.allowedAttendeeTypes ?? []).join(', '))
+    setEditTipos((d.allowedTypes ?? []).join(', '))
   }
   const borrar = useMutation({
     mutationFn: (id: string) => api.deleteDoor(eventId, id),
@@ -353,7 +353,7 @@ export function PuertasCard({ eventId, canEdit }: { eventId: string; canEdit: bo
                                 : null,
                             opensAt: toIsoOrNull(editAbre),
                             closesAt: toIsoOrNull(editCierra),
-                            allowedAttendeeTypes: parseTypes(editTipos),
+                            allowedTypes: parseTypes(editTipos),
                           },
                         })
                       }}

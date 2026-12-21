@@ -2685,14 +2685,14 @@ export interface EventDoor {
   capacity?: number | null
   opensAt?: string | null
   closesAt?: string | null
-  allowedAttendeeTypes?: string[] | null
+  allowedTypes?: string[] | null
 }
 
 export interface DoorConfigInput {
   capacity?: number | null
   opensAt?: string | null
   closesAt?: string | null
-  allowedAttendeeTypes?: string[] | null
+  allowedTypes?: string[] | null
 }
 
 export interface DoorPerson {
@@ -2873,6 +2873,7 @@ export interface DoorSummary {
   checkedOutTotal?: number
   byHour?: DoorArrivalsByHour[]
   byDoor: DoorArrivalsByDoor[]
+  byDoorDetail?: DoorArrivalsByDoor[]
   byHost?: DoorArrivalsByHost[]
   byOperator: { label: string; count: number }[]
   byMethod?: DoorArrivalsByMethod[]

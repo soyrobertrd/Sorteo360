@@ -246,11 +246,16 @@ async function fetchWithSession(
   const cuenta = leerCuentaActiva()
   if (cuenta) headers[CABECERA_CUENTA] = cuenta.id
 
+  const mergedHeaders = new Headers(init?.headers)
+  for (const [key, value] of Object.entries(headers)) {
+    mergedHeaders.set(key, value)
+  }
+
   let response: Response
   try {
     response = await fetch(`${config.eventosApiUrl}${path}`, {
       ...init,
-      headers,
+      headers: mergedHeaders,
     })
   } catch {
     // `fetch` solo rechaza cuando no hubo respuesta. Se traduce acá para que ninguna
@@ -879,7 +884,7 @@ export class HttpApiClient implements ApiClient {
         capacity: config?.capacity ?? null,
         opensAt: config?.opensAt ?? null,
         closesAt: config?.closesAt ?? null,
-        allowedAttendeeTypes: config?.allowedAttendeeTypes ?? null,
+        allowedTypes: config?.allowedTypes ?? null,
       }),
     })
   }
@@ -905,7 +910,7 @@ export class HttpApiClient implements ApiClient {
                 capacity: config.capacity ?? null,
                 opensAt: config.opensAt ?? null,
                 closesAt: config.closesAt ?? null,
-                allowedAttendeeTypes: config.allowedAttendeeTypes ?? null,
+                allowedTypes: config.allowedTypes ?? null,
               }
             : {}),
         }),

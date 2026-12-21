@@ -256,6 +256,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
   const tasaAsistencia = registrados ? Math.round((checkedIn / registrados) * 100) : 0
 
   const marcarCheckin = (invitado: Invitado) => {
+    const estadoAnterior = invitado.status
     setEstadoInvitado(invitado.id, 'CHECKED_IN')
     if (eventoId) {
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -281,6 +282,13 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                   action: 'in',
                   method: 'manual',
                 }).length,
+              )
+            } else {
+              setEstadoInvitado(invitado.id, estadoAnterior)
+              toast.error(
+                error instanceof Error
+                  ? error.message
+                  : 'No se pudo registrar el check-in. Intente de nuevo.',
               )
             }
           })

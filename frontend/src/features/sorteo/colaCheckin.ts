@@ -274,12 +274,18 @@ export async function vaciarCola(
 }
 
 const ESTADOS_EXITO_LOTE = new Set(['entered', 'exited', 'already', 'duplicate'])
+const enVueloPorEvento = new Map<
+  string,
+  Promise<{ enviados: number; rechazados: string[]; pendientes: number }>
+>()
 
 /**
  * Vacía la cola por lotes (hasta `MAX_LOTE_CHECKIN` elementos) usando `batch-check-in`.
  * Respeta `actionAt` (`leidoEn`), `doorId`, `action` (`in`/`out`) e `idempotencyKey`.
+ * Serializa llamadas concurrentes por `eventId`, relee la cola fresca tras cada `await`
+ * y conserva ítems omitidos en `resp.results` para reintento posterior.
  */
-export async function vaciarColaLote(
+export function vaciarColaLote(
   eventId: string,
   enviarLote: (
     items: BatchCheckInItem[],
@@ -287,82 +293,109 @@ export async function vaciarColaLote(
   ) => Promise<BatchCheckInResponse>,
   opciones?: { maxIntentos?: number; ahora?: () => Date; tamanoLote?: number },
 ): Promise<{ enviados: number; rechazados: string[]; pendientes: number }> {
-  const maxIntentos = opciones?.maxIntentos ?? MAX_INTENTOS_CHECKIN
-  const ahora = opciones?.ahora ?? (() => new Date())
-  const tamanoLote = Math.min(
-    MAX_LOTE_CHECKIN,
-    Math.max(1, opciones?.tamanoLote ?? MAX_LOTE_CHECKIN),
-  )
-  let cola = leerCola(eventId)
-  let enviados = 0
-  const rechazados: string[] = []
+  const actual = enVueloPorEvento.get(eventId)
+  if (actual) return actual
 
-  while (cola.length > 0) {
-    const lote = cola.slice(0, tamanoLote)
-    const payload: BatchCheckInItem[] = lote.map((p) => ({
-      idempotencyKey: p.idempotencyKey,
-      attendeeId: p.attendeeId ?? null,
-      code: p.codigo || null,
-      doorId: p.doorId ?? null,
-      action: p.action,
-      actionAt: p.actionAt || p.leidoEn,
-      method: p.method ?? 'qr',
-    }))
-    try {
-      const resp = await enviarLote(payload, nuevaClaveIdempotencia())
-      const porClave = new Map((resp.results ?? []).map((r) => [r.idempotencyKey, r]))
-      for (const item of lote) {
-        const res = porClave.get(item.idempotencyKey)
-        if (!res || ESTADOS_EXITO_LOTE.has(res.status)) {
-          enviados++
-        } else {
-          const etiqueta = item.codigo || item.attendeeId || item.idempotencyKey
-          rechazados.push(etiqueta)
-          registrarErrorCheckin(eventId, {
-            codigo: etiqueta,
-            doorId: item.doorId ?? null,
-            action: item.action,
-            idempotencyKey: item.idempotencyKey,
-            leidoEn: item.leidoEn,
-            falladoEn: ahora().toISOString(),
-            motivo: res.detail || res.errorCode || `Rechazado (${res.status})`,
-            intentos: item.intentos + 1,
-          })
+  const promesa = (async () => {
+    const maxIntentos = opciones?.maxIntentos ?? MAX_INTENTOS_CHECKIN
+    const ahora = opciones?.ahora ?? (() => new Date())
+    const tamanoLote = Math.min(
+      MAX_LOTE_CHECKIN,
+      Math.max(1, opciones?.tamanoLote ?? MAX_LOTE_CHECKIN),
+    )
+    let enviados = 0
+    const rechazados: string[] = []
+    const omitidos = new Set<string>()
+
+    while (true) {
+      const colaActual = leerCola(eventId)
+      const candidatos = colaActual.filter((p) => !omitidos.has(p.idempotencyKey))
+      if (candidatos.length === 0) break
+
+      const lote = candidatos.slice(0, tamanoLote)
+      const idsLote = new Set(lote.map((p) => p.idempotencyKey))
+      const payload: BatchCheckInItem[] = lote.map((p) => ({
+        idempotencyKey: p.idempotencyKey,
+        attendeeId: p.attendeeId ?? null,
+        code: p.codigo || null,
+        doorId: p.doorId ?? null,
+        action: p.action,
+        actionAt: p.actionAt || p.leidoEn,
+        method: p.method ?? 'qr',
+      }))
+      try {
+        const resp = await enviarLote(payload, nuevaClaveIdempotencia())
+        const porClave = new Map((resp.results ?? []).map((r) => [r.idempotencyKey, r]))
+        const eliminar = new Set<string>()
+        for (const item of lote) {
+          const res = porClave.get(item.idempotencyKey)
+          if (!res) {
+            omitidos.add(item.idempotencyKey)
+            continue
+          }
+          if (ESTADOS_EXITO_LOTE.has(res.status)) {
+            enviados++
+            eliminar.add(item.idempotencyKey)
+          } else {
+            const etiqueta = item.codigo || item.attendeeId || item.idempotencyKey
+            rechazados.push(etiqueta)
+            registrarErrorCheckin(eventId, {
+              codigo: etiqueta,
+              doorId: item.doorId ?? null,
+              action: item.action,
+              idempotencyKey: item.idempotencyKey,
+              leidoEn: item.leidoEn,
+              falladoEn: ahora().toISOString(),
+              motivo: res.detail || res.errorCode || `Rechazado (${res.status})`,
+              intentos: item.intentos + 1,
+            })
+            eliminar.add(item.idempotencyKey)
+          }
         }
-      }
-      cola = cola.slice(lote.length)
-      guardarCola(eventId, cola)
-    } catch (error) {
-      const { motivo, codigoHttp } = motivoDe(error)
-      const transitorio = esErrorTransitorio(error)
-      const restantes: CheckinPendiente[] = []
-      let detener = false
-      for (const item of lote) {
-        const intentos = item.intentos + 1
-        if (transitorio && intentos < maxIntentos) {
-          restantes.push({ ...item, intentos, ultimoError: motivo })
-          detener = true
-        } else {
-          const etiqueta = item.codigo || item.attendeeId || item.idempotencyKey
-          rechazados.push(etiqueta)
-          registrarErrorCheckin(eventId, {
-            codigo: etiqueta,
-            doorId: item.doorId ?? null,
-            action: item.action,
-            idempotencyKey: item.idempotencyKey,
-            leidoEn: item.leidoEn,
-            falladoEn: ahora().toISOString(),
-            motivo,
-            codigoHttp,
-            intentos,
-          })
+        const fresca = leerCola(eventId).filter((p) => !eliminar.has(p.idempotencyKey))
+        guardarCola(eventId, fresca)
+      } catch (error) {
+        const { motivo, codigoHttp } = motivoDe(error)
+        const transitorio = esErrorTransitorio(error)
+        const actualizados = new Map<string, CheckinPendiente>()
+        const eliminar = new Set<string>()
+        let detener = false
+        for (const item of lote) {
+          const intentos = item.intentos + 1
+          if (transitorio && intentos < maxIntentos) {
+            actualizados.set(item.idempotencyKey, { ...item, intentos, ultimoError: motivo })
+            detener = true
+          } else {
+            const etiqueta = item.codigo || item.attendeeId || item.idempotencyKey
+            rechazados.push(etiqueta)
+            registrarErrorCheckin(eventId, {
+              codigo: etiqueta,
+              doorId: item.doorId ?? null,
+              action: item.action,
+              idempotencyKey: item.idempotencyKey,
+              leidoEn: item.leidoEn,
+              falladoEn: ahora().toISOString(),
+              motivo,
+              codigoHttp,
+              intentos,
+            })
+            eliminar.add(item.idempotencyKey)
+          }
         }
+        const fresca = leerCola(eventId)
+          .filter((p) => !eliminar.has(p.idempotencyKey))
+          .map((p) => (idsLote.has(p.idempotencyKey) ? (actualizados.get(p.idempotencyKey) ?? p) : p))
+        guardarCola(eventId, fresca)
+        if (detener) break
       }
-      cola = [...restantes, ...cola.slice(lote.length)]
-      guardarCola(eventId, cola)
-      if (detener) break
     }
-  }
 
-  return { enviados, rechazados, pendientes: cola.length }
+    return { enviados, rechazados, pendientes: leerCola(eventId).length }
+  })()
+
+  enVueloPorEvento.set(eventId, promesa)
+  promesa.finally(() => {
+    if (enVueloPorEvento.get(eventId) === promesa) enVueloPorEvento.delete(eventId)
+  })
+  return promesa
 }

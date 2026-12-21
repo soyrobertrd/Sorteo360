@@ -149,18 +149,41 @@ export function PwaScannerPage() {
     switch (code.kind) {
       case 'ticket': {
         const id = addRead({ kind: 'checking' })
-        withTimeout(checkIn.mutateAsync(code.qrCode)).then(
-          (result) => settleRead(id, { kind: 'checkedIn', checkIn: result }),
-          (error: unknown) => {
-            if (esErrorTransitorio(error) && eventId) {
-              const cola = encolar(eventId, code.qrCode, { action: 'in', method: 'qr' })
-              setPendientesOffline(cola.length)
-              settleRead(id, { kind: 'queuedOffline', code: code.qrCode })
-              return
-            }
-            settleRead(id, { kind: 'ticketRefused', error })
-          },
-        )
+        if (eventId) {
+          withTimeout(
+            api.doorCheckIn(eventId, { code: code.qrCode, method: 'qr' }),
+          ).then(
+            (result) =>
+              settleRead(id, {
+                kind: 'checkedIn',
+                checkIn: {
+                  registrationId: result.person?.id ?? code.qrCode,
+                  attendeeName: result.person?.name ?? code.qrCode,
+                  checkedInAt: result.person?.checkedInAt ?? new Date().toISOString(),
+                  alreadyCheckedIn: result.status === 'already',
+                  checkedInByName: result.person?.checkedInByName ?? null,
+                } as Parameters<typeof settleRead>[1] extends { kind: 'checkedIn'; checkIn: infer T }
+                  ? T
+                  : never,
+              }),
+            (error: unknown) => {
+              if (esErrorTransitorio(error)) {
+                const cola = encolar(eventId, code.qrCode, { action: 'in', method: 'qr' })
+                setPendientesOffline(cola.length)
+                settleRead(id, { kind: 'queuedOffline', code: code.qrCode })
+                return
+              }
+              settleRead(id, { kind: 'ticketRefused', error })
+            },
+          )
+        } else {
+          withTimeout(checkIn.mutateAsync(code.qrCode)).then(
+            (result) => settleRead(id, { kind: 'checkedIn', checkIn: result }),
+            (error: unknown) => {
+              settleRead(id, { kind: 'ticketRefused', error })
+            },
+          )
+        }
         return
       }
       case 'prize':

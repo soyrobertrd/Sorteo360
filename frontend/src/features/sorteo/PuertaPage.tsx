@@ -264,8 +264,9 @@ export function PuertaPage() {
 
   const sinPuertaElegida = (puertas?.length ?? 0) > 0 && !puerta
   const permiteWalkIn = usaModulo(evento?.modules, 'walk_ins') && puerta?.audience !== 'vendors'
+  const puertasResumen = resumen?.byDoorDetail ?? resumen?.byDoor ?? []
   const puertaResumen = puerta
-    ? resumen?.byDoor.find(
+    ? puertasResumen.find(
         (d) => d.doorId === puerta.id || d.doorName === puerta.name || d.label === puerta.name,
       )
     : undefined
@@ -536,7 +537,8 @@ export function PuertaPage() {
             <div className="space-y-2">
               <ErrorNote error={registrar.error} />
               {registrar.error instanceof ApiError &&
-                registrar.error.code === 'DOOR_DOOR_CAPACITY_REACHED' &&
+                (registrar.error.code === 'DOOR_DOOR_CAPACITY_REACHED' ||
+                  registrar.error.code === 'DOOR_CAPACITY_REACHED') &&
                 puedeAutorizar &&
                 registrarPadron.variables && (
                   <button
@@ -1044,11 +1046,11 @@ function TableroLlegadas({ resumen }: { resumen: DoorSummary }) {
         </div>
       </div>
 
-      {resumen.byDoor.length > 0 && (
+      {(resumen.byDoorDetail ?? resumen.byDoor).length > 0 && (
         <div>
           <h2 className="mb-1 font-bold text-muted-foreground">Por puerta</h2>
           <ul className="divide-y divide-border rounded-lg border border-border">
-            {resumen.byDoor.map((d) => (
+            {(resumen.byDoorDetail ?? resumen.byDoor).map((d) => (
               <li key={d.doorId ?? d.label} className="flex justify-between px-2.5 py-1.5">
                 <span className="font-semibold">{d.doorName ?? d.label}</span>
                 <span className="tabular-nums text-muted-foreground">

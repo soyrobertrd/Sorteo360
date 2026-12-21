@@ -2330,7 +2330,7 @@ export class MockApiClient implements ApiClient {
       capacity: config?.capacity ?? null,
       opensAt: config?.opensAt ?? null,
       closesAt: config?.closesAt ?? null,
-      allowedAttendeeTypes: config?.allowedAttendeeTypes ?? null,
+      allowedTypes: config?.allowedTypes ?? null,
     }
     puertas.push(door)
     this.persistState()
@@ -2363,7 +2363,7 @@ export class MockApiClient implements ApiClient {
             capacity: config.capacity ?? null,
             opensAt: config.opensAt ?? null,
             closesAt: config.closesAt ?? null,
-            allowedAttendeeTypes: config.allowedAttendeeTypes ?? null,
+            allowedTypes: config.allowedTypes ?? null,
           }
         : {}),
     })
@@ -2672,9 +2672,24 @@ export class MockApiClient implements ApiClient {
     }
   }
 
+  private batchIdempotency = new Map<string, Map<string, BatchCheckInResponse['results'][number]>>()
+
   async batchCheckIn(eventId: string, body: BatchCheckInRequest): Promise<BatchCheckInResponse> {
+    let seen = this.batchIdempotency.get(eventId)
+    if (!seen) {
+      seen = new Map()
+      this.batchIdempotency.set(eventId, seen)
+    }
     const results: BatchCheckInResponse['results'] = []
     for (const item of body.items) {
+      if (item.idempotencyKey && seen.has(item.idempotencyKey)) {
+        const prev = seen.get(item.idempotencyKey)!
+        results.push({
+          ...prev,
+          status: 'duplicate',
+        })
+        continue
+      }
       const req: DoorCheckInRequest = {
         code: item.code ?? null,
         participantId: item.attendeeId ?? null,
@@ -2685,17 +2700,22 @@ export class MockApiClient implements ApiClient {
         item.action === 'out'
           ? await this.doorCheckOut(eventId, req)
           : await this.doorCheckIn(eventId, req)
-      results.push({
+      const mappedStatus: BatchCheckInResponse['results'][number]['status'] =
+        res.status === 'not_inside' || res.status === 'ambiguous' || res.status === 'not_registered'
+          ? 'invalid'
+          : res.status
+      const entry: BatchCheckInResponse['results'][number] = {
         idempotencyKey: item.idempotencyKey,
-        status:
-          res.status === 'not_inside'
-            ? 'invalid'
-            : (res.status as BatchCheckInResponse['results'][number]['status']),
+        status: mappedStatus,
         checkInId: res.checkInId,
         effectiveAt: item.actionAt,
         errorCode: null,
         detail: res.detail ?? null,
-      })
+      }
+      if (item.idempotencyKey) {
+        seen.set(item.idempotencyKey, entry)
+      }
+      results.push(entry)
     }
     return { results }
   }

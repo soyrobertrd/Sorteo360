@@ -396,6 +396,14 @@ export const peerMessagesApi = {
           PEER_MESSAGE_ERROR_CODES.PUBLIC_DISABLED,
         )
       }
+      if (body.recipientParticipantId === 'peer-self' || body.recipientParticipantId === participantCode) {
+        throw new ApiError(
+          peerMessageErrorLabel(PEER_MESSAGE_ERROR_CODES.SELF_NOT_ALLOWED)!,
+          400,
+          undefined,
+          PEER_MESSAGE_ERROR_CODES.SELF_NOT_ALLOWED,
+        )
+      }
       const recipient = MOCK_PEERS.find((p) => p.id === body.recipientParticipantId)
       if (!recipient) {
         throw new ApiError(
@@ -403,6 +411,15 @@ export const peerMessagesApi = {
           404,
           undefined,
           PEER_MESSAGE_ERROR_CODES.RECIPIENT_NOT_FOUND,
+        )
+      }
+      const trimmedBody = body.body.trim()
+      if (!trimmedBody || trimmedBody.length > cfg.maxLength) {
+        throw new ApiError(
+          `El mensaje debe tener entre 1 y ${cfg.maxLength} caracteres.`,
+          400,
+          undefined,
+          'PEER_MESSAGE_INVALID_LENGTH',
         )
       }
       const sentBySender = mockStore.messages.filter(
@@ -466,6 +483,7 @@ export const peerMessagesApi = {
         .filter(
           (m) =>
             m.eventId === eventId &&
+            m.recipientParticipantId === participantCode &&
             m.status !== 'rejected' &&
             (m.visibility === 'private' || m.status === 'approved'),
         )
