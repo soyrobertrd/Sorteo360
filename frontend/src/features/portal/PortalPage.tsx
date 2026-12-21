@@ -82,12 +82,12 @@ function ModuleCard({
       className={`group relative flex flex-col justify-between overflow-hidden p-5 lg:p-6 transition duration-200 hover:border-brand/40 hover:shadow-lg dark:hover:border-brand/40 ${comingSoon ? 'opacity-80' : ''}`}
     >
       {comingSoon && (
-        <span className="absolute top-3.5 right-3.5 rounded-md bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+        <span className="absolute top-3.5 right-3.5 rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
           Próximamente
         </span>
       )}
       {!comingSoon && badge && (
-        <span className="absolute top-3.5 right-3.5 rounded-md border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+        <span className="absolute top-3.5 right-3.5 rounded-md border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
           {badge}
         </span>
       )}
