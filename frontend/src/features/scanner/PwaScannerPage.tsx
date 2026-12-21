@@ -251,7 +251,7 @@ export function PwaScannerPage() {
               {branding.appName} Scanner
             </h1>
             {/* El nombre del evento siempre a la vista */}
-            <p className="text-[11px] font-semibold text-blue-700 truncate">
+            <p className="text-xs font-semibold text-blue-700 truncate">
               {evento ? evento.name : 'Sin evento elegido'}
             </p>
           </div>
@@ -261,7 +261,7 @@ export function PwaScannerPage() {
             <button
               type="button"
               onClick={() => setEligiendo(true)}
-              className="flex items-center gap-1 text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-xl cursor-pointer"
+              className="flex items-center gap-1 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-xl cursor-pointer"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Cambiar evento
@@ -273,7 +273,7 @@ export function PwaScannerPage() {
               onClick={handleInstallClick}
               title="Instalar App en tu dispositivo"
               aria-label="Instalar"
-              className="flex items-center gap-1 text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1.5 rounded-xl cursor-pointer"
+              className="flex items-center gap-1 text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-2 py-1.5 rounded-xl cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
             </button>
@@ -327,14 +327,14 @@ export function PwaScannerPage() {
 
             {reads.length > 1 && (
               <section className="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-xs">
-                <h2 className="text-[10px] font-bold text-slate-500 mb-1.5">
+                <h2 className="text-xs font-bold text-slate-500 mb-1.5">
                   Lecturas anteriores en este terminal
                 </h2>
                 <ul className="divide-y divide-slate-100">
                   {reads.slice(1).map((r) => {
                     const { title, subject } = describeRead(r.outcome)
                     return (
-                      <li key={r.id} className="py-1.5 flex items-center gap-2 text-[11px]">
+                      <li key={r.id} className="py-1.5 flex items-center gap-2 text-xs">
                         <span className="text-slate-400 tabular-nums shrink-0">
                           {formatTime(r.at)}
                         </span>
@@ -354,7 +354,7 @@ export function PwaScannerPage() {
       {evento && (
         <footer className="w-full max-w-md px-4 pt-2 space-y-2">
           {pendientesOffline > 0 && (
-            <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-900">
+            <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
               <span className="inline-flex items-center gap-1.5">
                 <WifiOff className="w-3.5 h-3.5" />
                 {pendientesOffline} sin conexión
@@ -380,7 +380,7 @@ export function PwaScannerPage() {
             <button
               type="button"
               onClick={() => setLista({ search: '' })}
-              className="text-[11px] text-blue-600 font-bold hover:underline cursor-pointer flex items-center gap-0.5"
+              className="text-xs text-blue-600 font-bold hover:underline cursor-pointer flex items-center gap-0.5"
             >
               Lista de la puerta <ChevronRight className="w-3 h-3" />
             </button>

@@ -44,7 +44,7 @@ export function EventPicker({
           <button
             type="button"
             onClick={onCancel}
-            className="text-[11px] font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+            className="text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
           >
             Volver
           </button>
@@ -72,7 +72,7 @@ export function EventPicker({
               >
                 <span className="min-w-0">
                   <span className="block text-sm font-bold text-slate-900">{ev.name}</span>
-                  <span className="block text-[11px] text-slate-500">
+                  <span className="block text-xs text-slate-500">
                     {formatDateRange(ev.startDate, ev.endDate)}
                     {ev.cities.length > 0 && ` • ${ev.cities.map((c) => c.name).join(', ')}`}
                   </span>

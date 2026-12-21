@@ -96,7 +96,7 @@ export function DoorListSheet({
                 type="button"
                 onClick={() => setFiltro(valor)}
                 aria-pressed={filtro === valor}
-                className={`text-[10px] font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                className={`text-xs font-bold px-2.5 py-1 rounded-lg transition cursor-pointer ${
                   filtro === valor
                     ? 'bg-brand-deep text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -131,11 +131,11 @@ export function DoorListSheet({
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-slate-900 truncate">{nombre}</p>
-                    <p className="text-[10px] text-slate-500 truncate">
+                    <p className="text-xs text-slate-500 truncate">
                       {fila.company ?? 'Sin empresa'} • {fila.reference}
                     </p>
                     {fila.checkedInAt && (
-                      <p className="text-[10px] text-emerald-700">
+                      <p className="text-xs text-emerald-700">
                         Ingresó {formatDateTime(fila.checkedInAt)}
                       </p>
                     )}
@@ -145,7 +145,7 @@ export function DoorListSheet({
                       type="button"
                       onClick={() => setDeshacer(fila)}
                       aria-label={`Deshacer el check-in de ${nombre}`}
-                      className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                      className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer"
                     >
                       <Undo2 className="w-3 h-3" />
                       Deshacer
@@ -158,7 +158,7 @@ export function DoorListSheet({
                         checkIn.mutate(fila.registrationId, { onSuccess: onCheckedIn })
                       }
                       aria-label={`Hacer check-in de ${nombre}`}
-                      className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
+                      className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60 cursor-pointer"
                     >
                       {enCurso && <Loader2 className="w-3 h-3 animate-spin" />}
                       Check-in
@@ -169,7 +169,7 @@ export function DoorListSheet({
             })
           )}
           {list.data && list.data.total > items.length && (
-            <p className="text-center text-[10px] text-slate-400 py-3">
+            <p className="text-center text-xs text-slate-400 py-3">
               Se muestran {items.length} de {list.data.total}. Afine la búsqueda para ver al resto.
             </p>
           )}

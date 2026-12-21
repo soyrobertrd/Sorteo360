@@ -53,7 +53,7 @@ function ReadCard({
           <button
             type="button"
             onClick={() => onOpenDoorList(search)}
-            className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 hover:underline cursor-pointer"
+            className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline cursor-pointer"
           >
             <Search className="w-3.5 h-3.5" />
             Buscar en la lista de la puerta
@@ -126,7 +126,7 @@ function PrizeDetail({ code, draw }: { code: string; draw: PrizeDrawLookupRespon
         lines: [`Ganador(a): ${draw.winnerName} • ${draw.winnerCompany ?? 'Particular'}`],
       }}
     >
-      <p className="font-mono text-[11px] text-slate-500">{code}</p>
+      <p className="font-mono text-xs text-slate-500">{code}</p>
       {draw.void ? (
         <p className="text-rose-800">
           El sorteo de este premio se declaró nulo el {formatDateTime(draw.void.voidedAt)} (
