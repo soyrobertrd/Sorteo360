@@ -27,6 +27,10 @@ Documentación de arquitectura, contratos HTTP, seguridad y operación para inco
 | :--- | :---: | :--- |
 | `X-Api-Key` | Sí | Clave de cuenta (`s360_<prefix>_<secret>`) creada en **Mi Cuenta → Claves de API** (`ADR-0038`). |
 | `X-Webhook-Signature` | Sí con clave de cuenta; opcional con la clave propia del evento (si viene, se firma con esa clave y se valida igual) | `t=<unix_epoch>,v1=<HMAC-SHA256-hex de "{t}.{rawBody}">`. Tolerancia: ±5 minutos. |
+
+Una firma válida sirve **una sola vez** por evento: repetir el mismo encabezado `X-Webhook-Signature` (también un reintento) responde 401. Firma de nuevo cada intento, con un `t` actual.
+
+La respuesta de importación trae `weakQrCodes`: cuántos `qrCode` enviados eran cortos (menos de 8 caracteres), repetitivos o solo dígitos (12 o menos). El código del pase es una credencial: omite `qrCode` y el servidor genera uno aleatorio, o envía uno largo y aleatorio.
 | `Idempotency-Key` | Recomendada | Clave única del evento origen (ej. UUID del escaneo o `checkin-{id}`). TTL: 48 h. |
 | `Content-Type` | Sí | `application/json` (máx. 1 MB por petición). |
 

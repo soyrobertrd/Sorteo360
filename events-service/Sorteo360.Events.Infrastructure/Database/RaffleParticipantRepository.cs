@@ -310,6 +310,7 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
             var imported = 0;
             var updated = 0;
             var rejected = new List<RaffleParticipantImportRejection>();
+            var weakQrCodes = 0;
             var rowNumber = 0;
 
             void RecordTickets(RaffleParticipantData row, int previous)
@@ -353,6 +354,8 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
                 var location = NormalizeNullable(raw.Location);
                 var phone = NormalizeNullable(raw.Phone);
                 var requestedQr = NormalizeNullable(raw.QrCode);
+                if (requestedQr is not null && QrCodeStrength.IsWeak(requestedQr))
+                    weakQrCodes++;
 
                 // Sin correo ni ID no hay cómo reconocer a la persona: la fila se informa y el lote sigue.
                 if (email is null && employeeCode is null)
@@ -555,7 +558,7 @@ public sealed partial class RaffleParticipantRepository : IRaffleParticipantRepo
                 .ToList();
 
             return Result.Success<RaffleParticipantImportResult, BaseError>(
-                new RaffleParticipantImportResult(imported, updated, domainList.Count, domainList, rejected));
+                new RaffleParticipantImportResult(imported, updated, domainList.Count, domainList, rejected, weakQrCodes));
         });
     }
 

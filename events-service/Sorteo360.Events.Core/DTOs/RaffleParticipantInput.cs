@@ -27,7 +27,8 @@ public sealed record RaffleParticipantImportResult(
     int Updated,
     int Total,
     IReadOnlyList<RaffleParticipant> Participants,
-    IReadOnlyList<RaffleParticipantImportRejection>? Rejected = null);
+    IReadOnlyList<RaffleParticipantImportRejection>? Rejected = null,
+    int WeakQrCodes = 0);
 
 /// <summary>
 /// Una fila que no se cargó, con su número (desde 1, en el orden del lote) y el motivo de máquina.
