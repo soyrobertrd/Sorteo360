@@ -57,6 +57,8 @@ public sealed class VendorEndpointsTests : IClassFixture<EventsApiDbFactory>
             portal.ShouldNotBeNull();
             portal.VendorName.ShouldBe("Sonido Caribe");
             portal.Editable.ShouldBeTrue();
+            // El enlace es la credencial: ni el navegador ni un proxy deben guardar la respuesta.
+            viewRes.Headers.CacheControl.ShouldNotBeNull().NoStore.ShouldBeTrue();
         }
 
         // 3. Portal guarda personal y envía para aprobación
