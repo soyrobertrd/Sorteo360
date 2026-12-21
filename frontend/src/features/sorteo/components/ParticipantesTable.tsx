@@ -1104,6 +1104,7 @@ export function ParticipantesTable({
 
       {/* Modal: Generador de Gafetes QR en PDF */}
       <BadgesGeneratorModal
+        eventId={eventId || undefined}
         eventoNombre={eventoNombre}
         fecha={evento?.startDate ? formatDate(evento.startDate) : ''}
         invitados={badgeInvitados}

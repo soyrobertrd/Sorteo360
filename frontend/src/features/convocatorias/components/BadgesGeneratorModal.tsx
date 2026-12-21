@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Download, ImagePlus, QrCode, Search, X } from 'lucide-react'
 import jsPDF from 'jspdf'
+import { api } from '@/api'
 import { getBrandPalette, hexToRgb } from '@/lib/branding'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -16,6 +17,8 @@ import {
 } from './gafetes'
 
 interface BadgesGeneratorModalProps {
+  /** ID del evento para descargar el PDF oficial con QR escaneable desde el backend (`badges.pdf`). */
+  eventId?: string
   eventoNombre: string
   invitados: Invitado[]
   isOpen: boolean
@@ -37,6 +40,7 @@ const PASOS = ['A quién', 'Diseño', 'Descargar']
 const MAX_PORTADA_BYTES = 5 * 1024 * 1024
 
 export function BadgesGeneratorModal({
+  eventId,
   eventoNombre,
   invitados,
   isOpen,
@@ -45,6 +49,7 @@ export function BadgesGeneratorModal({
   ubicacion = '',
 }: BadgesGeneratorModalProps) {
   const [generandoPdf, setGenerandoPdf] = useState(false)
+  const [descargandoOficial, setDescargandoOficial] = useState(false)
   const [opciones, setOpciones] = useState<OpcionesGafete>({
     ...OPCIONES_INICIALES,
     fecha,
@@ -90,6 +95,29 @@ export function BadgesGeneratorModal({
         .catch(() => toast.error('No se pudo leer la imagen.'))
     }
     lector.readAsDataURL(f)
+  }
+
+  const descargarOficial = async () => {
+    if (!eventId) return
+    setDescargandoOficial(true)
+    try {
+      const blob = await api.getRaffleBadgesPdf(eventId)
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `Gafetes_Oficial_${eventoNombre.replace(/\s+/g, '_')}.pdf`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+      toast.success('PDF oficial de gafetes descargado.')
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'No se pudo descargar el PDF oficial desde el servidor.'
+      toast.error(msg)
+    } finally {
+      setDescargandoOficial(false)
+    }
   }
 
   const descargar = () => {
@@ -337,6 +365,28 @@ export function BadgesGeneratorModal({
               {opciones.portada ? 'Con portada. ' : 'Sin portada. '}Revisa la vista previa y
               descarga el PDF.
             </p>
+            {eventId && (
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+                <p className="font-semibold text-slate-900 dark:text-white">
+                  PDF oficial del servidor (QR escaneable)
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Descarga todos los participantes del padrón directamente desde el backend (
+                  <code className="font-mono">badges.pdf</code>).
+                </p>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={descargandoOficial}
+                  onClick={() => void descargarOficial()}
+                  className="mt-2 gap-1.5 rounded-full"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {descargandoOficial ? 'Descargando PDF oficial…' : 'Descargar PDF oficial (backend)'}
+                </Button>
+              </div>
+            )}
           </section>
         )}
 

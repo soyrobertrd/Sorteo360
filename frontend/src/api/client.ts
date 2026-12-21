@@ -662,6 +662,8 @@ export interface ApiClient {
   ): Promise<RaffleParticipantItem>
   bulkRaffleCheckIn(eventId: string, checkedIn: boolean): Promise<void>
   removeRaffleParticipant(eventId: string, email: string): Promise<void>
+  /** Descarga el PDF de gafetes con QR escaneable generado por el backend (`badges.pdf`). */
+  getRaffleBadgesPdf(eventId: string): Promise<Blob>
 
   /** Plan vigente, uso actual, topes y funciones habilitadas (`GET /v1/account`). */
   getCurrentAccount(): Promise<AccountSummary>

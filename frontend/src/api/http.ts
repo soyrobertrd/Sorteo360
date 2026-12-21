@@ -1877,6 +1877,16 @@ export class HttpApiClient implements ApiClient {
     })
   }
 
+  async getRaffleBadgesPdf(eventId: string): Promise<Blob> {
+    const res = await fetchWithSession(
+      `/v1/events/${encodeURIComponent(eventId)}/raffle/participants/badges.pdf`,
+      undefined,
+      {},
+    )
+    if (!res.ok) throw await apiErrorFrom(res)
+    return res.blob()
+  }
+
   getCurrentAccount(): Promise<AccountSummary> {
     return request('/v1/account')
   }

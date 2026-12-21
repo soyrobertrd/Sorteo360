@@ -6637,6 +6637,17 @@ export class MockApiClient implements ApiClient {
     this.persistState()
   }
 
+  async getRaffleBadgesPdf(eventId: string): Promise<Blob> {
+    await this.delay()
+    void eventId
+    throw new ApiError(
+      'La descarga del PDF oficial de gafetes (badges.pdf) requiere conexión al backend.',
+      501,
+      undefined,
+      'MOCK_UNSUPPORTED',
+    )
+  }
+
   async removeRaffleParticipant(eventId: string, emailOrCode: string): Promise<void> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
