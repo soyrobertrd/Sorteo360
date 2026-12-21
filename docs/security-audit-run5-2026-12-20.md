@@ -46,5 +46,16 @@ completa del repo**; sigue el trabajo de las corridas 1 a 4.
   repetición; solo la clave de cuenta firma.
 - Cualquier `QrCode` que el cliente cargue vale como credencial de mensajes y de puerta: conviene
   avisarle que use códigos aleatorios.
-- Sin cubrir: Keycloak/realm y el envío de correos (plantillas).
-- Sin pruebas automáticas para el tope de intentos ni para `no-store` (requieren Docker).
+- Sin prueba automática para `no-store` (requiere Docker). El tope de intentos ya tiene prueba unitaria.
+- Los usuarios demo del realm (`admin` con `central_admin`, `supervisor`, `sorteo`) existen también en
+  producción con la clave de `DEMO_USER_PASSWORD`: cambiarla o deshabilitarlos tras el primer acceso.
+
+## Revisado sin hallazgos (segunda vuelta, 2026-12-20)
+
+- Realm `sorteo360`: `sslRequired=external`, sin registro libre, protección de fuerza bruta (5 fallos),
+  política de clave (10 caracteres y un dígito), cliente `sorteo360-app` público con PKCE S256 y sin
+  flujo implícito ni de contraseña, clientes de API sin flujos de usuario, secretos de servicio por
+  variable. En producción el compose reemplaza las redirecciones de desarrollo por el dominio y exige
+  `DEMO_USER_PASSWORD`.
+- Plantillas de correo: `SubstitutionEngine` (notificaciones y convocatorias) escapa cada valor en el
+  cuerpo HTML y quita saltos de línea del asunto; los enlaces los genera el servidor.

@@ -25,12 +25,12 @@ una tarea, moverla a `tareas-completadas.md`.
       `AccountId` en convocatorias: revisar cuánto cubre.
 - [ ] Seguridad: lo abierto de `docs/security-audit-2026-11.md` (npm audit, prueba de escala).
 - [ ] Seguridad (corrida 5, `docs/security-audit-run5-2026-12-20.md`): pasar el CSP de reporte a
-      bloqueo tras mirar la consola en el despliegue real; revisar el realm de Keycloak y las
-      plantillas de correo; clave de webhook por evento sin firma ni anti-repetición; prueba de
+      bloqueo tras mirar la consola en el despliegue real; cambiar o deshabilitar los usuarios demo
+      del realm en producción; clave de webhook por evento sin firma ni anti-repetición; prueba de
       `no-store` (pide Docker/Postgres); `exceljs` deja 5 avisos moderados (glob dentro de
       archiver; solo exporta en el navegador, donde no se usa).
-- [ ] Rediseño: falta ver en pantalla la entrada con pase real en móvil y las listas de
-      Campañas/Invitados en modo oscuro con datos; Campañas/Invitados/Check-in siguen como tablas.
+- [ ] Rediseño: Campañas/Invitados/Check-in siguen como tablas (decisión: sus columnas de cifras y
+      las pruebas e2e dependen de las filas). Móvil y oscuro revisados el 2026-12-20.
 - [ ] Calidad: partir `api/mock/mockClient.ts` (6.500 líneas). Los 2 ciclos de importación que
       marcó ruflo son solo de tipos (sin efecto en ejecución).
 - [ ] Guion manual C3 (gafetes con celular, cola sin red, sorteo en dos pantallas, acta y correo).
