@@ -2,7 +2,7 @@
 
 Origen: corridas 5 y 6 (`docs/security-audit-run5-2026-12-20.md`, `docs/security-audit-run6-2026-12-21.md`)
 y la revisión de seguridad de la rama `development` (2026-12-21, sin hallazgos de confianza alta).
-Estado (2026-12-21): pasos 3, 5, 6, 7, 8, 9 y 10 implementados; el 4 se cierra por análisis; el 1, el 2 y el 11 siguen abiertos (ver al final). Al terminar cada paso, moverlo a `tareas-completadas.md`.
+Estado (2026-12-21): pasos 3, 5, 6, 7, 8, 9 y 10 implementados; el 4 se cierra por análisis; el 1 (consola del despliegue) y la prueba e2e del 11 siguen abiertos (ver al final). Al terminar cada paso, moverlo a `tareas-completadas.md`.
 
 Reglas de trabajo: un commit por paso, sin push, pruebas unitarias en cada cambio de servidor, y
 las de integración en CI con Docker (aquí no hay Postgres).
@@ -141,4 +141,4 @@ solicitud), nombre del repo, hosting, y las Fases 2 a 5 del producto.
 | 8 | Hecho | Opción (c): el destinatario reporta un mensaje privado, el organizador lo ve en "Reportados" con el remitente real, puede descartarlo o rechazarlo y bloquear al remitente (`PEER_MESSAGE_SENDER_BLOCKED`). Migración `AddPeerMessageReportedAt` |
 | 9 | Hecho | Job `integration` en CI (Testcontainers) y aserción de `no-store` en la prueba del portal del proveedor. Falta verlo correr en CI |
 | 10 | Hecho | `overrides` de `glob`, `uuid` y `unzipper`; `npm audit --omit=dev` queda en 0 |
-| 11 | No hecho | `MockApiClient` es una sola clase de 6.350 líneas con estado privado; partirla por dominio exige abrir sus campos privados y moverlos por mixins. Es un trabajo propio, con el e2e completo como red |
+| 11 | Hecho (falta e2e) | `mockClient.ts` bajó de 7.400 a ~440 líneas: la clase conserva el estado y 17 módulos de dominio (`src/api/mock/<dominio>.ts`, el mayor 800 líneas) aportan los métodos, montados en el prototipo con `Object.assign` y tipados por fusión clase/interfaz. Las constantes y ayudas van en `mockShared.ts`. Solo se movió código. `tsc`, lint, build y las 272 pruebas unitarias pasan; falta correr `npm run test:e2e` |
