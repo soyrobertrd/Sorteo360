@@ -97,5 +97,7 @@ export async function crearEvento(
   if (datos) await datos(dialogo)
   await dialogo.getByRole('button', { name: 'Siguiente' }).click()
   await dialogo.getByRole('button', { name: 'Crear evento' }).click()
+  // El diálogo sigue abierto mientras se crean las puertas: tocar algo antes cambia el asistente, no el evento.
+  await expect(dialogo).toBeHidden()
   await expect(page.getByRole('heading', { name: nombre })).toBeVisible()
 }
