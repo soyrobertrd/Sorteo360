@@ -1597,6 +1597,10 @@ namespace Sorteo360.Events.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("recipient_participant_id");
 
+                    b.Property<DateTimeOffset?>("ReportedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reported_at");
+
                     b.Property<Guid>("SenderParticipantId")
                         .HasColumnType("uuid")
                         .HasColumnName("sender_participant_id");

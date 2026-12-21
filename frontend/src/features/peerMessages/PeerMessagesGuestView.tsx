@@ -10,7 +10,9 @@ import {
   UserCheck,
   X,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { Badge } from '@/components/ui/Badge'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Button } from '@/components/ui/Button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/Card'
 import { ErrorNote, Spinner } from '@/components/ui/Feedback'
@@ -71,6 +73,7 @@ export function PeerMessagesGuestView({
   // Estado de bandejas (para ti / muro)
   const [activeTab, setActiveTab] = useState<'inbox' | 'wall'>('inbox')
   const [inbox, setInbox] = useState<PeerInboxMessage[]>([])
+  const [reporting, setReporting] = useState<PeerInboxMessage | null>(null)
   const [wall, setWall] = useState<PeerWallMessage[]>([])
   const [loadingFeed, setLoadingFeed] = useState(true)
   const [feedError, setFeedError] = useState<unknown>(null)
@@ -502,6 +505,15 @@ export function PeerMessagesGuestView({
                     <p className="text-sm leading-relaxed text-slate-800 dark:text-slate-100">
                       {msg.body}
                     </p>
+                    {msg.visibility === 'private' && (
+                      <button
+                        type="button"
+                        onClick={() => setReporting(msg)}
+                        className="mt-2 text-[11px] font-semibold text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
+                      >
+                        Reportar
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -549,6 +561,28 @@ export function PeerMessagesGuestView({
           )}
         </CardContent>
       </Card>
+
+      {reporting && (
+        <ConfirmDialog
+          title="Reportar este mensaje"
+          confirmLabel="Reportar"
+          destructive
+          onCancel={() => setReporting(null)}
+          onConfirm={() => {
+            const id = reporting.id
+            setReporting(null)
+            peerMessagesApi
+              .reportMessage(eventId, participantCode, id)
+              .then(() => toast.success('Reporte enviado al organizador.'))
+              .catch(() => toast.error('No se pudo enviar el reporte.'))
+          }}
+        >
+          <p>
+            El organizador del evento leerá este mensaje y quién lo envió, aunque fuera anónimo. Si
+            lo rechaza, esa persona no podrá enviar más mensajes en el evento.
+          </p>
+        </ConfirmDialog>
+      )}
     </div>
   )
 }

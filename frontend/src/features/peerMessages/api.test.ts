@@ -14,15 +14,34 @@ describe('peerMessagesApi (modo mock)', () => {
     resetPeerMessagesMockStore()
   })
 
-  it('busca compañeros solo con 2+ caracteres y sin exponer PII', async () => {
-    expect(await peerMessagesApi.searchPeers('demo-event', 'QR-1', 'a')).toEqual([])
+  it('busca compañeros solo con 3+ caracteres y sin exponer PII', async () => {
+    expect(await peerMessagesApi.searchPeers('demo-event', 'QR-1', 'an')).toEqual([])
 
-    const res = await peerMessagesApi.searchPeers('demo-event', 'QR-1', 'an')
+    const res = await peerMessagesApi.searchPeers('demo-event', 'QR-1', 'ana')
     expect(res.length).toBeGreaterThan(0)
     expect(res[0]).toHaveProperty('id')
     expect(res[0]).toHaveProperty('fullName')
     expect(res[0]).not.toHaveProperty('email')
     expect(res[0]).not.toHaveProperty('phone')
+  })
+
+  it('un mensaje privado reportado llega a la cola de reportados con su remitente', async () => {
+    const sent = await peerMessagesApi.sendMessage('demo-event', 'QR-SENDER', {
+      recipientParticipantId: 'p-1',
+      body: 'Mensaje privado',
+      visibility: 'private',
+      isAnonymous: true,
+    })
+
+    await peerMessagesApi.reportMessage('demo-event', 'QR-1', sent.id)
+    const reported = await peerMessagesApi.listModerationMessages('demo-event', {
+      status: 'reported',
+    })
+    expect(reported.items.map((m) => m.id)).toContain(sent.id)
+
+    await peerMessagesApi.moderateMessage('demo-event', sent.id, 'approve')
+    const after = await peerMessagesApi.listModerationMessages('demo-event', { status: 'reported' })
+    expect(after.items.map((m) => m.id)).not.toContain(sent.id)
   })
 
   it('aplica reglas de moderación según visibilityMode y permite aprobar/fijar', async () => {

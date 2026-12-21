@@ -103,6 +103,7 @@ export const PEER_MESSAGE_ERROR_CODES = {
   LIMIT_REACHED: 'PEER_MESSAGE_LIMIT_REACHED',
   COOLDOWN: 'PEER_MESSAGE_COOLDOWN',
   ANONYMOUS_DISABLED: 'PEER_MESSAGE_ANONYMOUS_DISABLED',
+  SENDER_BLOCKED: 'PEER_MESSAGE_SENDER_BLOCKED',
 } as const
 
 export function peerMessageErrorLabel(
@@ -128,6 +129,8 @@ export function peerMessageErrorLabel(
     }
     case PEER_MESSAGE_ERROR_CODES.ANONYMOUS_DISABLED:
       return 'El envío anónimo no está permitido en este evento.'
+    case PEER_MESSAGE_ERROR_CODES.SENDER_BLOCKED:
+      return 'El organizador bloqueó tus mensajes en este evento.'
     default:
       return undefined
   }
@@ -222,6 +225,8 @@ interface MockStoredMessage extends PeerModerationMessage {
   eventId: string
   senderCode: string
   recipientParticipantId: string
+  /** Cuándo el destinatario reportó este mensaje privado (solo en el mock). */
+  reportedAt?: string | null
 }
 
 const MOCK_PEERS: PeerRecipientOption[] = [
@@ -459,7 +464,10 @@ export const peerMessagesApi = {
       }
       return mockStore.messages
         .filter(
-          (m) => m.eventId === eventId && (m.visibility === 'private' || m.status === 'approved'),
+          (m) =>
+            m.eventId === eventId &&
+            m.status !== 'rejected' &&
+            (m.visibility === 'private' || m.status === 'approved'),
         )
         .map((m) => ({
           id: m.id,
@@ -476,6 +484,24 @@ export const peerMessagesApi = {
     return publicRequest<PeerInboxMessage[]>(
       `/v1/public/events/${encodeURIComponent(eventId)}/peer-messages/inbox`,
       participantCode,
+    )
+  },
+
+  async reportMessage(eventId: string, participantCode: string, messageId: string): Promise<void> {
+    if (isMock()) {
+      const message = mockStore.messages.find(
+        (m) => m.eventId === eventId && m.id === messageId && m.visibility === 'private',
+      )
+      if (!message)
+        throw new ApiError('El mensaje no existe.', 404, undefined, 'PEER_MESSAGE_NOT_FOUND')
+      message.reportedAt ??= new Date().toISOString()
+      return
+    }
+
+    await publicRequest<void>(
+      `/v1/public/events/${encodeURIComponent(eventId)}/peer-messages/${encodeURIComponent(messageId)}/report`,
+      participantCode,
+      { method: 'POST' },
     )
   },
 
@@ -549,16 +575,34 @@ export const peerMessagesApi = {
 
   async listModerationMessages(
     eventId: string,
-    params: { status?: PeerMessageStatus | 'all'; page?: number; pageSize?: number } = {},
+    params: {
+      status?: PeerMessageStatus | 'reported' | 'all'
+      page?: number
+      pageSize?: number
+    } = {},
   ): Promise<PagedPeerMessages> {
     const page = params.page ?? 1
     const pageSize = params.pageSize ?? 30
     const statusParam = params.status && params.status !== 'all' ? params.status : undefined
 
     if (isMock()) {
-      const filtered = mockStore.messages.filter(
-        (m) => m.eventId === eventId && (!statusParam || m.status === statusParam),
-      )
+      const filtered =
+        statusParam === 'reported'
+          ? mockStore.messages
+              .filter(
+                (m) =>
+                  m.eventId === eventId &&
+                  m.visibility === 'private' &&
+                  m.reportedAt &&
+                  m.status === 'approved',
+              )
+              .map((m) => ({ ...m, senderName: m.senderName, isAnonymous: false }))
+          : mockStore.messages.filter(
+              (m) =>
+                m.eventId === eventId &&
+                m.visibility === 'public' &&
+                (!statusParam || m.status === statusParam),
+            )
       const start = (page - 1) * pageSize
       return {
         items: filtered.slice(start, start + pageSize),
@@ -593,6 +637,8 @@ export const peerMessagesApi = {
         ...current,
         status:
           decision === 'approve' ? 'approved' : decision === 'reject' ? 'rejected' : current.status,
+        // Aprobar uno reportado es descartar el reporte.
+        reportedAt: decision === 'approve' ? null : current.reportedAt,
         pinned: decision === 'pin' ? true : decision === 'unpin' ? false : current.pinned,
         moderatedAt: now,
       }

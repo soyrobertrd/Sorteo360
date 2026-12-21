@@ -47,10 +47,11 @@ const VISIBILITY_MODE_OPTIONS: {
   },
 ]
 
-const STATUS_TABS: { value: PeerMessageStatus | 'all'; label: string }[] = [
+const STATUS_TABS: { value: PeerMessageStatus | 'reported' | 'all'; label: string }[] = [
   { value: 'pending', label: 'Pendientes' },
   { value: 'approved', label: 'Aprobados' },
   { value: 'rejected', label: 'Rechazados' },
+  { value: 'reported', label: 'Reportados' },
   { value: 'all', label: 'Todos' },
 ]
 
@@ -75,7 +76,9 @@ export function PeerMessagesModerationPanel({
   const [configError, setConfigError] = useState<unknown>(null)
   const [configSaved, setConfigSaved] = useState(false)
 
-  const [statusFilter, setStatusFilter] = useState<PeerMessageStatus | 'all'>('pending')
+  const [statusFilter, setStatusFilter] = useState<PeerMessageStatus | 'reported' | 'all'>(
+    'pending',
+  )
   const [page, setPage] = useState(1)
   const pageSize = 20
   const [messages, setMessages] = useState<PeerModerationMessage[]>([])
@@ -312,7 +315,7 @@ export function PeerMessagesModerationPanel({
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                      {msg.status !== 'approved' && (
+                      {(msg.status !== 'approved' || statusFilter === 'reported') && (
                         <Button
                           type="button"
                           size="sm"
@@ -321,7 +324,7 @@ export function PeerMessagesModerationPanel({
                           className="gap-1"
                         >
                           <Check size={14} />
-                          Aprobar
+                          {statusFilter === 'reported' ? 'Descartar reporte' : 'Aprobar'}
                         </Button>
                       )}
 
@@ -335,7 +338,7 @@ export function PeerMessagesModerationPanel({
                           className="gap-1"
                         >
                           <X size={14} />
-                          Rechazar
+                          {statusFilter === 'reported' ? 'Rechazar y bloquear' : 'Rechazar'}
                         </Button>
                       )}
 

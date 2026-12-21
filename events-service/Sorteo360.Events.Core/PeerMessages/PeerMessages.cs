@@ -80,6 +80,9 @@ public static partial class PeerMessageRules
     public static readonly BaseError MessageNotFound =
         new("El mensaje no existe.", "PEER_MESSAGE_NOT_FOUND", ErrorKind.NotFound);
 
+    public static readonly BaseError SenderBlocked =
+        new("El organizador bloqueó tus mensajes en este evento.", "PEER_MESSAGE_SENDER_BLOCKED", ErrorKind.Forbidden);
+
     public static readonly BaseError LimitReached =
         new("Alcanzaste el límite de mensajes del evento.", "PEER_MESSAGE_LIMIT_REACHED", ErrorKind.TooManyRequests);
 
@@ -148,6 +151,9 @@ public interface IPeerMessageRepository
     Task<Result<SentPeerMessage, BaseError>> SendAsync(
         Guid accountId, PeerMessageConfig config, Guid senderId, Guid recipientId,
         string body, string visibility, bool isAnonymous, CancellationToken ct);
+
+    /// <summary>El destinatario reporta un mensaje privado que recibió. Falso si no es suyo o no existe.</summary>
+    Task<bool> ReportAsync(Guid eventId, Guid participantId, Guid messageId, CancellationToken ct);
 
     Task<IReadOnlyList<PeerInboxMessage>> InboxAsync(Guid eventId, Guid participantId, CancellationToken ct);
 

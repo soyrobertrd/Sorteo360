@@ -31,6 +31,8 @@ internal sealed class PeerMessageData
     public bool Pinned { get; set; }
     public Guid? ModeratedById { get; set; }
     public DateTimeOffset? ModeratedAt { get; set; }
+    /// <summary>Cuándo el destinatario reportó este mensaje privado; lo ve el organizador.</summary>
+    public DateTimeOffset? ReportedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }
 
@@ -78,6 +80,7 @@ internal sealed class PeerMessageConfiguration : IEntityTypeConfiguration<PeerMe
         builder.Property(m => m.Pinned).HasColumnName("pinned");
         builder.Property(m => m.ModeratedById).HasColumnName("moderated_by_id");
         builder.Property(m => m.ModeratedAt).HasColumnName("moderated_at");
+        builder.Property(m => m.ReportedAt).HasColumnName("reported_at");
         builder.Property(m => m.CreatedAt).HasColumnName("created_at").IsRequired();
         builder.HasOne<EventData>().WithMany().HasForeignKey(m => m.EventId)
             .HasConstraintName("fk_peer_message_event").OnDelete(DeleteBehavior.Cascade);

@@ -78,6 +78,9 @@ public sealed class PeerMessageRepository(EventsDbContext context, TimeProvider 
 
         var sent = context.PeerMessages.IgnoreQueryFilters()
             .Where(m => m.EventId == config.EventId && m.SenderParticipantId == senderId);
+        // Un mensaje reportado y rechazado por el organizador corta los envíos de esa persona en el evento.
+        if (await sent.AnyAsync(m => m.ReportedAt != null && m.Status == PeerMessageStatus.Rejected, ct))
+            return PeerMessageRules.SenderBlocked;
         if (await sent.CountAsync(ct) >= config.MaxMessagesPerSender)
             return PeerMessageRules.LimitReached;
 
@@ -103,6 +106,19 @@ public sealed class PeerMessageRepository(EventsDbContext context, TimeProvider 
         await context.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return new SentPeerMessage(row.Id, row.Status, row.Visibility, row.CreatedAt);
+    }
+
+    public async Task<bool> ReportAsync(Guid eventId, Guid participantId, Guid messageId, CancellationToken ct)
+    {
+        var row = await context.PeerMessages.IgnoreQueryFilters().FirstOrDefaultAsync(
+            m => m.Id == messageId && m.EventId == eventId && m.RecipientParticipantId == participantId
+                && m.Visibility == PeerMessageVisibility.Private && m.Status == PeerMessageStatus.Approved, ct);
+        if (row is null)
+            return false;
+
+        row.ReportedAt ??= clock.GetUtcNow();
+        await context.SaveChangesAsync(ct);
+        return true;
     }
 
     public async Task<IReadOnlyList<PeerInboxMessage>> InboxAsync(Guid eventId, Guid participantId, CancellationToken ct)
@@ -132,27 +148,37 @@ public sealed class PeerMessageRepository(EventsDbContext context, TimeProvider 
 
     public async Task<PeerModerationPage> ListPublicAsync(Guid eventId, string? status, int page, int pageSize, CancellationToken ct)
     {
-        // Los privados no se listan: solo los lee su destinatario.
-        var messages = context.PeerMessages.Where(m => m.EventId == eventId && m.Visibility == PeerMessageVisibility.Public);
-        if (!string.IsNullOrEmpty(status))
+        // Los privados no se listan: solo los lee su destinatario, salvo los que él reportó.
+        var reported = status == ReportedFilter;
+        var messages = reported
+            ? context.PeerMessages.Where(m => m.EventId == eventId && m.Visibility == PeerMessageVisibility.Private
+                && m.ReportedAt != null && m.Status == PeerMessageStatus.Approved)
+            : context.PeerMessages.Where(m => m.EventId == eventId && m.Visibility == PeerMessageVisibility.Public);
+        if (!reported && !string.IsNullOrEmpty(status))
             messages = messages.Where(m => m.Status == status);
         var total = await messages.CountAsync(ct);
         var rows = await Join(messages.OrderByDescending(m => m.CreatedAt).Skip((page - 1) * pageSize).Take(pageSize))
             .ToListAsync(ct);
         return new PeerModerationPage(
-            rows.OrderByDescending(r => r.Message.CreatedAt).Select(ToModeration).ToList(), total, page, pageSize);
+            rows.OrderByDescending(r => r.Message.CreatedAt).Select(r => ToModeration(r, revealSender: reported)).ToList(),
+            total, page, pageSize);
     }
 
     public async Task<PeerModerationMessage?> ModerateAsync(Guid eventId, Guid messageId, Guid userId, string decision, CancellationToken ct)
     {
         var row = await context.PeerMessages.FirstOrDefaultAsync(
-            m => m.Id == messageId && m.EventId == eventId && m.Visibility == PeerMessageVisibility.Public, ct);
+            m => m.Id == messageId && m.EventId == eventId
+                && (m.Visibility == PeerMessageVisibility.Public || m.ReportedAt != null), ct);
         if (row is null)
             return null;
 
         switch (decision)
         {
-            case "approve": row.Status = PeerMessageStatus.Approved; break;
+            case "approve":
+                row.Status = PeerMessageStatus.Approved;
+                // Aprobar uno reportado es descartar el reporte: deja de estar en la cola.
+                row.ReportedAt = null;
+                break;
             case "reject": row.Status = PeerMessageStatus.Rejected; break;
             case "pin": row.Pinned = true; break;
             case "unpin": row.Pinned = false; break;
@@ -160,8 +186,11 @@ public sealed class PeerMessageRepository(EventsDbContext context, TimeProvider 
         row.ModeratedById = userId;
         row.ModeratedAt = clock.GetUtcNow();
         await context.SaveChangesAsync(ct);
-        return ToModeration(await Join(context.PeerMessages.Where(m => m.Id == messageId)).FirstAsync(ct));
+        return ToModeration(await Join(context.PeerMessages.Where(m => m.Id == messageId)).FirstAsync(ct), revealSender: row.Visibility == PeerMessageVisibility.Private);
     }
+
+    /// <summary>Valor de `status` que pide la cola de mensajes privados reportados.</summary>
+    public const string ReportedFilter = "reported";
 
     private sealed class Row
     {
@@ -179,8 +208,9 @@ public sealed class PeerMessageRepository(EventsDbContext context, TimeProvider 
 
     private static string Sender(Row r) => r.Message.IsAnonymous ? PeerMessageRules.AnonymousName : r.SenderName;
 
-    private static PeerModerationMessage ToModeration(Row r) => new(
-        r.Message.Id, Sender(r), r.RecipientName, r.RecipientArea, r.Message.Body, r.Message.IsAnonymous,
+    /// <summary>Un reporte trae quién lo envió aunque fuera anónimo: sin eso el organizador no puede actuar.</summary>
+    private static PeerModerationMessage ToModeration(Row r, bool revealSender = false) => new(
+        r.Message.Id, revealSender ? r.SenderName : Sender(r), r.RecipientName, r.RecipientArea, r.Message.Body, r.Message.IsAnonymous,
         r.Message.Visibility, r.Message.Status, r.Message.Pinned, r.Message.CreatedAt, r.Message.ModeratedAt);
 
     private static PeerMessageConfig ToConfig(PeerMessageConfigData c) => new(

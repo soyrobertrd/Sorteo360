@@ -63,6 +63,7 @@ public sealed class AnonymousRoutesTests : IClassFixture<EventsApiFactory>
             "v{version:apiVersion}/public/events/{eventId:guid}/peer-messages/options",
             "v{version:apiVersion}/public/events/{eventId:guid}/peer-messages/peers",
             "v{version:apiVersion}/public/events/{eventId:guid}/peer-messages/wall",
+            "v{version:apiVersion}/public/events/{eventId:guid}/peer-messages/{messageId:guid}/report",
             "v{version:apiVersion}/public/events/{eventId:guid}/pickem/fixtures",
             "v{version:apiVersion}/public/events/{eventId:guid}/pickem/predict",
             "v{version:apiVersion}/public/events/{eventId:guid}/promo-pins/redeem",

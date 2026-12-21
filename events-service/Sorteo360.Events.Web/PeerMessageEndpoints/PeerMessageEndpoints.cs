@@ -54,6 +54,8 @@ public sealed class PeerMessageEndpoints : IEndpoint
             .Produces<IReadOnlyList<PeerRecipient>>();
         guest.MapPost("", Send).WithSummary("Deja un mensaje a un compañero.")
             .Produces<SentPeerMessage>(StatusCodes.Status201Created);
+        guest.MapPost("{messageId:guid}/report", Report).WithSummary("Reporta un mensaje privado recibido.")
+            .Produces(StatusCodes.Status204NoContent);
         guest.MapGet("inbox", Inbox).WithSummary("Mensajes recibidos por el dueño del pase.")
             .Produces<IReadOnlyList<PeerInboxMessage>>();
         guest.MapGet("wall", GuestWall).WithSummary("Muro público aprobado, para el pase.")
@@ -72,7 +74,7 @@ public sealed class PeerMessageEndpoints : IEndpoint
         console.MapPut("config", SaveConfig).RequireAuthorization(AuthorizationPolicies.EventsWrite)
             .WithSummary("Guarda la configuración de mensajes del evento.").Produces<PeerMessageConfig>();
         console.MapGet("", List).RequireAuthorization(AuthorizationPolicies.RafflesWrite)
-            .WithSummary("Bandeja de moderación de los mensajes públicos.").Produces<PeerModerationPage>();
+            .WithSummary("Bandeja de moderación: mensajes públicos, o los privados reportados con `status=reported`.").Produces<PeerModerationPage>();
         console.MapPost("{messageId:guid}/moderate", Moderate).RequireAuthorization(AuthorizationPolicies.RafflesWrite)
             .WithSummary("Aprueba, rechaza o fija un mensaje público.").Produces<PeerModerationMessage>();
         console.MapGet("wall", ProjectorWall).RequireAuthorization(AuthorizationPolicies.RafflesDraw)
@@ -176,6 +178,18 @@ public sealed class PeerMessageEndpoints : IEndpoint
             guest.AccountId, guest.Config, guest.ParticipantId, request.RecipientParticipantId,
             request.Body!, request.Visibility!, request.IsAnonymous, ct);
         return sent.IsSuccess ? Results.Json(sent.Value, statusCode: StatusCodes.Status201Created) : sent.Error.ToProblem();
+    }
+
+    private static async Task<IResult> Report(
+        Guid eventId, Guid messageId, HttpContext http, IPeerMessageRepository repo,
+        IFeatureSwitchRepository switches, IModalityStateStore store, CancellationToken ct)
+    {
+        var (guest, problem) = await EnterAsync(http, eventId, repo, switches, store, ct);
+        if (guest is null)
+            return problem!;
+        return await repo.ReportAsync(eventId, guest.ParticipantId, messageId, ct)
+            ? Results.NoContent()
+            : PeerMessageRules.MessageNotFound.ToProblem();
     }
 
     private static async Task<IResult> Inbox(
