@@ -97,6 +97,10 @@ namespace Sorteo360.Notifications.Infrastructure.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("language");
 
+                    b.Property<DateTimeOffset?>("ScheduledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_at");
+
                     b.Property<string>("Subject")
                         .IsRequired()
                         .HasColumnType("text")

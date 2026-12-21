@@ -47,6 +47,11 @@ public record SendNotificationRequest
     /// aleatoria, porque una clave que se regenera en el reintento no es una clave.
     /// </summary>
     public string? IdempotencyKey { get; init; }
+
+    /// <summary>
+    /// Fecha y hora programada opcional para drenar el lote. Si se omite o es null, el envío es inmediato.
+    /// </summary>
+    public DateTimeOffset? ScheduledAt { get; init; }
 }
 
 /// <summary>

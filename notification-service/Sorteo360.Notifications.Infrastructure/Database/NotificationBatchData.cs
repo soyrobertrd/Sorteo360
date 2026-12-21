@@ -22,4 +22,5 @@ internal sealed class NotificationBatchData
     public bool TrackingExpected { get; set; }
     public string? TraceId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset? ScheduledAt { get; set; }
 }

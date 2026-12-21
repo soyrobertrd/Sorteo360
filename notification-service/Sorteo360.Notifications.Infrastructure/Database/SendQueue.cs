@@ -34,17 +34,19 @@ public sealed class SendQueue : ISendQueue
     /// </summary>
     private static readonly TimeSpan ClaimLeaseDuration = TimeSpan.FromMinutes(2);
 
-    private const string ClaimSql = """
+    internal const string ClaimSql = """
         WITH claimed AS (
             UPDATE notifications.notification_recipient
             SET next_attempt_at = @leaseUntil
             WHERE id = (
                 SELECT r.id
                 FROM notifications.notification_recipient r
+                JOIN notifications.notification_batch b ON b.id = r.batch_id
                 WHERE r.delivery_status = @queued
                   AND (r.next_attempt_at IS NULL OR r.next_attempt_at <= @now)
+                  AND (b.scheduled_at IS NULL OR b.scheduled_at <= @now)
                 ORDER BY r.queued_at, r.id
-                FOR UPDATE SKIP LOCKED
+                FOR UPDATE OF r SKIP LOCKED
                 LIMIT 1
             )
             RETURNING id, email, name, attempt_count, queued_at, batch_id

@@ -137,7 +137,8 @@ public sealed class NotificationBatchRepository : INotificationBatchRepository
         BodySha256 = batch.BodySha256,
         TrackingExpected = batch.TrackingExpected,
         TraceId = batch.TraceId,
-        CreatedAt = batch.CreatedAt
+        CreatedAt = batch.CreatedAt,
+        ScheduledAt = batch.ScheduledAt
     };
 
     private static NotificationAboutData ToData(NotificationAbout about) => new()

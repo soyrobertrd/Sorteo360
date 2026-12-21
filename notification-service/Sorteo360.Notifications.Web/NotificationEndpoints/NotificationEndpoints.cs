@@ -187,7 +187,8 @@ public sealed class NotificationEndpoints : IEndpoint
                     EntityId: about.EntityId!))
                 .ToArray(),
             IdempotencyKey: request.IdempotencyKey!,
-            TraceId: TraceIdOf(httpContext));
+            TraceId: TraceIdOf(httpContext),
+            ScheduledAt: request.ScheduledAt);
 
         var result = await service.AcceptAsync(dto, cancellationToken);
 

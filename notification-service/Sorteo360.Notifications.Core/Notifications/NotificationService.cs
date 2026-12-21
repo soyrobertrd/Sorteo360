@@ -55,7 +55,8 @@ public sealed class NotificationService : INotificationService
             // consultarla: encender el webhook mañana no reescribe la historia de ayer.
             trackingExpected: _eventWebhook.Value.Enabled,
             traceId: dto.TraceId,
-            createdAt: now);
+            createdAt: now,
+            scheduledAt: dto.ScheduledAt);
 
         var about = dto.About
             .Select(entry => new NotificationAbout(

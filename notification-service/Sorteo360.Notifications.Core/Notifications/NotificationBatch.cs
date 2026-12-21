@@ -41,6 +41,14 @@ public sealed record NotificationBatch
     public string? TraceId { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
 
+    /// <summary>
+    /// Fecha y hora programada para iniciar el drenaje del lote. Si es null, el lote es inmediato.
+    /// </summary>
+    public DateTimeOffset? ScheduledAt { get; init; }
+
+    /// <summary>Indica si el lote está listo para drenarse en el instante indicado.</summary>
+    public bool IsDue(DateTimeOffset now) => ScheduledAt is null || ScheduledAt <= now;
+
     public NotificationBatch(
         Guid id,
         string type,
@@ -53,7 +61,8 @@ public sealed record NotificationBatch
         string bodySha256,
         bool trackingExpected,
         string? traceId,
-        DateTimeOffset createdAt)
+        DateTimeOffset createdAt,
+        DateTimeOffset? scheduledAt = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(type);
         ArgumentException.ThrowIfNullOrWhiteSpace(language);
@@ -75,5 +84,6 @@ public sealed record NotificationBatch
         TrackingExpected = trackingExpected;
         TraceId = traceId;
         CreatedAt = createdAt;
+        ScheduledAt = scheduledAt;
     }
 }

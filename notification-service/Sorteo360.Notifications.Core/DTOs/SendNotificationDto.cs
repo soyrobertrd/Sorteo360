@@ -15,6 +15,7 @@ namespace Sorteo360.Notifications.Core.DTOs;
 /// <param name="About">Las entidades de las que trata el envío.</param>
 /// <param name="IdempotencyKey">Clave acuñada por quien llama, derivada de una clave natural.</param>
 /// <param name="TraceId">Traza de la petición que lo aceptó, para poder seguirla entre servicios.</param>
+/// <param name="ScheduledAt">Hora programada opcional para drenar el lote; null significa envío inmediato.</param>
 public record SendNotificationDto(
     string Type,
     string Language,
@@ -26,7 +27,8 @@ public record SendNotificationDto(
     IReadOnlyList<NotificationRecipientDto> Recipients,
     IReadOnlyList<NotificationAboutDto> About,
     string IdempotencyKey,
-    string? TraceId);
+    string? TraceId,
+    DateTimeOffset? ScheduledAt = null);
 
 /// <summary>
 /// Una persona del envío. El servicio no puede distinguir una persona de dentro del MITUR de una

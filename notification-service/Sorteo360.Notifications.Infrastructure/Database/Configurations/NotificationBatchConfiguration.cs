@@ -67,6 +67,9 @@ internal sealed class NotificationBatchConfiguration : IEntityTypeConfiguration<
             .HasColumnName("created_at")
             .IsRequired();
 
+        builder.Property(b => b.ScheduledAt)
+            .HasColumnName("scheduled_at");
+
         // El índice único es el que resuelve la carrera entre dos peticiones idénticas: no hay
         // comprobación previa que pueda hacerlo, porque entre leer y escribir cabe la otra
         // petición. Quien pierde lo atrapa y vuelve a leer.
@@ -77,5 +80,9 @@ internal sealed class NotificationBatchConfiguration : IEntityTypeConfiguration<
         builder.HasIndex(b => b.CreatedAt, "ix_notification_batch_created_at");
 
         builder.HasIndex(b => b.Type, "ix_notification_batch_type");
+
+        // Índice parcial para lotes con programación futura/vencida.
+        builder.HasIndex(b => b.ScheduledAt, "ix_notification_batch_due")
+            .HasFilter("scheduled_at IS NOT NULL");
     }
 }
