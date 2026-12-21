@@ -298,7 +298,7 @@ export function AppShell() {
                   <X size={14} />
                 </button>
               ) : (
-                <kbd className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-[11px] font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
+                <kbd className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 font-sans text-xs font-medium text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400">
                   {esMac ? '⌘K' : 'Ctrl K'}
                 </kbd>
               )}

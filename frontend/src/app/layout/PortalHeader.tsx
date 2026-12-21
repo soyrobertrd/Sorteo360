@@ -58,7 +58,7 @@ export function PortalHeader() {
           <div className="hidden items-center sm:flex">
             <Badge
               variant="default"
-              className="bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+              className="bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
             >
               v1.0
             </Badge>
@@ -82,7 +82,7 @@ export function PortalHeader() {
 
               {showSwitch && (
                 <div className="absolute right-0 top-10 z-50 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-lg dark:border-slate-700 dark:bg-slate-800">
-                  <p className="mb-2 px-2 text-[11px] font-bold text-slate-400">
+                  <p className="mb-2 px-2 text-xs font-bold text-slate-400">
                     Seleccionar perfil para probar accesos:
                   </p>
                   <div className="space-y-1">
@@ -104,7 +104,7 @@ export function PortalHeader() {
                         >
                           <p className="font-semibold">{identity.nombre}</p>
                           <p
-                            className={`text-[10px] ${active ? 'text-blue-200' : 'text-slate-500'}`}
+                            className={`text-xs ${active ? 'text-blue-200' : 'text-slate-500'}`}
                           >
                             {identity.department}
                           </p>
@@ -121,7 +121,7 @@ export function PortalHeader() {
             <p className="font-sans text-xs font-semibold text-slate-900 dark:text-white">
               {userName}
             </p>
-            <p className="text-[11px] font-normal text-slate-500 dark:text-slate-400">{userDept}</p>
+            <p className="text-xs font-normal text-slate-500 dark:text-slate-400">{userDept}</p>
           </div>
 
           <Avatar className="h-9 w-9 border border-slate-200 dark:border-slate-700">
