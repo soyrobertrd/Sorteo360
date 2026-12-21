@@ -2672,10 +2672,7 @@ export class MockApiClient implements ApiClient {
     }
   }
 
-  async batchCheckIn(
-    eventId: string,
-    body: BatchCheckInRequest,
-  ): Promise<BatchCheckInResponse> {
+  async batchCheckIn(eventId: string, body: BatchCheckInRequest): Promise<BatchCheckInResponse> {
     const results: BatchCheckInResponse['results'] = []
     for (const item of body.items) {
       const req: DoorCheckInRequest = {
@@ -2739,7 +2736,10 @@ export class MockApiClient implements ApiClient {
   // shortcut: la biblioteca del mock vive en memoria y sus archivos como blob del navegador.
   private accountAssets: AccountAsset[] = []
   /** Plantilla de pantallas por cuenta (en el mock hay una sola cuenta de trabajo y las demás por id). */
-  private screenTemplates = new Map<string, { template: Record<string, unknown>; updatedAt: string }>()
+  private screenTemplates = new Map<
+    string,
+    { template: Record<string, unknown>; updatedAt: string }
+  >()
 
   private screenTemplateOf(accountId: string): ScreenTemplateResponse {
     const found = this.screenTemplates.get(accountId)
@@ -2838,7 +2838,8 @@ export class MockApiClient implements ApiClient {
     await this.delay()
     this.assertPlatformAdmin()
     const clean = key.trim().toLowerCase()
-    if (!isWellFormedSwitchKey(clean)) throw new ApiError('La clave del interruptor no es válida.', 400)
+    if (!isWellFormedSwitchKey(clean))
+      throw new ApiError('La clave del interruptor no es válida.', 400)
     const overrides = this.accountFeatureOverrides.get(accountId) ?? new Map<string, boolean>()
     overrides.set(clean, enabled)
     this.accountFeatureOverrides.set(accountId, overrides)
@@ -4833,7 +4834,12 @@ export class MockApiClient implements ApiClient {
       if (modo) {
         if (!hasta) throw rechazoDeCampo('EarlyBirdUntil', 'Indica la hora de corte.')
         if (!this.featureSwitches.some((r) => r.key === 'sorteo.early-bird' && r.enabled))
-          throw new ApiError('La regla de puntualidad todavía no está activada.', 403, undefined, 'FEATURE_DISABLED')
+          throw new ApiError(
+            'La regla de puntualidad todavía no está activada.',
+            403,
+            undefined,
+            'FEATURE_DISABLED',
+          )
       }
     }
     // Como el servicio: un premio por persona no se apaga.
@@ -6123,8 +6129,16 @@ export class MockApiClient implements ApiClient {
     const videoId = body.videoUrl.trim().slice(-11) || 'demo1234567'
     const sample = [
       { fullName: 'Ana Pérez (@anaperez)', employeeCode: `yt:${videoId}:1`, department: 'YouTube' },
-      { fullName: 'Luis Gómez (@luisgomez)', employeeCode: `yt:${videoId}:2`, department: 'YouTube' },
-      { fullName: 'María Cruz (@mariacruz)', employeeCode: `yt:${videoId}:3`, department: 'YouTube' },
+      {
+        fullName: 'Luis Gómez (@luisgomez)',
+        employeeCode: `yt:${videoId}:2`,
+        department: 'YouTube',
+      },
+      {
+        fullName: 'María Cruz (@mariacruz)',
+        employeeCode: `yt:${videoId}:3`,
+        department: 'YouTube',
+      },
     ]
     const imported = await this.importRaffleParticipants(eventId, {
       participants: sample,

@@ -260,10 +260,7 @@ export interface ApiClient {
   doorSummary(eventId: string): Promise<DoorSummary>
   doorArrivals(eventId: string): Promise<DoorArrivalsResponse>
   listDoorAssignments(eventId: string): Promise<DoorAssignment[]>
-  createDoorAssignment(
-    eventId: string,
-    body: CreateDoorAssignmentRequest,
-  ): Promise<DoorAssignment>
+  createDoorAssignment(eventId: string, body: CreateDoorAssignmentRequest): Promise<DoorAssignment>
   revokeDoorAssignment(eventId: string, assignmentId: string): Promise<void>
 
   // Conexiones con el sistema del cliente (events-service): consulta por código y lista por enlace.

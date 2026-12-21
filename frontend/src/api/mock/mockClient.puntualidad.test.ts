@@ -31,8 +31,7 @@ describe('MockApiClient, puntualidad', () => {
         toUpdateRaffleRequest(sorteo, { earlyBirdMode, earlyBirdUntil, requiresCheckIn: false }),
       )
     }
-    const enElBombo = async () =>
-      (await api.getRaffleAttendees(eventId)).attendees?.length ?? 0
+    const enElBombo = async () => (await api.getRaffleAttendees(eventId)).attendees?.length ?? 0
     const despues = new Date(Date.now() + 3_600_000).toISOString()
     const antes = new Date(Date.now() - 3_600_000).toISOString()
 

@@ -2,7 +2,7 @@
 
 Origen: corridas 5 y 6 (`docs/security-audit-run5-2026-12-20.md`, `docs/security-audit-run6-2026-12-21.md`)
 y la revisión de seguridad de la rama `development` (2026-12-21, sin hallazgos de confianza alta).
-Estado: **plan, sin implementar**. Al terminar cada paso, moverlo a `tareas-completadas.md`.
+Estado (2026-12-21): pasos 3, 5, 6, 7, 8, 9 y 10 implementados; el 4 se cierra por análisis; el 1, el 2 y el 11 siguen abiertos (ver al final). Al terminar cada paso, moverlo a `tareas-completadas.md`.
 
 Reglas de trabajo: un commit por paso, sin push, pruebas unitarias en cada cambio de servidor, y
 las de integración en CI con Docker (aquí no hay Postgres).
@@ -126,3 +126,19 @@ las de integración en CI con Docker (aquí no hay Postgres).
 
 SMTP y remitente (cuando salga con el dominio oficial), datos legales y abogado, precios (todo por
 solicitud), nombre del repo, hosting, y las Fases 2 a 5 del producto.
+
+## Estado de la implementación (2026-12-21)
+
+| # | Estado | Qué quedó |
+| --- | --- | --- |
+| 1 | Pendiente (lo hace Robert luego) | Usuarios demo del realm |
+| 2 | Parcial | Prueba que vigila que la política de nginx sea igual en los 3 lugares (`nginxCsp.test.ts`). El paso a bloqueo espera la consola del despliegue real |
+| 3 | Hecho | `WebhookReplayGuard`: una firma sirve una vez por evento (10 min); cada reintento se firma de nuevo |
+| 4 | Cerrado por análisis | La clave propia del evento no se muestra en ninguna pantalla ni API: solo existe en la base. La vía soportada es la clave de cuenta, que ya exige firma. La firma con la clave del evento sigue opcional y ahora sin repetición. Hacerla obligatoria obligaría a reescribir una prueba de integración sin poder correrla aquí |
+| 5 | Hecho | Búsqueda de compañeros desde 3 letras y tope de 60 búsquedas por pase cada 10 min |
+| 6 | Hecho (parcial) | La importación por API y webhook devuelve `weakQrCodes`. No hay opción de regenerar códigos: el padrón por archivo ya genera códigos aleatorios y el modal no envía `qrCode` |
+| 7 | Hecho (parcial) | Contador atómico (`AttemptLimiter`). Sigue en memoria: pasarlo a la base si hay más de una réplica |
+| 8 | Hecho | Opción (c): el destinatario reporta un mensaje privado, el organizador lo ve en "Reportados" con el remitente real, puede descartarlo o rechazarlo y bloquear al remitente (`PEER_MESSAGE_SENDER_BLOCKED`). Migración `AddPeerMessageReportedAt` |
+| 9 | Hecho | Job `integration` en CI (Testcontainers) y aserción de `no-store` en la prueba del portal del proveedor. Falta verlo correr en CI |
+| 10 | Hecho | `overrides` de `glob`, `uuid` y `unzipper`; `npm audit --omit=dev` queda en 0 |
+| 11 | No hecho | `MockApiClient` es una sola clase de 6.350 líneas con estado privado; partirla por dominio exige abrir sus campos privados y moverlos por mixins. Es un trabajo propio, con el e2e completo como red |

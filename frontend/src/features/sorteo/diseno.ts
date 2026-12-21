@@ -266,7 +266,9 @@ export function conTexto(
  * El diseño con que arranca un sorteo nuevo: la plantilla de la empresa, sin su pantalla a la
  * medida (esa se activa en cada sorteo) y sin lo que no sea objeto.
  */
-export function disenoDePlantilla(plantilla: Record<string, unknown> | null | undefined): DisenoPantalla {
+export function disenoDePlantilla(
+  plantilla: Record<string, unknown> | null | undefined,
+): DisenoPantalla {
   if (!plantilla) return {}
   const { pantallaPropia: _asignada, ...resto } = plantilla
   void _asignada

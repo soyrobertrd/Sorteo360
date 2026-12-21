@@ -44,7 +44,9 @@ export function PuntualidadCard({
           value={hora}
           disabled={!canEdit}
           onChange={(e) => setHora(e.target.value)}
-          onBlur={() => guardado !== 'off' && hora !== aLocal(sorteo.earlyBirdUntil) && guardar(guardado, hora)}
+          onBlur={() =>
+            guardado !== 'off' && hora !== aLocal(sorteo.earlyBirdUntil) && guardar(guardado, hora)
+          }
           className={CAMPO}
         />
       </label>

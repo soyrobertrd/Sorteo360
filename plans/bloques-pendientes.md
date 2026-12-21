@@ -20,7 +20,7 @@ una tarea, moverla a `tareas-completadas.md`.
 
 ### Código
 
-- [ ] Plan de los hallazgos de seguridad y calidad: `plans/plan-hallazgos-seguridad.md`.
+- [ ] Plan de los hallazgos de seguridad y calidad (`plans/plan-hallazgos-seguridad.md`): abiertos el paso 1 (usuarios demo), el 2 (CSP a bloqueo) y el 11 (partir `mockClient.ts`); ver CI del job `integration`.
 
 - [ ] Seguridad: lo abierto de `docs/security-audit-2026-11.md` (npm audit, prueba de escala).
 - [ ] Seguridad (corrida 5, `docs/security-audit-run5-2026-12-20.md`): pasar el CSP de reporte a

@@ -3,13 +3,7 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Field } from '@/components/ui/Field'
 import { Switch } from '@/components/ui/Switch'
-import {
-  conModulo,
-  conTexto,
-  moduloVisible,
-  PANTALLAS,
-  type DisenoPantalla,
-} from '../diseno'
+import { conModulo, conTexto, moduloVisible, PANTALLAS, type DisenoPantalla } from '../diseno'
 import { DisenoDeClienteSelector } from './DisenoDeClienteSelector'
 import type { PantallaPropia } from '../pantallasEmpresa/registro'
 
@@ -36,7 +30,11 @@ export function ModulosPantallaCard({
   /** Solo para el soporte de la plataforma: copia al sorteo el diseño de un cliente. */
   onAplicarCliente?: (displaySettings: Record<string, unknown>) => void
   /** La pantalla a la medida que la plataforma le asignó a la empresa, si tiene una. */
-  pantallaPropia?: { definicion: PantallaPropia; activa: boolean; onToggle: (activa: boolean) => void }
+  pantallaPropia?: {
+    definicion: PantallaPropia
+    activa: boolean
+    onToggle: (activa: boolean) => void
+  }
 }) {
   return (
     <Card className="space-y-4 border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-card">
@@ -49,14 +47,24 @@ export function ModulosPantallaCard({
 
       {onUsarPlantilla && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
-          <span>La plantilla de la empresa se copia al crear el sorteo; cambiarla después no lo mueve.</span>
-          <Button type="button" variant="outline" size="sm" disabled={!canEdit} onClick={onUsarPlantilla}>
+          <span>
+            La plantilla de la empresa se copia al crear el sorteo; cambiarla después no lo mueve.
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!canEdit}
+            onClick={onUsarPlantilla}
+          >
             Usar el diseño de la empresa
           </Button>
         </div>
       )}
 
-      {onAplicarCliente && <DisenoDeClienteSelector canEdit={canEdit} onAplicar={onAplicarCliente} />}
+      {onAplicarCliente && (
+        <DisenoDeClienteSelector canEdit={canEdit} onAplicar={onAplicarCliente} />
+      )}
 
       {pantallaPropia && (
         <Switch

@@ -68,13 +68,19 @@ function escaparIcs(texto?: string | null): string {
 
 function fechaUtcIcs(iso: string, horaPorDefecto: string): string {
   const fecha = iso.includes('T') ? new Date(iso) : new Date(`${iso}T${horaPorDefecto}-04:00`)
-  return fecha.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
+  return fecha
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z')
 }
 
 export function generarArchivoIcs(ev: EventoCalendarioIcs): string {
   const dtStart = fechaUtcIcs(ev.inicioIso, '09:00:00')
   const dtEnd = fechaUtcIcs(ev.finIso || ev.inicioIso, '18:00:00')
-  const dtStamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z')
+  const dtStamp = new Date()
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}Z$/, 'Z')
 
   const lineas = [
     'BEGIN:VCALENDAR',

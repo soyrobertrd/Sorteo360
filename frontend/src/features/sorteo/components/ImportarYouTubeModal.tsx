@@ -13,11 +13,7 @@ interface ImportarYouTubeModalProps {
   onImported: (result: ImportYouTubeCommentsResponse) => void
 }
 
-export function ImportarYouTubeModal({
-  eventId,
-  onClose,
-  onImported,
-}: ImportarYouTubeModalProps) {
+export function ImportarYouTubeModal({ eventId, onClose, onImported }: ImportarYouTubeModalProps) {
   const queryClient = useQueryClient()
   const [videoUrl, setVideoUrl] = useState('')
   const [keyword, setKeyword] = useState('')

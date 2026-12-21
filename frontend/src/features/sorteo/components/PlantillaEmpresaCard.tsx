@@ -20,7 +20,10 @@ export function PlantillaEmpresaCard() {
   const guardar = useSaveScreenTemplate()
   const canEdit = useCan(ROLES.rafflesWrite).allowed
   const diseno = disenoDePlantilla(data?.template)
-  const base = { displaySettings: diseno as Record<string, unknown>, visualStyle: 'ball_tombola' as const }
+  const base = {
+    displaySettings: diseno as Record<string, unknown>,
+    visualStyle: 'ball_tombola' as const,
+  }
   const aplicar = (cambio: DisenoPantalla) =>
     guardar.mutate(conDiseno(base, cambio), {
       onSuccess: () => toast.success('Plantilla de pantallas guardada.'),
@@ -35,7 +38,8 @@ export function PlantillaEmpresaCard() {
         <p className="text-xs text-slate-600 dark:text-slate-300">
           Lo que fijes aquí es el punto de partida de cada sorteo nuevo de tu empresa. Los sorteos
           ya creados conservan su propio diseño.
-          {data?.customScreen && ' Tu empresa tiene una pantalla a la medida: se activa en cada sorteo.'}
+          {data?.customScreen &&
+            ' Tu empresa tiene una pantalla a la medida: se activa en cada sorteo.'}
         </p>
         {guardar.error && <ErrorNote error={guardar.error} />}
       </Card>
@@ -43,11 +47,18 @@ export function PlantillaEmpresaCard() {
         sorteo={base}
         canEdit={canEdit && !guardar.isPending}
         title="Diseño de las pantallas"
-        onSave={(c) => c.displaySettings && guardar.mutate(c.displaySettings, {
-          onSuccess: () => toast.success('Plantilla de pantallas guardada.'),
-        })}
+        onSave={(c) =>
+          c.displaySettings &&
+          guardar.mutate(c.displaySettings, {
+            onSuccess: () => toast.success('Plantilla de pantallas guardada.'),
+          })
+        }
       />
-      <ModulosPantallaCard diseno={diseno} canEdit={canEdit && !guardar.isPending} onChange={aplicar} />
+      <ModulosPantallaCard
+        diseno={diseno}
+        canEdit={canEdit && !guardar.isPending}
+        onChange={aplicar}
+      />
     </div>
   )
 }

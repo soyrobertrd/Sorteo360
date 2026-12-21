@@ -135,7 +135,9 @@ export function TableroConsola({ eventId }: { eventId: string }) {
     principalSolo: ajustes.principalSolo,
     tipografia: diseno.tipografia ?? null,
     modulos: diseno.modulos,
-    pantallaPropia: diseno.usarPantallaPropia ? (diseno.pantallaPropia ?? plantilla?.customScreen ?? null) : null,
+    pantallaPropia: diseno.usarPantallaPropia
+      ? (diseno.pantallaPropia ?? plantilla?.customScreen ?? null)
+      : null,
     marcoUrl: diseno.marco?.url ?? null,
     formato: esFormatoAnimado(diseno.formato) ? diseno.formato : null,
     presenciaHasta: ajustes.presenciaEnPantalla ? presenciaHasta : null,

@@ -289,7 +289,10 @@ export async function vaciarColaLote(
 ): Promise<{ enviados: number; rechazados: string[]; pendientes: number }> {
   const maxIntentos = opciones?.maxIntentos ?? MAX_INTENTOS_CHECKIN
   const ahora = opciones?.ahora ?? (() => new Date())
-  const tamanoLote = Math.min(MAX_LOTE_CHECKIN, Math.max(1, opciones?.tamanoLote ?? MAX_LOTE_CHECKIN))
+  const tamanoLote = Math.min(
+    MAX_LOTE_CHECKIN,
+    Math.max(1, opciones?.tamanoLote ?? MAX_LOTE_CHECKIN),
+  )
   let cola = leerCola(eventId)
   let enviados = 0
   const rechazados: string[] = []

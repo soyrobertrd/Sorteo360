@@ -1705,7 +1705,8 @@ export type RaffleState = 'draft' | 'in_progress' | 'completed'
 export type RaffleGroupField = 'department' | 'location' | 'company'
 
 /** Cómo se muestra en pantalla. No existe `tombola`: el valor heredado se escribe `ball_tombola`. */
-export type RaffleVisualStyle = 'roulette' | 'ball_tombola' | 'sequential_names' | 'elimination' | 'mystery_boxes'
+export type RaffleVisualStyle =
+  'roulette' | 'ball_tombola' | 'sequential_names' | 'elimination' | 'mystery_boxes'
 
 /** Lo que impide arrancar. Solo en `draft`. */
 export type RaffleBlockingReason =
@@ -2268,15 +2269,7 @@ export interface ImportRaffleParticipantsRequest {
   replaceExisting?: boolean
   markCheckedIn?: boolean
   source?:
-    | 'excel'
-    | 'csv'
-    | 'txt'
-    | 'manual'
-    | 'api'
-    | 'webhook'
-    | 'door'
-    | 'invitation'
-    | 'youtube'
+    'excel' | 'csv' | 'txt' | 'manual' | 'api' | 'webhook' | 'door' | 'invitation' | 'youtube'
 }
 
 export interface RaffleParticipantItem {
@@ -2729,13 +2722,7 @@ export interface DoorCheckInRequest {
 /** Verde (`entered` / `exited`), ámbar (`already` / `not_inside`), rojo (`not_found`) o elegir (`ambiguous`). */
 export interface DoorCheckInResponse {
   status:
-    | 'entered'
-    | 'exited'
-    | 'already'
-    | 'not_inside'
-    | 'not_found'
-    | 'ambiguous'
-    | 'not_registered'
+    'entered' | 'exited' | 'already' | 'not_inside' | 'not_found' | 'ambiguous' | 'not_registered'
   person: DoorPerson | null
   checkInId: string | null
   candidates: DoorPerson[]
