@@ -119,6 +119,16 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<PeerMessageData> PeerMessages { get; set; } = null!;
 
+    internal DbSet<LoyaltyCampaignData> Campaigns { get; set; } = null!;
+
+    internal DbSet<CampaignBonusRuleData> CampaignBonusRules { get; set; } = null!;
+
+    internal DbSet<CampaignBinTypeData> CampaignBinTypes { get; set; } = null!;
+
+    internal DbSet<LoyaltyMovementData> LoyaltyMovements { get; set; } = null!;
+
+    internal DbSet<CampaignPrizeData> CampaignPrizes { get; set; } = null!;
+
     internal DbSet<PrizeWheelData> PrizeWheels { get; set; } = null!;
 
     internal DbSet<PrizeWheelSegmentData> PrizeWheelSegments { get; set; } = null!;
@@ -190,6 +200,21 @@ public sealed class EventsDbContext : DbContext
 
         modelBuilder.Entity<TeamShareLinkData>()
             .HasQueryFilter(l => l.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<LoyaltyCampaignData>()
+            .HasQueryFilter(c => c.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<CampaignBonusRuleData>()
+            .HasQueryFilter(r => r.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<CampaignBinTypeData>()
+            .HasQueryFilter(b => b.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<LoyaltyMovementData>()
+            .HasQueryFilter(m => m.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<CampaignPrizeData>()
+            .HasQueryFilter(p => p.AccountId == CurrentAccountId);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
