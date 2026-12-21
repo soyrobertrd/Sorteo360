@@ -3465,3 +3465,134 @@ export interface SellerRankItem {
   unitsSold: number
   ticketsEarned: number
 }
+
+// ---------- Fase 3.2: Turnos de personal (StaffShifts) ----------
+
+export interface StaffShiftTaskResponse {
+  id: string
+  eventId: string
+  shiftId: string
+  title: string
+  details: string | null
+  sortOrder: number
+  isCompleted: boolean
+  completedAt: string | null
+  completedByName: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface StaffShiftResponse {
+  id: string
+  eventId: string
+  doorId: string | null
+  roleTitle: string
+  locationLabel: string
+  assigneeUserId: string | null
+  assigneeName: string
+  assigneeContact: string | null
+  startsAt: string
+  endsAt: string
+  status: string
+  notes: string | null
+  createdById: string
+  createdAt: string
+  updatedAt: string
+  tasks: StaffShiftTaskResponse[]
+}
+
+export interface ListStaffShiftsParams {
+  doorId?: string
+  status?: string
+  activeAt?: string
+  mine?: boolean
+}
+
+export interface CreateStaffShiftTaskRequest {
+  title: string
+  details?: string | null
+  sortOrder?: number | null
+}
+
+export interface CreateStaffShiftRequest {
+  doorId?: string | null
+  roleTitle: string
+  locationLabel: string
+  assigneeUserId?: string | null
+  assigneeName: string
+  assigneeContact?: string | null
+  startsAt: string
+  endsAt: string
+  notes?: string | null
+  tasks?: CreateStaffShiftTaskRequest[] | null
+}
+
+export interface UpdateStaffShiftRequest {
+  updateDoorId?: boolean
+  doorId?: string | null
+  roleTitle?: string | null
+  locationLabel?: string | null
+  updateAssigneeUserId?: boolean
+  assigneeUserId?: string | null
+  assigneeName?: string | null
+  updateAssigneeContact?: boolean
+  assigneeContact?: string | null
+  startsAt?: string | null
+  endsAt?: string | null
+  status?: string | null
+  updateNotes?: boolean
+  notes?: string | null
+}
+
+export interface UpdateStaffShiftTaskRequest {
+  isCompleted?: boolean | null
+  title?: string | null
+  updateDetails?: boolean
+  details?: string | null
+  sortOrder?: number | null
+}
+
+// ---------- Fase 3.3: Enlaces de equipo con vencimiento (TeamShareLinks) ----------
+
+export interface TeamShareLinkResponse {
+  id: string
+  eventId: string
+  doorId: string | null
+  shiftId: string | null
+  label: string
+  scope: string
+  status: string
+  expiresAt: string
+  revokedAt: string | null
+  lastUsedAt: string | null
+  useCount: number
+  createdAt: string
+}
+
+export interface CreateTeamShareLinkResponse {
+  link: TeamShareLinkResponse
+  token: string
+  sharePath: string
+}
+
+export interface CreateTeamShareLinkRequest {
+  doorId?: string | null
+  shiftId?: string | null
+  label: string
+  scope: string
+  expiresAt?: string | null
+}
+
+export interface ResolveTeamShareLinkRequest {
+  token: string
+}
+
+export interface ResolveTeamShareLinkResponse {
+  linkId: string
+  eventId: string
+  doorId: string | null
+  shiftId: string | null
+  scope: string
+  label: string
+  expiresAt: string
+}

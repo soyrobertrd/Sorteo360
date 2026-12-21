@@ -166,6 +166,18 @@ import type {
   PrizeWheelPublicInfo,
   RegisterPrizeWheelPlayerRequest,
   RegisterPrizeWheelPlayerResponse,
+  StaffShiftResponse,
+  StaffShiftTaskResponse,
+  ListStaffShiftsParams,
+  CreateStaffShiftRequest,
+  CreateStaffShiftTaskRequest,
+  UpdateStaffShiftRequest,
+  UpdateStaffShiftTaskRequest,
+  TeamShareLinkResponse,
+  CreateTeamShareLinkRequest,
+  CreateTeamShareLinkResponse,
+  ResolveTeamShareLinkRequest,
+  ResolveTeamShareLinkResponse,
 } from './types'
 
 /**
@@ -748,6 +760,38 @@ export interface ApiClient {
     wheelId: string,
     onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
   ): () => void
+
+  // ---------- Fase 3.2: Turnos de personal (StaffShifts) ----------
+  listStaffShifts(eventId: string, params?: ListStaffShiftsParams): Promise<StaffShiftResponse[]>
+  createStaffShift(eventId: string, body: CreateStaffShiftRequest): Promise<StaffShiftResponse>
+  updateStaffShift(
+    eventId: string,
+    shiftId: string,
+    body: UpdateStaffShiftRequest,
+  ): Promise<StaffShiftResponse>
+  deleteStaffShift(eventId: string, shiftId: string): Promise<void>
+  addStaffShiftTask(
+    eventId: string,
+    shiftId: string,
+    body: CreateStaffShiftTaskRequest,
+  ): Promise<StaffShiftTaskResponse>
+  updateStaffShiftTask(
+    eventId: string,
+    shiftId: string,
+    taskId: string,
+    body: UpdateStaffShiftTaskRequest,
+    teamLinkToken?: string,
+  ): Promise<StaffShiftTaskResponse>
+  deleteStaffShiftTask(eventId: string, shiftId: string, taskId: string): Promise<void>
+
+  // ---------- Fase 3.3: Enlaces de equipo con vencimiento (TeamShareLinks) ----------
+  listTeamShareLinks(eventId: string): Promise<TeamShareLinkResponse[]>
+  createTeamShareLink(
+    eventId: string,
+    body: CreateTeamShareLinkRequest,
+  ): Promise<CreateTeamShareLinkResponse>
+  revokeTeamShareLink(eventId: string, linkId: string): Promise<TeamShareLinkResponse>
+  resolveTeamShareLink(body: ResolveTeamShareLinkRequest): Promise<ResolveTeamShareLinkResponse>
 }
 
 /** Error de negocio/HTTP normalizado para la UI (RFC 7807 en modo http). */

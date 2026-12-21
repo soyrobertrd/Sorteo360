@@ -169,6 +169,18 @@ import type {
   PrizeWheelPublicInfo,
   RegisterPrizeWheelPlayerRequest,
   RegisterPrizeWheelPlayerResponse,
+  StaffShiftResponse,
+  StaffShiftTaskResponse,
+  ListStaffShiftsParams,
+  CreateStaffShiftRequest,
+  CreateStaffShiftTaskRequest,
+  UpdateStaffShiftRequest,
+  UpdateStaffShiftTaskRequest,
+  TeamShareLinkResponse,
+  CreateTeamShareLinkRequest,
+  CreateTeamShareLinkResponse,
+  ResolveTeamShareLinkRequest,
+  ResolveTeamShareLinkResponse,
 } from './types'
 import type { FeatureSwitchResponse, SetFeatureSwitchRequest } from './types'
 
@@ -2170,5 +2182,116 @@ export class HttpApiClient implements ApiClient {
       `/v1/prize-wheels/${encodeURIComponent(wheelId)}/screen/stream`,
       onEvent,
     )
+  }
+
+  // ---------- Fase 3.2: Turnos de personal (StaffShifts) ----------
+
+  listStaffShifts(eventId: string, params?: ListStaffShiftsParams): Promise<StaffShiftResponse[]> {
+    return request(
+      `/v1/events/${encodeURIComponent(eventId)}/shifts${query({
+        doorId: params?.doorId,
+        status: params?.status,
+        activeAt: params?.activeAt,
+        mine: params?.mine,
+      })}`,
+    )
+  }
+
+  createStaffShift(eventId: string, body: CreateStaffShiftRequest): Promise<StaffShiftResponse> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/shifts`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  updateStaffShift(
+    eventId: string,
+    shiftId: string,
+    body: UpdateStaffShiftRequest,
+  ): Promise<StaffShiftResponse> {
+    return request(
+      `/v1/events/${encodeURIComponent(eventId)}/shifts/${encodeURIComponent(shiftId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      },
+    )
+  }
+
+  deleteStaffShift(eventId: string, shiftId: string): Promise<void> {
+    return request(
+      `/v1/events/${encodeURIComponent(eventId)}/shifts/${encodeURIComponent(shiftId)}`,
+      { method: 'DELETE' },
+    )
+  }
+
+  addStaffShiftTask(
+    eventId: string,
+    shiftId: string,
+    body: CreateStaffShiftTaskRequest,
+  ): Promise<StaffShiftTaskResponse> {
+    return request(
+      `/v1/events/${encodeURIComponent(eventId)}/shifts/${encodeURIComponent(shiftId)}/tasks`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    )
+  }
+
+  updateStaffShiftTask(
+    eventId: string,
+    shiftId: string,
+    taskId: string,
+    body: UpdateStaffShiftTaskRequest,
+    teamLinkToken?: string,
+  ): Promise<StaffShiftTaskResponse> {
+    const headers: Record<string, string> = {}
+    if (teamLinkToken) headers['X-Team-Link-Token'] = teamLinkToken
+    return request(
+      `/v1/events/${encodeURIComponent(eventId)}/shifts/${encodeURIComponent(shiftId)}/tasks/${encodeURIComponent(taskId)}`,
+      {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify(body),
+      },
+    )
+  }
+
+  deleteStaffShiftTask(eventId: string, shiftId: string, taskId: string): Promise<void> {
+    return request(
+      `/v1/events/${encodeURIComponent(eventId)}/shifts/${encodeURIComponent(shiftId)}/tasks/${encodeURIComponent(taskId)}`,
+      { method: 'DELETE' },
+    )
+  }
+
+  // ---------- Fase 3.3: Enlaces de equipo con vencimiento (TeamShareLinks) ----------
+
+  listTeamShareLinks(eventId: string): Promise<TeamShareLinkResponse[]> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/team-links`)
+  }
+
+  createTeamShareLink(
+    eventId: string,
+    body: CreateTeamShareLinkRequest,
+  ): Promise<CreateTeamShareLinkResponse> {
+    return request(`/v1/events/${encodeURIComponent(eventId)}/team-links`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  revokeTeamShareLink(eventId: string, linkId: string): Promise<TeamShareLinkResponse> {
+    return request(
+      `/v1/events/${encodeURIComponent(eventId)}/team-links/${encodeURIComponent(linkId)}/revoke`,
+      { method: 'POST' },
+    )
+  }
+
+  resolveTeamShareLink(body: ResolveTeamShareLinkRequest): Promise<ResolveTeamShareLinkResponse> {
+    return request('/v1/public/team-links/resolve', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
   }
 }
