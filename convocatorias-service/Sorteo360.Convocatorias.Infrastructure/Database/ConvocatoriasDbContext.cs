@@ -16,7 +16,7 @@ public sealed class ConvocatoriasDbContext : DbContext
 
     public Guid CurrentAccountId => _currentAccount?.AccountId ?? Guid.Empty;
 
-    public bool BypassAccountFilter => _currentAccount?.BypassAccountFilter ?? true;
+    public bool BypassAccountFilter => _currentAccount?.BypassAccountFilter ?? false;
     /// <summary>
     /// Esquema propio del servicio. Cada configuración de entidad lo nombra
     /// explícitamente —<c>ToTable("&lt;tabla&gt;", SchemaName)</c>—, igual que en los

@@ -36,9 +36,9 @@ public sealed class CurrentAccountAccessor(IHttpContextAccessor http) : ICurrent
         {
             var context = http.HttpContext;
             if (context is null)
-                return true;
+                return false;
             if (context.User.Identity?.IsAuthenticated != true)
-                return true;
+                return false;
             return context.User.IsInRole(AuthorizationPolicies.PlatformService);
         }
     }
