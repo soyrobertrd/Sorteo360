@@ -462,7 +462,7 @@ export function PeerMessagesModerationPanel({
                         <p className="text-xs font-bold text-slate-900 dark:text-white">
                           {opt.label}
                         </p>
-                        <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                        <p className="mt-1 text-xs leading-snug text-slate-500 dark:text-slate-400">
                           {opt.description}
                         </p>
                       </button>

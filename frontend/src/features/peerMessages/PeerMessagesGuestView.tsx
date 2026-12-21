@@ -496,7 +496,7 @@ export function PeerMessagesGuestView({
                           {msg.visibility === 'private' ? 'Privado' : 'Público'}
                         </Badge>
                         {msg.createdAt && (
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-xs text-slate-400">
                             {formatTime(msg.createdAt)}
                           </span>
                         )}
@@ -509,7 +509,7 @@ export function PeerMessagesGuestView({
                       <button
                         type="button"
                         onClick={() => setReporting(msg)}
-                        className="mt-2 text-[11px] font-semibold text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
+                        className="mt-2 text-xs font-semibold text-slate-500 underline-offset-2 hover:underline dark:text-slate-400"
                       >
                         Reportar
                       </button>
@@ -547,7 +547,7 @@ export function PeerMessagesGuestView({
                         </Badge>
                       )}
                     </div>
-                    <span className="text-[11px] text-slate-400">{formatTime(msg.createdAt)}</span>
+                    <span className="text-xs text-slate-400">{formatTime(msg.createdAt)}</span>
                   </div>
                   <p className="text-sm leading-relaxed text-slate-800 dark:text-slate-100">
                     {msg.body}
