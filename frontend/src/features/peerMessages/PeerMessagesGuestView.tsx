@@ -108,7 +108,7 @@ export function PeerMessagesGuestView({
   // Búsqueda de compañeros con debounce suave
   useEffect(() => {
     const trimmed = peerQuery.trim()
-    if (selectedPeer || trimmed.length < 2) {
+    if (selectedPeer || trimmed.length < 3) {
       setPeerResults([])
       setSearchingPeers(false)
       return
@@ -249,10 +249,10 @@ export function PeerMessagesGuestView({
                       type="text"
                       value={peerQuery}
                       onChange={(e) => setPeerQuery(e.target.value)}
-                      placeholder="Escribe al menos 2 letras de su nombre o área…"
+                      placeholder="Escribe al menos 3 letras de su nombre o área…"
                       className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                     />
-                    {(searchingPeers || peerResults.length > 0 || peerQuery.trim().length >= 2) && (
+                    {(searchingPeers || peerResults.length > 0 || peerQuery.trim().length >= 3) && (
                       <div className="mt-1.5 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
                         {searchingPeers ? (
                           <p className="px-3 py-2.5 text-xs text-slate-500">Buscando compañeros…</p>

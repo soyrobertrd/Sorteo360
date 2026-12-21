@@ -334,7 +334,7 @@ export const peerMessagesApi = {
     queryText: string,
   ): Promise<PeerRecipientOption[]> {
     const trimmed = queryText.trim()
-    if (trimmed.length < 2) return []
+    if (trimmed.length < 3) return []
 
     if (isMock()) {
       const cfg = getOrCreateMockConfig(eventId)

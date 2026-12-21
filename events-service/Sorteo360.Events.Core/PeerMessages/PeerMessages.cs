@@ -120,6 +120,9 @@ public static partial class PeerMessageRules
         return null;
     }
 
+    /// <summary>Letras mínimas para buscar a un compañero: con menos, el listado del padrón sale casi completo.</summary>
+    public const int MinSearchLength = 3;
+
     /// <summary>Todo lo que va al proyector se modera primero, sea cual sea el modo guardado (`public_wall` es legado).</summary>
     public static string InitialStatus(PeerMessageConfig config, string visibility) =>
         visibility == PeerMessageVisibility.Public ? PeerMessageStatus.Pending : PeerMessageStatus.Approved;

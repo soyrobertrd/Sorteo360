@@ -98,7 +98,7 @@ public sealed class PeerMessageEndpoints : IEndpoint
         // secuencial): se frenan los intentos fallidos por IP y evento para que no se pueda barrer.
         var cache = http.RequestServices.GetRequiredService<IMemoryCache>();
         var failKey = $"peer-pass-fail:{eventId}:{QuickRaffleLimits.ClientKey(http.Connection.RemoteIpAddress)}";
-        if (FailedCodeLimiter.IsBlocked(cache, failKey))
+        if (AttemptLimiter.IsBlocked(cache, failKey, AttemptLimiter.MaxFailedCodes))
             return (null, new BaseError("Demasiados intentos con un código que no existe. Espera unos minutos.",
                 "PEER_MESSAGES_TOO_MANY_ATTEMPTS", ErrorKind.TooManyRequests).ToProblem());
 
@@ -106,7 +106,7 @@ public sealed class PeerMessageEndpoints : IEndpoint
         var participantId = code.Length is 0 or > 100 ? null : await repo.FindParticipantAsync(eventId, code, ct);
         if (participantId is not { } id)
         {
-            FailedCodeLimiter.Register(cache, failKey);
+            AttemptLimiter.Register(cache, failKey);
             return (null, PeerMessageRules.ParticipantNotFound.ToProblem());
         }
         return (new Guest(info.AccountId, id, config, info.EndsAt), null);
@@ -142,9 +142,18 @@ public sealed class PeerMessageEndpoints : IEndpoint
         if (guest is null)
             return problem!;
         var query = q?.Trim() ?? string.Empty;
-        IReadOnlyList<PeerRecipient> found = query.Length is < 2 or > 80
-            ? []
-            : await repo.SearchAsync(eventId, guest.ParticipantId, query, ct);
+        if (query.Length is < PeerMessageRules.MinSearchLength or > 80)
+            return Results.Ok(Array.Empty<PeerRecipient>());
+
+        // Sin tope, un pase válido barrería el padrón con consultas de pocas letras.
+        var cache = http.RequestServices.GetRequiredService<IMemoryCache>();
+        var searchKey = $"peer-search:{guest.ParticipantId}";
+        if (AttemptLimiter.IsBlocked(cache, searchKey, AttemptLimiter.MaxSearches))
+            return new BaseError("Demasiadas búsquedas. Espera unos minutos.",
+                "PEER_MESSAGES_TOO_MANY_ATTEMPTS", ErrorKind.TooManyRequests).ToProblem();
+        AttemptLimiter.Register(cache, searchKey);
+
+        var found = await repo.SearchAsync(eventId, guest.ParticipantId, query, ct);
         return Results.Ok(found);
     }
 
@@ -225,14 +234,26 @@ public sealed class PeerMessageEndpoints : IEndpoint
         Results.Ok(await repo.WallAsync(eventId, since, ct));
 }
 
-/// <summary>Códigos inexistentes que se toleran por IP y evento en 10 minutos (la fiesta sale por un solo wifi).</summary>
-internal static class FailedCodeLimiter
+/// <summary>Cuenta intentos por clave en una ventana de 10 minutos y avisa cuándo se pasó el tope.</summary>
+internal static class AttemptLimiter
 {
+    public static readonly TimeSpan Window = TimeSpan.FromMinutes(10);
+
+    /// <summary>Códigos inexistentes que se toleran por IP y evento (la fiesta sale por un solo wifi).</summary>
     public const int MaxFailedCodes = 30;
 
-    public static bool IsBlocked(IMemoryCache cache, string key) =>
-        cache.TryGetValue(key, out int fails) && fails >= MaxFailedCodes;
+    /// <summary>Búsquedas de compañeros por pase: de sobra para escribir mensajes, poco para barrer el padrón.</summary>
+    public const int MaxSearches = 60;
 
-    public static void Register(IMemoryCache cache, string key) =>
-        cache.Set(key, (cache.TryGetValue(key, out int fails) ? fails : 0) + 1, TimeSpan.FromMinutes(10));
+    private static readonly object Gate = new();
+
+    public static bool IsBlocked(IMemoryCache cache, string key, int max) =>
+        cache.TryGetValue(key, out int count) && count >= max;
+
+    /// <summary>Cuenta un intento; el candado evita que dos peticiones simultáneas cuenten solo una.</summary>
+    public static void Register(IMemoryCache cache, string key)
+    {
+        lock (Gate)
+            cache.Set(key, (cache.TryGetValue(key, out int count) ? count : 0) + 1, Window);
+    }
 }
