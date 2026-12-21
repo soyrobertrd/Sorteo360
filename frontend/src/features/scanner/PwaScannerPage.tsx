@@ -145,6 +145,7 @@ export function PwaScannerPage() {
     setReads((prev) => prev.map((r) => (r.id === id ? { ...r, outcome } : r)))
 
   const handleCode = (text: string) => {
+    navigator.vibrate?.(60) // confirmación táctil: en la puerta no siempre se mira la pantalla
     const code = classifyCode(text)
     switch (code.kind) {
       case 'ticket': {
@@ -171,17 +172,20 @@ export function PwaScannerPage() {
                 })
                 return
               }
+              void totals.refetch() // el pie cuenta la entrada recién hecha
               settleRead(id, {
                 kind: 'checkedIn',
                 checkIn: {
                   registrationId: result.person?.id ?? code.qrCode,
-                  attendeeName: result.person?.name ?? code.qrCode,
+                  // La puerta devuelve un solo nombre; el resto del terminal espera nombre y apellido
+                  firstName: result.person?.name ?? code.qrCode,
+                  lastName: '',
+                  company: result.person?.detail ?? null,
+                  reference: result.person?.employeeCode ?? code.qrCode,
                   checkedInAt: result.person?.checkedInAt ?? new Date().toISOString(),
+                  checkedInById: '',
                   alreadyCheckedIn: result.status === 'already',
-                  checkedInByName: result.person?.checkedInByName ?? null,
-                } as Parameters<typeof settleRead>[1] extends { kind: 'checkedIn'; checkIn: infer T }
-                  ? T
-                  : never,
+                },
               })
             },
             (error: unknown) => {
@@ -232,6 +236,17 @@ export function PwaScannerPage() {
   const ultima = reads[0]
   const pidiendoEvento = eligiendo || (!doorEvents.isLoading && evento === null)
   const terminalAbierto = evento !== null && !pidiendoEvento
+  // Id de la última lectura que se cerró: la hoja del resultado sale con cada lectura nueva
+  const [cerrada, setCerrada] = useState(0)
+  const hojaAbierta = !!ultima && ultima.id !== cerrada && !lista
+  const ancho = terminalAbierto ? '' : 'max-w-md'
+
+  useEffect(() => {
+    if (!hojaAbierta) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setCerrada(ultima.id)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [hojaAbierta, ultima])
 
   // Al abrir el terminal y al cerrar la lista, el foco vuelve a la caja (después de que la lista
   // devuelva el suyo al botón que la abrió)
@@ -240,8 +255,12 @@ export function PwaScannerPage() {
   }, [terminalAbierto, lista])
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900 flex flex-col items-center pb-6 font-sans">
-      <header className="w-full max-w-md px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white sticky top-0 z-30">
+    <div
+      className={`bg-slate-50 text-slate-900 flex flex-col items-center font-sans ${
+        terminalAbierto ? 'h-dvh overflow-hidden' : 'min-h-dvh pb-6'
+      }`}
+    >
+      <header className={`w-full ${ancho} px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white sticky top-0 z-30`}>
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-brand-deep flex items-center justify-center text-white shadow-sm shrink-0">
             <IconoCheckInQr className="w-4 h-4" />
@@ -281,7 +300,11 @@ export function PwaScannerPage() {
         </div>
       </header>
 
-      <main className="w-full max-w-md px-4 py-3 flex-1 flex flex-col gap-3">
+      <main
+        className={`w-full flex-1 min-h-0 flex flex-col gap-3 ${
+          terminalAbierto ? 'relative' : 'max-w-md px-4 py-3'
+        }`}
+      >
         {pidiendoEvento ? (
           <EventPicker
             events={doorEvents.data}
@@ -294,9 +317,16 @@ export function PwaScannerPage() {
         ) : evento ? (
           <>
             {/* Con la lista abierta la cámara no lee lo que queda detrás de ella */}
-            <ScannerCamera onRead={handleCode} paused={lista !== null} />
+            <ScannerCamera
+              onRead={handleCode}
+              paused={lista !== null}
+              className="absolute inset-0 overflow-hidden bg-black"
+            />
 
-            <form onSubmit={handleSubmit} className="flex gap-2">
+            <form
+              onSubmit={handleSubmit}
+              className="absolute inset-x-0 top-0 z-10 flex gap-2 bg-linear-to-b from-black/60 to-transparent p-3"
+            >
               <input
                 ref={inputRef}
                 type="text"
@@ -317,42 +347,57 @@ export function PwaScannerPage() {
               </Button>
             </form>
 
-            {ultima && (
-              <ReadResult
-                key={ultima.id}
-                outcome={ultima.outcome}
-                onOpenDoorList={(search) => setLista({ search })}
-              />
-            )}
+            {/* El resultado sale como hoja sobre la cámara, que sigue leyendo debajo */}
+            {hojaAbierta && (
+              <div
+                role="dialog"
+                aria-label="Resultado de la lectura"
+                className="absolute inset-x-0 bottom-0 z-20 max-h-[70%] overflow-y-auto space-y-3 rounded-t-3xl bg-slate-50 p-4 shadow-2xl"
+              >
+                <ReadResult
+                  key={ultima.id}
+                  outcome={ultima.outcome}
+                  onOpenDoorList={(search) => setLista({ search })}
+                />
 
-            {reads.length > 1 && (
-              <section className="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-xs">
-                <h2 className="text-xs font-bold text-slate-500 mb-1.5">
-                  Lecturas anteriores en este terminal
-                </h2>
-                <ul className="divide-y divide-slate-100">
-                  {reads.slice(1).map((r) => {
-                    const { title, subject } = describeRead(r.outcome)
-                    return (
-                      <li key={r.id} className="py-1.5 flex items-center gap-2 text-xs">
-                        <span className="text-slate-400 tabular-nums shrink-0">
-                          {formatTime(r.at)}
-                        </span>
-                        <span className="text-slate-700 truncate">
-                          {subject ? `${title}: ${subject}` : title}
-                        </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
+                {reads.length > 1 && (
+                  <section className="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-xs">
+                    <h2 className="text-xs font-bold text-slate-500 mb-1.5">
+                      Lecturas anteriores en este terminal
+                    </h2>
+                    <ul className="divide-y divide-slate-100">
+                      {reads.slice(1).map((r) => {
+                        const { title, subject } = describeRead(r.outcome)
+                        return (
+                          <li key={r.id} className="py-1.5 flex items-center gap-2 text-xs">
+                            <span className="text-slate-400 tabular-nums shrink-0">
+                              {formatTime(r.at)}
+                            </span>
+                            <span className="text-slate-700 truncate">
+                              {subject ? `${title}: ${subject}` : title}
+                            </span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </section>
+                )}
+
+                <Button
+                  type="button"
+                  onClick={() => setCerrada(ultima.id)}
+                  className="w-full bg-brand-deep text-white font-bold text-xs py-3 rounded-xl cursor-pointer"
+                >
+                  Seguir escaneando
+                </Button>
+              </div>
             )}
           </>
         ) : null}
       </main>
 
       {evento && (
-        <footer className="w-full max-w-md px-4 pt-2 space-y-2">
+        <footer className={`w-full ${ancho} px-4 py-2 space-y-2 bg-slate-50`}>
           {pendientesOffline > 0 && (
             <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
               <span className="inline-flex items-center gap-1.5">

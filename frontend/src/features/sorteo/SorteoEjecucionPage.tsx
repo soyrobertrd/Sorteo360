@@ -64,7 +64,13 @@ import {
   useProyectorConectado,
   type MensajeProyector,
 } from './proyeccion'
-import { usaTablero } from './tablero'
+import {
+  etiquetaDeRonda,
+  gruposDePremios,
+  pendientes,
+  usaTablero,
+  type GrupoPremios,
+} from './tablero'
 import { useEstilosClasicos, useFeatureSwitches } from '@/features/admin/hooks'
 import { TableroConsola } from './components/TableroConsola'
 import { useBranding } from '@/lib/branding'
@@ -172,6 +178,8 @@ function SorteoEjecucionClasica() {
   const [turn, setTurn] = useState<Turn | null>(null)
   /** Los premios que el operador dejó sin sortear en esta pantalla, porque no quedaba nadie. */
   const [skippedPrizeIds, setSkippedPrizeIds] = useState<string[]>([])
+  /** El grupo de premios que el control remoto pidió sortear; sin pedido, el orden de siempre. */
+  const [grupoElegido, setGrupoElegido] = useState<string | null>(null)
   const [drawError, setDrawError] = useState<unknown>(null)
   /** Releyendo tras una respuesta perdida: no se vuelve a pulsar hasta saber qué pasó. */
   const [recovering, setRecovering] = useState(false)
@@ -229,7 +237,15 @@ function SorteoEjecucionClasica() {
   const prizeInPlay = drawPrize.isPending
     ? premios.find((p) => p.id === drawPrize.variables)
     : undefined
-  const premioActivo = turn?.prize ?? prizeInPlay ?? undrawnPrizes[0] ?? null
+  const grupos = sorteo ? gruposDePremios(sorteo) : []
+  const premiosPorSortear = (g: GrupoPremios) =>
+    pendientes(g).filter((p) => !skippedPrizeIds.includes(p.id))
+  const grupoPedido = grupos.find((g) => g.clave === grupoElegido && premiosPorSortear(g).length > 0)
+  const premioActivo =
+    turn?.prize ??
+    prizeInPlay ??
+    (grupoPedido ? premiosPorSortear(grupoPedido)[0] : undrawnPrizes[0]) ??
+    null
   const inProgress = sorteo?.state === 'in_progress'
   const eligible = usePrizeEligible(
     eventId,
@@ -347,6 +363,7 @@ function SorteoEjecucionClasica() {
   useCanalEnVivo(eventId, (c) => {
     if (c.accion === 'sortear' && puedeGirar) handleDraw()
     else if (c.accion === 'siguiente' && turn?.phase === 'revealed') handleNext()
+    else if (c.accion === 'grupo' && turn === null) setGrupoElegido(c.clave)
   })
   usePublicarEstado(
     eventId,
@@ -373,8 +390,12 @@ function SorteoEjecucionClasica() {
                 : [],
             lote: 0,
           },
-          grupos: [],
-          grupoActual: null,
+          grupos: grupos.map((g) => ({
+            clave: g.clave,
+            etiqueta: `${etiquetaDeRonda(g.ronda, g.rondaNombre)} · ${g.nombre}`,
+            quedan: premiosPorSortear(g).length,
+          })),
+          grupoActual: grupos.find((g) => g.premios.some((p) => p.id === premioActivo?.id))?.clave ?? null,
           enLote: puedeGirar ? 1 : 0,
           puedeSortear: puedeGirar,
           motivo: !inProgress

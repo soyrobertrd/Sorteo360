@@ -2448,8 +2448,31 @@ export class MockApiClient implements ApiClient {
         p.email === codigo.toLowerCase() ||
         (id !== null && MockApiClient.idNormalizado(p.employeeCode) === id),
     )
-    if (coinciden.length === 0)
-      return { status: 'not_found', person: null, checkInId: null, candidates: [] }
+    if (coinciden.length === 0) {
+      // Una inscripción del portal (su entrada con QR) también entra por la puerta
+      const registro = this.portalRegistration(codigo)
+      const fila =
+        registro?.eventId === eventId
+          ? (await this.doorRegistrations(eventId)).find((r) => r.qrCode === codigo)
+          : undefined
+      if (!fila) return { status: 'not_found', person: null, checkInId: null, candidates: [] }
+      const hecho = this.stampCheckIn(fila)
+      return {
+        status: hecho.alreadyCheckedIn ? 'already' : 'entered',
+        person: {
+          id: fila.registrationId,
+          name: `${fila.firstName} ${fila.lastName}`.trim(),
+          employeeCode: fila.reference,
+          detail: fila.company,
+          checkedIn: true,
+          checkedInAt: hecho.checkedInAt,
+          doorName: null,
+          checkedInByName: null,
+        },
+        checkInId: fila.registrationId,
+        candidates: [],
+      }
+    }
     if (coinciden.length > 1)
       return {
         status: 'ambiguous',
@@ -2509,6 +2532,11 @@ export class MockApiClient implements ApiClient {
     })
     const entrada = { id: crypto.randomUUID(), roster, participantId: p.id, deshecha: false }
     this.entradas.push(entrada)
+    // La lista y el pie de la puerta cuentan por `checkIns`: la entrada tiene que constar ahí
+    this.checkIns.set(`reg-${eventId}-${p.id}`, {
+      checkedInAt: p.checkedInAt ?? this.now(),
+      checkedInById: currentMockIdentity().sub,
+    })
     this.persistState()
     return {
       status: 'entered',

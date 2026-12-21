@@ -61,8 +61,11 @@ export function ScannerCamera({
   onRead,
   paused = false,
   formats,
+  className = 'relative mx-auto w-full aspect-square max-w-72 rounded-2xl overflow-hidden bg-slate-900 shadow-lg',
 }: {
   onRead: (text: string) => void
+  /** Tamaño del contenedor; la pantalla completa de la puerta lo sustituye. */
+  className?: string
   paused?: boolean
   /** Por omisión solo QR (convocatorias); la puerta del sorteo lee también códigos de barras. */
   formats?: Formato[]
@@ -209,7 +212,7 @@ export function ScannerCamera({
   }, [deviceId])
 
   return (
-    <div className="relative mx-auto w-full aspect-square max-w-72 rounded-2xl overflow-hidden bg-slate-900 shadow-lg ">
+    <div className={className}>
       <video
         ref={videoRef}
         muted
@@ -219,7 +222,7 @@ export function ScannerCamera({
       />
       {state === 'running' && <Viewfinder flashing={flashing} />}
       {state === 'running' && (camaras.length > 1 || linterna !== null) && (
-        <div className="absolute right-2 bottom-2 flex gap-2">
+        <div className="absolute right-2 top-20 flex flex-col gap-2">
           {linterna !== null && (
             <button
               type="button"
