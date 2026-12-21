@@ -153,7 +153,24 @@ export function PwaScannerPage() {
           withTimeout(
             api.doorCheckIn(eventId, { code: code.qrCode, method: 'qr' }),
           ).then(
-            (result) =>
+            (result) => {
+              if (
+                result.status === 'not_found' ||
+                result.status === 'ambiguous' ||
+                result.status === 'not_registered'
+              ) {
+                const message =
+                  result.status === 'ambiguous'
+                    ? 'El código coincide con varias personas. Búsquela en la lista de la puerta.'
+                    : result.status === 'not_registered'
+                      ? 'La persona no está registrada en este evento.'
+                      : 'No se encontró ninguna entrada con este código.'
+                settleRead(id, {
+                  kind: 'ticketRefused',
+                  error: { message },
+                })
+                return
+              }
               settleRead(id, {
                 kind: 'checkedIn',
                 checkIn: {
@@ -165,7 +182,8 @@ export function PwaScannerPage() {
                 } as Parameters<typeof settleRead>[1] extends { kind: 'checkedIn'; checkIn: infer T }
                   ? T
                   : never,
-              }),
+              })
+            },
             (error: unknown) => {
               if (esErrorTransitorio(error)) {
                 const cola = encolar(eventId, code.qrCode, { action: 'in', method: 'qr' })

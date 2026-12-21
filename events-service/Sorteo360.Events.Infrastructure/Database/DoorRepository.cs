@@ -351,6 +351,13 @@ public sealed class DoorRepository : IDoorRepository
         DbResult.TryAsync(_logger, "procesar entrada por lote", async () =>
         {
             await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+            // Mismo orden de bloqueos que CheckInAsync: event_door → raffle_participant para evitar deadlocks.
+            if (door?.Capacity is { } && !authorizeOverLimit)
+            {
+                await _context.Database
+                    .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM events.event_door WHERE id = {door.Id} FOR UPDATE")
+                    .ToListAsync(cancellationToken);
+            }
             await _context.Database
                 .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM events.raffle_participant WHERE id = {participantId} FOR UPDATE")
                 .ToListAsync(cancellationToken);
@@ -362,9 +369,6 @@ public sealed class DoorRepository : IDoorRepository
 
             if (door?.Capacity is { } cap && !authorizeOverLimit)
             {
-                await _context.Database
-                    .SqlQuery<Guid>($"SELECT id AS \"Value\" FROM events.event_door WHERE id = {door.Id} FOR UPDATE")
-                    .ToListAsync(cancellationToken);
                 var inside = await _context.CheckIns.AsNoTracking()
                     .Where(c => c.EventId == rosterId && c.DoorId == door.Id && c.Direction == "in" && c.UndoneAt == null && c.CheckedOutAt == null)
                     .Select(c => c.ParticipantId)
