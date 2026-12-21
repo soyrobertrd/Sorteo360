@@ -39,7 +39,7 @@ export function PremiosAgrupados({
   return (
     <div className="table-scrollbar overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
       <table className="w-full min-w-[640px] text-left text-xs">
-        <thead className="bg-slate-50 text-[11px] font-semibold text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+        <thead className="bg-slate-50 text-xs font-semibold text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
           <tr>
             <th scope="col" className="w-8 px-2 py-2.5">
               <span className="sr-only">Abrir</span>
@@ -106,12 +106,12 @@ export function PremiosAgrupados({
                           {primero.name}
                         </p>
                         {primero.description && (
-                          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                             {primero.description}
                           </p>
                         )}
                         {primero.sponsor?.companyName && (
-                          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                             Patrocina: {primero.sponsor.companyName}
                           </p>
                         )}
@@ -132,7 +132,7 @@ export function PremiosAgrupados({
                             {ganador.winnerName}
                           </p>
                           {ganador.winnerCompany && (
-                            <p className="text-[11px] text-slate-500">{ganador.winnerCompany}</p>
+                            <p className="text-xs text-slate-500">{ganador.winnerCompany}</p>
                           )}
                         </>
                       ) : (
@@ -168,7 +168,7 @@ export function PremiosAgrupados({
                       {/* Las primeras 100 unidades; el resto se ve en Ganadores o buscando. */}
                       <PremiosTabla premios={g.premios.slice(0, 100)} onDelete={onDelete} />
                       {cantidad > 100 && (
-                        <p className="mt-2 text-[11px] text-slate-500">
+                        <p className="mt-2 text-xs text-slate-500">
                           Se muestran 100 de {cantidad.toLocaleString('es-DO')} unidades.
                         </p>
                       )}

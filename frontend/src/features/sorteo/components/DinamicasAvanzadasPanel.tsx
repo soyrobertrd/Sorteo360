@@ -1199,7 +1199,7 @@ export function DinamicasAvanzadasPanel({
                 <p className="font-semibold">
                   {sha256Info.participantCount} participantes · {sha256Info.totalTickets} boletos
                 </p>
-                <p className="mt-1 break-all font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                <p className="mt-1 break-all font-mono text-xs text-slate-600 dark:text-slate-300">
                   SHA-256: {sha256Info.sha256}
                 </p>
               </div>

@@ -146,7 +146,7 @@ function FormularioEntrega({
           Ganador: <strong>{draw.winnerName}</strong>
           {draw.winnerCompany && ` · ${draw.winnerCompany}`}
         </p>
-        <p className="font-mono text-[11px] text-slate-500">{draw.redemptionCode}</p>
+        <p className="font-mono text-xs text-slate-500">{draw.redemptionCode}</p>
       </div>
       {!canDraw.allowed && <p className="text-rose-700 dark:text-rose-400">{canDraw.title}</p>}
 
@@ -202,7 +202,7 @@ function FormularioEntrega({
           <button
             type="button"
             onClick={borrarFirma}
-            className="cursor-pointer text-[11px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
+            className="cursor-pointer text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
           >
             Borrar firma
           </button>

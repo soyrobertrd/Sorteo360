@@ -443,7 +443,7 @@ function Casilla({
       />
       <span>
         <span className="block text-xs font-bold text-slate-900 dark:text-white">{titulo}</span>
-        <span className="mt-0.5 block text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+        <span className="mt-0.5 block text-xs leading-relaxed text-slate-500 dark:text-slate-400">
           {texto}
         </span>
       </span>

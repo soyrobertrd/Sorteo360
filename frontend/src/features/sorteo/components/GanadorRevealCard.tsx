@@ -107,7 +107,7 @@ export function GanadorRevealCard({
         <div className="max-h-[88vh] overflow-y-auto rounded-3xl border-4 border-brand bg-card text-card-foreground shadow-2xl">
           {/* Encabezado: la franja de la marca con el trofeo y el ganador */}
           <div className="relative overflow-hidden rounded-t-3xl bg-brand px-6 pb-8 pt-6 text-center text-white sm:px-10">
-            <div className="relative flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-white">
+            <div className="relative flex flex-wrap items-center justify-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-white">
               <Trophy className="h-3.5 w-3.5" />
               ¡Tenemos ganador!
               {rondaNombre && premioNumeroEnRonda && totalPremiosEnRonda && (
@@ -165,7 +165,7 @@ export function GanadorRevealCard({
                 <IconoPremio className="h-7 w-7" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-brand dark:text-brand-accent">
+                <p className="text-xs font-bold uppercase tracking-wider text-brand dark:text-brand-accent">
                   Premio obtenido
                 </p>
                 <h3 className="text-base font-black leading-snug text-foreground sm:text-lg">
@@ -193,7 +193,7 @@ export function GanadorRevealCard({
 
             {(ganador.alternateNames?.length ?? 0) > 0 && (
               <div className="rounded-2xl border border-slate-200 px-4 py-3 text-sm dark:border-slate-700">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Suplentes, en orden
                 </p>
                 <ol className="mt-1 list-decimal pl-5 font-semibold text-foreground">

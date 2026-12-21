@@ -198,13 +198,13 @@ export function CalendarioEventos({ items }: { items: readonly EventoConSorteos[
                       key={evento.id}
                       to={`/eventos/${evento.id}`}
                       title={evento.name}
-                      className="truncate rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-brand-deep transition-colors hover:bg-brand hover:text-white dark:text-blue-200"
+                      className="truncate rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-brand-deep transition-colors hover:bg-brand hover:text-white dark:text-blue-200"
                     >
                       {evento.name}
                     </Link>
                   ))}
                   {delDia.length > 2 && (
-                    <span className="px-1 text-[10px] text-slate-500">
+                    <span className="px-1 text-xs text-slate-500">
                       +{delDia.length - 2} más
                     </span>
                   )}

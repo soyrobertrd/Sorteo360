@@ -90,7 +90,7 @@ export function PersonalizacionMarcaCard({ eventId, canEdit }: PersonalizacionMa
         </div>
 
         {branding.hasCustomEventBranding && (
-          <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800">
+          <span className="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800">
             Marca personalizada activa
           </span>
         )}
@@ -147,7 +147,7 @@ export function PersonalizacionMarcaCard({ eventId, canEdit }: PersonalizacionMa
           <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
             {companyName.trim() || branding.companyName}
           </div>
-          <div className="text-[10px] text-slate-400 ">Vista previa</div>
+          <div className="text-xs text-slate-400 ">Vista previa</div>
         </div>
       </div>
 

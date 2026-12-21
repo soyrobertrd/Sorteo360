@@ -549,7 +549,7 @@ export function ParticipantesTable({
                 >
                   {label}
                   <span
-                    className={`rounded-md px-1.5 py-px text-[10px] font-bold tabular-nums ${
+                    className={`rounded-md px-1.5 py-px text-xs font-bold tabular-nums ${
                       active
                         ? 'bg-brand text-(--brand-primary-contrast)'
                         : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
@@ -712,7 +712,7 @@ export function ParticipantesTable({
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="text-[11px] underline cursor-pointer"
+            className="text-xs underline cursor-pointer"
           >
             Ocultar
           </button>
@@ -783,7 +783,7 @@ export function ParticipantesTable({
                         {/* Debajo del nombre, solo el ID del empleado: el número tal cual. */}
                         {row.employeeCode && (
                           <div
-                            className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400"
+                            className="font-mono text-xs text-slate-500 tabular-nums dark:text-slate-400"
                             title={etiquetas.employeeCode}
                           >
                             {row.employeeCode}
@@ -800,7 +800,7 @@ export function ParticipantesTable({
                         <div className="font-medium">{row.department || '—'}</div>
                         {/* La empresa, solo si dice algo distinto del área. */}
                         {(row.company || branding.companyName) !== row.department && (
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-xs text-slate-500">
                             {row.company || branding.companyName}
                           </div>
                         )}
@@ -822,7 +822,7 @@ export function ParticipantesTable({
                                   ? `Llegó ${row.checkedInAt ? formatDateTime(row.checkedInAt) : ''}${row.checkedInDoorName ? ` por ${row.checkedInDoorName}` : ''}${row.checkedInByName ? ` · registró ${row.checkedInByName}` : ''} · clic para retirar el check-in`
                                   : 'Clic para marcar el check-in')
                               }
-                              className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-md text-[11px] font-bold border transition-colors ${
+                              className={`inline-flex items-center gap-1 whitespace-nowrap px-2 py-0.5 rounded-md text-xs font-bold border transition-colors ${
                                 row.checkedIn
                                   ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-800 dark:text-emerald-300'
                                   : 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-950/40 dark:border-amber-800 dark:text-amber-300'
@@ -852,14 +852,14 @@ export function ParticipantesTable({
 
                           {row.ticketNumber && (
                             <span
-                              className="font-mono text-[11px] font-semibold text-slate-600 tabular-nums dark:text-slate-300"
+                              className="font-mono text-xs font-semibold text-slate-600 tabular-nums dark:text-slate-300"
                               title="Número de boleto"
                             >
                               #{row.ticketNumber}
                             </span>
                           )}
                           {row.tickets > 1 && (
-                            <span className="text-[11px] font-semibold text-slate-600 tabular-nums dark:text-slate-300">
+                            <span className="text-xs font-semibold text-slate-600 tabular-nums dark:text-slate-300">
                               × {row.tickets.toLocaleString('es-DO')} boletos
                             </span>
                           )}
@@ -879,7 +879,7 @@ export function ParticipantesTable({
 
                         {row.manualDecision && (
                           <div
-                            className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold"
+                            className="text-xs text-blue-600 dark:text-blue-400 font-semibold"
                             title={row.manualNote ?? undefined}
                           >
                             {attendeeOverrideDecisionLabel[row.manualDecision]}
@@ -888,7 +888,7 @@ export function ParticipantesTable({
                         )}
 
                         {!row.qualified && row.exclusionReason && (
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-xs text-slate-500">
                             {raffleExclusionReasonLabel[row.exclusionReason]}
                           </div>
                         )}
@@ -1484,7 +1484,7 @@ function EscanerCheckinModal({
 
         {recentScans.length > 0 && (
           <div className="space-y-1.5">
-            <div className="text-[11px] font-bold text-slate-500">Lecturas recientes</div>
+            <div className="text-xs font-bold text-slate-500">Lecturas recientes</div>
             <div className="space-y-1.5 max-h-44 overflow-y-auto">
               {recentScans.map((scan, idx) => (
                 <div
@@ -1499,9 +1499,9 @@ function EscanerCheckinModal({
                 >
                   <div>
                     <div className="font-bold">{scan.name ?? scan.code}</div>
-                    <div className="text-[11px] opacity-90">{scan.message}</div>
+                    <div className="text-xs opacity-90">{scan.message}</div>
                   </div>
-                  <span className="text-[10px] font-mono shrink-0">{scan.at}</span>
+                  <span className="text-xs font-mono shrink-0">{scan.at}</span>
                 </div>
               ))}
             </div>
@@ -1550,7 +1550,7 @@ function QrIndividualModal({
     <Modal title="Pase & Código QR del Participante" onClose={onClose}>
       <div className="space-y-4 text-center">
         <div>
-          <div className="text-[11px] font-bold text-blue-600 dark:text-blue-400">
+          <div className="text-xs font-bold text-blue-600 dark:text-blue-400">
             {eventoNombre}
           </div>
           <h4 className="text-lg font-black text-slate-900 dark:text-slate-100 mt-0.5">

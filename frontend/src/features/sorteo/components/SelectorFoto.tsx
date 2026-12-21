@@ -77,7 +77,7 @@ export function SelectorFoto({
               className="max-h-full max-w-full object-contain"
             />
           ) : (
-            <span className="text-[11px] text-muted-foreground">Sin foto</span>
+            <span className="text-xs text-muted-foreground">Sin foto</span>
           )}
         </div>
       </div>

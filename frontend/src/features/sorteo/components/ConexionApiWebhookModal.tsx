@@ -499,7 +499,7 @@ export function ConexionApiWebhookModal({
                   variant="outline"
                   size="sm"
                   onClick={() => copyText('wh-part', participantsWebhookUrl)}
-                  className="cursor-pointer text-[11px]"
+                  className="cursor-pointer text-xs"
                 >
                   {copiedKey === 'wh-part' ? (
                     <>
@@ -512,10 +512,10 @@ export function ConexionApiWebhookModal({
                   )}
                 </Button>
               </div>
-              <code className="block overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-[11px] text-emerald-300">
+              <code className="block overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-emerald-300">
                 {participantsWebhookUrl}
               </code>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Cada envío lleva <code>X-Api-Key</code> y la firma <code>X-Webhook-Signature</code>.
                 La clave se crea en{' '}
                 <Link to="/configuracion?tab=api" className="font-bold underline">
@@ -530,7 +530,7 @@ export function ConexionApiWebhookModal({
                 rows={8}
                 value={webhookBody}
                 onChange={(e) => setWebhookBody(e.target.value)}
-                className="font-mono text-[11px]"
+                className="font-mono text-xs"
               />
             </Field>
 
@@ -559,7 +559,7 @@ export function ConexionApiWebhookModal({
                   variant="outline"
                   size="sm"
                   onClick={() => copyText('wh-chk', checkinWebhookUrl)}
-                  className="cursor-pointer text-[11px]"
+                  className="cursor-pointer text-xs"
                 >
                   {copiedKey === 'wh-chk' ? (
                     <>
@@ -572,10 +572,10 @@ export function ConexionApiWebhookModal({
                   )}
                 </Button>
               </div>
-              <code className="block overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-[11px] text-sky-300">
+              <code className="block overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-sky-300">
                 {checkinWebhookUrl}
               </code>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 Acepta <code>qrCode</code>, <code>email</code> o <code>employeeCode</code> para
                 registrar el check-in desde torniquetes, tótems o sistemas externos de puerta.
               </p>
@@ -586,7 +586,7 @@ export function ConexionApiWebhookModal({
                 rows={6}
                 value={checkinBody}
                 onChange={(e) => setCheckinBody(e.target.value)}
-                className="font-mono text-[11px]"
+                className="font-mono text-xs"
               />
             </Field>
 

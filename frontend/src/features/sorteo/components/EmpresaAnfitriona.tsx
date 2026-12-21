@@ -97,7 +97,7 @@ export function EmpresaAnfitriona({
                   alt={`Logo de ${nombre || 'la empresa'}`}
                   className="max-h-[70%] max-w-[80%] object-contain"
                 />
-                <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-1 text-[11px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-has-focus-visible:opacity-100">
+                <span className="absolute inset-x-0 bottom-0 bg-slate-900/70 py-1 text-xs font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-has-focus-visible:opacity-100">
                   Cambiar
                 </span>
               </>
@@ -107,7 +107,7 @@ export function EmpresaAnfitriona({
                 <span className="px-2 text-xs font-medium text-slate-600 dark:text-slate-300">
                   {arrastrando ? 'Suelta aquí' : 'Subir logo'}
                 </span>
-                <span className="text-[11px] text-slate-400">PNG o SVG · 1 MB</span>
+                <span className="text-xs text-slate-400">PNG o SVG · 1 MB</span>
               </>
             )}
             <input
@@ -198,7 +198,7 @@ export function EmpresaAnfitriona({
       {/* Así se ve: la franja de la pantalla del sorteo, con el logo en blanco como allá. */}
       {(nombre.trim() || (logo && !enlaceInvalido)) && (
         <div aria-hidden="true">
-          <p className="mb-1.5 text-[11px] font-medium text-slate-400">Así se ve en pantalla</p>
+          <p className="mb-1.5 text-xs font-medium text-slate-400">Así se ve en pantalla</p>
           <div className="flex h-12 items-center justify-center gap-4 rounded-xl bg-brand-deep px-4 text-white">
             {logo && !enlaceInvalido && (
               <img

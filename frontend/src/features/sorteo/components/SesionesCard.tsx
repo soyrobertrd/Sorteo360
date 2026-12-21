@@ -114,12 +114,12 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-foreground">{x.name}</span>
                     {x.publicRegistration && (
-                      <span className="rounded-md border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand-deep dark:text-brand-accent">
+                      <span className="rounded-md border border-brand/20 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand-deep dark:text-brand-accent">
                         Pública
                       </span>
                     )}
                     {x.cancelled && (
-                      <span className="rounded-md bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                      <span className="rounded-md bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
                         Cancelada
                       </span>
                     )}
@@ -137,7 +137,7 @@ export function SesionesCard({ eventId, canEdit }: { eventId: string; canEdit: b
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                      <span className="text-xs font-medium text-muted-foreground tabular-nums">
                         {pct}%
                       </span>
                     </div>

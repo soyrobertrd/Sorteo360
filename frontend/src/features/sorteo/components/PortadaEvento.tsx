@@ -162,7 +162,7 @@ export function PortadaEventoCard({
         >
           <ImagePlus className="h-5 w-5" aria-hidden />
           <span>{subir.isPending ? 'Subiendo imagen…' : 'Subir imagen de portada'}</span>
-          <span className="text-[11px] text-slate-400">JPG, PNG o WebP hasta 10 MB</span>
+          <span className="text-xs text-slate-400">JPG, PNG o WebP hasta 10 MB</span>
         </button>
       )}
 

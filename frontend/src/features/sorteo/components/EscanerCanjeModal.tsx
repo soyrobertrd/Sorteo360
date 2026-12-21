@@ -109,11 +109,11 @@ export function EscanerCanjeModal({ raffle, onEntregar, onClose }: EscanerCanjeM
                     <span className="text-xs font-bold text-slate-900 dark:text-white truncate block">
                       {premio.name}
                     </span>
-                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
                       {draw.winnerName} • {draw.winnerCompany ?? 'Invitado'}
                     </span>
                   </div>
-                  <span className="font-mono text-[10px] font-bold bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-800 shrink-0">
+                  <span className="font-mono text-xs font-bold bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded border border-blue-200 dark:border-blue-800 shrink-0">
                     {draw.redemptionCode}
                   </span>
                 </button>
@@ -147,7 +147,7 @@ function ResultadoCodigo({
     <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-3">
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
         <div>
-          <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 ">
+          <span className="text-xs font-bold text-blue-600 dark:text-blue-400 ">
             Premio Encontrado
           </span>
           <h4 className="text-base font-black text-slate-900 dark:text-white">

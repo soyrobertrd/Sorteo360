@@ -56,7 +56,7 @@ export function ActaNotarialCard({ eventId, raffle }: { eventId: string; raffle:
                 <span className="text-sm font-bold text-slate-900 dark:text-white">
                   Versión {record.version}
                 </span>
-                <span className="block text-[11px] text-slate-500">
+                <span className="block text-xs text-slate-500">
                   Generada el {formatDateTime(record.generatedAt)}
                   {i === 0 ? ' · vigente' : ''}
                 </span>

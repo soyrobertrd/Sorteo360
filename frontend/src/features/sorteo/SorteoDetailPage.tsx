@@ -1051,7 +1051,7 @@ export function SorteoDetailPage() {
                             >
                               {premio.name}
                               {premio.value && (
-                                <span className="block text-[10px] text-slate-500 font-normal">
+                                <span className="block text-xs text-slate-500 font-normal">
                                   Valor: {premio.value}
                                 </span>
                               )}
@@ -1080,7 +1080,7 @@ export function SorteoDetailPage() {
                                     <IconoConfirmado size={13} />
                                     {prizeStateLabel.redeemed}
                                   </span>
-                                  <span className="block text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                                  <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
                                     {entrega.receiverIsWinner
                                       ? `Retiró: ${entrega.receiverName}`
                                       : `Retiró en su nombre: ${entrega.receiverName}`}
@@ -1503,7 +1503,7 @@ export function SorteoDetailPage() {
                       onSave={(v) => saveChanges({ pickupInstructions: v })}
                     />
                     {fieldError(updateRaffle.error, 'PickupInstructions') && (
-                      <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                      <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
                         {fieldError(updateRaffle.error, 'PickupInstructions')}
                       </p>
                     )}
@@ -1535,7 +1535,7 @@ export function SorteoDetailPage() {
             )}
           >
             <section className="rounded-2xl border border-slate-200 bg-card p-5 shadow-sm dark:border-slate-800">
-              <h2 className="text-[11px] font-bold text-muted-foreground">
+              <h2 className="text-xs font-bold text-muted-foreground">
                 {sorteo.state === 'completed'
                   ? 'Sorteo completado'
                   : nextPrize
@@ -1868,7 +1868,7 @@ function Autoridad({
         />
       </div>
       {[errorNombre, errorDocumento].filter(Boolean).map((mensaje) => (
-        <p key={mensaje} className="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+        <p key={mensaje} className="mt-1 text-xs font-medium text-rose-600 dark:text-rose-400">
           {mensaje}
         </p>
       ))}

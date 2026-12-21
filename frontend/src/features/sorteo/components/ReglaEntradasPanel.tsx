@@ -73,7 +73,7 @@ export function ReglaEntradasPanel({ eventId, baseUrl }: { eventId: string; base
         <p className="font-bold text-slate-800 dark:text-slate-200">
           Rutas para su sistema (<code>POST</code>)
         </p>
-        <code className="block overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-[11px] text-emerald-300">
+        <code className="block overflow-x-auto rounded-lg bg-slate-900 px-3 py-2 text-xs text-emerald-300">
           {baseUrl}/v1/events/{eventId}/entries
           <br />
           {baseUrl}/v1/events/{eventId}/entries/batch

@@ -150,7 +150,7 @@ export function ExcluirEnLoteModal({ eventId, onClose }: { eventId: string; onCl
                     {archivo.leido.descartadas} fila(s) sin correo ni ID: no se envían.
                   </p>
                 )}
-                <ul className="max-h-24 overflow-auto font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                <ul className="max-h-24 overflow-auto font-mono text-xs text-slate-600 dark:text-slate-300">
                   {archivo.leido.valores.slice(0, 8).map((v, i) => (
                     <li key={i}>{v}</li>
                   ))}
@@ -251,7 +251,7 @@ function ListaNoEncontrados({ titulo, valores }: { titulo: string; valores: stri
       <p className="font-semibold">
         {titulo} ({valores.length})
       </p>
-      <ul className="max-h-24 overflow-auto font-mono text-[11px]">
+      <ul className="max-h-24 overflow-auto font-mono text-xs">
         {valores.map((v, i) => (
           <li key={i}>{v}</li>
         ))}

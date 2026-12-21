@@ -255,7 +255,7 @@ export function CertificadoPremioModal({
             </div>
 
             <div className="max-w-md mx-auto p-4 bg-slate-50 border border-slate-200 rounded-xl">
-              <span className="text-[11px] font-bold text-slate-500 block uppercase">
+              <span className="text-xs font-bold text-slate-500 block uppercase">
                 Premio Ganado
               </span>
               <p className="text-lg font-black text-brand-deep mt-0.5">{premio.name}</p>
@@ -267,7 +267,7 @@ export function CertificadoPremioModal({
                 <div key={i} className="space-y-1">
                   <div className="border-b border-slate-300 pb-8" />
                   <p className="min-h-4 font-bold text-slate-800">{firmante.nombre}</p>
-                  <p className="min-h-3.5 text-[10px] text-slate-400">{firmante.cargo}</p>
+                  <p className="min-h-3.5 text-xs text-slate-400">{firmante.cargo}</p>
                 </div>
               ))}
             </div>

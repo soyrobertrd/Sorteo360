@@ -92,12 +92,12 @@ export function SorteosListPage() {
                 {sorteo.eventName}
               </span>
               {custom.hasCustomEventBranding && (
-                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   {custom.companyName}
                 </div>
               )}
               {sorteo.parentEventId && nombreDelEvento.has(sorteo.parentEventId) && (
-                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   Evento: {nombreDelEvento.get(sorteo.parentEventId)}
                 </div>
               )}
@@ -303,7 +303,7 @@ export function SorteosListPage() {
                               {sorteo.eventName}
                             </p>
                             {custom.hasCustomEventBranding && (
-                              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                                 {custom.companyName}
                               </p>
                             )}

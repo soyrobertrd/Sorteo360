@@ -229,7 +229,7 @@ export function CargarParticipantesModal({
               Formatos compatibles: <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>,{' '}
               <code>.txt</code>
             </p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Las columnas se detectan solas (Nombre, ID o Cédula, Departamento o Sede, Correo,
               Boletos…) y se pueden corregir y renombrar después de elegir el archivo.
             </p>
@@ -240,7 +240,7 @@ export function CargarParticipantesModal({
               variant="outline"
               size="sm"
               onClick={() => downloadSample('xlsx')}
-              className="cursor-pointer text-[11px]"
+              className="cursor-pointer text-xs"
             >
               <Download size={12} className="mr-1" /> Plantilla Excel
             </Button>
@@ -249,7 +249,7 @@ export function CargarParticipantesModal({
               variant="outline"
               size="sm"
               onClick={() => downloadSample('csv')}
-              className="cursor-pointer text-[11px]"
+              className="cursor-pointer text-xs"
             >
               <Download size={12} className="mr-1" /> CSV
             </Button>
@@ -258,7 +258,7 @@ export function CargarParticipantesModal({
               variant="outline"
               size="sm"
               onClick={() => downloadSample('txt')}
-              className="cursor-pointer text-[11px]"
+              className="cursor-pointer text-xs"
             >
               <Download size={12} className="mr-1" /> TXT
             </Button>
@@ -280,7 +280,7 @@ export function CargarParticipantesModal({
         )}
 
         {maxParticipants !== null && (
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
             <span>
               Uso del plan ({account?.planName}):{' '}
               <strong>
@@ -301,7 +301,7 @@ export function CargarParticipantesModal({
             <AlertTriangle size={15} className="mt-0.5 shrink-0" />
             <div>
               <p className="font-bold">Este lote pasa el tope de tu plan</p>
-              <p className="mt-0.5 text-[11px]">
+              <p className="mt-0.5 text-xs">
                 El archivo trae {parsed.length} participantes y el total llegaría a {projectedTotal}
                 , pero tu plan permite hasta {maxParticipants} (quedan {remainingSlots} espacios).
                 Quita filas o{' '}
@@ -317,14 +317,14 @@ export function CargarParticipantesModal({
         {columnas && encabezados.length > 0 && (
           <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
             <p className="font-bold text-slate-800 dark:text-slate-100">Columnas del archivo</p>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Elige qué columna es cada dato y cómo se llama en pantalla: el ID puede ser la
               «Cédula» y el departamento la «Sede» o la «Sucursal».
             </p>
             <div className="grid grid-cols-[minmax(0,8rem)_1fr_1fr] items-center gap-x-2 gap-y-1.5">
-              <span className="text-[10px] font-bold text-slate-500">Dato</span>
-              <span className="text-[10px] font-bold text-slate-500">Columna</span>
-              <span className="text-[10px] font-bold text-slate-500">Nombre en pantalla</span>
+              <span className="text-xs font-bold text-slate-500">Dato</span>
+              <span className="text-xs font-bold text-slate-500">Columna</span>
+              <span className="text-xs font-bold text-slate-500">Nombre en pantalla</span>
               {CAMPOS_PADRON.map(({ campo, etiqueta }) => (
                 <div key={campo} className="contents">
                   <span className="font-semibold text-slate-700 dark:text-slate-200">
@@ -405,7 +405,7 @@ export function CargarParticipantesModal({
                 <Download size={13} className="mr-1" /> Descargar errores (CSV)
               </Button>
             </div>
-            <ul className="max-h-28 space-y-0.5 overflow-auto text-[11px]">
+            <ul className="max-h-28 space-y-0.5 overflow-auto text-xs">
               {problems.slice(0, 20).map((p, idx) => (
                 <li key={idx}>
                   <span className="font-bold tabular-nums">Fila {p.row}:</span> {p.message}
@@ -422,7 +422,7 @@ export function CargarParticipantesModal({
               <div className="flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-400">
                 <CheckCircle2 size={16} />
                 <span>{parsed.length} participante(s) listos para importar</span>
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   {source === 'excel' ? <FileSpreadsheet size={11} /> : <FileText size={11} />}
                   {source}
                 </span>
@@ -454,7 +454,7 @@ export function CargarParticipantesModal({
             </div>
 
             <div className="max-h-56 overflow-auto rounded-xl border border-slate-200 dark:border-slate-800">
-              <table className="w-full text-left text-[11px]">
+              <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   <tr>
                     <th className="px-3 py-2 font-bold">#</th>
