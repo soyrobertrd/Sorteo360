@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using System.Text.Json;
 using Asp.Versioning;
 using CSharpFunctionalExtensions;
@@ -313,6 +314,10 @@ public sealed class EntryEndpoints : IEndpoint
         if (!secrets.Available)
             return (null, ConnectorErrors.SecretKeyMissing().ToProblem());
         if (!AccountKeyAuth.SignatureOk(key, secrets, httpContext.Request.Headers, body, clock.GetUtcNow()))
+            return (null, KeyInvalid());
+        if (!WebhookReplayGuard.FirstUse(
+                httpContext.RequestServices.GetRequiredService<IMemoryCache>(), eventId,
+                RaffleWebhookSignature.ReadPresentedSignature(httpContext.Request.Headers)))
             return (null, KeyInvalid());
 
         var feature = await planLimits.EnsureEntriesAsync(key.AccountId, cancellationToken);

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -330,7 +331,8 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             res.Updated,
             res.Total,
             [],
-            res.Rejected ?? []));
+            res.Rejected ?? [],
+            res.WeakQrCodes));
     }
 
     private static async Task<IResult> EnrollInvitationGuest(
@@ -673,7 +675,7 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             }
 
             // Solo conteos: la clave del webhook es para mandar, no para leer el padrón (auditoría run-2, NV4).
-            return Results.Ok(new WebhookImportHttpResponse(res.Imported, res.Updated, res.Total, res.Rejected ?? []));
+            return Results.Ok(new WebhookImportHttpResponse(res.Imported, res.Updated, res.Total, res.Rejected ?? [], res.WeakQrCodes));
         }
     }
 
@@ -805,6 +807,13 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
                 return (null, Guid.Empty, WebhookUnauthorized());
             }
 
+            if (!WebhookReplayGuard.FirstUse(
+                    httpContext.RequestServices.GetRequiredService<IMemoryCache>(), eventId,
+                    RaffleWebhookSignature.ReadPresentedSignature(httpContext.Request.Headers)))
+            {
+                return (null, Guid.Empty, WebhookUnauthorized());
+            }
+
             var touched = await apiKeys.TouchAsync(accountKey.Id, clock.GetUtcNow(), cancellationToken);
             if (touched.IsFailure)
                 return (null, Guid.Empty, touched.Error.ToProblem());
@@ -816,6 +825,13 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             var signature = RaffleWebhookSignature.ReadPresentedSignature(httpContext.Request.Headers);
             if (signature.Length > 0
                 && !RaffleWebhookSignature.SignatureMatches(access.WebhookSecret, signature, body, clock.GetUtcNow()))
+            {
+                return (null, Guid.Empty, WebhookUnauthorized());
+            }
+
+            if (signature.Length > 0
+                && !WebhookReplayGuard.FirstUse(
+                    httpContext.RequestServices.GetRequiredService<IMemoryCache>(), eventId, signature))
             {
                 return (null, Guid.Empty, WebhookUnauthorized());
             }
@@ -1314,7 +1330,8 @@ public sealed record WebhookImportHttpResponse(
     int Imported,
     int Updated,
     int Total,
-    IReadOnlyList<RaffleParticipantImportRejection> Rejected);
+    IReadOnlyList<RaffleParticipantImportRejection> Rejected,
+    int WeakQrCodes = 0);
 
 /// <summary>Lo que el webhook de check-in contesta: el estado que quedó, sin datos de la persona.</summary>
 public sealed record WebhookCheckInHttpResponse(bool CheckedIn, DateTimeOffset? CheckedInAt);
@@ -1324,7 +1341,8 @@ public sealed record ImportRaffleParticipantsHttpResponse(
     int Updated,
     int Total,
     IReadOnlyList<RaffleParticipantDto> Participants,
-    IReadOnlyList<RaffleParticipantImportRejection> Rejected);
+    IReadOnlyList<RaffleParticipantImportRejection> Rejected,
+    int WeakQrCodes = 0);
 
 public sealed record RaffleAuditEntryHttpResponse(
     Guid DrawId,

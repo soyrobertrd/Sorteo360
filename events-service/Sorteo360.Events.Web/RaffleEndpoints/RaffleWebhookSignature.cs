@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Sorteo360.Events.Web.RaffleEndpoints;
 
@@ -134,3 +135,23 @@ public static class RaffleWebhookSignature
     }
 }
 
+/// <summary>
+/// Una firma válida sirve una sola vez: repetir el mismo encabezado dentro de la ventana de 5 minutos
+/// (un cuerpo capturado) se rechaza. Cada intento del cliente, también un reintento, se firma de nuevo.
+/// </summary>
+public static class WebhookReplayGuard
+{
+    /// <summary>Verdadero si es la primera vez que se ve esta firma; se llama solo con la firma ya validada.</summary>
+    public static bool FirstUse(IMemoryCache cache, Guid eventId, string signatureHeader)
+    {
+        ArgumentNullException.ThrowIfNull(cache);
+
+        var key = $"webhook-sig:{eventId}:{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(signatureHeader)))}";
+        if (cache.TryGetValue(key, out _))
+            return false;
+
+        // La entrada vive el doble de la tolerancia: una firma aceptada no puede volver a ser válida.
+        cache.Set(key, true, RaffleWebhookSignature.Tolerance * 2);
+        return true;
+    }
+}
