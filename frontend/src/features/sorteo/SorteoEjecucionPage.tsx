@@ -16,6 +16,7 @@ import type {
   PrizeDrawSummary,
   PrizeDrawVoidCode,
   PrizeResponse,
+  RaffleVisualStyle,
 } from '@/api/types'
 import { useCan } from '@/auth/AuthProvider'
 import { ROLES } from '@/auth/roles'
@@ -100,6 +101,15 @@ const BACKGROUND_PRESETS = [
     url: 'https://images.unsplash.com/photo-1519167758481-83f550bb49b3?auto=format&fit=crop&w=1920&q=80',
   },
 ]
+
+/** El texto del botón que lanza el turno: cada formato lo hace a su manera. */
+const ETIQUETA_SORTEAR: Record<RaffleVisualStyle, string> = {
+  roulette: '¡GIRAR RULETA!',
+  ball_tombola: '¡GIRAR TÓMBOLA!',
+  sequential_names: '¡SORTEAR!',
+  elimination: '¡SORTEAR!',
+  mystery_boxes: '¡ABRIR CAJA!',
+}
 
 /**
  * Un turno del sorteo: el servicio ya eligió, la animación va hacia ese ganador y después lo
@@ -665,7 +675,7 @@ function SorteoEjecucionClasica() {
                     className="px-8 sm:px-12 py-3 sm:py-5 text-lg sm:text-xl font-black tracking-wider uppercase rounded-xl bg-blue-600 text-white border border-white shadow-xl disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <IconoGirar className="w-5 h-5 sm:w-6 sm:h-6 mr-2" />
-                    ¡GIRAR RULETA!
+                    {ETIQUETA_SORTEAR[sorteo.visualStyle]}
                   </Button>
                   {inProgress && !turn && eligibleCount !== undefined && (
                     <p className="absolute left-full top-1/2 ml-4 -translate-y-1/2 whitespace-nowrap text-blue-100 text-xs sm:text-sm font-semibold">
