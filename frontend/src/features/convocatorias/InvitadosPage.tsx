@@ -230,7 +230,7 @@ export function InvitadosPage() {
                 header: 'Invitaciones',
                 align: 'center',
                 cell: (f) => (
-                  <span className="font-bold text-violet-700 dark:text-violet-400">
+                  <span className="font-bold text-blue-700 dark:text-blue-400">
                     {cifra(f.totalInvitados)}
                   </span>
                 ),

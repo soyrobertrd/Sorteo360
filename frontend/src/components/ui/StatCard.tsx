@@ -22,10 +22,10 @@ const STAT_CARD_COLORS: Record<StatCardColor, StatCardColorStyles> = {
   },
   indigo: {
     cardBorder:
-      'border-indigo-200/90 hover:border-indigo-400/90 dark:border-indigo-900/60 dark:hover:border-indigo-700',
+      'border-blue-200/90 hover:border-blue-400/90 dark:border-blue-900/60 dark:hover:border-blue-700',
     iconWrapper:
-      'border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900/70 dark:bg-indigo-950/60 dark:text-indigo-300',
-    numberText: 'text-indigo-900 dark:text-indigo-300',
+      'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/70 dark:bg-blue-950/60 dark:text-blue-300',
+    numberText: 'text-blue-900 dark:text-blue-300',
   },
   emerald: {
     cardBorder:
@@ -36,10 +36,10 @@ const STAT_CARD_COLORS: Record<StatCardColor, StatCardColorStyles> = {
   },
   violet: {
     cardBorder:
-      'border-violet-200/90 hover:border-violet-400/90 dark:border-violet-900/60 dark:hover:border-violet-700',
+      'border-blue-200/90 hover:border-blue-400/90 dark:border-blue-900/60 dark:hover:border-blue-700',
     iconWrapper:
-      'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900/70 dark:bg-violet-950/60 dark:text-violet-300',
-    numberText: 'text-violet-900 dark:text-violet-300',
+      'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/70 dark:bg-blue-950/60 dark:text-blue-300',
+    numberText: 'text-blue-900 dark:text-blue-300',
   },
   purple: {
     cardBorder:

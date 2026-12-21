@@ -798,7 +798,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                 key: 'confirmados',
                 header: 'Confirmados',
                 align: 'center',
-                cellClassName: 'font-bold text-violet-700 dark:text-violet-400',
+                cellClassName: 'font-bold text-blue-700 dark:text-blue-400',
                 cell: (f) => cifra(f.totalConfirmados),
               },
               {
@@ -844,7 +844,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                 footerStart={
                   <span className="text-xs font-semibold text-slate-500">
                     Confirmados:{' '}
-                    <strong className="text-violet-600">{cifra(f.totalConfirmados)}</strong>
+                    <strong className="text-blue-600">{cifra(f.totalConfirmados)}</strong>
                   </span>
                 }
                 footerEnd={<GridCardCta variant="link">Hacer Check-in →</GridCardCta>}

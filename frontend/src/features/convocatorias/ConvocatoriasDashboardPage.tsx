@@ -199,7 +199,7 @@ export function ConvocatoriasDashboardPage() {
               {f.campanas > 0 ? 'Gestionar campañas' : 'Crear campaña'}
             </MenuItem>
             <MenuItem onClick={() => navigate(`/convocatorias/invitados?eventoId=${f.evento.id}`)}>
-              <IconoParticipantes size={14} className="text-violet-600 dark:text-violet-400" />
+              <IconoParticipantes size={14} className="text-blue-600 dark:text-blue-400" />
               Ver invitados
             </MenuItem>
             <MenuItem onClick={() => navigate(`/convocatorias/checkin?eventoId=${f.evento.id}`)}>

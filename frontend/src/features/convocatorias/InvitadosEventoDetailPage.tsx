@@ -322,7 +322,7 @@ export function InvitadosEventoDetailPage({ embebido = false }: { embebido?: boo
           icon={Mail}
           label="Invitaciones Enviadas"
           value={cifra(invitados.length)}
-          iconClassName="border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950/50 dark:text-violet-300"
+          iconClassName="border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-300"
         />
         <StatCard
           icon={UserCheck}

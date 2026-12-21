@@ -38,7 +38,7 @@ const CAMPOS: { campo: CampoPremio; etiqueta: string; clase: string }[] = [
   {
     campo: 'cantidad',
     etiqueta: 'Cantidad',
-    clase: 'bg-violet-50 text-violet-800 dark:bg-violet-950/40 dark:text-violet-300',
+    clase: 'bg-blue-50 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
   },
   {
     campo: 'patrocinador',

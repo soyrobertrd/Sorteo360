@@ -971,7 +971,7 @@ export function ConfiguracionPage() {
                           : 'border-slate-200 dark:border-slate-800'
                       }`}
                     >
-                      <Moon size={20} className="text-indigo-500" />
+                      <Moon size={20} className="text-blue-500" />
                       <span>Modo Oscuro</span>
                     </button>
 

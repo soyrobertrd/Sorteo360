@@ -231,7 +231,7 @@ const STAT_TONES = {
   slate: 'text-slate-800 dark:text-slate-200',
   blue: 'text-blue-700 dark:text-blue-400',
   emerald: 'text-emerald-600 dark:text-emerald-400',
-  violet: 'text-violet-700 dark:text-violet-400',
+  violet: 'text-blue-700 dark:text-blue-400',
   teal: 'text-teal-600 dark:text-teal-400',
 } as const
 

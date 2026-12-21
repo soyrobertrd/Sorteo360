@@ -214,7 +214,7 @@ export function NuevoSorteoModal({
               onClick={() => setMode('nuevo')}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 font-bold transition-colors cursor-pointer ${
                 mode === 'nuevo'
-                  ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-900 dark:text-indigo-400'
+                  ? 'bg-white text-blue-700 shadow-2xs dark:bg-slate-900 dark:text-blue-400'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
               }`}
             >
@@ -225,7 +225,7 @@ export function NuevoSorteoModal({
               onClick={() => setMode('existente')}
               className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 font-bold transition-colors cursor-pointer ${
                 mode === 'existente'
-                  ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-900 dark:text-indigo-400'
+                  ? 'bg-white text-blue-700 shadow-2xs dark:bg-slate-900 dark:text-blue-400'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
               }`}
             >

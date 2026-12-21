@@ -53,7 +53,7 @@ const COLOR_STYLES: Record<ColorScheme, string> = {
     'border-orange-200/80 bg-orange-50/60 text-orange-600 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-400',
   teal: 'border-teal-200/80 bg-teal-50/60 text-teal-600 dark:border-teal-900/50 dark:bg-teal-950/30 dark:text-teal-400',
   indigo:
-    'border-indigo-200/80 bg-indigo-50/60 text-indigo-600 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-400',
+    'border-blue-200/80 bg-blue-50/60 text-blue-600 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-400',
   slate:
     'border-slate-200/80 bg-slate-50/60 text-brand-deep dark:border-slate-700 dark:bg-slate-800/40 dark:text-blue-300',
 }

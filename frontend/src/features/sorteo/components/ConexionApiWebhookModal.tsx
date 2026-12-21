@@ -386,7 +386,7 @@ export function ConexionApiWebhookModal({
               }}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-bold transition-colors cursor-pointer ${
                 tab === item.id
-                  ? 'bg-white text-indigo-700 shadow-2xs dark:bg-slate-900 dark:text-indigo-400'
+                  ? 'bg-white text-blue-700 shadow-2xs dark:bg-slate-900 dark:text-blue-400'
                   : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
               }`}
             >
@@ -458,7 +458,7 @@ export function ConexionApiWebhookModal({
                 type="checkbox"
                 checked={cfg.markCheckedIn}
                 onChange={(e) => updateCfg({ markCheckedIn: e.target.checked })}
-                className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                className="h-4 w-4 rounded border-slate-300 text-blue-600"
               />
               <span>Marcar empleados sincronizados con check-in inmediato</span>
             </label>
@@ -478,7 +478,7 @@ export function ConexionApiWebhookModal({
                 type="button"
                 onClick={handleSyncFromApi}
                 disabled={fetchingApi || importMutation.isPending}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+                className="bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
               >
                 <RefreshCw size={13} className={`mr-1.5 ${fetchingApi ? 'animate-spin' : ''}`} />
                 {fetchingApi ? 'Consultando API...' : 'Sincronizar ahora'}
@@ -539,7 +539,7 @@ export function ConexionApiWebhookModal({
                 type="button"
                 onClick={handleSimulateWebhook}
                 disabled={importMutation.isPending}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+                className="bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
               >
                 <Play size={13} className="mr-1.5" /> Ejecutar Webhook de Participantes
               </Button>

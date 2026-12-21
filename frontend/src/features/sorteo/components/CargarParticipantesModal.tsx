@@ -436,7 +436,7 @@ export function CargarParticipantesModal({
                     type="checkbox"
                     checked={markCheckedIn}
                     onChange={(e) => setMarkCheckedIn(e.target.checked)}
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                    className="h-4 w-4 rounded border-slate-300 text-blue-600"
                   />
                   <span>Marcar con check-in inmediato (habilitados para la ruleta)</span>
                 </label>
@@ -501,7 +501,7 @@ export function CargarParticipantesModal({
             type="button"
             onClick={handleConfirm}
             disabled={parsed.length === 0 || importMutation.isPending}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+            className="bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
           >
             {importMutation.isPending
               ? 'Importando...'
