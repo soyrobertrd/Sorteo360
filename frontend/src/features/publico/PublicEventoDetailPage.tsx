@@ -427,7 +427,7 @@ export function PublicEventoDetailPage() {
                 <h2 className="flex items-center gap-2 font-sans text-lg font-bold text-slate-900 dark:text-white">
                   <MapPin size={18} className="text-rose-600" /> {t.locationTitle}
                 </h2>
-                <span className="rounded-md bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                <span className="rounded-md bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                   Google Maps
                 </span>
               </div>

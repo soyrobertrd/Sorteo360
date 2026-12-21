@@ -373,13 +373,13 @@ export function PublicFormStandalonePage() {
                 <div>
                   <span className="text-xs font-bold text-brand-deep">SORTEO360</span>
                 </div>
-                <span className="px-2 py-0.5 rounded-md text-[9px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-blue-100 text-blue-800 border border-blue-200">
                   PASE DE ACCESO
                 </span>
               </div>
 
               <div>
-                <span className="text-[10px] text-slate-400 font-bold block">Acreditado(a)</span>
+                <span className="text-xs text-slate-400 font-bold block">Acreditado(a)</span>
                 <p className="text-lg font-bold text-brand-deep">{nombreCompleto}</p>
                 <p className="text-xs font-semibold text-slate-600">
                   {cargo || 'Representante'} • {empresa}
@@ -388,7 +388,7 @@ export function PublicFormStandalonePage() {
 
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
                 <div>
-                  <span className="text-[9px] font-bold text-slate-400 block">
+                  <span className="text-xs font-bold text-slate-400 block">
                     Código de Acceso
                   </span>
                   <span className="font-mono text-xs font-bold text-blue-700">{ticketId}</span>
@@ -421,7 +421,7 @@ export function PublicFormStandalonePage() {
 /** El error que el validator del servicio devolvió para un campo, bajo su input. */
 function ErrorDeCampo({ error, field }: { error: unknown; field: string }) {
   const mensaje = fieldError(error, field)
-  return mensaje ? <p className="text-[11px] text-rose-600">{mensaje}</p> : null
+  return mensaje ? <p className="text-xs text-rose-600">{mensaje}</p> : null
 }
 
 export default PublicFormStandalonePage

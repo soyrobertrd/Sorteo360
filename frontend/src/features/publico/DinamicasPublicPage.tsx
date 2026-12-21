@@ -327,7 +327,7 @@ export function DinamicasPublicPage() {
                       }`}
                     >
                       <span className="block">{s.name}</span>
-                      <span className="text-[11px] font-normal opacity-75">
+                      <span className="text-xs font-normal opacity-75">
                         {done ? 'Sellado' : 'Falta'}
                       </span>
                     </div>
@@ -706,7 +706,7 @@ export function DinamicasPublicPage() {
                   <div>
                     <p className="text-sm font-bold">{u.name}</p>
                     {u.description && <p className="text-xs text-slate-500">{u.description}</p>}
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-xs text-slate-400">
                       {u.totalTicketsInUrn} boletos depositados en esta urna
                     </p>
                   </div>

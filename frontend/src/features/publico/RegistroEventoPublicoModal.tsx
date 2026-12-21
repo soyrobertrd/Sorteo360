@@ -354,12 +354,12 @@ export function RegistroEventoPublicoModal({
           <div className="rounded-2xl bg-brand-deep p-4 text-white shadow-2xs">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0 space-y-1">
-                <p className="text-[10px] font-bold text-amber-300">Sorteo360</p>
+                <p className="text-xs font-bold text-amber-300">Sorteo360</p>
                 <p className="font-sans text-base font-bold leading-snug">{evento.name}</p>
               </div>
 
               {isWhitelist && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-amber-400 px-2.5 py-0.5 text-[11px] font-bold text-brand-deep">
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-400 px-2.5 py-0.5 text-xs font-bold text-brand-deep">
                   <ShieldCheck size={13} /> {t.exclusiveWhitelist}
                 </span>
               )}
@@ -385,7 +385,7 @@ export function RegistroEventoPublicoModal({
               <div className="space-y-1">
                 <p className="font-bold">Acceso restringido por Whitelist</p>
                 <p className="font-normal text-rose-700 dark:text-rose-400">{whitelistError}</p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+                <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
                   Prueba registrándote con tu correo corporativo
                   {evento.organizer ? ` o contacta a la ${evento.organizer}` : ''}.
                 </p>
@@ -515,10 +515,10 @@ export function RegistroEventoPublicoModal({
           <Card className="max-w-md mx-auto p-6 bg-brand-deep text-white rounded-2xl shadow-lg space-y-4 border-2 border-amber-400/40 relative overflow-hidden">
             <div className="flex items-center justify-between border-b border-white/20 pb-3">
               <div className="text-left">
-                <p className="text-[10px] font-bold text-amber-300">SORTEO360</p>
+                <p className="text-xs font-bold text-amber-300">SORTEO360</p>
                 <p className="font-bold text-sm text-white">{evento.name}</p>
               </div>
-              <span className="rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-brand-deep">
+              <span className="rounded-md bg-amber-400 px-2 py-0.5 text-xs font-bold text-brand-deep">
                 {t.ticketBadge}
               </span>
             </div>
@@ -537,7 +537,7 @@ export function RegistroEventoPublicoModal({
               </p>
             </div>
 
-            <div className="pt-2 border-t border-white/10 text-[11px] text-blue-200 flex justify-between">
+            <div className="pt-2 border-t border-white/10 text-xs text-blue-200 flex justify-between">
               <span>{formatDateRange(evento.startDate, evento.endDate)}</span>
               <span>{sede ? `${sede.name}, ${sede.country}` : 'Sede oficial'}</span>
             </div>

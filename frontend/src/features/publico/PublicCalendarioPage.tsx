@@ -196,7 +196,7 @@ export function PublicCalendarioPage() {
                         {dayNum}
                       </span>
                       {dayEvents.length > 0 && (
-                        <span className="text-[10px] font-bold text-brand-accent">
+                        <span className="text-xs font-bold text-brand-accent">
                           {dayEvents.length}{' '}
                           <span className="max-sm:sr-only">
                             {dayEvents.length === 1 ? 'evento' : 'eventos'}
@@ -212,7 +212,7 @@ export function PublicCalendarioPage() {
                           key={evt.id}
                           onClick={() => navigate(`/publico/eventos/${evt.id}`)}
                           title={`${evt.name} (${eventoTypeLabel[evt.type]})`}
-                          className="block w-full cursor-pointer truncate rounded-lg bg-white/15 px-1.5 py-1 text-left text-[11px] font-bold text-white hover:bg-white/25"
+                          className="block w-full cursor-pointer truncate rounded-lg bg-white/15 px-1.5 py-1 text-left text-xs font-bold text-white hover:bg-white/25"
                         >
                           {evt.name}
                         </button>
@@ -238,13 +238,13 @@ export function PublicCalendarioPage() {
                 <div className="max-h-125 space-y-3 overflow-y-auto pr-1">
                   {monthEvents.map((evt) => (
                     <div key={evt.id} className="rounded-2xl bg-stone-100 p-4 dark:bg-slate-800/60">
-                      <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-brand dark:bg-slate-900 dark:text-brand-accent">
+                      <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-brand dark:bg-slate-900 dark:text-brand-accent">
                         {formatDateRange(evt.startDate, evt.endDate)}
                       </span>
                       <h4 className="mt-2 font-sans text-sm font-bold text-slate-900 dark:text-white">
                         {evt.name}
                       </h4>
-                      <p className="text-[11px] font-semibold text-slate-500">
+                      <p className="text-xs font-semibold text-slate-500">
                         {eventoTypeLabel[evt.type]}
                       </p>
                       <Button
