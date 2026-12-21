@@ -67,6 +67,12 @@ public sealed class ConvocatoriasDbContext : DbContext
     /// <summary>Esquemas de formulario dinámico por (cuenta, evento, tipo de participante).</summary>
     internal DbSet<RegistrationFormSchemaData> RegistrationFormSchemas => Set<RegistrationFormSchemaData>();
 
+    /// <summary>Cuotas y reglas de acceso por sesión de un evento (Fase 2).</summary>
+    internal DbSet<SessionQuotaData> SessionQuotas => Set<SessionQuotaData>();
+
+    /// <summary>Reservas de asistentes en sesiones de un evento (Fase 2).</summary>
+    internal DbSet<RegistrationSessionReservationData> RegistrationSessionReservations => Set<RegistrationSessionReservationData>();
+
     public ConvocatoriasDbContext(
         DbContextOptions<ConvocatoriasDbContext> options,
         ICurrentAccount? currentAccount = null)
@@ -108,6 +114,12 @@ public sealed class ConvocatoriasDbContext : DbContext
         modelBuilder.Entity<RegistrationFormSchemaData>()
             .HasQueryFilter(s => BypassAccountFilter || s.AccountId == CurrentAccountId);
 
+        modelBuilder.Entity<SessionQuotaData>()
+            .HasQueryFilter(s => BypassAccountFilter || s.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<RegistrationSessionReservationData>()
+            .HasQueryFilter(r => BypassAccountFilter || r.AccountId == CurrentAccountId);
+
         // De dónde sale el número de `reference` (spec 06 §2.3). Se declara acá y no en una
         // configuración de entidad porque una secuencia no cuelga de ninguna tabla: la usa el
         // repositorio con un `nextval` y ninguna columna la tiene por omisión. Que esté en el
@@ -140,6 +152,18 @@ public sealed class ConvocatoriasDbContext : DbContext
         }
 
         foreach (var entry in ChangeTracker.Entries<RegistrationFormSchemaData>())
+        {
+            if (entry.State == EntityState.Added && entry.Entity.AccountId == Guid.Empty)
+                entry.Entity.AccountId = stampAccountId;
+        }
+
+        foreach (var entry in ChangeTracker.Entries<SessionQuotaData>())
+        {
+            if (entry.State == EntityState.Added && entry.Entity.AccountId == Guid.Empty)
+                entry.Entity.AccountId = stampAccountId;
+        }
+
+        foreach (var entry in ChangeTracker.Entries<RegistrationSessionReservationData>())
         {
             if (entry.State == EntityState.Added && entry.Entity.AccountId == Guid.Empty)
                 entry.Entity.AccountId = stampAccountId;

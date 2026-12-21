@@ -133,6 +133,12 @@ internal sealed class RegistrationConfiguration : IEntityTypeConfiguration<Regis
         builder.Property(r => r.FormSchemaVersion)
             .HasColumnName("form_schema_version");
 
+        builder.Property(r => r.GroupId)
+            .HasColumnName("group_id");
+
+        builder.HasIndex(r => r.GroupId, "ix_registration_group_id")
+            .HasFilter("group_id IS NOT NULL");
+
         builder.Property(r => r.DetailsReviewedAt)
             .HasColumnName("details_reviewed_at");
 

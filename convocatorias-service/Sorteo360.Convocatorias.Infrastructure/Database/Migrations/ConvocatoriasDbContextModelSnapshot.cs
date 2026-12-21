@@ -592,6 +592,10 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("form_schema_version");
 
+                    b.Property<Guid?>("GroupId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("group_id");
+
                     b.Property<string>("JobTitle")
                         .HasColumnType("text")
                         .HasColumnName("job_title");
@@ -666,6 +670,9 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                     b.HasIndex(new[] { "EventId" }, "ix_registration_event_checked_in")
                         .HasFilter("checked_in_at IS NOT NULL");
 
+                    b.HasIndex(new[] { "GroupId" }, "ix_registration_group_id")
+                        .HasFilter("group_id IS NOT NULL");
+
                     b.ToTable("registration", "convocatorias", t =>
                         {
                             t.HasCheckConstraint("ck_registration_approval_status", "approval_status IN ('pending_approval', 'approved', 'rejected')");
@@ -734,6 +741,56 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                     b.ToTable("registration_form_schema", "convocatorias");
                 });
 
+            modelBuilder.Entity("Sorteo360.Convocatorias.Infrastructure.Database.RegistrationSessionReservationData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000001"))
+                        .HasColumnName("account_id");
+
+                    b.Property<string>("AttendeeEmail")
+                        .HasColumnType("text")
+                        .HasColumnName("attendee_email");
+
+                    b.Property<string>("AttendeeName")
+                        .HasColumnType("text")
+                        .HasColumnName("attendee_name");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<Guid?>("RegistrationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("registration_id");
+
+                    b.Property<DateTimeOffset>("ReservedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reserved_at");
+
+                    b.Property<string>("SessionId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("session_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "AccountId" }, "ix_registration_session_reservation_account_id");
+
+                    b.HasIndex(new[] { "EventId", "SessionId" }, "ix_registration_session_reservation_event_session");
+
+                    b.HasIndex(new[] { "EventId", "SessionId", "RegistrationId" }, "ux_session_reservation_event_session_reg")
+                        .IsUnique()
+                        .HasFilter("registration_id IS NOT NULL");
+
+                    b.ToTable("registration_session_reservation", "convocatorias");
+                });
+
             modelBuilder.Entity("Sorteo360.Convocatorias.Infrastructure.Database.RegistrationWindowData", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -767,6 +824,70 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                     b.HasIndex(new[] { "AccountId" }, "ix_registration_window_account_id");
 
                     b.ToTable("registration_window", "convocatorias");
+                });
+
+            modelBuilder.Entity("Sorteo360.Convocatorias.Infrastructure.Database.SessionQuotaData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AccessMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("public")
+                        .HasColumnName("access_mode");
+
+                    b.Property<Guid>("AccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000001"))
+                        .HasColumnName("account_id");
+
+                    b.Property<int?>("Capacity")
+                        .HasColumnType("integer")
+                        .HasColumnName("capacity");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Room")
+                        .HasColumnType("text")
+                        .HasColumnName("room");
+
+                    b.Property<string>("SessionId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("session_id");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("EventId", "SessionId")
+                        .HasName("uq_session_quota_event_session");
+
+                    b.HasIndex(new[] { "AccountId" }, "ix_session_quota_account_id");
+
+                    b.ToTable("session_quota", "convocatorias", t =>
+                        {
+                            t.HasCheckConstraint("ck_session_quota_access_mode", "access_mode IN ('public', 'registered_only', 'checked_in_only')");
+
+                            t.HasCheckConstraint("ck_session_quota_capacity", "capacity IS NULL OR capacity >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Sorteo360.Convocatorias.Infrastructure.Database.StubNotificationData", b =>

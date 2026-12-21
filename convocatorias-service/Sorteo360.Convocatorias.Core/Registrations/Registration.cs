@@ -127,6 +127,9 @@ public sealed record Registration
     /// <summary>Versión del esquema de formulario usado al inscribirse (nulo en históricas).</summary>
     public int? FormSchemaVersion { get; init; }
 
+    /// <summary>Identificador común para inscripciones creadas en grupo (Fase 2).</summary>
+    public Guid? GroupId { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
