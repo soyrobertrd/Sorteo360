@@ -2290,6 +2290,7 @@ export function NuevaCampanaModal({
             isOpen={showFormBuilderModal}
             onClose={() => setShowFormBuilderModal(false)}
             configInicial={formPersonalizado ?? undefined}
+            eventId={eventoId || undefined}
             eventoNombre={eventos.find((e) => e.id === eventoId)?.name}
             onSave={(config) => {
               setFormPersonalizado(config)

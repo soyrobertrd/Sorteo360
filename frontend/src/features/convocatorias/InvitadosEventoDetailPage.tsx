@@ -1,5 +1,6 @@
 import { toast } from 'sonner'
 import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import {
   CalendarDays,
@@ -38,9 +39,11 @@ import {
 } from './mockParticipants'
 import {
   descargarCsvParticipantes,
+  participantKeys,
   useInvitadosDeEventos,
   useParticipantesDeEventos,
 } from './participants'
+import { api } from '@/api'
 import { useEventTracking } from './tracking'
 import {
   asignaAsientos,
@@ -81,11 +84,39 @@ const DISTRIBUCION_CUPOS: Record<ParticipantType, number> = {
 
 const CUENTA_PARA_CUPO: ParticipantStatus[] = ['RSVP_YES', 'REGISTERED', 'CONFIRMED', 'CHECKED_IN']
 
+const APPROVAL_LABEL: Record<NonNullable<Invitado['approvalStatus']>, string> = {
+  pending_approval: 'Pendiente',
+  approved: 'Aprobado',
+  rejected: 'Rechazado',
+}
+
+const APPROVAL_CLASS: Record<NonNullable<Invitado['approvalStatus']>, string> = {
+  pending_approval:
+    'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/60 dark:text-amber-300',
+  approved:
+    'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300',
+  rejected:
+    'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-300',
+}
+
 /** `embebido`: dentro de la página del evento en Convocatorias, sin migas ni cabecera propia. */
 export function InvitadosEventoDetailPage({ embebido = false }: { embebido?: boolean } = {}) {
   const { id = '' } = useParams()
+  const queryClient = useQueryClient()
   const eventoQuery = useEvento(id)
   const trackingQuery = useEventTracking(id)
+
+  const decidirAprobacion = (registrationId: string, status: 'approved' | 'rejected') => {
+    api
+      .decideRegistrationApproval(id, registrationId, { status })
+      .then(() => {
+        toast.success(status === 'approved' ? 'Inscripción aprobada.' : 'Inscripción rechazada.')
+        void queryClient.invalidateQueries({ queryKey: participantKeys.allOfEvent(id) })
+      })
+      .catch((err: unknown) =>
+        toast.error(err instanceof Error ? err.message : 'No se pudo actualizar la aprobación.'),
+      )
+  }
 
   const [searchTerm, setSearchTerm] = useState('')
   const [filtroTipo, setFiltroTipo] = useState<ParticipantType | ''>('')
@@ -530,7 +561,18 @@ export function InvitadosEventoDetailPage({ embebido = false }: { embebido?: boo
                 key: 'estado',
                 header: 'Estado',
                 align: 'center',
-                cell: (i) => <EstadoParticipanteBadge status={i.status} />,
+                cell: (i) => (
+                  <div className="inline-flex flex-col items-center gap-1">
+                    <EstadoParticipanteBadge status={i.status} />
+                    {i.approvalStatus && (
+                      <span
+                        className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold ${APPROVAL_CLASS[i.approvalStatus]}`}
+                      >
+                        {APPROVAL_LABEL[i.approvalStatus]}
+                      </span>
+                    )}
+                  </div>
+                ),
               },
               {
                 key: 'fechaRegistro',
@@ -563,7 +605,7 @@ export function InvitadosEventoDetailPage({ embebido = false }: { embebido?: boo
                     },
                   ]
                 : []),
-              ...(asignaMesas || privado
+              ...(asignaMesas || privado || lista.some((i) => i.registrationId && i.approvalStatus)
                 ? [
                     {
                       key: 'acciones',
@@ -571,9 +613,26 @@ export function InvitadosEventoDetailPage({ embebido = false }: { embebido?: boo
                       align: 'right' as const,
                       cell: (i: Invitado & { manual?: boolean }) => {
                         const sienta = asignaMesas && puedeSentarse(i)
-                        if (!sienta && !privado) return null
+                        const puedeAprobar = Boolean(i.registrationId && i.approvalStatus)
+                        if (!sienta && !privado && !puedeAprobar) return null
                         return (
                           <RowActionMenu label="Opciones del invitado">
+                            {puedeAprobar && i.approvalStatus !== 'approved' && (
+                              <MenuItem
+                                onClick={() => decidirAprobacion(i.registrationId!, 'approved')}
+                              >
+                                Aprobar inscripción
+                              </MenuItem>
+                            )}
+                            {puedeAprobar && i.approvalStatus !== 'rejected' && (
+                              <MenuItem
+                                tone="danger"
+                                onClick={() => decidirAprobacion(i.registrationId!, 'rejected')}
+                              >
+                                Rechazar inscripción
+                              </MenuItem>
+                            )}
+                            {puedeAprobar && (sienta || privado) && <MenuSeparator />}
                             {sienta && (
                               <MenuItem onClick={() => setAsignarPara(i)}>
                                 {asientos[claveDe(i.email)] ? 'Cambiar asiento' : 'Asignar asiento'}

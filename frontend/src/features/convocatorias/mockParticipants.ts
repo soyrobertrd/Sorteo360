@@ -1,4 +1,4 @@
-import type { EventoListItem } from '@/api/types'
+import type { EventoListItem, RegistrationApprovalStatus } from '@/api/types'
 import { campanaMetricsFor, campanaStatusFor } from './campanaMetrics'
 
 /**
@@ -203,6 +203,10 @@ export interface Invitado {
   fechaRegistro?: string | null
   /** `detailsDiffer` del servicio: la inscripción no coincide con el CRM. */
   detailsDiffer?: boolean
+  /** ID de inscripción en el servicio cuando está disponible (Fase 2 §2.2). */
+  registrationId?: string | null
+  /** Estado de aprobación de la inscripción (Fase 2 §2.1). */
+  approvalStatus?: RegistrationApprovalStatus
 }
 
 /**

@@ -91,6 +91,9 @@ export function invitadosDesdeParticipantes(
       fechaInvitado,
       fechaRegistro,
       detailsDiffer: row.detailsDiffer,
+      approvalStatus: row.approvalStatus,
+      registrationId:
+        (row as ParticipantResponse & { registrationId?: string | null }).registrationId ?? null,
     }
   })
 }

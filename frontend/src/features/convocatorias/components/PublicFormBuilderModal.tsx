@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { config } from '@/lib/config'
+import { api } from '@/api'
+import type { FormFieldType, RegistrationFormField } from '@/api/types'
+import { toast } from 'sonner'
 import { ArrowDown, ArrowUp, Database, Eye, Plus, Trash2 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -27,6 +30,8 @@ export interface FormularioConvocatoriaConfig {
 
 interface PublicFormBuilderModalProps {
   configInicial?: FormularioConvocatoriaConfig
+  eventId?: string
+  participantType?: string
   eventoNombre?: string
   isOpen: boolean
   onClose: () => void
@@ -115,6 +120,8 @@ const hayDestinos = config.apiMode === 'mock'
 
 export function PublicFormBuilderModal({
   configInicial,
+  eventId,
+  participantType = 'default',
   eventoNombre,
   isOpen,
   onClose,
@@ -139,6 +146,34 @@ export function PublicFormBuilderModal({
   )
   const [nuevoLabel, setNuevoLabel] = useState('')
   const [nuevoTipo, setNuevoTipo] = useState<TipoCampo>('text')
+  const [guardando, setGuardando] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen || !eventId) return
+    let cancelled = false
+    api
+      .getRegistrationFormSchema(eventId, participantType)
+      .then((schema) => {
+        if (cancelled || !schema.fields || schema.fields.length === 0) return
+        setCampos(
+          schema.fields.map((f) => ({
+            id: f.key,
+            label: f.label,
+            tipo: (['text', 'email', 'phone', 'select', 'checkbox', 'textarea'].includes(f.type)
+              ? f.type
+              : 'text') as TipoCampo,
+            requerido: Boolean(f.required),
+            opciones: f.options ?? undefined,
+          })),
+        )
+      })
+      .catch(() => {
+        // Fallback silencioso: si no hay esquema guardado se mantiene el predeterminado.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen, eventId, participantType])
 
   const cambiarCampo = (id: string, cambio: Partial<CampoPersonalizado>) =>
     setCampos((prev) => prev.map((c) => (c.id === id ? { ...c, ...cambio } : c)))
@@ -180,9 +215,9 @@ export function PublicFormBuilderModal({
   const campoSinNombre = campos.some((c) => !c.label.trim())
   const puedeGuardar = !sinTitulo && !campoSinNombre && campos.length > 0
 
-  const handleGuardar = () => {
-    if (!puedeGuardar) return
-    onSave({
+  const handleGuardar = async () => {
+    if (!puedeGuardar || guardando) return
+    const payloadConfig: FormularioConvocatoriaConfig = {
       id: configInicial?.id || `form-${Date.now()}`,
       titulo: titulo.trim(),
       descripcion: descripcion.trim(),
@@ -194,7 +229,35 @@ export function PublicFormBuilderModal({
         // Mientras se escribe, la lista conserva las comas sueltas; al guardar se limpian.
         opciones: c.opciones?.map((o) => o.trim()).filter(Boolean),
       })),
-    })
+    }
+
+    if (eventId) {
+      setGuardando(true)
+      try {
+        const fields: RegistrationFormField[] = payloadConfig.campos.map((c, idx) => ({
+          key: c.id || `field_${idx + 1}`,
+          label: c.label,
+          type: c.tipo as FormFieldType,
+          required: c.requerido,
+          options: c.tipo === 'select' ? c.opciones ?? [] : null,
+        }))
+        await api.saveRegistrationFormSchema(eventId, {
+          participantType,
+          fields,
+          isActive: true,
+        })
+        toast.success('Esquema del formulario guardado.')
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : 'No se pudo guardar el esquema del formulario.',
+        )
+        setGuardando(false)
+        return
+      }
+      setGuardando(false)
+    }
+
+    onSave(payloadConfig)
     onClose()
   }
 
@@ -446,8 +509,9 @@ export function PublicFormBuilderModal({
         </div>
 
         <Callout tone="neutral">
-          El diseño queda asociado a esta campaña mientras la creas. El servicio todavía no guarda
-          formularios, así que no se envía con la campaña.
+          {eventId
+            ? 'El esquema del formulario se sincroniza con el evento en convocatorias-service.'
+            : 'El diseño queda asociado a esta campaña mientras la creas. Selecciona un evento para guardarlo en el servicio.'}
         </Callout>
 
         <div className="flex flex-col-reverse items-stretch gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-end dark:border-slate-800">
@@ -465,11 +529,13 @@ export function PublicFormBuilderModal({
           </Button>
           <Button
             type="button"
-            onClick={handleGuardar}
-            disabled={!puedeGuardar}
+            onClick={() => {
+              void handleGuardar()
+            }}
+            disabled={!puedeGuardar || guardando}
             className="cursor-pointer bg-brand-deep px-5 font-bold text-white hover:bg-brand-deep/90"
           >
-            Guardar formulario
+            {guardando ? 'Guardando…' : 'Guardar formulario'}
           </Button>
         </div>
       </div>
