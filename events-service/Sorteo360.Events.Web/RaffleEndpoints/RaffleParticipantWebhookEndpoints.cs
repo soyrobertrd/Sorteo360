@@ -809,6 +809,17 @@ public sealed class RaffleParticipantWebhookEndpoints : IEndpoint
             if (touched.IsFailure)
                 return (null, Guid.Empty, touched.Error.ToProblem());
         }
+        else
+        {
+            // La clave propia del evento no exige firma (integraciones ya hechas), pero quien la
+            // manda la respeta: firmada, no se puede repetir un cuerpo viejo ni alterarlo.
+            var signature = RaffleWebhookSignature.ReadPresentedSignature(httpContext.Request.Headers);
+            if (signature.Length > 0
+                && !RaffleWebhookSignature.SignatureMatches(access.WebhookSecret, signature, body, clock.GetUtcNow()))
+            {
+                return (null, Guid.Empty, WebhookUnauthorized());
+            }
+        }
 
         return (body, access.AccountId, null);
     }

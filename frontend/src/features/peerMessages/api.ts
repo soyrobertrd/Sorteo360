@@ -412,12 +412,7 @@ export const peerMessagesApi = {
         )
       }
 
-      const status: PeerMessageStatus =
-        body.visibility === 'private'
-          ? 'approved'
-          : cfg.visibilityMode === 'public_wall'
-            ? 'approved'
-            : 'pending'
+      const status: PeerMessageStatus = body.visibility === 'private' ? 'approved' : 'pending'
 
       const createdAt = new Date().toISOString()
       const id = `pm-${mockStore.seq++}`

@@ -120,10 +120,9 @@ public static partial class PeerMessageRules
         return null;
     }
 
+    /// <summary>Todo lo que va al proyector se modera primero, sea cual sea el modo guardado (`public_wall` es legado).</summary>
     public static string InitialStatus(PeerMessageConfig config, string visibility) =>
-        visibility == PeerMessageVisibility.Public && config.VisibilityMode != PeerMessageModes.PublicWall
-            ? PeerMessageStatus.Pending
-            : PeerMessageStatus.Approved;
+        visibility == PeerMessageVisibility.Public ? PeerMessageStatus.Pending : PeerMessageStatus.Approved;
 }
 
 /// <summary>

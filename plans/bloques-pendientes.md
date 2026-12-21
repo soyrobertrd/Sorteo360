@@ -20,9 +20,6 @@ una tarea, moverla a `tareas-completadas.md`.
 
 ### Código
 
-- [ ] Separar cuentas dentro de convocatorias y devolver a `account_admin` los puestos de operación
-      y puerta (hoy solo puede dar `account_admin` y proyector). Hay trabajo en el árbol con
-      `AccountId` en convocatorias: revisar cuánto cubre.
 - [ ] Seguridad: lo abierto de `docs/security-audit-2026-11.md` (npm audit, prueba de escala).
 - [ ] Seguridad (corrida 5, `docs/security-audit-run5-2026-12-20.md`): pasar el CSP de reporte a
       bloqueo tras mirar la consola en el despliegue real; cambiar o deshabilitar los usuarios demo
@@ -38,10 +35,14 @@ una tarea, moverla a `tareas-completadas.md`.
 
 ### Decisiones de Robert
 
-1. Proveedor SMTP y remitente (SPF, DKIM, DMARC).
+Decididas el 2026-12-20: lo que va al proyector se modera siempre antes (ya no hay muro abierto);
+sin planes ni precios por ahora, todo sigue por solicitud; SMTP, remitente y códigos de dominio
+quedan para cuando salga con el dominio oficial.
+
+1. Proveedor SMTP y remitente (SPF, DKIM, DMARC), con el dominio oficial.
 2. Datos legales (`frontend/src/features/legal/legalDatos.ts`, siguen con `[...]`) y abogado.
 3. Tipos de evento y de sorteo propuestos (`tiposDeEvento.ts`, `tiposDeSorteo.ts`).
-4. Precios de los planes y datos bancarios.
+4. Precios de los planes y datos bancarios (por ahora todo por solicitud).
 5. Nombre del repo nuevo (el remote sigue en `mitur-git/pgti360`).
 6. Hosting: seguir en Contabo o probar Railway/Fly (`docs/deploy-paas-railway-fly.md`, sin ejecutar).
 

@@ -38,6 +38,6 @@ public sealed class PeerMessageRulesTests
     {
         PeerMessageRules.InitialStatus(Config, "public").ShouldBe("pending");
         PeerMessageRules.InitialStatus(Config, "private").ShouldBe("approved");
-        PeerMessageRules.InitialStatus(Config with { VisibilityMode = PeerMessageModes.PublicWall }, "public").ShouldBe("approved");
+        PeerMessageRules.InitialStatus(Config with { VisibilityMode = PeerMessageModes.PublicWall }, "public").ShouldBe("pending");
     }
 }

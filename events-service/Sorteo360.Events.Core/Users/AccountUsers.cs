@@ -58,8 +58,8 @@ public static class AccountUserRoles
     public static IReadOnlyList<string> All { get; } =
         [CentralAdmin, AccountAdmin, Supervisor, Operator, Projector, Door];
 
-    // Roles de convocatorias y check-in que trae cada puesto (realm JSON). Convocatorias no separa
-    // cuentas, así que solo los da quien ya los tiene (auditoría 2026-11 run-2, NV2).
+    // Roles de convocatorias y check-in que trae cada puesto (realm JSON). Nadie da más de lo que
+    // tiene; convocatorias ya separa por cuenta (`AccountId`) y `account_admin` los trae todos.
     private static readonly string[] ConvocatoriasRoles =
         ["campaigns:write", "campaigns:launch", "convocatorias:read", "check-in:write", "check-in:read"];
 
@@ -67,8 +67,8 @@ public static class AccountUserRoles
 
     /// <summary>
     /// Nadie da más de lo que tiene: un puesto de operación solo lo da quien ya tiene los roles de
-    /// convocatorias y check-in que trae adentro (el administrador de cuenta no los tiene, así que
-    /// solo da proyector); el de administrador de cuenta, quien lo es (o el general); y el general,
+    /// convocatorias y check-in que trae adentro (el administrador de cuenta los tiene, así que da
+    /// todos menos el general); el de administrador de cuenta, quien lo es (o el general); y el general,
     /// solo otro general, porque trae los interruptores y la aprobación de planes de todas las cuentas.
     /// </summary>
     public static IReadOnlyList<string> AssignableBy(Func<string, bool> callerHas)

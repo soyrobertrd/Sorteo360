@@ -41,11 +41,6 @@ const VISIBILITY_MODE_OPTIONS: {
     description: 'Los mensajes públicos pasan por aprobación antes de salir en el proyector.',
   },
   {
-    value: 'public_wall',
-    label: 'Muro abierto',
-    description: 'Los mensajes públicos se aprueban automáticamente al enviarse.',
-  },
-  {
     value: 'private_only',
     label: 'Solo mensajes privados',
     description: 'No hay muro en proyector; cada dedicatoria llega solo al pase del destinatario.',

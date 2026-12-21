@@ -26,7 +26,7 @@ Documentación de arquitectura, contratos HTTP, seguridad y operación para inco
 | Cabecera | Requerida | Descripción |
 | :--- | :---: | :--- |
 | `X-Api-Key` | Sí | Clave de cuenta (`s360_<prefix>_<secret>`) creada en **Mi Cuenta → Claves de API** (`ADR-0038`). |
-| `X-Webhook-Signature` | Sí (con clave de cuenta) | `t=<unix_epoch>,v1=<HMAC-SHA256-hex de "{t}.{rawBody}">`. Tolerancia: ±5 minutos. |
+| `X-Webhook-Signature` | Sí con clave de cuenta; opcional con la clave propia del evento (si viene, se firma con esa clave y se valida igual) | `t=<unix_epoch>,v1=<HMAC-SHA256-hex de "{t}.{rawBody}">`. Tolerancia: ±5 minutos. |
 | `Idempotency-Key` | Recomendada | Clave única del evento origen (ej. UUID del escaneo o `checkin-{id}`). TTL: 48 h. |
 | `Content-Type` | Sí | `application/json` (máx. 1 MB por petición). |
 
