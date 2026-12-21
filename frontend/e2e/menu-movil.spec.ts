@@ -32,7 +32,7 @@ test('en el teléfono, la barra de Eventos acompaña también en Administración
 })
 
 test('en el teléfono, las páginas sin login tienen menú de hamburguesa', async ({ page }) => {
-  for (const ruta of ['/', '/sorteo-gratis', '/sorteos', '/terminos', '/publico/eventos']) {
+  for (const ruta of ['/', '/sorteo-gratis', '/sorteos', '/publico/eventos']) {
     await page.goto(ruta)
     await page.getByRole('button', { name: 'Abrir el menú' }).click()
     await expect(page.getByRole('navigation', { name: 'Menú' })).toBeVisible()

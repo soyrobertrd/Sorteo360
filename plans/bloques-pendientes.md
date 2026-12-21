@@ -20,6 +20,7 @@ una tarea, moverla a `tareas-completadas.md`.
 
 ### Código
 
+- [ ] E2E `sorteo-sesiones.spec.ts` (inscripción pública sin choques) falla desde antes del 2026-12-18: el módulo `walk_ins` que marca la prueba no queda guardado en el mock (el evento termina con los módulos de su tipo) y el formulario responde "No encontramos a esa persona". Falta encontrar quién lo pierde.
 - [ ] Plan de los hallazgos de seguridad y calidad (`plans/plan-hallazgos-seguridad.md`): abiertos el paso 1 (usuarios demo), el 2 (CSP a bloqueo) y el 11 (partir `mockClient.ts`); ver CI del job `integration`.
 
 - [ ] Seguridad: lo abierto de `docs/security-audit-2026-11.md` (npm audit, prueba de escala).

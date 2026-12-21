@@ -22,9 +22,9 @@ test('la raíz es el landing público, y Entrar abre el portal con sus tarjetas'
   }
   await page
     .getByRole('link', { name: 'Acceder', exact: true })
-    .and(page.locator('[href="/sorteo"]'))
+    .and(page.locator('[href="/sorteo/sorteos"]'))
     .click()
-  await expect(page).toHaveURL(/\/sorteo$/)
+  await expect(page).toHaveURL(/\/sorteo\/sorteos$/)
 })
 
 test.describe('barra lateral', () => {
