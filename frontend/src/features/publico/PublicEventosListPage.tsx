@@ -26,7 +26,7 @@ export function PublicEventosListPage() {
   // El servicio filtra por estado, no por fecha: un evento ya pasado que nadie cerró va al final.
   const hoy = new Date().toLocaleDateString('en-CA')
   const yaPaso = (fin: string) => fin.slice(0, 10) < hoy
-  const eventosVigentes = [...(data ?? [])].sort(
+  const eventosVigentes = (data ?? []).toSorted(
     (a, b) =>
       Number(yaPaso(a.endDate)) - Number(yaPaso(b.endDate)) ||
       a.startDate.localeCompare(b.startDate),

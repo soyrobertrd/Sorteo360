@@ -280,8 +280,8 @@ export function NuevoSorteoModal({
             Tipo de sorteo
           </legend>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {[...TIPOS_DE_SORTEO]
-              .sort((a, b) => {
+            {TIPOS_DE_SORTEO
+              .toSorted((a, b) => {
                 const ia = sugeridos.indexOf(a.kind)
                 const ib = sugeridos.indexOf(b.kind)
                 return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)

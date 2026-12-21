@@ -278,7 +278,7 @@ export function AppShell() {
                 }}
                 onFocus={() => setSearchOpen(true)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && resultados[0]) goToSearchResult(resultados[0].ruta)
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing && resultados[0]) goToSearchResult(resultados[0].ruta)
                   if (e.key === 'Escape') {
                     setSearchOpen(false)
                     e.currentTarget.blur()
