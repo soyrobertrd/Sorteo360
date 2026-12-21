@@ -178,6 +178,12 @@ import type {
   CreateTeamShareLinkResponse,
   ResolveTeamShareLinkRequest,
   ResolveTeamShareLinkResponse,
+  SessionAvailabilityResponse,
+  SaveSessionQuotasRequest,
+  ReservePublicSessionRequest,
+  SessionReservationResponse,
+  RegisterGroupRequest,
+  GroupRegistrationResponse,
 } from './types'
 
 /**
@@ -792,6 +798,20 @@ export interface ApiClient {
   ): Promise<CreateTeamShareLinkResponse>
   revokeTeamShareLink(eventId: string, linkId: string): Promise<TeamShareLinkResponse>
   resolveTeamShareLink(body: ResolveTeamShareLinkRequest): Promise<ResolveTeamShareLinkResponse>
+
+  // ---------- Fase 2: Cuotas por sesión y registro grupal (convocatorias-service) ----------
+  getSessionQuotas(eventId: string): Promise<SessionAvailabilityResponse[]>
+  saveSessionQuotas(
+    eventId: string,
+    body: SaveSessionQuotasRequest,
+  ): Promise<SessionAvailabilityResponse[]>
+  getPublicSessions(eventId: string): Promise<SessionAvailabilityResponse[]>
+  reservePublicSession(
+    eventId: string,
+    sessionId: string,
+    body: ReservePublicSessionRequest,
+  ): Promise<SessionReservationResponse>
+  registerGroup(eventId: string, body: RegisterGroupRequest): Promise<GroupRegistrationResponse>
 }
 
 /** Error de negocio/HTTP normalizado para la UI (RFC 7807 en modo http). */

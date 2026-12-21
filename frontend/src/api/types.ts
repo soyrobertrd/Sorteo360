@@ -3596,3 +3596,80 @@ export interface ResolveTeamShareLinkResponse {
   label: string
   expiresAt: string
 }
+
+// ---------- Fase 2: Cuotas por sesión y registro grupal (convocatorias-service) ----------
+
+export type SessionAccessMode = 'public' | 'registered_only' | 'checked_in_only'
+
+export interface SessionQuotaInput {
+  sessionId: string
+  name: string
+  room?: string | null
+  capacity: number | null
+  accessMode: SessionAccessMode
+}
+
+export interface SaveSessionQuotasRequest {
+  sessions: SessionQuotaInput[]
+}
+
+export interface SessionAvailabilityResponse {
+  sessionId: string
+  name: string
+  room?: string | null
+  capacity: number | null
+  accessMode: SessionAccessMode
+  reservedCount: number
+  remainingCapacity: number | null
+  isFull: boolean
+}
+
+export interface ReservePublicSessionRequest {
+  registrationId?: string | null
+  email?: string | null
+  name?: string | null
+}
+
+export interface SessionReservationResponse {
+  id: string
+  accountId: string
+  eventId: string
+  sessionId: string
+  registrationId: string | null
+  attendeeEmail: string | null
+  attendeeName: string | null
+  reservedAt: string
+}
+
+export interface GroupMemberInput {
+  firstName: string
+  lastName: string
+  email: string
+  phone?: string | null
+  company?: string | null
+  jobTitle?: string | null
+  country?: string | null
+  participantType?: string | null
+}
+
+export interface RegisterGroupRequest {
+  leader: GroupMemberInput
+  members: GroupMemberInput[]
+}
+
+export interface GroupRegistrationMemberResult {
+  registrationId: string
+  isLeader: boolean
+  firstName: string
+  lastName: string
+  email: string
+  reference: string
+  qrCode: string
+}
+
+export interface GroupRegistrationResponse {
+  groupId: string
+  eventId: string
+  totalRegistered: number
+  members: GroupRegistrationMemberResult[]
+}

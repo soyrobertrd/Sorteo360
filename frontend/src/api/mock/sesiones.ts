@@ -1,5 +1,17 @@
 // Mock: sesiones. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { EventSession, SessionRegistrationRequest, SessionRequest } from '../types'
+import {
+  EventSession,
+  GroupMemberInput,
+  GroupRegistrationResponse,
+  RegisterGroupRequest,
+  ReservePublicSessionRequest,
+  SaveSessionQuotasRequest,
+  SessionAvailabilityResponse,
+  SessionQuotaInput,
+  SessionRegistrationRequest,
+  SessionRequest,
+  SessionReservationResponse,
+} from '../types'
 import { ROLES } from '@/auth/roles'
 import { ApiError } from '../client'
 import { idNormalizado, rechazo } from './mockShared'
@@ -206,6 +218,246 @@ export const sesionesMock = {
   ): Promise<EventSession[]> {
     await this.delay()
     return this.inscribir(eventId, body, true)
+  },
+
+  // ---------- Fase 2: Cuotas por sesión y registro grupal (convocatorias-service) ----------
+
+  buildSessionAvailability(
+    this: MockApiClient,
+    eventId: string,
+    quotas: SessionQuotaInput[],
+  ): SessionAvailabilityResponse[] {
+    const reservations = this.sessionReservationsByEvent.get(eventId) ?? []
+    return quotas.map((q) => {
+      const reservedCount = reservations.filter((r) => r.sessionId === q.sessionId).length
+      const capacity = q.capacity ?? null
+      const remainingCapacity = capacity === null ? null : Math.max(0, capacity - reservedCount)
+      const isFull = capacity !== null && reservedCount >= capacity
+      return {
+        sessionId: q.sessionId,
+        name: q.name,
+        room: q.room ?? null,
+        capacity,
+        accessMode: q.accessMode,
+        reservedCount,
+        remainingCapacity,
+        isFull,
+      }
+    })
+  },
+
+  async getSessionQuotas(
+    this: MockApiClient,
+    eventId: string,
+  ): Promise<SessionAvailabilityResponse[]> {
+    await this.delay()
+    const quotas = this.sessionQuotasByEvent.get(eventId) ?? []
+    return this.buildSessionAvailability(eventId, quotas)
+  },
+
+  async saveSessionQuotas(
+    this: MockApiClient,
+    eventId: string,
+    body: SaveSessionQuotasRequest,
+  ): Promise<SessionAvailabilityResponse[]> {
+    await this.delay()
+    const validModes = new Set(['public', 'registered_only', 'checked_in_only'])
+    const normalized: SessionQuotaInput[] = (body.sessions ?? []).map((s) => {
+      if (!s.sessionId.trim() || !s.name.trim()) {
+        throw new ApiError('sessionId y name son obligatorios.', 400)
+      }
+      if (!validModes.has(s.accessMode)) {
+        throw new ApiError(`Modo de acceso inválido: ${s.accessMode}`, 400)
+      }
+      if (s.capacity !== null && s.capacity < 1) {
+        throw new ApiError('capacity debe ser null o mayor a 0.', 400)
+      }
+      return {
+        sessionId: s.sessionId.trim(),
+        name: s.name.trim(),
+        room: s.room?.trim() || null,
+        capacity: s.capacity ?? null,
+        accessMode: s.accessMode,
+      }
+    })
+    this.sessionQuotasByEvent.set(eventId, normalized)
+    return this.buildSessionAvailability(eventId, normalized)
+  },
+
+  async getPublicSessions(
+    this: MockApiClient,
+    eventId: string,
+  ): Promise<SessionAvailabilityResponse[]> {
+    await this.delay()
+    const quotas = this.sessionQuotasByEvent.get(eventId) ?? []
+    return this.buildSessionAvailability(eventId, quotas)
+  },
+
+  async reservePublicSession(
+    this: MockApiClient,
+    eventId: string,
+    sessionId: string,
+    body: ReservePublicSessionRequest,
+  ): Promise<SessionReservationResponse> {
+    await this.delay()
+    const quotas = this.sessionQuotasByEvent.get(eventId) ?? []
+    const quota = quotas.find((q) => q.sessionId === sessionId)
+    if (!quota) {
+      throw new ApiError('Sesión no encontrada.', 404, undefined, 'SESSION_NOT_FOUND')
+    }
+
+    const reservations = this.sessionReservationsByEvent.get(eventId) ?? []
+    const sessionReservations = reservations.filter((r) => r.sessionId === sessionId)
+
+    const email = body.email?.trim().toLowerCase() || null
+    const registrationId = body.registrationId?.trim() || null
+
+    if (quota.accessMode === 'registered_only' || quota.accessMode === 'checked_in_only') {
+      const matched = registrationId
+        ? [...this.portalRegistrations.values()].some(
+            (r) => r.eventId === eventId && r.reference === registrationId,
+          ) ||
+          (this.raffleParticipants[this.padronDe(eventId)] ?? []).some(
+            (p) => p.id === registrationId,
+          )
+        : email
+          ? [...this.portalRegistrations.values()].some(
+              (r) => r.eventId === eventId && r.email.toLowerCase() === email,
+            ) ||
+            (this.raffleParticipants[this.padronDe(eventId)] ?? []).some(
+              (p) => p.email?.toLowerCase() === email,
+            )
+          : false
+
+      if (!matched) {
+        throw new ApiError(
+          'Esta sesión requiere estar registrado en el evento.',
+          403,
+          undefined,
+          'SESSION_ACCESS_DENIED',
+        )
+      }
+
+      if (quota.accessMode === 'checked_in_only') {
+        const checkedIn = (this.raffleParticipants[this.padronDe(eventId)] ?? []).some(
+          (p) =>
+            p.checkedIn &&
+            ((registrationId && p.id === registrationId) ||
+              (email && p.email?.toLowerCase() === email)),
+        )
+        if (!checkedIn) {
+          throw new ApiError(
+            'Esta sesión requiere check-in previo en el evento.',
+            403,
+            undefined,
+            'SESSION_CHECK_IN_REQUIRED',
+          )
+        }
+      }
+    }
+
+    if (
+      (registrationId &&
+        sessionReservations.some((r) => r.registrationId === registrationId)) ||
+      (email && sessionReservations.some((r) => r.attendeeEmail?.toLowerCase() === email))
+    ) {
+      throw new ApiError('Ya tienes una reserva en esta sesión.', 409, undefined, 'SESSION_ALREADY_RESERVED')
+    }
+
+    if (quota.capacity !== null && sessionReservations.length >= quota.capacity) {
+      throw new ApiError('La sesión no tiene cupo disponible.', 409, undefined, 'SESSION_FULL')
+    }
+
+    const reservation: SessionReservationResponse = {
+      id: crypto.randomUUID(),
+      accountId: '00000000-0000-0000-0000-000000000001',
+      eventId,
+      sessionId,
+      registrationId,
+      attendeeEmail: email,
+      attendeeName: body.name?.trim() || null,
+      reservedAt: new Date().toISOString(),
+    }
+    reservations.push(reservation)
+    this.sessionReservationsByEvent.set(eventId, reservations)
+    return reservation
+  },
+
+  async registerGroup(
+    this: MockApiClient,
+    eventId: string,
+    body: RegisterGroupRequest,
+  ): Promise<GroupRegistrationResponse> {
+    await this.delay()
+    const validatePerson = (p: GroupMemberInput | undefined, label: string) => {
+      if (!p) throw new ApiError(`${label} is required.`, 400)
+      if (!p.firstName?.trim()) throw new ApiError(`${label}.firstName is required.`, 400)
+      if (!p.lastName?.trim()) throw new ApiError(`${label}.lastName is required.`, 400)
+      if (!p.email?.trim() || !p.email.includes('@')) {
+        throw new ApiError(`${label}.email must be a valid email address.`, 400)
+      }
+    }
+
+    validatePerson(body.leader, 'leader')
+    if (!Array.isArray(body.members) || body.members.length < 1) {
+      throw new ApiError('At least 1 group member is required.', 400)
+    }
+    if (body.members.length > 50) {
+      throw new ApiError('Group cannot exceed 50 members.', 400)
+    }
+
+    const seen = new Set<string>([body.leader.email.trim().toLowerCase()])
+    for (let i = 0; i < body.members.length; i++) {
+      validatePerson(body.members[i], `members[${i}]`)
+      const norm = body.members[i].email.trim().toLowerCase()
+      if (seen.has(norm)) {
+        throw new ApiError(`Duplicate email '${body.members[i].email}' in group registration.`, 400)
+      }
+      seen.add(norm)
+    }
+
+    const groupId = crypto.randomUUID()
+    const makeMember = (person: GroupMemberInput, isLeader: boolean) => {
+      const registrationId = crypto.randomUUID()
+      const reference = `GRP-${registrationId.slice(0, 8).toUpperCase()}`
+      const qrCode = `QR-${registrationId.slice(0, 12).toUpperCase()}`
+      const email = person.email.trim().toLowerCase()
+      const name = `${person.firstName.trim()} ${person.lastName.trim()}`.trim()
+      this.portalRegistrations.set(qrCode, {
+        reference,
+        qrCode,
+        eventId,
+        email,
+        name,
+        company: person.company?.trim() || null,
+      })
+      return {
+        registrationId,
+        isLeader,
+        firstName: person.firstName.trim(),
+        lastName: person.lastName.trim(),
+        email,
+        reference,
+        qrCode,
+      }
+    }
+
+    const members = [
+      makeMember(body.leader, true),
+      ...body.members.map((m) => makeMember(m, false)),
+    ]
+
+    const result: GroupRegistrationResponse = {
+      groupId,
+      eventId,
+      totalRegistered: members.length,
+      members,
+    }
+
+    const list = this.groupRegistrationsByEvent.get(eventId) ?? []
+    list.push(result)
+    this.groupRegistrationsByEvent.set(eventId, list)
+    return result
   },
 }
 

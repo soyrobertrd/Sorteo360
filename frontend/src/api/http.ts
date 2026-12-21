@@ -181,6 +181,12 @@ import type {
   CreateTeamShareLinkResponse,
   ResolveTeamShareLinkRequest,
   ResolveTeamShareLinkResponse,
+  SessionAvailabilityResponse,
+  SaveSessionQuotasRequest,
+  ReservePublicSessionRequest,
+  SessionReservationResponse,
+  RegisterGroupRequest,
+  GroupRegistrationResponse,
 } from './types'
 import type { FeatureSwitchResponse, SetFeatureSwitchRequest } from './types'
 
@@ -2290,6 +2296,47 @@ export class HttpApiClient implements ApiClient {
 
   resolveTeamShareLink(body: ResolveTeamShareLinkRequest): Promise<ResolveTeamShareLinkResponse> {
     return request('/v1/public/team-links/resolve', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
+  // ---------- Fase 2: Cuotas por sesión y registro grupal (convocatorias-service) ----------
+
+  getSessionQuotas(eventId: string): Promise<SessionAvailabilityResponse[]> {
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/sessions`)
+  }
+
+  saveSessionQuotas(
+    eventId: string,
+    body: SaveSessionQuotasRequest,
+  ): Promise<SessionAvailabilityResponse[]> {
+    return request(`/v1/convocatorias/events/${encodeURIComponent(eventId)}/sessions`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    })
+  }
+
+  getPublicSessions(eventId: string): Promise<SessionAvailabilityResponse[]> {
+    return request(`/v1/public/events/${encodeURIComponent(eventId)}/sessions`)
+  }
+
+  reservePublicSession(
+    eventId: string,
+    sessionId: string,
+    body: ReservePublicSessionRequest,
+  ): Promise<SessionReservationResponse> {
+    return request(
+      `/v1/public/events/${encodeURIComponent(eventId)}/sessions/${encodeURIComponent(sessionId)}/reserve`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      },
+    )
+  }
+
+  registerGroup(eventId: string, body: RegisterGroupRequest): Promise<GroupRegistrationResponse> {
+    return request(`/v1/public/events/${encodeURIComponent(eventId)}/register-group`, {
       method: 'POST',
       body: JSON.stringify(body),
     })

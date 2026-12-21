@@ -1,5 +1,5 @@
 import { type ApiClient } from '../client'
-import { AccountAsset, AccountUser, AccountUserRole, ApiKey, BankTransferInfo, BatchCheckInResponse, CompanyResponse, ContactClassificationResponse, ContactResponse, DemoRequest, DoorAssignment, EventConnector, EventDoor, EventSession, EventVendor, EventoDetail, PlanRequest, PlatformAccount, RegistrationWindowResponse, SignupRequest, VendorAccessEntry, VendorDocument, VendorStaffMember, VendorWindow, type CampaignResponse, type FeatureSwitchResponse, type NotificationBatch, type RaffleAttendeeResponse, type RaffleParticipantItem, type RaffleTicketChange, type RecipientUploadResponse, type RecipientUploadRow, type RegistrationApprovalDecisionResponse, type RegistrationFormSchemaResponse, type StaffShiftResponse, type SubmitPublicRsvpResponse, type TeamShareLinkResponse } from '../types'
+import { AccountAsset, AccountUser, AccountUserRole, ApiKey, BankTransferInfo, BatchCheckInResponse, CompanyResponse, ContactClassificationResponse, ContactResponse, DemoRequest, DoorAssignment, EventConnector, EventDoor, EventSession, EventVendor, EventoDetail, PlanRequest, PlatformAccount, RegistrationWindowResponse, SignupRequest, VendorAccessEntry, VendorDocument, VendorStaffMember, VendorWindow, type CampaignResponse, type FeatureSwitchResponse, type GroupRegistrationResponse, type NotificationBatch, type RaffleAttendeeResponse, type RaffleParticipantItem, type RaffleTicketChange, type RecipientUploadResponse, type RecipientUploadRow, type RegistrationApprovalDecisionResponse, type RegistrationFormSchemaResponse, type SessionQuotaInput, type SessionReservationResponse, type StaffShiftResponse, type SubmitPublicRsvpResponse, type TeamShareLinkResponse } from '../types'
 import { seedAffiliations, seedCampaigns, seedCompanies, seedContactClassifications, seedContactLists, seedContacts, seedEventos, seedFeatureSwitches, seedFrozenRaffleAttendees, seedNotificationBatches, seedRaffleAttendeeOverrides, seedRaffleDoorList, seedRaffleQualifiedCounts, seedRaffles, type MockAffiliation, type MockAttendeeOverride, type MockContactList, type MockRaffle } from './seed'
 import { correoDeClave } from '@/lib/personIdentity'
 import { MOCK_IDENTITIES } from '@/auth/mockIdentity'
@@ -432,6 +432,14 @@ export class MockApiClient implements ApiClient {
     string,
     Array<{ link: TeamShareLinkResponse; token: string }>
   >()
+
+  // ---------- Fase 2: Cuotas por sesión y registro grupal (convocatorias-service) ----------
+
+  sessionQuotasByEvent = new Map<string, SessionQuotaInput[]>()
+
+  sessionReservationsByEvent = new Map<string, SessionReservationResponse[]>()
+
+  groupRegistrationsByEvent = new Map<string, GroupRegistrationResponse[]>()
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- los métodos viven en los módulos de dominio y se montan en el prototipo (abajo)
