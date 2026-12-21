@@ -466,7 +466,7 @@ export function ConfiguracionPage() {
                           {label}{' '}
                           <span className="font-mono font-medium text-slate-500">{value}</span>
                         </label>
-                        <p id={`${id}-hint`} className="text-[11px] text-slate-500">
+                        <p id={`${id}-hint`} className="text-xs text-slate-500">
                           {hint}
                         </p>
                       </div>
@@ -608,7 +608,7 @@ export function ConfiguracionPage() {
                     <div className="rounded-xl border border-emerald-200/90 bg-white/90 p-4 dark:border-emerald-900/50 dark:bg-slate-900/90 space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
-                          <span className="text-slate-400 font-bold text-[10px] block">
+                          <span className="text-slate-400 font-bold text-xs block">
                             Cuenta Microsoft 365
                           </span>
                           <span className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -616,7 +616,7 @@ export function ConfiguracionPage() {
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 font-bold text-[10px] block">
+                          <span className="text-slate-400 font-bold text-xs block">
                             Nombre Mostrado
                           </span>
                           <span className="font-bold text-slate-800 dark:text-slate-200">
@@ -624,15 +624,15 @@ export function ConfiguracionPage() {
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 font-bold text-[10px] block">
+                          <span className="text-slate-400 font-bold text-xs block">
                             Organización / Tenant ID
                           </span>
-                          <span className="font-mono text-[11px] text-slate-600 dark:text-slate-400">
+                          <span className="font-mono text-xs text-slate-600 dark:text-slate-400">
                             {outlook.tenantId}
                           </span>
                         </div>
                         <div>
-                          <span className="text-slate-400 font-bold text-[10px] block">
+                          <span className="text-slate-400 font-bold text-xs block">
                             Última Autenticación
                           </span>
                           <span className="text-slate-700 dark:text-slate-300 font-medium">
@@ -643,14 +643,14 @@ export function ConfiguracionPage() {
 
                       {/* Lista de Permisos / Scopes Autorizados */}
                       <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <span className="text-[10px] font-bold text-slate-400 block mb-1.5">
+                        <span className="text-xs font-bold text-slate-400 block mb-1.5">
                           Permisos Otorgados a la Plataforma (Microsoft Graph Scopes)
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                           {outlook.scopes.map((scope) => (
                             <span
                               key={scope}
-                              className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-mono font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center gap-1"
+                              className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-mono font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center gap-1"
                             >
                               <Check size={11} className="text-emerald-600" /> {scope}
                             </span>
@@ -876,12 +876,12 @@ export function ConfiguracionPage() {
                         <p className="font-bold text-slate-900 dark:text-white">
                           Windows PC · Google Chrome (Sesión Actual)
                         </p>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-xs text-slate-400">
                           Santo Domingo, República Dominicana · IP: 190.166.45.12
                         </p>
                       </div>
                     </div>
-                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                       Activa ahora
                     </span>
                   </div>
@@ -893,7 +893,7 @@ export function ConfiguracionPage() {
                         <p className="font-bold text-slate-900 dark:text-white">
                           iPhone 15 Pro · Safari Mobile
                         </p>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-xs text-slate-400">
                           Miami, Florida, EE.UU. · Hace 2 horas
                         </p>
                       </div>
@@ -901,7 +901,7 @@ export function ConfiguracionPage() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="text-rose-600 border-rose-200 text-[11px] font-bold cursor-pointer"
+                      className="text-rose-600 border-rose-200 text-xs font-bold cursor-pointer"
                     >
                       Cerrar sesión
                     </Button>
