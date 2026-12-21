@@ -16,6 +16,9 @@ public static class TemplateKey
     /// <summary>Confirmación del registro que la persona acaba de hacer. Transaccional.</summary>
     public const string RegistrationConfirmation = "registration_confirmation";
 
+    /// <summary>Recordatorio programado previo al evento a inscritos confirmados. Transaccional.</summary>
+    public const string RegistrationReminder = "registration_reminder";
+
     /// <summary>Aviso de que el evento se canceló, a quien se había registrado. Transaccional.</summary>
     public const string EventCancelled = "event_cancelled";
 

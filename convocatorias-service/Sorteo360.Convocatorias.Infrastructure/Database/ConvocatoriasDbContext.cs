@@ -64,6 +64,9 @@ public sealed class ConvocatoriasDbContext : DbContext
 
     internal DbSet<ContactData> Contacts => Set<ContactData>();
 
+    /// <summary>Esquemas de formulario dinámico por (cuenta, evento, tipo de participante).</summary>
+    internal DbSet<RegistrationFormSchemaData> RegistrationFormSchemas => Set<RegistrationFormSchemaData>();
+
     public ConvocatoriasDbContext(
         DbContextOptions<ConvocatoriasDbContext> options,
         ICurrentAccount? currentAccount = null)
@@ -102,6 +105,9 @@ public sealed class ConvocatoriasDbContext : DbContext
         modelBuilder.Entity<ContactData>()
             .HasQueryFilter(c => BypassAccountFilter || c.AccountId == CurrentAccountId);
 
+        modelBuilder.Entity<RegistrationFormSchemaData>()
+            .HasQueryFilter(s => BypassAccountFilter || s.AccountId == CurrentAccountId);
+
         // De dónde sale el número de `reference` (spec 06 §2.3). Se declara acá y no en una
         // configuración de entidad porque una secuencia no cuelga de ninguna tabla: la usa el
         // repositorio con un `nextval` y ninguna columna la tiene por omisión. Que esté en el
@@ -128,6 +134,12 @@ public sealed class ConvocatoriasDbContext : DbContext
         }
 
         foreach (var entry in ChangeTracker.Entries<RegistrationWindowData>())
+        {
+            if (entry.State == EntityState.Added && entry.Entity.AccountId == Guid.Empty)
+                entry.Entity.AccountId = stampAccountId;
+        }
+
+        foreach (var entry in ChangeTracker.Entries<RegistrationFormSchemaData>())
         {
             if (entry.State == EntityState.Added && entry.Entity.AccountId == Guid.Empty)
                 entry.Entity.AccountId = stampAccountId;

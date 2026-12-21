@@ -475,6 +475,15 @@ public sealed class RegistrationRepository : IRegistrationRepository
         CrmContactId = registration.CrmContactId,
         CrmSyncFailedAt = registration.CrmSyncFailedAt,
         CancellationNotifiedAt = registration.CancellationNotifiedAt,
+        ApprovalStatus = registration.ApprovalStatus,
+        RsvpStatus = registration.RsvpStatus,
+        ApprovalDecidedAt = registration.ApprovalDecidedAt,
+        ApprovalDecidedBy = registration.ApprovalDecidedBy,
+        ApprovalNote = registration.ApprovalNote,
+        RsvpRespondedAt = registration.RsvpRespondedAt,
+        ParticipantType = registration.ParticipantType,
+        CustomAnswersJson = registration.CustomAnswersJson,
+        FormSchemaVersion = registration.FormSchemaVersion,
         CreatedAt = registration.CreatedAt,
         UpdatedAt = registration.UpdatedAt,
     };
@@ -505,5 +514,14 @@ public sealed class RegistrationRepository : IRegistrationRepository
         data.UpdatedAt)
     {
         CancellationNotifiedAt = data.CancellationNotifiedAt,
+        ApprovalStatus = data.ApprovalStatus,
+        RsvpStatus = data.RsvpStatus,
+        ApprovalDecidedAt = data.ApprovalDecidedAt,
+        ApprovalDecidedBy = data.ApprovalDecidedBy,
+        ApprovalNote = data.ApprovalNote,
+        RsvpRespondedAt = data.RsvpRespondedAt,
+        ParticipantType = data.ParticipantType,
+        CustomAnswersJson = data.CustomAnswersJson,
+        FormSchemaVersion = data.FormSchemaVersion,
     };
 }

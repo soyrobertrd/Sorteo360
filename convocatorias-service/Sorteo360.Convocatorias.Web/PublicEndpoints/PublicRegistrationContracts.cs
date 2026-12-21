@@ -40,6 +40,18 @@ public sealed record RegisterRequest
     public string? JobTitle { get; init; }
 
     public string? Country { get; init; }
+
+    /// <summary>Tipo de participante para seleccionar el esquema de formulario dinámico (Fase 2 §1.4).</summary>
+    public string ParticipantType { get; init; } = Core.Registrations.RegistrationFormValidator.DefaultParticipantType;
+
+    /// <summary>Respuestas personalizadas opcionales validadas contra <c>registration_form_schema</c>.</summary>
+    public IReadOnlyDictionary<string, object?>? Answers { get; init; }
+
+    /// <summary>Identificadores opcionales de sesiones solicitadas (Fase 2 §4.1).</summary>
+    public IReadOnlyList<Guid>? SessionIds { get; init; }
+
+    /// <summary>Grupo de inscripción opcional (Fase 2 §4.2).</summary>
+    public Guid? GroupId { get; init; }
 }
 
 /// <summary>

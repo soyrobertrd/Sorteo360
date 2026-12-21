@@ -10,9 +10,17 @@ internal sealed class RegistrationConfiguration : IEntityTypeConfiguration<Regis
         // El check-in es una pareja (spec 09 §2): cuándo y quién, las dos o ninguna. Una hora sin
         // quien la puso no se puede auditar, y un quien sin hora no dice que la persona entró.
         builder.ToTable("registration", ConvocatoriasDbContext.SchemaName, t =>
+        {
             t.HasCheckConstraint(
                 "ck_registration_check_in_pair",
-                "(checked_in_at IS NULL) = (checked_in_by_id IS NULL)"));
+                "(checked_in_at IS NULL) = (checked_in_by_id IS NULL)");
+            t.HasCheckConstraint(
+                "ck_registration_approval_status",
+                "approval_status IN ('pending_approval', 'approved', 'rejected')");
+            t.HasCheckConstraint(
+                "ck_registration_rsvp_status",
+                "rsvp_status IN ('no_response', 'rsvp_yes', 'rsvp_no')");
+        });
 
         builder.HasKey(r => r.Id);
 
@@ -88,6 +96,42 @@ internal sealed class RegistrationConfiguration : IEntityTypeConfiguration<Regis
 
         builder.Property(r => r.CancellationNotifiedAt)
             .HasColumnName("cancellation_notified_at");
+
+        builder.Property(r => r.ApprovalStatus)
+            .HasColumnName("approval_status")
+            .HasDefaultValue(Core.Registrations.RegistrationApprovalStatus.Approved)
+            .IsRequired();
+
+        builder.Property(r => r.RsvpStatus)
+            .HasColumnName("rsvp_status")
+            .HasDefaultValue(Core.Registrations.RegistrationRsvpStatus.NoResponse)
+            .IsRequired();
+
+        builder.Property(r => r.ApprovalDecidedAt)
+            .HasColumnName("approval_decided_at");
+
+        builder.Property(r => r.ApprovalDecidedBy)
+            .HasColumnName("approval_decided_by");
+
+        builder.Property(r => r.ApprovalNote)
+            .HasColumnName("approval_note");
+
+        builder.Property(r => r.RsvpRespondedAt)
+            .HasColumnName("rsvp_responded_at");
+
+        builder.Property(r => r.ParticipantType)
+            .HasColumnName("participant_type")
+            .HasDefaultValue(Core.Registrations.RegistrationFormValidator.DefaultParticipantType)
+            .IsRequired();
+
+        builder.Property(r => r.CustomAnswersJson)
+            .HasColumnName("custom_answers_json")
+            .HasColumnType("jsonb")
+            .HasDefaultValueSql("'{}'::jsonb")
+            .IsRequired();
+
+        builder.Property(r => r.FormSchemaVersion)
+            .HasColumnName("form_schema_version");
 
         builder.Property(r => r.DetailsReviewedAt)
             .HasColumnName("details_reviewed_at");

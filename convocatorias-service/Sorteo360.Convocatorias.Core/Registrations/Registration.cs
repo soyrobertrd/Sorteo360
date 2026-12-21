@@ -104,6 +104,29 @@ public sealed record Registration
     /// </summary>
     public DateTimeOffset? CancellationNotifiedAt { get; init; }
 
+    /// <summary>Estado de aprobación (<see cref="RegistrationApprovalStatus"/>). Fase 2 §2.1.</summary>
+    public string ApprovalStatus { get; init; } = RegistrationApprovalStatus.Approved;
+
+    /// <summary>Estado de respuesta RSVP (<see cref="RegistrationRsvpStatus"/>). Fase 2 §2.1.</summary>
+    public string RsvpStatus { get; init; } = RegistrationRsvpStatus.NoResponse;
+
+    public DateTimeOffset? ApprovalDecidedAt { get; init; }
+
+    public Guid? ApprovalDecidedBy { get; init; }
+
+    public string? ApprovalNote { get; init; }
+
+    public DateTimeOffset? RsvpRespondedAt { get; init; }
+
+    /// <summary>Tipo de participante para el esquema de formulario dinámico. Fase 2 §1.1.</summary>
+    public string ParticipantType { get; init; } = RegistrationFormValidator.DefaultParticipantType;
+
+    /// <summary>Respuestas personalizadas validadas en formato JSONB. Fase 2 §1.1.</summary>
+    public string CustomAnswersJson { get; init; } = "{}";
+
+    /// <summary>Versión del esquema de formulario usado al inscribirse (nulo en históricas).</summary>
+    public int? FormSchemaVersion { get; init; }
+
     public DateTimeOffset CreatedAt { get; init; }
 
     public DateTimeOffset UpdatedAt { get; init; }
@@ -160,4 +183,12 @@ public sealed record Registration
 
     /// <summary>Llegó por un enlace de invitación y no desde la cartelera.</summary>
     public bool CameFromAnInvitation => CampaignRecipientId is not null;
+
+    /// <summary>Indica si la inscripción puede emitir/usar un QR válido en puerta.</summary>
+    public bool IsApprovedForDoor =>
+        string.Equals(ApprovalStatus, RegistrationApprovalStatus.Approved, StringComparison.Ordinal);
+
+    /// <summary>Indica si la inscripción es elegible para recordatorios automáticos.</summary>
+    public bool ShouldReceiveReminder =>
+        IsApprovedForDoor && !string.Equals(RsvpStatus, RegistrationRsvpStatus.No, StringComparison.Ordinal);
 }

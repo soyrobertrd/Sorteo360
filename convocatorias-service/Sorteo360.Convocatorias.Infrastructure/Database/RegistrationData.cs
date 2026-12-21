@@ -55,6 +55,24 @@ internal sealed class RegistrationData
 
     public DateTimeOffset? CancellationNotifiedAt { get; set; }
 
+    public string ApprovalStatus { get; set; } = Core.Registrations.RegistrationApprovalStatus.Approved;
+
+    public string RsvpStatus { get; set; } = Core.Registrations.RegistrationRsvpStatus.NoResponse;
+
+    public DateTimeOffset? ApprovalDecidedAt { get; set; }
+
+    public Guid? ApprovalDecidedBy { get; set; }
+
+    public string? ApprovalNote { get; set; }
+
+    public DateTimeOffset? RsvpRespondedAt { get; set; }
+
+    public string ParticipantType { get; set; } = Core.Registrations.RegistrationFormValidator.DefaultParticipantType;
+
+    public string CustomAnswersJson { get; set; } = "{}";
+
+    public int? FormSchemaVersion { get; set; }
+
     /// <summary>
     /// Cuándo alguien revisó una ficha que no coincide (spec <c>07</c> §6.1). Puesta, la fila sale
     /// del cubo aunque <see cref="ContactDetailsDiffer"/> siga en verdadero: el arreglo es del CRM.

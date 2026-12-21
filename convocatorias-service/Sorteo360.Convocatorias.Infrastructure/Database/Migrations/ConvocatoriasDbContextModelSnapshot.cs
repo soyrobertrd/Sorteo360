@@ -495,6 +495,25 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000001"))
                         .HasColumnName("account_id");
 
+                    b.Property<DateTimeOffset?>("ApprovalDecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approval_decided_at");
+
+                    b.Property<Guid?>("ApprovalDecidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approval_decided_by");
+
+                    b.Property<string>("ApprovalNote")
+                        .HasColumnType("text")
+                        .HasColumnName("approval_note");
+
+                    b.Property<string>("ApprovalStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("approved")
+                        .HasColumnName("approval_status");
+
                     b.Property<Guid?>("CampaignRecipientId")
                         .HasColumnType("uuid")
                         .HasColumnName("campaign_recipient_id");
@@ -535,6 +554,13 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("crm_sync_failed_at");
 
+                    b.Property<string>("CustomAnswersJson")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("custom_answers_json")
+                        .HasDefaultValueSql("'{}'::jsonb");
+
                     b.Property<DateTimeOffset?>("DetailsReviewedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("details_reviewed_at");
@@ -562,6 +588,10 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .HasColumnType("text")
                         .HasColumnName("first_name");
 
+                    b.Property<int?>("FormSchemaVersion")
+                        .HasColumnType("integer")
+                        .HasColumnName("form_schema_version");
+
                     b.Property<string>("JobTitle")
                         .HasColumnType("text")
                         .HasColumnName("job_title");
@@ -570,6 +600,13 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("last_name");
+
+                    b.Property<string>("ParticipantType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("general")
+                        .HasColumnName("participant_type");
 
                     b.Property<string>("Phone")
                         .HasColumnType("text")
@@ -592,6 +629,17 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("reference");
+
+                    b.Property<DateTimeOffset?>("RsvpRespondedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rsvp_responded_at");
+
+                    b.Property<string>("RsvpStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("no_response")
+                        .HasColumnName("rsvp_status");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -620,8 +668,70 @@ namespace Sorteo360.Convocatorias.Infrastructure.Database.Migrations
 
                     b.ToTable("registration", "convocatorias", t =>
                         {
+                            t.HasCheckConstraint("ck_registration_approval_status", "approval_status IN ('pending_approval', 'approved', 'rejected')");
+
                             t.HasCheckConstraint("ck_registration_check_in_pair", "(checked_in_at IS NULL) = (checked_in_by_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_registration_rsvp_status", "rsvp_status IN ('no_response', 'rsvp_yes', 'rsvp_no')");
                         });
+                });
+
+            modelBuilder.Entity("Sorteo360.Convocatorias.Infrastructure.Database.RegistrationFormSchemaData", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValue(new Guid("00000000-0000-0000-0000-000000000001"))
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("event_id");
+
+                    b.Property<string>("FieldsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("fields_json");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("ParticipantType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasDefaultValue("general")
+                        .HasColumnName("participant_type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("AccountId", "EventId", "ParticipantType", "Version")
+                        .HasName("uq_form_schema_event_type_version");
+
+                    b.HasIndex(new[] { "AccountId" }, "ix_registration_form_schema_account_id");
+
+                    b.ToTable("registration_form_schema", "convocatorias");
                 });
 
             modelBuilder.Entity("Sorteo360.Convocatorias.Infrastructure.Database.RegistrationWindowData", b =>
