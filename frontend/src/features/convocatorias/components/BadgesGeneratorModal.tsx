@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Download, ImagePlus, QrCode, Search, X } from 'lucide-react'
+import { Check, Download, ImagePlus, QrCode, Search, X } from 'lucide-react'
 import jsPDF from 'jspdf'
 import { api } from '@/api'
 import { getBrandPalette, hexToRgb } from '@/lib/branding'
@@ -113,7 +113,9 @@ export function BadgesGeneratorModal({
       toast.success('PDF oficial de gafetes descargado.')
     } catch (err) {
       const msg =
-        err instanceof Error ? err.message : 'No se pudo descargar el PDF oficial desde el servidor.'
+        err instanceof Error
+          ? err.message
+          : 'No se pudo descargar el PDF oficial desde el servidor.'
       toast.error(msg)
     } finally {
       setDescargandoOficial(false)
@@ -179,22 +181,47 @@ export function BadgesGeneratorModal({
 
   return (
     <Modal title="Gafetes con QR" onClose={onClose} width="sm:max-w-5xl">
-      <ol className="mb-5 flex gap-2 text-xs font-semibold" aria-label="Pasos">
-        {PASOS.map((nombre, i) => (
-          <li
-            key={nombre}
-            aria-current={paso === i + 1 ? 'step' : undefined}
-            className={`flex-1 rounded-full px-3 py-1.5 text-center ${
-              paso === i + 1
-                ? 'bg-brand text-[var(--brand-primary-contrast)]'
-                : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
-            }`}
-          >
-            {i + 1}. {nombre}
-          </li>
-        ))}
+      <ol className="mb-6 flex items-center" aria-label="Pasos">
+        {PASOS.map((nombre, i) => {
+          const n = i + 1
+          const activo = paso === n
+          const hecho = paso > n
+          return (
+            <li
+              key={nombre}
+              aria-current={activo ? 'step' : undefined}
+              className="flex flex-1 items-center last:flex-none"
+            >
+              <span className="flex items-center gap-2">
+                <span
+                  className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors ${
+                    activo || hecho
+                      ? 'bg-brand text-[var(--brand-primary-contrast)]'
+                      : 'bg-slate-100 text-slate-500 dark:bg-slate-800'
+                  } ${activo ? 'ring-4 ring-brand/20' : ''}`}
+                >
+                  {hecho ? <Check size={14} strokeWidth={3} /> : n}
+                </span>
+                <span
+                  className={`text-xs font-semibold ${
+                    activo ? 'text-slate-900 dark:text-white' : 'text-slate-500'
+                  }`}
+                >
+                  {nombre}
+                </span>
+              </span>
+              {n < PASOS.length && (
+                <span
+                  className={`mx-3 h-0.5 flex-1 rounded-full ${
+                    hecho ? 'bg-brand' : 'bg-slate-200 dark:bg-slate-700'
+                  }`}
+                />
+              )}
+            </li>
+          )
+        })}
       </ol>
-      <div className={`grid gap-6 text-xs ${paso > 1 ? 'lg:grid-cols-[1fr_220px]' : ''}`}>
+      <div className="grid gap-6 text-xs lg:grid-cols-[1fr_240px]">
         {paso === 1 && (
           <section className="space-y-3">
             <div className="relative">
@@ -226,15 +253,28 @@ export function BadgesGeneratorModal({
                 </button>
               </span>
             </div>
-            <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
+            <ul className="max-h-80 space-y-1.5 overflow-y-auto pr-1">
               {visibles.map((i) => (
                 <li key={i.id}>
-                  <label className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <label
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 transition-colors ${
+                      excluidos.has(i.id)
+                        ? 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-800'
+                        : 'border-brand/30 bg-brand/5'
+                    }`}
+                  >
                     <input
                       type="checkbox"
+                      className="h-4 w-4 accent-[var(--brand-primary)]"
                       checked={!excluidos.has(i.id)}
                       onChange={() => alternar(i.id)}
                     />
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                      style={{ backgroundColor: `rgb(${colorDelTipo(i.tipo).join(' ')})` }}
+                    >
+                      {i.nombre.trim().charAt(0).toUpperCase()}
+                    </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
                         {i.nombre}
@@ -298,20 +338,34 @@ export function BadgesGeneratorModal({
               <p className="mt-1 text-slate-500">PNG, JPG o WebP de hasta 5 MB. Se recorta sola.</p>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-              {interruptores.map(([k, etiqueta]) => (
-                <label
-                  key={k}
-                  className="flex cursor-pointer items-center gap-2 text-slate-700 dark:text-slate-300"
-                >
-                  <input
-                    type="checkbox"
-                    checked={opciones[k] as boolean}
-                    onChange={(e) => set(k, e.target.checked as never)}
-                  />
-                  {etiqueta}
-                </label>
-              ))}
+            <div>
+              <span className="mb-1.5 block font-semibold text-slate-700 dark:text-slate-300">
+                Qué mostrar
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {interruptores.map(([k, etiqueta]) => {
+                  const on = opciones[k] as boolean
+                  return (
+                    <label
+                      key={k}
+                      className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 font-semibold transition-colors focus-within:ring-2 focus-within:ring-brand ${
+                        on
+                          ? 'border-brand bg-brand/10 text-brand'
+                          : 'border-slate-200 text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={on}
+                        onChange={(e) => set(k, e.target.checked as never)}
+                      />
+                      {on && <Check size={12} strokeWidth={3} />}
+                      {etiqueta}
+                    </label>
+                  )
+                })}
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -356,11 +410,22 @@ export function BadgesGeneratorModal({
         {paso === 3 && (
           <section className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
             <p className="text-base font-bold text-slate-900 dark:text-white">Todo listo</p>
-            <p>
-              {elegidos.length} {elegidos.length === 1 ? 'gafete' : 'gafetes'} de 88 × 125 mm en{' '}
-              {Math.ceil(elegidos.length / 4)}{' '}
-              {Math.ceil(elegidos.length / 4) === 1 ? 'hoja' : 'hojas'} A4, con guía de corte.
-            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-brand/10 p-4">
+                <p className="text-3xl font-black text-brand">{elegidos.length}</p>
+                <p className="text-xs text-slate-500">
+                  {elegidos.length === 1 ? 'gafete' : 'gafetes'} de 88 × 125 mm
+                </p>
+              </div>
+              <div className="rounded-2xl bg-slate-100 p-4 dark:bg-slate-800">
+                <p className="text-3xl font-black text-slate-900 dark:text-white">
+                  {Math.ceil(elegidos.length / 4)}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {Math.ceil(elegidos.length / 4) === 1 ? 'hoja' : 'hojas'} A4, con guía de corte
+                </p>
+              </div>
+            </div>
             <p className="text-slate-500">
               {opciones.portada ? 'Con portada. ' : 'Sin portada. '}Revisa la vista previa y
               descarga el PDF.
@@ -383,72 +448,72 @@ export function BadgesGeneratorModal({
                   className="mt-2 gap-1.5 rounded-full"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  {descargandoOficial ? 'Descargando PDF oficial…' : 'Descargar PDF oficial (backend)'}
+                  {descargandoOficial
+                    ? 'Descargando PDF oficial…'
+                    : 'Descargar PDF oficial (backend)'}
                 </Button>
               </div>
             )}
           </section>
         )}
 
-        {paso > 1 && (
-          <section>
-            <h4 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">Vista previa</h4>
-            <div className="select-none overflow-hidden rounded-2xl bg-white text-center text-slate-900 shadow-xl">
-              <div
-                className="relative flex flex-col items-center justify-center bg-slate-900 px-3 py-4 text-white"
-                style={{
-                  aspectRatio: `${GAFETE.w} / ${GAFETE.cabecera}`,
-                  backgroundImage: opciones.portada ? `url(${opciones.portada})` : undefined,
-                  backgroundSize: 'cover',
-                }}
-              >
-                {opciones.portada && <span className="absolute inset-0 bg-slate-900/50" />}
-                <span className="relative space-y-0.5">
-                  {lineas.map((t, i) => (
-                    <span
-                      key={i}
-                      className={
-                        i === 0 && opciones.mostrarEvento
-                          ? 'block text-xs font-extrabold leading-tight'
-                          : 'block text-xs opacity-90'
-                      }
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </span>
-              </div>
-              {opciones.mostrarTipo && (
-                <div
-                  className="py-1 text-xs font-bold uppercase text-white"
-                  style={{ backgroundColor: `rgb(${r} ${g} ${b})` }}
-                >
-                  {muestra?.tipo ?? 'Invitado General'}
-                </div>
-              )}
-              <div className="px-3 pb-3 pt-3">
-                <p className="text-sm font-black leading-tight">
-                  {muestra?.nombre ?? 'Nombre del asistente'}
-                </p>
-                {opciones.mostrarEmpresa && (
-                  <p className="text-xs text-slate-500">{muestra?.empresa || 'Empresa'}</p>
-                )}
-                <div className="mx-auto mt-2 flex h-16 w-16 items-center justify-center rounded-xl bg-slate-50">
-                  <QrCode className="h-12 w-12 text-slate-900" />
-                </div>
-                {opciones.mostrarId && (
-                  <p className="mt-1 break-all font-mono text-xs leading-tight text-slate-400">
-                    {muestra ? `ID: ${muestra.id.toUpperCase()}` : 'ID'}
-                  </p>
-                )}
-              </div>
+        <section className="rounded-2xl bg-slate-100 p-4 dark:bg-slate-800/60 lg:self-start">
+          <h4 className="mb-3 text-sm font-bold text-slate-900 dark:text-white">Vista previa</h4>
+          <div className="mx-auto max-w-55select-none overflow-hidden rounded-2xl bg-white text-center text-slate-900 shadow-xl">
+            <div
+              className="relative flex flex-col items-center justify-center bg-slate-900 px-3 py-4 text-white"
+              style={{
+                aspectRatio: `${GAFETE.w} / ${GAFETE.cabecera}`,
+                backgroundImage: opciones.portada ? `url(${opciones.portada})` : undefined,
+                backgroundSize: 'cover',
+              }}
+            >
+              {opciones.portada && <span className="absolute inset-0 bg-slate-900/50" />}
+              <span className="relative space-y-0.5">
+                {lineas.map((t, i) => (
+                  <span
+                    key={i}
+                    className={
+                      i === 0 && opciones.mostrarEvento
+                        ? 'block text-xs font-extrabold leading-tight'
+                        : 'block text-xs opacity-90'
+                    }
+                  >
+                    {t}
+                  </span>
+                ))}
+              </span>
             </div>
-            <p className="mt-2 text-slate-500">Gafete de 88 × 125 mm, 4 por hoja A4.</p>
-          </section>
-        )}
+            {opciones.mostrarTipo && (
+              <div
+                className="py-1 text-xs font-bold uppercase text-white"
+                style={{ backgroundColor: `rgb(${r} ${g} ${b})` }}
+              >
+                {muestra?.tipo ?? 'Invitado General'}
+              </div>
+            )}
+            <div className="px-3 pb-3 pt-3">
+              <p className="text-sm font-black leading-tight">
+                {muestra?.nombre ?? 'Nombre del asistente'}
+              </p>
+              {opciones.mostrarEmpresa && (
+                <p className="text-xs text-slate-500">{muestra?.empresa || 'Empresa'}</p>
+              )}
+              <div className="mx-auto mt-2 flex h-16 w-16 items-center justify-center rounded-xl bg-slate-50">
+                <QrCode className="h-12 w-12 text-slate-900" />
+              </div>
+              {opciones.mostrarId && (
+                <p className="mt-1 break-all font-mono text-xs leading-tight text-slate-400">
+                  {muestra ? `ID: ${muestra.id.toUpperCase()}` : 'ID'}
+                </p>
+              )}
+            </div>
+          </div>
+          <p className="mt-2 text-slate-500">Gafete de 88 × 125 mm, 4 por hoja A4.</p>
+        </section>
       </div>
 
-      <div className="mt-5 flex justify-between gap-2">
+      <div className="mt-5 flex justify-between gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
         <Button
           type="button"
           variant="ghost"
