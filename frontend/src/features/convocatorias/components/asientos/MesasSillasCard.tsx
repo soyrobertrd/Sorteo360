@@ -382,7 +382,7 @@ export function MesasSillasCard({
                 />
               </div>
               {termino.length >= 2 && (
-                <div className="flex flex-wrap gap-2 text-[11px]">
+                <div className="flex flex-wrap gap-2 text-xs">
                   {coincidencias.length === 0 && (
                     <span className="text-slate-500">Nadie registrado coincide.</span>
                   )}
@@ -596,7 +596,7 @@ function Encabezado({
       }
       badge={
         montaje ? (
-          <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
             {montajeLabel[montaje]}
           </span>
         ) : undefined

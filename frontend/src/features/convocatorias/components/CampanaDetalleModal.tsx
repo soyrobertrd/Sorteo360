@@ -158,25 +158,25 @@ export function CampanaDetalleModal({
             <p className="font-sans text-base font-bold text-slate-900 dark:text-white">
               {enviados}
             </p>
-            <p className="text-[10px] font-bold text-slate-400">Enviados</p>
+            <p className="text-xs font-bold text-slate-400">Enviados</p>
           </div>
           <div className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
             <p className="font-sans text-base font-bold text-emerald-600">
               {numero(campana.entregados)}
             </p>
-            <p className="text-[10px] font-bold text-slate-400">Entregados</p>
+            <p className="text-xs font-bold text-slate-400">Entregados</p>
           </div>
           <div className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
             <p className="font-sans text-base font-bold text-amber-600">
               {numero(campana.rebotados)}
             </p>
-            <p className="text-[10px] font-bold text-slate-400">Rebotados</p>
+            <p className="text-xs font-bold text-slate-400">Rebotados</p>
           </div>
           <div className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-800">
             <p className="font-sans text-base font-bold text-blue-600">
               {numero(campana.reenviados)}
             </p>
-            <p className="text-[10px] font-bold text-slate-400">Reenviados</p>
+            <p className="text-xs font-bold text-slate-400">Reenviados</p>
           </div>
         </div>
 
@@ -201,11 +201,11 @@ export function CampanaDetalleModal({
                     <tr key={d.key}>
                       <td className="px-3 py-2">
                         <p className="font-bold text-slate-900 dark:text-white">{d.nombre}</p>
-                        <p className="text-[11px] text-slate-500">{d.email}</p>
+                        <p className="text-xs text-slate-500">{d.email}</p>
                       </td>
                       <td className="px-3 py-2 text-right">
                         <span
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold ${d.className}`}
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold ${d.className}`}
                         >
                           <Icon size={11} /> {d.estado}
                         </span>
@@ -225,7 +225,7 @@ export function CampanaDetalleModal({
             </p>
             {exclusions.error != null && <ErrorNote error={exclusions.error} />}
             {excludedByReason.length > 0 && (
-              <p className="mb-1.5 text-[11px] text-slate-500">
+              <p className="mb-1.5 text-xs text-slate-500">
                 {excludedByReason
                   .map(([reason, n]) => `${campaignExclusionReasonLabel[reason] ?? reason}: ${n}`)
                   .join(' · ')}
@@ -241,9 +241,9 @@ export function CampanaDetalleModal({
                           <p className="font-bold text-slate-900 dark:text-white">
                             {`${x.firstName} ${x.lastName}`.trim() || '—'}
                           </p>
-                          <p className="text-[11px] text-slate-500">{x.email ?? 'Sin correo'}</p>
+                          <p className="text-xs text-slate-500">{x.email ?? 'Sin correo'}</p>
                         </td>
-                        <td className="px-3 py-2 text-right text-[11px] text-rose-600">
+                        <td className="px-3 py-2 text-right text-xs text-rose-600">
                           {campaignExclusionReasonLabel[x.reason] ?? x.reason}
                         </td>
                       </tr>

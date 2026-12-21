@@ -565,7 +565,7 @@ export function CampanasPage() {
                 align: 'center',
                 cell: (c) => (
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                       c.campaign
                         ? CAMPAIGN_STATE_CLASS[c.campaign.state]
                         : c.estado === 'PendienteAprobacion'
@@ -746,7 +746,7 @@ function OrigenCard({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-bold text-slate-900 dark:text-white">{titulo}</span>
-        <span className="block text-[11px] text-slate-500 dark:text-slate-400">{descripcion}</span>
+        <span className="block text-xs text-slate-500 dark:text-slate-400">{descripcion}</span>
       </span>
       <span
         aria-hidden
@@ -1306,11 +1306,11 @@ export function NuevaCampanaModal({
           {/* El evento al que pertenece la campaña, siempre a la vista */}
           {eventoId && (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
-              <p className="text-[10px] font-bold text-slate-400">Campaña para el evento</p>
+              <p className="text-xs font-bold text-slate-400">Campaña para el evento</p>
               <p className="mt-0.5 font-sans text-sm font-bold leading-snug text-brand-deep dark:text-white">
                 {eventoNombre}
               </p>
-              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] text-slate-600 dark:text-slate-300">
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
                 {fechasEvento && (
                   <span className="inline-flex items-center gap-1.5">
                     <CalendarDays size={13} className="shrink-0 text-slate-400" />
@@ -1400,7 +1400,7 @@ export function NuevaCampanaModal({
                   <span className="font-bold text-slate-800 dark:text-slate-200 text-xs block">
                     Formulario Dinámico de Entrada / Actualización
                   </span>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     {formPersonalizado
                       ? `Formulario activo: "${formPersonalizado.titulo}" (${formPersonalizado.campos.length} campos)`
                       : 'Personaliza las preguntas y define lo que preguntas a cada invitado.'}
@@ -1439,7 +1439,7 @@ export function NuevaCampanaModal({
                 </span>
 
                 {sinEvento ? (
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     Sin evento no hay plantilla de catálogo: escribe el asunto y el texto que
                     recibirán los destinatarios. Sale como texto, sin enlace de registro.
                   </p>
@@ -1463,7 +1463,7 @@ export function NuevaCampanaModal({
                         <span className="block font-bold text-slate-900 dark:text-white">
                           Usar plantilla del catálogo
                         </span>
-                        <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">
                           Carga la plantilla estándar de esta categoría, editable si hace falta.
                         </span>
                       </span>
@@ -1491,7 +1491,7 @@ export function NuevaCampanaModal({
                         <span className="block font-bold text-slate-900 dark:text-white">
                           Crear desde cero
                         </span>
-                        <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        <span className="block text-xs font-medium text-slate-500 dark:text-slate-400">
                           Escribe un asunto y un cuerpo nuevos para este envío.
                         </span>
                       </span>
@@ -1531,7 +1531,7 @@ export function NuevaCampanaModal({
               {/* Modelo Visual del Correo (Sin etiquetas {{}}) */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-900/80 space-y-3">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-slate-700">
-                  <span className="text-[11px] font-bold text-slate-500 ">
+                  <span className="text-xs font-bold text-slate-500 ">
                     Modelo Visual del Correo Saliente
                   </span>
                 </div>
@@ -1539,21 +1539,21 @@ export function NuevaCampanaModal({
                 <div className="bg-white dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-2xs">
                   <div className="border-b border-slate-100 dark:border-slate-800 pb-2.5 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <div className="h-6 w-6 rounded-lg bg-brand-deep text-white flex items-center justify-center text-[10px] font-bold">
+                      <div className="h-6 w-6 rounded-lg bg-brand-deep text-white flex items-center justify-center text-xs font-bold">
                         RD
                       </div>
                       <div>
                         <p className="text-xs font-bold text-slate-900 dark:text-white">
                           Organización Anfitriona
                         </p>
-                        <p className="text-[10px] text-slate-400">convocatorias@empresa.com</p>
+                        <p className="text-xs text-slate-400">convocatorias@empresa.com</p>
                       </div>
                     </div>
-                    <span className="text-[10px] text-slate-400 font-mono">Hoy, 09:30 AM</span>
+                    <span className="text-xs text-slate-400 font-mono">Hoy, 09:30 AM</span>
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 ">Asunto:</span>
+                    <span className="text-xs font-bold text-slate-400 ">Asunto:</span>
                     <h4 className="text-xs font-bold text-slate-900 dark:text-white">
                       {conDatosDelEvento(asunto || 'Sin asunto configurado todavía')}
                     </h4>
@@ -1573,7 +1573,7 @@ export function NuevaCampanaModal({
                     </div>
                   )}
 
-                  <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 text-[10px] text-slate-400 text-center">
+                  <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 text-xs text-slate-400 text-center">
                     <p>© 2026 Plataforma Corporativa de Eventos · Todos los derechos reservados.</p>
                   </div>
                 </div>
@@ -1583,7 +1583,7 @@ export function NuevaCampanaModal({
                   ningún servicio (pedido P6 de docs/CAMBIOS_FIX_EVENTOS.md): el botón queda a la
                   vista y desactivado, y no frena el paso siguiente hasta que exista. */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-800/30">
-                <p className="min-w-0 flex-1 text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="min-w-0 flex-1 text-xs text-slate-500 dark:text-slate-400">
                   <strong className="text-slate-700 dark:text-slate-200">
                     Aprobación del correo.
                   </strong>{' '}
@@ -1676,7 +1676,7 @@ export function NuevaCampanaModal({
                   <p className="font-bold text-slate-800 dark:text-slate-200">
                     {idsElegidos.length} contactos elegidos en Contactos
                   </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Al lanzar, Convocatorias excluye a quien no puede recibir correos (sin correo,
                     dado de baja o no invitar).
                   </p>
@@ -1692,7 +1692,7 @@ export function NuevaCampanaModal({
                   <label className="font-bold text-slate-800 dark:text-slate-200 text-xs">
                     Aplicar una de Mis listas (Opcional)
                   </label>
-                  <span className="text-[10px] text-blue-600 dark:text-blue-400 font-bold">
+                  <span className="text-xs text-blue-600 dark:text-blue-400 font-bold">
                     {listasCrm.data?.length ?? 0} listas disponibles
                   </span>
                 </div>
@@ -1709,7 +1709,7 @@ export function NuevaCampanaModal({
                   ))}
                 </Select>
                 {listaCrm.data && (
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {listaCrm.data.contactIds.filter((id) => selectedCrmIds.includes(id)).length} de{' '}
                     {listaCrm.data.contactIds.length} contactos de la lista están en la tabla y
                     quedaron marcados. Al lanzar, la campaña va a todos los de la lista, en vez de a
@@ -1726,9 +1726,9 @@ export function NuevaCampanaModal({
               {origenCrm && !idsElegidos && (
                 <Card className="p-4 space-y-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
                   <div className="flex items-center justify-between">
-                    <p className="text-[11px] font-bold text-slate-400">Directorio de contactos</p>
+                    <p className="text-xs font-bold text-slate-400">Directorio de contactos</p>
                     {formPersonalizado && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300">
+                      <span className="px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300">
                         Formulario Vinculado ({formPersonalizado.campos.length} campos)
                       </span>
                     )}
@@ -1872,7 +1872,7 @@ export function NuevaCampanaModal({
                             </span>
                           </div>
                           {excluidos.length > 0 && (
-                            <p className="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">
+                            <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">
                               {excluidos.length} excluidos por supresión ({optOuts} dados de baja,{' '}
                               {doNotInvites} no invitar, {noEmails} sin correo). No recibirán la
                               convocatoria.
@@ -1897,7 +1897,7 @@ export function NuevaCampanaModal({
 
                   <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl dark:border-slate-800 dark:divide-slate-800">
                     {filteredCrmContactos.length === 0 && (
-                      <p className="p-3 text-center text-[11px] font-semibold text-slate-400">
+                      <p className="p-3 text-center text-xs font-semibold text-slate-400">
                         Ningún contacto coincide con estos filtros.
                       </p>
                     )}
@@ -1917,12 +1917,12 @@ export function NuevaCampanaModal({
                             <div className="flex items-center gap-2">
                               <p className="font-bold text-slate-900 dark:text-white">{c.nombre}</p>
                               {!c.canBeEmailed && (
-                                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-300">
+                                <span className="rounded bg-rose-100 px-1.5 py-0.5 text-xs font-bold text-rose-800 dark:bg-rose-950 dark:text-rose-300">
                                   Excluido ({c.suppressionReason})
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-xs text-slate-400">
                               {[
                                 c.empresa,
                                 c.email || 'Sin correo',
@@ -1934,7 +1934,7 @@ export function NuevaCampanaModal({
                           </div>
                         </div>
                         {c.status && (
-                          <span className="rounded bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                          <span className="rounded bg-blue-100 px-2 py-0.5 text-xs font-bold text-blue-800 dark:bg-blue-950 dark:text-blue-300">
                             {c.status}
                           </span>
                         )}
@@ -1952,7 +1952,7 @@ export function NuevaCampanaModal({
                     <p className="font-bold text-sm text-slate-800 dark:text-slate-200">
                       Carga tu lista de contactos en CSV o Excel (.xlsx)
                     </p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       Columnas recomendadas: Nombre, Apellido, Correo, Teléfono y Empresa.{' '}
                       <button
                         type="button"
@@ -2006,7 +2006,7 @@ export function NuevaCampanaModal({
                               {fileValidation.fileName}
                             </code>
                           </span>
-                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
                             ({fileValidation.totalFilas} filas procesadas)
                           </span>
                         </div>
@@ -2025,13 +2025,13 @@ export function NuevaCampanaModal({
                       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
                         {/* 1. Válidos */}
                         <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-2.5 dark:border-emerald-900/60 dark:bg-emerald-950/40">
-                          <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold">
+                          <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
                             <CheckCircle2 size={14} /> Válidos
                           </div>
                           <div className="text-lg font-bold text-emerald-900 dark:text-emerald-200 mt-1">
                             {fileValidation.totalValidos}
                           </div>
-                          <p className="text-[10px] text-emerald-700/80 dark:text-emerald-400/80">
+                          <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80">
                             Listos para enviar
                           </p>
                         </div>
@@ -2044,13 +2044,13 @@ export function NuevaCampanaModal({
                               : 'border-slate-200 bg-slate-50/50 dark:border-slate-700/50 dark:bg-slate-800/30 opacity-70'
                           }`}
                         >
-                          <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400 text-[11px] font-bold">
+                          <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400 text-xs font-bold">
                             <XCircle size={14} /> Inválidos
                           </div>
                           <div className="text-lg font-bold text-rose-900 dark:text-rose-200 mt-1">
                             {fileValidation.invalidos.length}
                           </div>
-                          <p className="text-[10px] text-rose-700/80 dark:text-rose-400/80">
+                          <p className="text-xs text-rose-700/80 dark:text-rose-400/80">
                             Sintaxis errónea
                           </p>
                         </div>
@@ -2063,13 +2063,13 @@ export function NuevaCampanaModal({
                               : 'border-slate-200 bg-slate-50/50 dark:border-slate-700/50 dark:bg-slate-800/30 opacity-70'
                           }`}
                         >
-                          <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-400 text-[11px] font-bold">
+                          <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-400 text-xs font-bold">
                             <Copy size={14} /> Duplicados
                           </div>
                           <div className="text-lg font-bold text-blue-900 dark:text-blue-200 mt-1">
                             {fileValidation.duplicados.length}
                           </div>
-                          <p className="text-[10px] text-blue-700/80 dark:text-blue-400/80">
+                          <p className="text-xs text-blue-700/80 dark:text-blue-400/80">
                             En el archivo
                           </p>
                         </div>
@@ -2082,13 +2082,13 @@ export function NuevaCampanaModal({
                               : 'border-slate-200 bg-slate-50/50 dark:border-slate-700/50 dark:bg-slate-800/30 opacity-70'
                           }`}
                         >
-                          <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 text-[11px] font-bold">
+                          <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 text-xs font-bold">
                             <UserX size={14} /> Sin nombre
                           </div>
                           <div className="text-lg font-bold text-amber-900 dark:text-amber-200 mt-1">
                             {fileValidation.sinNombre.length}
                           </div>
-                          <p className="text-[10px] text-amber-700/80 dark:text-amber-400/80">
+                          <p className="text-xs text-amber-700/80 dark:text-amber-400/80">
                             Falta contacto
                           </p>
                         </div>
@@ -2101,13 +2101,13 @@ export function NuevaCampanaModal({
                               : 'border-slate-200 bg-slate-50/50 dark:border-slate-700/50 dark:bg-slate-800/30 opacity-70'
                           }`}
                         >
-                          <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 text-[11px] font-bold">
+                          <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 text-xs font-bold">
                             <MailX size={14} /> Sin correo
                           </div>
                           <div className="text-lg font-bold text-amber-900 dark:text-amber-200 mt-1">
                             {fileValidation.sinCorreo.length}
                           </div>
-                          <p className="text-[10px] text-amber-700/80 dark:text-amber-400/80">
+                          <p className="text-xs text-amber-700/80 dark:text-amber-400/80">
                             Email vacío
                           </p>
                         </div>
@@ -2131,7 +2131,7 @@ export function NuevaCampanaModal({
                                 {fileValidation.todasLasIncidencias.length})
                               </span>
                             </div>
-                            <div className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                            <div className="flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
                               {showIssueDetails ? (
                                 <>
                                   Ocultar <ChevronUp size={14} />
@@ -2145,7 +2145,7 @@ export function NuevaCampanaModal({
                           </button>
 
                           {showIssueDetails && (
-                            <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-[11px]">
+                            <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                               {fileValidation.todasLasIncidencias.map((item, idx) => {
                                 let badgeColor =
                                   'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
@@ -2180,17 +2180,17 @@ export function NuevaCampanaModal({
                                             : item.email}
                                         </span>
                                         {item.empresa && (
-                                          <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                                          <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
                                             · {item.empresa}
                                           </span>
                                         )}
                                       </div>
-                                      <p className="text-[10px] text-slate-600 dark:text-slate-400">
+                                      <p className="text-xs text-slate-600 dark:text-slate-400">
                                         {item.detalle}
                                       </p>
                                     </div>
                                     <span
-                                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${badgeColor}`}
+                                      className={`rounded-full px-2 py-0.5 text-xs font-bold shrink-0 ${badgeColor}`}
                                     >
                                       {badgeLabel}
                                     </span>
@@ -2213,7 +2213,7 @@ export function NuevaCampanaModal({
               )}
 
               {!origenCrm && !origenArchivo && (
-                <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-center text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400">
+                <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 text-center text-xs font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-400">
                   Selecciona al menos un origen de contactos (Contactos o lista en archivo) para
                   continuar.
                 </p>

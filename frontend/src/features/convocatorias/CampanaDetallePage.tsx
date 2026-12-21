@@ -127,7 +127,7 @@ export function CampanaDetallePage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
             <span
-              className={`inline-block rounded-md px-2.5 py-0.5 text-[11px] font-bold ${CAMPAIGN_STATE_CLASS[c.state]}`}
+              className={`inline-block rounded-md px-2.5 py-0.5 text-xs font-bold ${CAMPAIGN_STATE_CLASS[c.state]}`}
             >
               {fila.estado}
             </span>
@@ -296,7 +296,7 @@ function Contador({
 
   return (
     <span
-      className={`ml-1.5 inline-flex items-center justify-center rounded-md px-2 py-0.5 text-[11px] font-bold ${toneClass}`}
+      className={`ml-1.5 inline-flex items-center justify-center rounded-md px-2 py-0.5 text-xs font-bold ${toneClass}`}
     >
       {n.toLocaleString()}
     </span>
@@ -325,8 +325,8 @@ function Cifra({
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
       <p className={`font-sans text-xl font-bold ${CIFRA_TONE[tone]}`}>{value}</p>
-      <p className="mt-0.5 text-[10px] font-bold text-slate-400">{label}</p>
-      {hint && <p className="mt-0.5 text-[10px] text-slate-400">{hint}</p>}
+      <p className="mt-0.5 text-xs font-bold text-slate-400">{label}</p>
+      {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
     </div>
   )
 }
@@ -403,7 +403,7 @@ function Destinatarios({
                     <p className="font-bold text-slate-900 dark:text-white">
                       {`${p.firstName} ${p.lastName}`.trim() || '—'}
                     </p>
-                    <p className="text-[11px] text-slate-500">{p.email}</p>
+                    <p className="text-xs text-slate-500">{p.email}</p>
                   </td>
                   <td
                     data-label="Empresa"
@@ -413,21 +413,21 @@ function Destinatarios({
                   </td>
                   <td data-label="Origen del contacto" className="px-3 py-2.5">
                     <span
-                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-bold ${
                         PARTICIPANT_ORIGIN_BADGE[p.origin] ?? 'bg-slate-100 text-slate-700'
                       }`}
                     >
                       {PARTICIPANT_ORIGIN_LABEL[p.origin] ?? p.origin}
                     </span>
                     {p.origin === 'referred' && p.referredBy?.name && (
-                      <span className="block text-[10px] text-slate-400">
+                      <span className="block text-xs text-slate-400">
                         por {p.referredBy.name}
                       </span>
                     )}
                   </td>
                   <td data-label="Envío" className="px-3 py-2.5">
                     <span
-                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${SEND_STATUS_CLASS[p.sendStatus]}`}
+                      className={`rounded-md px-2 py-0.5 text-xs font-bold ${SEND_STATUS_CLASS[p.sendStatus]}`}
                     >
                       {participantSendStatusLabel[p.sendStatus]}
                     </span>

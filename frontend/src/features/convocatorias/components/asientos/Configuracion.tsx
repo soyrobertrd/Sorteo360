@@ -38,7 +38,7 @@ function Paso({
         <div className="flex items-start gap-2.5">
           <div>
             <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100">{titulo}</h4>
-            {descripcion && <p className="mt-0.5 text-[11px] text-slate-500">{descripcion}</p>}
+            {descripcion && <p className="mt-0.5 text-xs text-slate-500">{descripcion}</p>}
           </div>
         </div>
         {extra}
@@ -131,12 +131,12 @@ export function Configuracion({
                   aria-current={estado === 'actual' ? 'step' : undefined}
                   disabled={n > actual && !distribucionLista && actual <= 2}
                   onClick={() => setPaso(n)}
-                  className={`flex cursor-pointer flex-col items-center gap-1 whitespace-nowrap text-[11px] font-bold disabled:cursor-not-allowed disabled:opacity-50 ${
+                  className={`flex cursor-pointer flex-col items-center gap-1 whitespace-nowrap text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 ${
                     estado === 'pendiente' ? 'text-slate-500' : 'text-brand dark:text-blue-300'
                   }`}
                 >
                   <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] ${
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${
                       estado === 'pendiente'
                         ? 'border-2 border-slate-300 text-slate-500 dark:border-slate-700'
                         : estado === 'actual'
@@ -322,27 +322,27 @@ export function Configuracion({
                     <legend className="text-sm font-bold text-slate-800 dark:text-slate-100">
                       Área VIP
                     </legend>
-                    <p className="mt-0.5 text-[11px] text-slate-500">
+                    <p className="mt-0.5 text-xs text-slate-500">
                       Elige las {minus(et.unidades)} para {CATEGORIAS_PROTOCOLO.join(' y ')}. El
                       reparto automático las llena primero con ellos.
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="rounded-md bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                  <span className="rounded-md bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
                     {vip.length} de {borrador.mesas} VIP
                   </span>
                   <button
                     type="button"
                     onClick={() => setBorrador({ ...borrador, vip: unidades })}
-                    className="cursor-pointer text-[11px] font-bold text-blue-700 hover:underline dark:text-blue-400"
+                    className="cursor-pointer text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
                   >
                     Todas
                   </button>
                   <button
                     type="button"
                     onClick={() => setBorrador({ ...borrador, vip: [] })}
-                    className="cursor-pointer text-[11px] font-bold text-slate-500 hover:underline"
+                    className="cursor-pointer text-xs font-bold text-slate-500 hover:underline"
                   >
                     Ninguna
                   </button>
@@ -376,7 +376,7 @@ export function Configuracion({
                         <span className="block truncate font-bold text-slate-800 dark:text-slate-100">
                           {borrador.nombres?.[mesa] || `${et.unidad} ${mesa}`}
                         </span>
-                        <span className="block text-[10px] text-slate-500">
+                        <span className="block text-xs text-slate-500">
                           {borrador.sillasPorMesa} {minus(et.asientos)}
                         </span>
                       </span>

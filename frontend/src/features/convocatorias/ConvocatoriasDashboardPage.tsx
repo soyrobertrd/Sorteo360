@@ -126,8 +126,8 @@ export function ConvocatoriasDashboardPage() {
             >
               {f.evento.name}
             </Link>
-            <p className="flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500 mt-0.5">
-              <span className="font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded text-[10px]">
+            <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500 mt-0.5">
+              <span className="font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded text-xs">
                 {eventoTypeLabel[f.evento.type] ?? f.evento.type}
               </span>
               <span className="inline-flex items-center gap-1">
@@ -243,7 +243,7 @@ export function ConvocatoriasDashboardPage() {
                     {label}
                     <ArrowRight size={14} className="text-slate-300 group-hover:text-blue-600" />
                   </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     {description}
                   </p>
                 </div>
@@ -341,7 +341,7 @@ function RegistroBadge({ tracking }: { tracking?: EventTrackingResponse }) {
   const abierto = tracking.registrationWindow.open
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-[10px] font-bold ${
+      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-bold ${
         abierto
           ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
           : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300'

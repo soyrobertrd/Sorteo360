@@ -171,7 +171,7 @@ export function PlantillaEditorModal({
             />
           </div>
 
-          <div className="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-3 text-[11px] text-blue-900 dark:bg-blue-950/40 dark:border-blue-900 dark:text-blue-300 flex items-center justify-between">
+          <div className="rounded-2xl bg-blue-50/70 border border-blue-200/80 p-3 text-xs text-blue-900 dark:bg-blue-950/40 dark:border-blue-900 dark:text-blue-300 flex items-center justify-between">
             <span className="flex items-center gap-1 font-bold">
               <Braces size={14} className="text-amber-500" /> Variables disponibles:
             </span>

@@ -468,7 +468,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                     ? `Ganador: ${ganador.nombre}`
                     : `${elegiblesRifa.length} elegibles para rifa`}
                 </p>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Todos los asistentes con Check-in son elegibles automáticamente para sorteos.
                 </p>
               </div>
@@ -555,14 +555,14 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                   cell: (i) => (
                     <div>
                       <p className="font-bold text-brand dark:text-blue-400">{i.nombre}</p>
-                      <p className="text-[11px] text-slate-500">{i.empresa}</p>
+                      <p className="text-xs text-slate-500">{i.empresa}</p>
                     </div>
                   ),
                 },
                 {
                   key: 'email',
                   header: 'Correo',
-                  cellClassName: 'font-mono text-[11px] text-slate-700 dark:text-slate-300',
+                  cellClassName: 'font-mono text-xs text-slate-700 dark:text-slate-300',
                   cell: (i) => i.email,
                 },
                 {
@@ -597,7 +597,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                             return (
                               <span
                                 title={textoAsiento(asiento, configMesas, et)}
-                                className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-brand ring-1 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-900"
+                                className="inline-flex rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-brand ring-1 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-900"
                               >
                                 {textoCorto(asiento, et)}
                               </span>
@@ -765,7 +765,7 @@ export function CheckinPage({ eventoIdFijo }: { eventoIdFijo?: string } = {}) {
                     <span className="font-bold text-brand hover:underline dark:text-blue-400">
                       {f.evento.name}
                     </span>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500">
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
                         <CalendarDays size={11} />
                         {formatDateRange(f.evento.startDate, f.evento.endDate)}
@@ -1084,16 +1084,16 @@ function AsientoAlEscanear({
     return (
       <div className="grid grid-cols-2 gap-3 rounded-2xl border-2 border-brand/20 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/40">
         <div>
-          <p className="text-[10px] font-bold text-slate-500">{etiquetas.unidad}</p>
+          <p className="text-xs font-bold text-slate-500">{etiquetas.unidad}</p>
           <p className="text-4xl font-bold text-brand dark:text-blue-300">{asiento.mesa}</p>
           {nombreMesa(asiento.mesa) !== `${etiquetas.unidad} ${asiento.mesa}` && (
-            <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
               {nombreMesa(asiento.mesa)}
             </p>
           )}
         </div>
         <div>
-          <p className="text-[10px] font-bold text-slate-500">{etiquetas.asiento}</p>
+          <p className="text-xs font-bold text-slate-500">{etiquetas.asiento}</p>
           <p className="text-4xl font-bold text-brand dark:text-blue-300">{asiento.silla}</p>
         </div>
       </div>
@@ -1207,7 +1207,7 @@ function TicketModal({
             <span className="font-mono">{invitado.id}</span>
           </p>
         </div>
-        <p className="text-[11px] text-slate-400">
+        <p className="text-xs text-slate-400">
           QR único, firmado y no falsificable (simulado) — listo para el escáner de check-in.
         </p>
         <div className="flex flex-wrap justify-center gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">

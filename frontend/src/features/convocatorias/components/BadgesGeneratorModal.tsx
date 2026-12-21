@@ -410,7 +410,7 @@ export function BadgesGeneratorModal({
                       className={
                         i === 0 && opciones.mostrarEvento
                           ? 'block text-xs font-extrabold leading-tight'
-                          : 'block text-[10px] opacity-90'
+                          : 'block text-xs opacity-90'
                       }
                     >
                       {t}
@@ -420,7 +420,7 @@ export function BadgesGeneratorModal({
               </div>
               {opciones.mostrarTipo && (
                 <div
-                  className="py-1 text-[10px] font-bold uppercase text-white"
+                  className="py-1 text-xs font-bold uppercase text-white"
                   style={{ backgroundColor: `rgb(${r} ${g} ${b})` }}
                 >
                   {muestra?.tipo ?? 'Invitado General'}
@@ -431,13 +431,13 @@ export function BadgesGeneratorModal({
                   {muestra?.nombre ?? 'Nombre del asistente'}
                 </p>
                 {opciones.mostrarEmpresa && (
-                  <p className="text-[10px] text-slate-500">{muestra?.empresa || 'Empresa'}</p>
+                  <p className="text-xs text-slate-500">{muestra?.empresa || 'Empresa'}</p>
                 )}
                 <div className="mx-auto mt-2 flex h-16 w-16 items-center justify-center rounded-xl bg-slate-50">
                   <QrCode className="h-12 w-12 text-slate-900" />
                 </div>
                 {opciones.mostrarId && (
-                  <p className="mt-1 font-mono text-[9px] text-slate-400">
+                  <p className="mt-1 font-mono text-xs text-slate-400">
                     {muestra ? `ID: ${muestra.id.toUpperCase()}` : 'ID'}
                   </p>
                 )}

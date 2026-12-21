@@ -107,12 +107,12 @@ export function ConvocatoriaEventoPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 {eventoStatusLabel[e.status]}
               </span>
               {resumen && (
                 <span
-                  className={`rounded-md px-2.5 py-0.5 text-[11px] font-bold ${
+                  className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
                     resumen.registrationWindow.open
                       ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                       : 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
@@ -290,7 +290,7 @@ export function ConvocatoriaEventoPage() {
                     align: 'center',
                     cell: (c) => (
                       <span
-                        className={`rounded-md px-2.5 py-0.5 text-[11px] font-bold ${CAMPAIGN_STATE_CLASS[c.state]}`}
+                        className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${CAMPAIGN_STATE_CLASS[c.state]}`}
                       >
                         {campanaFilaFrom(c, e).estado}
                       </span>

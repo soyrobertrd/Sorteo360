@@ -236,7 +236,7 @@ export function PublicFormBuilderModal({
                     <Database size={13} className="text-blue-600" /> Llevar las respuestas a
                     Contactos
                   </span>
-                  <span className="block text-[11px] text-slate-500">
+                  <span className="block text-xs text-slate-500">
                     Cada campo con destino actualiza ese dato del contacto o de su empresa.
                   </span>
                 </span>
@@ -245,12 +245,12 @@ export function PublicFormBuilderModal({
 
             {/* Campos */}
             <div className="space-y-2">
-              <h4 className="text-[11px] font-bold text-slate-500">
+              <h4 className="text-xs font-bold text-slate-500">
                 Campos del formulario ({campos.length})
               </h4>
 
               {campos.length === 0 && (
-                <p className="rounded-xl border border-dashed border-slate-300 p-3 text-center text-[11px] text-slate-500 dark:border-slate-700">
+                <p className="rounded-xl border border-dashed border-slate-300 p-3 text-center text-xs text-slate-500 dark:border-slate-700">
                   El formulario no tiene campos. Agrega al menos uno.
                 </p>
               )}
@@ -261,7 +261,7 @@ export function PublicFormBuilderModal({
                   className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900"
                 >
                   <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 font-mono text-[10px] font-bold text-slate-500 dark:bg-slate-800">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 font-mono text-xs font-bold text-slate-500 dark:bg-slate-800">
                       {index + 1}
                     </span>
                     <TextInput
@@ -360,7 +360,7 @@ export function PublicFormBuilderModal({
                         placeholder="Opciones separadas por coma"
                         className={controlClass}
                       />
-                      <p className="mt-1 text-[10px] text-slate-400">
+                      <p className="mt-1 text-xs text-slate-400">
                         Opciones de la lista, separadas por coma.
                       </p>
                     </div>
@@ -371,7 +371,7 @@ export function PublicFormBuilderModal({
 
             {/* Agregar campo */}
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/50 p-3 dark:border-slate-700 dark:bg-slate-800/30">
-              <p className="mb-2 text-[11px] font-bold text-slate-700 dark:text-slate-300">
+              <p className="mb-2 text-xs font-bold text-slate-700 dark:text-slate-300">
                 Agregar un campo
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -417,12 +417,12 @@ export function PublicFormBuilderModal({
           {/* Vista previa: el formulario como lo verá quien lo llene */}
           <div className="lg:col-span-2">
             <div className="sticky top-0 space-y-2">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
                 <Eye size={13} /> Vista previa
               </p>
               <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-950">
                 <div className="bg-brand-deep p-4 text-white">
-                  <p className="text-[10px] font-bold text-amber-300">
+                  <p className="text-xs font-bold text-amber-300">
                     Registro de Participantes · Portal Corporativo
                   </p>
                   <p className="mt-0.5 font-sans text-sm font-bold leading-snug">
@@ -431,12 +431,12 @@ export function PublicFormBuilderModal({
                 </div>
                 <div className="space-y-3 p-4">
                   {descripcion.trim() && (
-                    <p className="text-[11px] leading-relaxed text-slate-500">{descripcion}</p>
+                    <p className="text-xs leading-relaxed text-slate-500">{descripcion}</p>
                   )}
                   {campos.map((campo) => (
                     <CampoPreview key={campo.id} campo={campo} />
                   ))}
-                  <div className="rounded-lg bg-brand-deep py-2 text-center text-[11px] font-bold text-white">
+                  <div className="rounded-lg bg-brand-deep py-2 text-center text-xs font-bold text-white">
                     Enviar
                   </div>
                 </div>
@@ -452,7 +452,7 @@ export function PublicFormBuilderModal({
 
         <div className="flex flex-col-reverse items-stretch gap-2 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-end dark:border-slate-800">
           {!puedeGuardar && (
-            <span className="text-[11px] font-semibold text-rose-600 sm:mr-auto">
+            <span className="text-xs font-semibold text-rose-600 sm:mr-auto">
               {sinTitulo
                 ? 'El formulario necesita un título.'
                 : campos.length === 0
@@ -478,12 +478,12 @@ export function PublicFormBuilderModal({
 }
 
 const previewClass =
-  'w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-400 dark:border-slate-800 dark:bg-slate-900'
+  'w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-400 dark:border-slate-800 dark:bg-slate-900'
 
 /** Un campo tal como se verá. No se puede escribir en él: es una muestra. */
 function CampoPreview({ campo }: { campo: CampoPersonalizado }) {
   const etiqueta = (
-    <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
       {campo.label.trim() || 'Campo sin nombre'}
       {campo.requerido && <span className="ml-0.5 text-rose-600">*</span>}
     </span>

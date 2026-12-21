@@ -23,7 +23,7 @@ export function Leyenda({ reservadas }: { reservadas: boolean }) {
     </span>
   )
   return (
-    <div className="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500">
+    <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-500">
       {item('bg-brand dark:bg-blue-500', 'Ocupado')}
       {item('border border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900', 'Libre')}
       {reservadas && item('border-2 border-amber-400 bg-amber-50', 'Área VIP')}
@@ -46,7 +46,7 @@ type Ocupante = (mesa: number, silla: number) => Invitado | null
 export function Escenario({ texto, children }: { texto: string; children?: ReactNode }) {
   return (
     <div className="mx-auto mb-5 flex w-3/4 flex-col items-center gap-2 rounded-b-3xl bg-slate-800 px-4 py-2 text-white dark:bg-slate-700">
-      <span className="text-[10px] font-bold ">{texto}</span>
+      <span className="text-xs font-bold ">{texto}</span>
       {children}
     </div>
   )
@@ -98,7 +98,7 @@ export function BotonAsiento({
       aria-label={`${texto}${persona ? `, ${persona.nombre}` : ', libre'}`}
       style={style}
       className={`flex items-center justify-center font-bold transition-colors ${
-        redondo ? 'absolute h-7 w-7 rounded-full text-[10px]' : 'h-8 w-8 rounded-md text-[11px]'
+        redondo ? 'absolute h-7 w-7 rounded-full text-xs' : 'h-8 w-8 rounded-md text-xs'
       } ${claseAsiento(Boolean(persona), protocolo)} ${
         encontrado ? 'z-10 scale-125 ring-4 ring-emerald-400 ring-offset-1' : ''
       }`}
@@ -145,7 +145,7 @@ export function EsquemaFilas({
                 {principal.map((silla) => boton(MESA_PRINCIPAL, silla, true))}
               </div>
               <div className="h-1.5 w-full rounded-full bg-amber-400" />
-              <span className="flex items-center gap-1 text-[10px] font-bold text-amber-300">
+              <span className="flex items-center gap-1 text-xs font-bold text-amber-300">
                 Mesa principal · de frente al público
               </span>
             </div>
@@ -156,7 +156,7 @@ export function EsquemaFilas({
           return (
             <div key={fila} className="flex items-center gap-2">
               <span
-                className={`w-28 shrink-0 truncate text-right text-[11px] font-bold ${
+                className={`w-28 shrink-0 truncate text-right text-xs font-bold ${
                   protocolo ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500'
                 }`}
                 title={nombreDeMesa(config, fila, et)}
@@ -230,7 +230,7 @@ export function EsquemaEscuela({
                 sillas={config.sillasPorMesa}
                 ocupante={ocupante}
                 et={et}
-                botonClass="rounded px-1.5 text-[10px] font-bold text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:hover:bg-slate-800"
+                botonClass="rounded px-1.5 text-xs font-bold text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:hover:bg-slate-800"
               >
                 {nombreDeMesa(config, mesa, et)}
               </OcupantesMesa>
@@ -294,7 +294,7 @@ export function EsquemaHerradura({
                 sillas={n}
                 ocupante={ocupante}
                 et={et}
-                botonClass="rounded px-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+                botonClass="rounded px-1.5 text-xs font-bold text-slate-600 hover:bg-slate-200 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 {nombreDeMesa(config, mesa, et)}
               </OcupantesMesa>
@@ -404,7 +404,7 @@ export function OcupantesMesa({
           >
             <div className="mb-2 flex items-center justify-between gap-2">
               <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{titulo}</p>
-              <span className="shrink-0 text-[10px] font-bold text-slate-500">
+              <span className="shrink-0 text-xs font-bold text-slate-500">
                 {sentados.length}/{sillas}
               </span>
               {fijo && (
@@ -419,12 +419,12 @@ export function OcupantesMesa({
               )}
             </div>
             {sentados.length === 0 ? (
-              <p className="text-[11px] text-slate-500">Nadie sentado todavía.</p>
+              <p className="text-xs text-slate-500">Nadie sentado todavía.</p>
             ) : (
               <ul className="max-h-60 space-y-1.5 overflow-y-auto">
                 {sentados.map(({ silla, persona }) => (
-                  <li key={silla} className="flex items-start gap-2 text-[11px]">
-                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-brand text-[10px] font-bold text-white dark:bg-blue-500">
+                  <li key={silla} className="flex items-start gap-2 text-xs">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-brand text-xs font-bold text-white dark:bg-blue-500">
                       {silla}
                     </span>
                     <span className="min-w-0">
@@ -440,7 +440,7 @@ export function OcupantesMesa({
               </ul>
             )}
             {sentados.length < sillas && (
-              <p className="mt-2 border-t border-slate-100 pt-2 text-[10px] text-slate-500 dark:border-slate-800">
+              <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-500 dark:border-slate-800">
                 {sillas - sentados.length} {minus(et.asientos)} libres
               </p>
             )}
@@ -489,10 +489,10 @@ export function EsquemaMesas({
                     : 'border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900'
                 }`}
               >
-                <span className="max-w-[90px] truncate text-[10px] font-bold text-slate-800 dark:text-slate-100">
+                <span className="max-w-[90px] truncate text-xs font-bold text-slate-800 dark:text-slate-100">
                   {nombreDeMesa(config, mesa, et)}
                 </span>
-                <span className="text-[10px] font-bold text-slate-500">
+                <span className="text-xs font-bold text-slate-500">
                   {usadas}/{n}
                 </span>
               </OcupantesMesa>
@@ -572,7 +572,7 @@ export function ListaPorUnidad({
                   {nombreDeMesa(config, mesa, et)}
                 </span>
                 {config.criterio === 'categoria' && config.categorias[mesa] && (
-                  <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                  <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">
                     {config.categorias[mesa]}
                   </span>
                 )}

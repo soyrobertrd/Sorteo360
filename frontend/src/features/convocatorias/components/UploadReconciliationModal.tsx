@@ -54,12 +54,12 @@ export function UploadReconciliationModal({
             <FileSpreadsheet size={20} className="text-emerald-600" />
             <div>
               <p className="font-bold text-slate-900 dark:text-white">{fileName}</p>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-xs text-slate-400">
                 {totalProcesados} filas detectadas y parseadas en streaming UTF-8
               </p>
             </div>
           </div>
-          <span className="rounded-md bg-blue-100 px-3 py-1 text-[11px] font-bold text-blue-900 dark:bg-blue-950 dark:text-blue-300">
+          <span className="rounded-md bg-blue-100 px-3 py-1 text-xs font-bold text-blue-900 dark:bg-blue-950 dark:text-blue-300">
             {step === 1 ? 'Paso 1 de 2: Análisis & Buckets' : 'Paso 2 de 2: Confirmación'}
           </span>
         </div>
@@ -74,65 +74,65 @@ export function UploadReconciliationModal({
             {/* Grid de Buckets */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/30">
-                <p className="text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
+                <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
                   Coinciden con CRM
                 </p>
                 <p className="text-2xl font-bold text-emerald-700 dark:text-emerald-400 mt-1">
                   {metrics.matched}
                 </p>
-                <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-0.5">
+                <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">
                   Se vinculan al contacto existente.
                 </p>
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-3 dark:border-blue-900/40 dark:bg-blue-950/30">
-                <p className="text-[10px] font-bold text-blue-800 dark:text-blue-300">
+                <p className="text-xs font-bold text-blue-800 dark:text-blue-300">
                   Nuevos sin match
                 </p>
                 <p className="text-2xl font-bold text-blue-700 dark:text-blue-400 mt-1">
                   {metrics.unmatched}
                 </p>
-                <p className="text-[10px] text-blue-600 dark:text-blue-400 mt-0.5">
+                <p className="text-xs text-blue-600 dark:text-blue-400 mt-0.5">
                   Se crearán con consentSource: verbal_upload.
                 </p>
               </div>
 
               <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-3 dark:border-rose-900/40 dark:bg-rose-950/30">
-                <p className="text-[10px] font-bold text-rose-800 dark:text-rose-300">
+                <p className="text-xs font-bold text-rose-800 dark:text-rose-300">
                   Excluidos Supresión
                 </p>
                 <p className="text-2xl font-bold text-rose-700 dark:text-rose-400 mt-1">
                   {metrics.suppressed}
                 </p>
-                <p className="text-[10px] text-rose-600 dark:text-rose-400 mt-0.5">
+                <p className="text-xs text-rose-600 dark:text-rose-400 mt-0.5">
                   Dados de baja / No invitar. Van a exclusión.
                 </p>
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-                <p className="text-[10px] font-bold text-slate-500 ">Ya en la campaña</p>
+                <p className="text-xs font-bold text-slate-500 ">Ya en la campaña</p>
                 <p className="text-xl font-bold text-slate-700 dark:text-slate-300 mt-1">
                   {metrics.alreadyRecipient}
                 </p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Ignorados sin duplicar.</p>
+                <p className="text-xs text-slate-400 mt-0.5">Ignorados sin duplicar.</p>
               </div>
 
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
-                <p className="text-[10px] font-bold text-slate-500 ">Duplicados en archivo</p>
+                <p className="text-xs font-bold text-slate-500 ">Duplicados en archivo</p>
                 <p className="text-xl font-bold text-slate-700 dark:text-slate-300 mt-1">
                   {metrics.duplicateInFile}
                 </p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Se toma solo la 1ra aparición.</p>
+                <p className="text-xs text-slate-400 mt-0.5">Se toma solo la 1ra aparición.</p>
               </div>
 
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900/40 dark:bg-amber-950/30">
-                <p className="text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
                   Mal formados
                 </p>
                 <p className="text-xl font-bold text-amber-700 dark:text-amber-400 mt-1">
                   {metrics.malformed}
                 </p>
-                <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5">
+                <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
                   Sintaxis inválida.
                 </p>
               </div>
@@ -161,7 +161,7 @@ export function UploadReconciliationModal({
               <p className="leading-relaxed">
                 Al hacer clic en <strong>Confirmar Importación</strong>:
               </p>
-              <ul className="list-disc list-inside space-y-1 text-[11px] font-medium">
+              <ul className="list-disc list-inside space-y-1 text-xs font-medium">
                 <li>
                   Se crearán <strong>{metrics.unmatched}</strong> contactos nuevos en el CRM stamped
                   con `consentSource: verbal_upload`.

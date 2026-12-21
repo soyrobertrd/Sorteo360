@@ -200,7 +200,7 @@ export function InvitadosPage() {
                     <span className="font-bold text-brand hover:underline dark:text-blue-400">
                       {f.evento.name}
                     </span>
-                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-slate-500">
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
                         <CalendarDays size={11} />
                         {formatDateRange(f.evento.startDate, f.evento.endDate)}
