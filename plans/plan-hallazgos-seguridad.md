@@ -131,8 +131,8 @@ solicitud), nombre del repo, hosting, y las Fases 2 a 5 del producto.
 
 | # | Estado | Qué quedó |
 | --- | --- | --- |
-| 1 | Pendiente (lo hace Robert luego) | Usuarios demo del realm |
-| 2 | Parcial | Prueba que vigila que la política de nginx sea igual en los 3 lugares (`nginxCsp.test.ts`). El paso a bloqueo espera la consola del despliegue real |
+| 1 | Parcial | Verificación en `docs/deploy-sorteo360.md` §6.1 y `scripts/check-prod-env.sh` (falla si la clave es la de ejemplo). Falta borrar/deshabilitar los usuarios en la consola del despliegue (lo hace Robert) |
+| 2 | Hecho (por análisis) | `Content-Security-Policy` en bloqueo en los 3 lugares (`nginxCsp.test.ts` exige que sean iguales). Se agregó `'wasm-unsafe-eval'` porque el escáner (zxing-wasm) compila WebAssembly; sin él habría dejado de leer QR. No hay scripts en línea en el build. Falta confirmar con la consola del navegador en el despliegue (rutas públicas, `/app`, escáner, puerta); si algo falla, es una línea en `nginx.conf` |
 | 3 | Hecho | `WebhookReplayGuard`: una firma sirve una vez por evento (10 min); cada reintento se firma de nuevo |
 | 4 | Cerrado por análisis | La clave propia del evento no se muestra en ninguna pantalla ni API: solo existe en la base. La vía soportada es la clave de cuenta, que ya exige firma. La firma con la clave del evento sigue opcional y ahora sin repetición. Hacerla obligatoria obligaría a reescribir una prueba de integración sin poder correrla aquí |
 | 5 | Hecho | Búsqueda de compañeros desde 3 letras y tope de 60 búsquedas por pase cada 10 min |

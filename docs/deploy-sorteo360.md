@@ -184,6 +184,8 @@ crear, y un `down -v` borra la base y obliga a repetir esta sección.
   - **Authentication → Policies → Password Policy** incluye `length(10) and digits(1) and notUsername and notEmail`.
   - **Realm Settings → Security Defenses → Brute Force Detection** está activado (`failureFactor = 5`, espera progresiva).
 
+- **Verificación "ningún usuario demo habilitado"**: antes de abrir el DNS, `scripts/check-prod-env.sh` debe pasar (la clave de `.env.prod` ya no es la del ejemplo) y en la consola (realm `sorteo360` → Users) `admin`, `supervisor` y `sorteo` deben estar borrados o deshabilitados, con los usuarios reales ya creados.
+
 ### 6.2 Endurecer un Keycloak que ya está en marcha
 
 El realm JSON solo rige en el primer import (ADR-0016). En un servidor que ya importó el realm, los
