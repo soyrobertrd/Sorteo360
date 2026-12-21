@@ -36,13 +36,15 @@ public sealed class RegistrationService : IRegistrationService
     private readonly IEventDirectory _events;
     private readonly ICrmContactDirectory _contacts;
     private readonly TimeProvider _clock;
+    private readonly IRegistrationFormSchemaRepository? _formSchemas;
 
     public RegistrationService(
         IRegistrationRepository registrations,
         IRegistrationWindowRepository windows,
         IEventDirectory events,
         ICrmContactDirectory contacts,
-        TimeProvider clock)
+        TimeProvider clock,
+        IRegistrationFormSchemaRepository? formSchemas = null)
     {
         ArgumentNullException.ThrowIfNull(registrations);
         ArgumentNullException.ThrowIfNull(windows);
@@ -55,6 +57,7 @@ public sealed class RegistrationService : IRegistrationService
         _events = events;
         _contacts = contacts;
         _clock = clock;
+        _formSchemas = formSchemas;
     }
 
     /// <inheritdoc />
@@ -177,13 +180,59 @@ public sealed class RegistrationService : IRegistrationService
         if (shut is not null)
             return Fail<RegistrationOutcome>(shut);
 
+        // Validación de respuestas personalizadas contra el esquema activo (Fase 2, §1.3).
+        // Si no hay esquema activo y no se enviaron Answers, es 100% compatible con los 7 campos fijos.
+        var validatedDto = dto;
+        if (_formSchemas is not null)
+        {
+            var participantType = string.IsNullOrWhiteSpace(dto.ParticipantType)
+                ? RegistrationFormValidator.DefaultParticipantType
+                : dto.ParticipantType.Trim().ToLowerInvariant();
+
+            var schemaResult = await _formSchemas.GetActiveForPublicAsync(
+                dto.EventId,
+                participantType,
+                cancellationToken);
+
+            if (schemaResult.IsFailure)
+                return Fail<RegistrationOutcome>(schemaResult.Error);
+
+            if (schemaResult.Value.HasValue)
+            {
+                var schema = schemaResult.Value.Value;
+                var fields = System.Text.Json.JsonSerializer.Deserialize<List<RegistrationFormField>>(schema.FieldsJson)
+                    ?? [];
+                var validation = RegistrationFormValidator.Validate(fields, dto.Answers);
+                if (!validation.IsValid)
+                    return Fail<RegistrationOutcome>(new FormValidationError(
+                        validation.ErrorCode ?? RegistrationFormValidator.ErrorFieldInvalid,
+                        validation.Field,
+                        validation.Message ?? "Invalid form answers."));
+
+                validatedDto = dto with
+                {
+                    ParticipantType = participantType,
+                    CustomAnswersJson = validation.NormalizedJson,
+                    FormSchemaVersion = schema.Version,
+                };
+            }
+            else if (dto.Answers is { Count: > 0 })
+            {
+                var unknownKey = dto.Answers.Keys.First();
+                return Fail<RegistrationOutcome>(new FormValidationError(
+                    RegistrationFormValidator.ErrorFieldUnknown,
+                    unknownKey,
+                    $"Unknown form field '{unknownKey}'."));
+            }
+        }
+
         // El CRM, antes de escribir la fila: llegar hasta acá significa que la inscripción va a
         // existir pase lo que pase, y así nace con su estado de sincronización ya puesto. El
         // porqué y sus dos costos están en `CrmSyncOutcome`.
-        var crmSync = await SyncWithCrmAsync(dto.FirstName, dto.LastName, dto.Email, dto.Phone, cancellationToken);
+        var crmSync = await SyncWithCrmAsync(validatedDto.FirstName, validatedDto.LastName, validatedDto.Email, validatedDto.Phone, cancellationToken);
 
         var created = await _registrations.CreateAsync(
-            dto,
+            validatedDto,
             invitation.HasValue ? invitation.Value.RecipientId : null,
             crmSync,
             singleUseInvitation: invitation.HasValue && !summary.IsPublic,
@@ -213,6 +262,9 @@ public sealed class RegistrationService : IRegistrationService
             return Result.Success<Maybe<RegistrationTicket>, BaseError>(Maybe<RegistrationTicket>.None);
 
         var registration = found.Value.Value;
+
+        if (!registration.IsApprovedForDoor)
+            return Fail<Maybe<RegistrationTicket>>(new ApprovalRequiredError());
 
         // El evento sin el filtro de "todavía admite inscripciones": la entrada sigue sirviendo en
         // un evento cancelado o cerrado (§4.6). Solo se cae si events-service no contesta, que sale

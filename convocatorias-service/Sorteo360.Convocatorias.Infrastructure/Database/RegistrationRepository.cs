@@ -343,7 +343,14 @@ public sealed class RegistrationRepository : IRegistrationRepository
                 crmSync.ContactId,
                 crmSync.FailedAt,
                 now,
-                now);
+                now)
+            {
+                ParticipantType = string.IsNullOrWhiteSpace(dto.ParticipantType)
+                    ? RegistrationFormValidator.DefaultParticipantType
+                    : dto.ParticipantType.Trim().ToLowerInvariant(),
+                CustomAnswersJson = string.IsNullOrWhiteSpace(dto.CustomAnswersJson) ? "{}" : dto.CustomAnswersJson,
+                FormSchemaVersion = dto.FormSchemaVersion,
+            };
 
             var data = ToData(registration);
 
@@ -413,6 +420,55 @@ public sealed class RegistrationRepository : IRegistrationRepository
 
             return new CreatedRegistration(registration, IsNew: true);
     }
+
+    /// <inheritdoc />
+    public Task<Result<Maybe<Registration>, BaseError>> SetApprovalStatusAsync(
+        Guid registrationId,
+        string targetStatus,
+        Guid decidedBy,
+        string? note,
+        DateTimeOffset decidedAt,
+        CancellationToken cancellationToken) =>
+        DbResult.TryAsync(_logger, "actualizar estado de aprobación de la inscripción", async () =>
+        {
+            var row = await _context.Registrations
+                .FirstOrDefaultAsync(r => r.Id == registrationId, cancellationToken);
+
+            if (row is null)
+                return Maybe<Registration>.None;
+
+            row.ApprovalStatus = targetStatus;
+            row.ApprovalDecidedBy = decidedBy;
+            row.ApprovalDecidedAt = decidedAt;
+            row.ApprovalNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+            row.UpdatedAt = decidedAt;
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return Maybe.From(ToRegistration(row));
+        });
+
+    /// <inheritdoc />
+    public Task<Result<Maybe<Registration>, BaseError>> SetRsvpStatusByRecipientAsync(
+        Guid campaignRecipientId,
+        string rsvpStatus,
+        DateTimeOffset respondedAt,
+        CancellationToken cancellationToken) =>
+        DbResult.TryAsync(_logger, "actualizar estado RSVP de la inscripción", async () =>
+        {
+            var row = await _context.Registrations
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(r => r.CampaignRecipientId == campaignRecipientId, cancellationToken);
+
+            if (row is null)
+                return Maybe<Registration>.None;
+
+            row.RsvpStatus = rsvpStatus;
+            row.RsvpRespondedAt = respondedAt;
+            row.UpdatedAt = respondedAt;
+
+            await _context.SaveChangesAsync(cancellationToken);
+            return Maybe.From(ToRegistration(row));
+        });
 
     /// <summary>
     /// El siguiente número de <c>reference</c>. Sale de una secuencia de PostgreSQL y no de un

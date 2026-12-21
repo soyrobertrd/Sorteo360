@@ -126,6 +126,34 @@ public sealed class RegistrationFase2Tests
         result.Field.ShouldBe("dietary_restriction");
     }
 
+    [Fact]
+    public void FormValidator_NoAnswers_WithOptionalFields_Succeeds()
+    {
+        var fields = DietaryFields();
+
+        var result = RegistrationFormValidator.Validate(fields, null);
+
+        result.IsValid.ShouldBeTrue();
+        result.NormalizedJson.ShouldBe("{}");
+    }
+
+    [Fact]
+    public void FormValidator_ConditionalRequiredVisible_SucceedsWhenProvided()
+    {
+        var fields = DietaryFields();
+        var answers = new Dictionary<string, object?>
+        {
+            ["dietary_restriction"] = "otra",
+            ["dietary_other"] = "Sin lactosa",
+        };
+
+        var result = RegistrationFormValidator.Validate(fields, answers);
+
+        result.IsValid.ShouldBeTrue();
+        result.NormalizedJson.ShouldContain("otra");
+        result.NormalizedJson.ShouldContain("Sin lactosa");
+    }
+
     private static IReadOnlyList<RegistrationFormField> DietaryFields() =>
     [
         new RegistrationFormField

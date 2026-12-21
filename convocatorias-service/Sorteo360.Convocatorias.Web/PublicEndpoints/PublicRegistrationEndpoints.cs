@@ -162,7 +162,9 @@ public sealed class PublicRegistrationEndpoints : IEndpoint
                 request.Phone,
                 request.Company,
                 request.JobTitle,
-                request.Country),
+                request.Country,
+                request.ParticipantType,
+                request.Answers),
             cancellationToken);
 
         if (result.IsFailure)

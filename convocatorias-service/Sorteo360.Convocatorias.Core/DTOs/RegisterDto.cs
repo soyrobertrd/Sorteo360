@@ -31,4 +31,8 @@ public sealed record RegisterDto(
     string? Phone,
     string? Company,
     string? JobTitle,
-    string? Country);
+    string? Country,
+    string ParticipantType = "general",
+    IReadOnlyDictionary<string, object?>? Answers = null,
+    string CustomAnswersJson = "{}",
+    int? FormSchemaVersion = null);

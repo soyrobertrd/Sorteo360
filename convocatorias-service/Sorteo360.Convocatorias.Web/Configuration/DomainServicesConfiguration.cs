@@ -47,6 +47,7 @@ public static class DomainServicesConfiguration
         // El portal de registro (spec 06 §1). Se intercala con events-service, así que no cabe
         // dentro de una transacción y no vive en el repositorio.
         services.AddScoped<IRegistrationRepository, RegistrationRepository>();
+        services.AddScoped<IRegistrationFormSchemaRepository, RegistrationFormSchemaRepository>();
         services.AddScoped<IRegistrationService, RegistrationService>();
 
         // La ventana de inscripción (spec 06 §5): la leen el portal y el lanzamiento, y la

@@ -153,6 +153,30 @@ public interface IRegistrationRepository
         Guid? eventAccountId,
         CancellationToken cancellationToken) =>
         CreateAsync(dto, campaignRecipientId, crmSync, singleUseInvitation, cancellationToken);
+
+    /// <summary>
+    /// Actualiza el estado de aprobación (<c>approved</c>/<c>rejected</c>) de una inscripción
+    /// respetando el aislamiento por cuenta (Fase 2, §2.1).
+    /// </summary>
+    Task<Result<Maybe<Registration>, BaseError>> SetApprovalStatusAsync(
+        Guid registrationId,
+        string targetStatus,
+        Guid decidedBy,
+        string? note,
+        DateTimeOffset decidedAt,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Success<Maybe<Registration>, BaseError>(Maybe<Registration>.None));
+
+    /// <summary>
+    /// Actualiza el estado RSVP de la inscripción asociada al destinatario cuyo hash de token
+    /// coincide (Fase 2, §2.2).
+    /// </summary>
+    Task<Result<Maybe<Registration>, BaseError>> SetRsvpStatusByRecipientAsync(
+        Guid campaignRecipientId,
+        string rsvpStatus,
+        DateTimeOffset respondedAt,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Success<Maybe<Registration>, BaseError>(Maybe<Registration>.None));
 }
 
 /// <summary>La inscripción escrita, y si esta petición fue la que la creó.</summary>
