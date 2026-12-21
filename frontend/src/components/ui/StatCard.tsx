@@ -43,10 +43,10 @@ const STAT_CARD_COLORS: Record<StatCardColor, StatCardColorStyles> = {
   },
   purple: {
     cardBorder:
-      'border-purple-200/90 hover:border-purple-400/90 dark:border-purple-900/60 dark:hover:border-purple-700',
+      'border-blue-200/90 hover:border-blue-400/90 dark:border-blue-900/60 dark:hover:border-blue-700',
     iconWrapper:
-      'border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-900/70 dark:bg-purple-950/60 dark:text-purple-300',
-    numberText: 'text-purple-900 dark:text-purple-300',
+      'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/70 dark:bg-blue-950/60 dark:text-blue-300',
+    numberText: 'text-blue-900 dark:text-blue-300',
   },
   amber: {
     cardBorder:

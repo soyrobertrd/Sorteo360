@@ -44,7 +44,7 @@ const COLOR_STYLES: Record<ColorScheme, string> = {
   emerald:
     'border-emerald-200/80 bg-emerald-50/60 text-emerald-600 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-400',
   purple:
-    'border-purple-200/80 bg-purple-50/60 text-purple-600 dark:border-purple-900/50 dark:bg-purple-950/30 dark:text-purple-400',
+    'border-blue-200/80 bg-blue-50/60 text-blue-600 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-400',
   amber:
     'border-amber-200/80 bg-amber-50/60 text-amber-600 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-400',
   rose: 'border-rose-200/80 bg-rose-50/60 text-rose-600 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400',

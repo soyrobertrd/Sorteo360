@@ -437,7 +437,7 @@ function EventoInvitadosActionsMenu({
             navigate(`/eventos/${eventoId}`)
           }}
         >
-          <ExternalLink size={14} className="text-purple-600" /> Ver Ficha del Evento
+          <ExternalLink size={14} className="text-blue-600" /> Ver Ficha del Evento
         </MenuItem>
       </ActionMenu>
     </div>

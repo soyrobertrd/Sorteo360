@@ -2059,17 +2059,17 @@ export function NuevaCampanaModal({
                         <div
                           className={`rounded-xl border p-2.5 ${
                             fileValidation.duplicados.length > 0
-                              ? 'border-purple-300 bg-purple-50/80 dark:border-purple-900/60 dark:bg-purple-950/40'
+                              ? 'border-blue-300 bg-blue-50/80 dark:border-blue-900/60 dark:bg-blue-950/40'
                               : 'border-slate-200 bg-slate-50/50 dark:border-slate-700/50 dark:bg-slate-800/30 opacity-70'
                           }`}
                         >
-                          <div className="flex items-center gap-1.5 text-purple-700 dark:text-purple-400 text-[11px] font-bold">
+                          <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-400 text-[11px] font-bold">
                             <Copy size={14} /> Duplicados
                           </div>
-                          <div className="text-lg font-bold text-purple-900 dark:text-purple-200 mt-1">
+                          <div className="text-lg font-bold text-blue-900 dark:text-blue-200 mt-1">
                             {fileValidation.duplicados.length}
                           </div>
-                          <p className="text-[10px] text-purple-700/80 dark:text-purple-400/80">
+                          <p className="text-[10px] text-blue-700/80 dark:text-blue-400/80">
                             En el archivo
                           </p>
                         </div>
@@ -2152,7 +2152,7 @@ export function NuevaCampanaModal({
                                 let badgeLabel = 'Inválido'
                                 if (item.tipo === 'duplicado') {
                                   badgeColor =
-                                    'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300'
+                                    'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'
                                   badgeLabel = 'Duplicado'
                                 } else if (item.tipo === 'sin_nombre') {
                                   badgeColor =

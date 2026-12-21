@@ -25,7 +25,7 @@ const STATUS_CLASS: Record<ParticipantStatus, string> = {
   CANCELLED:
     'border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400',
   RAFFLE_ELIGIBLE:
-    'border-purple-200 bg-purple-50 text-purple-800 dark:border-purple-900/60 dark:bg-purple-950/60 dark:text-purple-300',
+    'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/60 dark:text-blue-300',
   RAFFLE_WINNER:
     'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-800 dark:bg-amber-950/80 dark:text-amber-300',
 }
