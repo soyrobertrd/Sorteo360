@@ -37,6 +37,7 @@ public sealed class LoyaltyCampaignEndpointsTests
 
         Assert.Contains(patterns, p => p!.EndsWith("/campaigns") || p.EndsWith("/campaigns/"));
         Assert.Contains(patterns, p => p!.Contains("/campaigns/{campaignId:guid}/transactions"));
+        Assert.Contains(patterns, p => p!.Contains("/campaigns/{campaignId:guid}/interactions"));
         Assert.Contains(patterns, p => p!.Contains("/campaigns/{campaignId:guid}/members/{memberKey}"));
         Assert.Contains(patterns, p => p!.Contains("/campaigns/{campaignId:guid}/redeem/cashier"));
         Assert.Contains(patterns, p => p!.Contains("/campaigns/{campaignId:guid}/redeem/prize"));

@@ -67,6 +67,17 @@ public interface ILoyaltyCampaignRepository
         DateTimeOffset now,
         CancellationToken ct);
 
+    Task<Result<CampaignMovement, BaseError>> RecordInteractionAsync(
+        Guid accountId,
+        Guid campaignId,
+        string memberKey,
+        string interactionType,
+        int points,
+        string reference,
+        string description,
+        DateTimeOffset now,
+        CancellationToken ct);
+
     Task<Result<MemberLoyaltySummary, BaseError>> GetMemberSummaryAsync(
         Guid accountId,
         Guid campaignId,

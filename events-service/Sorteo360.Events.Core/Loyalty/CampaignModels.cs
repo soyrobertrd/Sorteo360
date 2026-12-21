@@ -38,6 +38,7 @@ public static class BonusStackingMode
 public static class CampaignMovementKind
 {
     public const string Purchase = "purchase";
+    public const string Interaction = "interaction";
     public const string RedeemTickets = "redeem_tickets";
     public const string RedeemPrize = "redeem_prize";
     public const string RedeemCashier = "redeem_cashier";
@@ -45,7 +46,7 @@ public static class CampaignMovementKind
     public const string Expiry = "expiry";
 
     public static bool IsValid(string? kind) =>
-        Normalize(kind) is Purchase or RedeemTickets or RedeemPrize or RedeemCashier or Adjustment or Expiry;
+        Normalize(kind) is Purchase or Interaction or RedeemTickets or RedeemPrize or RedeemCashier or Adjustment or Expiry;
 
     public static string Normalize(string? kind) =>
         (kind ?? string.Empty).Trim().ToLowerInvariant();

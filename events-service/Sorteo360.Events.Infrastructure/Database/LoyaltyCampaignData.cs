@@ -171,7 +171,7 @@ internal sealed class LoyaltyMovementConfiguration : IEntityTypeConfiguration<Lo
     {
         builder.ToTable("loyalty_movement", "events", t =>
         {
-            t.HasCheckConstraint("ck_loyalty_movement_kind", "kind IN ('purchase', 'redeem_tickets', 'redeem_prize', 'redeem_cashier', 'adjustment', 'expiry')");
+            t.HasCheckConstraint("ck_loyalty_movement_kind", "kind IN ('purchase', 'interaction', 'redeem_tickets', 'redeem_prize', 'redeem_cashier', 'adjustment', 'expiry')");
             t.HasCheckConstraint("ck_loyalty_movement_remaining", "remaining >= 0");
         });
 

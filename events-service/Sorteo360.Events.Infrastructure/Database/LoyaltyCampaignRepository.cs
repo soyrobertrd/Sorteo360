@@ -212,6 +212,65 @@ public sealed class LoyaltyCampaignRepository(EventsDbContext db) : ILoyaltyCamp
         return Result.Success<CampaignMovement, BaseError>(ToMovement(entity));
     }
 
+    public async Task<Result<CampaignMovement, BaseError>> RecordInteractionAsync(
+        Guid accountId,
+        Guid campaignId,
+        string memberKey,
+        string interactionType,
+        int points,
+        string reference,
+        string description,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        var normMember = NormalizeMemberKey(memberKey);
+        if (normMember.Length == 0)
+            return Result.Failure<CampaignMovement, BaseError>(new BaseError("Debe indicar el identificador del miembro.", "LOYALTY_MEMBER_REQUIRED", ErrorKind.Invalid));
+
+        var normRef = reference?.Trim() ?? string.Empty;
+        if (normRef.Length == 0)
+            return Result.Failure<CampaignMovement, BaseError>(new BaseError("Debe indicar la referencia de la interacción.", "LOYALTY_REFERENCE_REQUIRED", ErrorKind.Invalid));
+
+        if (points <= 0)
+            return Result.Failure<CampaignMovement, BaseError>(new BaseError("La cantidad de puntos debe ser positiva.", "LOYALTY_INVALID_POINTS", ErrorKind.Invalid));
+
+        var campaign = await db.Campaigns
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == campaignId && c.AccountId == accountId, ct);
+
+        if (campaign is null)
+            return CampaignNotFound<CampaignMovement>();
+
+        var existing = await db.LoyaltyMovements
+            .AsNoTracking()
+            .FirstOrDefaultAsync(m => m.CampaignId == campaignId && m.AccountId == accountId && m.Reference == normRef, ct);
+
+        if (existing is not null)
+            return Result.Success<CampaignMovement, BaseError>(ToMovement(existing));
+
+        var expiryMonths = campaign.ExpiryMonths > 0 ? campaign.ExpiryMonths : 12;
+        var type = string.IsNullOrWhiteSpace(interactionType) ? CampaignMovementKind.Interaction : interactionType.Trim().ToLowerInvariant();
+        var entity = new LoyaltyMovementData
+        {
+            Id = Guid.CreateVersion7(),
+            CampaignId = campaignId,
+            AccountId = accountId,
+            MemberKey = normMember,
+            Kind = CampaignMovementKind.Interaction,
+            PointsDelta = points,
+            Remaining = points,
+            Reference = normRef,
+            Description = string.IsNullOrWhiteSpace(description) ? type : description.Trim(),
+            ExpiresAt = now.AddMonths(expiryMonths),
+            CreatedAt = now,
+        };
+
+        db.LoyaltyMovements.Add(entity);
+        await db.SaveChangesAsync(ct);
+
+        return Result.Success<CampaignMovement, BaseError>(ToMovement(entity));
+    }
+
     public async Task<Result<MemberLoyaltySummary, BaseError>> GetMemberSummaryAsync(
         Guid accountId,
         Guid campaignId,

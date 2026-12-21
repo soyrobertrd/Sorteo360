@@ -36,6 +36,13 @@ public sealed class LoyaltyCampaignEndpoints : IEndpoint
         string? CardBin = null,
         string? PaymentMethod = null);
 
+    public sealed record RecordInteractionRequest(
+        string MemberKey,
+        string InteractionType,
+        int Points,
+        string Reference,
+        string? Description = null);
+
     public sealed record RedeemCashierRequest(
         string MemberKey,
         int Points,
@@ -93,6 +100,14 @@ public sealed class LoyaltyCampaignEndpoints : IEndpoint
 
         group.MapPost("/{campaignId:guid}/transactions", HandleRecordTransaction)
             .WithSummary("Registra una compra (idempotente por reference) y calcula puntos con bonos.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .Produces<CampaignMovement>(StatusCodes.Status200OK)
+            .RequireAuthorization(AuthorizationPolicies.RafflesWrite);
+
+        group.MapPost("/{campaignId:guid}/interactions", HandleRecordInteraction)
+            .WithSummary("Acredita puntos por una interacción de evento (idempotente por reference).")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -253,6 +268,23 @@ public sealed class LoyaltyCampaignEndpoints : IEndpoint
 
         var result = await repo.RecordPurchaseAsync(
             accountId, campaignId, request.MemberKey, request.Reference, input, request.Description ?? "purchase", clock.GetUtcNow(), ct);
+
+        return result.IsFailure ? result.Error.ToProblem() : Results.Ok(result.Value);
+    }
+
+    private static async Task<IResult> HandleRecordInteraction(
+        Guid campaignId,
+        [FromBody] RecordInteractionRequest request,
+        ICurrentAccount currentAccount,
+        ILoyaltyCampaignRepository repo,
+        TimeProvider clock,
+        CancellationToken ct)
+    {
+        if (RequireAccountId(currentAccount) is not { } accountId)
+            return MissingAccount();
+
+        var result = await repo.RecordInteractionAsync(
+            accountId, campaignId, request.MemberKey, request.InteractionType, request.Points, request.Reference, request.Description ?? string.Empty, clock.GetUtcNow(), ct);
 
         return result.IsFailure ? result.Error.ToProblem() : Results.Ok(result.Value);
     }
