@@ -57,7 +57,7 @@ export function RadioCards<T extends string>({
                 {opcion.label}
               </span>
               {opcion.description && (
-                <span className="text-[11px] text-slate-500">{opcion.description}</span>
+                <span className="text-xs text-slate-500">{opcion.description}</span>
               )}
             </span>
           </label>

@@ -442,7 +442,7 @@ export function DatePicker({
           />
           {label ? (
             <div className="flex flex-col text-left min-w-0 leading-tight">
-              <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {label}
               </span>
               {displayText ? (

@@ -79,14 +79,14 @@ export function FileDropzone({
           onClick={() => inputRef.current?.click()}
           className={cn(
             'inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-brand font-bold text-white transition-colors hover:bg-brand/90 disabled:cursor-not-allowed',
-            compact ? 'px-3 py-1.5 text-[11px]' : 'px-4 py-2 text-xs',
+            compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-xs',
           )}
         >
           <Upload size={compact ? 13 : 15} /> {compact ? 'Elegir archivo' : 'Buscar en el equipo'}
         </button>
         <div className={compact ? 'min-w-0 text-left' : ''}>
           <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{title}</p>
-          <p id={hintId} className="text-[11px] text-slate-500 dark:text-slate-400">
+          <p id={hintId} className="text-xs text-slate-500 dark:text-slate-400">
             {hint ? <>{hint} · </> : null}o arrástralo y suéltalo aquí
           </p>
         </div>
@@ -108,7 +108,7 @@ export function FileDropzone({
       {rejected && (
         <p
           role="alert"
-          className="mt-1.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400"
+          className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400"
         >
           {rejected}
         </p>

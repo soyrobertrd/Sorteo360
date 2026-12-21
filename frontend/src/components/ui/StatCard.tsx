@@ -175,7 +175,7 @@ export function StatCard({
 
       {hint && (
         <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
-          <span className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          <span className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
             {hint}
           </span>
         </div>

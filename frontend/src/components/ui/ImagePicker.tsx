@@ -68,10 +68,10 @@ export function CoverPicker({
       >
         <Upload size={20} />
         <span className="text-xs font-bold">{arrastrando ? 'Suelta la imagen aquí' : label}</span>
-        <span className="text-[10px]">Haz clic o arrastra una imagen</span>
+        <span className="text-xs">Haz clic o arrastra una imagen</span>
       </span>
       {badge && (
-        <span className="absolute left-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white">
+        <span className="absolute left-2 top-2 rounded-md bg-black/60 px-2 py-0.5 text-xs font-bold text-white">
           {badge}
         </span>
       )}
@@ -142,12 +142,12 @@ export function GalleryPicker({
             className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-300 bg-white text-slate-500 transition-colors hover:border-blue-500 hover:text-blue-600 dark:border-slate-700 dark:bg-slate-900"
           >
             <ImagePlus size={18} />
-            <span className="text-[11px] font-bold">Añadir fotos</span>
+            <span className="text-xs font-bold">Añadir fotos</span>
           </button>
         )}
       </div>
       {photos.length === 0 && (
-        <p className="mt-1.5 text-[11px] text-slate-500">
+        <p className="mt-1.5 text-xs text-slate-500">
           Sin fotos todavía. Puedes arrastrarlas sobre el recuadro.
         </p>
       )}

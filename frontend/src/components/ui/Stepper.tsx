@@ -50,7 +50,7 @@ export function Stepper({
             >
               <span
                 className={cn(
-                  'flex h-6 w-6 items-center justify-center rounded-full text-[11px]',
+                  'flex h-6 w-6 items-center justify-center rounded-full text-xs',
                   active || done
                     ? 'bg-brand-deep text-white dark:bg-blue-600'
                     : 'bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-400',

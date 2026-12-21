@@ -47,7 +47,7 @@ export function Switch({
       </span>
       <span>
         <span className="block text-xs font-bold text-slate-800 dark:text-slate-200">{label}</span>
-        {description && <span className="block text-[11px] text-slate-500">{description}</span>}
+        {description && <span className="block text-xs text-slate-500">{description}</span>}
       </span>
     </button>
   )

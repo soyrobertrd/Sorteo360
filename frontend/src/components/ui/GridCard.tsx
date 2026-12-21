@@ -221,7 +221,7 @@ export function GridCardDetail({
   return (
     <p className={cn('flex items-center gap-1.5', className)}>
       {Icon && <Icon size={13} className="shrink-0 text-slate-400" />}
-      {label && <strong className="shrink-0 text-[10px] text-slate-400">{label}:</strong>}
+      {label && <strong className="shrink-0 text-xs text-slate-400">{label}:</strong>}
       <span className="min-w-0 truncate">{children}</span>
     </p>
   )
@@ -245,7 +245,7 @@ export interface GridCardStat {
 export function GridCardStats({ items }: { items: GridCardStat[] }) {
   return (
     <div
-      className="grid gap-2 rounded-xl bg-slate-50 p-2.5 text-center text-[11px] dark:bg-slate-800/60"
+      className="grid gap-2 rounded-xl bg-slate-50 p-2.5 text-center text-xs dark:bg-slate-800/60"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       {items.map((item) => (
@@ -253,7 +253,7 @@ export function GridCardStats({ items }: { items: GridCardStat[] }) {
           <span className={cn('block truncate font-bold', STAT_TONES[item.tone ?? 'slate'])}>
             {item.value}
           </span>
-          <span className="block truncate text-[10px] text-slate-500">{item.label}</span>
+          <span className="block truncate text-xs text-slate-500">{item.label}</span>
         </div>
       ))}
     </div>
@@ -264,7 +264,7 @@ export function GridCardStats({ items }: { items: GridCardStat[] }) {
 export function GridCardFigure({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <span className="block text-[10px] font-bold text-slate-400">{label}</span>
+      <span className="block text-xs font-bold text-slate-400">{label}</span>
       <span className="font-sans text-sm font-bold text-brand-deep dark:text-white">
         {children}
       </span>

@@ -85,7 +85,7 @@ export function DataTable<T>({
             stickyHeader && 'sticky top-0 z-10',
             isStripedBlue
               ? 'bg-brand text-white font-bold '
-              : 'bg-stone-100/80 text-[11px] font-bold text-slate-500 dark:bg-slate-900/60 dark:text-slate-400',
+              : 'bg-stone-100/80 text-xs font-bold text-slate-500 dark:bg-slate-900/60 dark:text-slate-400',
           )}
         >
           <tr>

@@ -155,7 +155,7 @@ export function StepperModal({
                             </h4>
                             <p
                               className={cn(
-                                'text-[10px] sm:text-[11px] mt-0.5 line-clamp-1 transition-colors',
+                                'text-xs sm:text-xs mt-0.5 line-clamp-1 transition-colors',
                                 isActive
                                   ? 'text-brand-deep dark:text-blue-400 font-medium'
                                   : 'text-slate-400 dark:text-slate-500',

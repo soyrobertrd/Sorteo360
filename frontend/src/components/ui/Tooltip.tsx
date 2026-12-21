@@ -74,7 +74,7 @@ export function Tooltip({
             role="tooltip"
             style={{ position: 'fixed', top: coords.top, left: coords.left, transform, zIndex: 60 }}
             className={cn(
-              'pointer-events-none max-w-xs rounded-lg bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold leading-snug text-white shadow-lg dark:bg-slate-700',
+              'pointer-events-none max-w-xs rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold leading-snug text-white shadow-lg dark:bg-slate-700',
               className,
             )}
           >
