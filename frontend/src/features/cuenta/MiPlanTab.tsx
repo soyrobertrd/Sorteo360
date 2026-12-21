@@ -131,7 +131,7 @@ export function MiPlanTab() {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Participantes por sorteo
             </p>
             <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
@@ -139,7 +139,7 @@ export function MiPlanTab() {
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Sorteos este mes
             </p>
             <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
@@ -149,7 +149,7 @@ export function MiPlanTab() {
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               Sorteos activos
             </p>
             <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
@@ -159,7 +159,7 @@ export function MiPlanTab() {
             </p>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Usuarios</p>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">Usuarios</p>
             <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
               {account.limits.maxUsers !== null
                 ? `${account.usage.users} de ${account.limits.maxUsers}`
