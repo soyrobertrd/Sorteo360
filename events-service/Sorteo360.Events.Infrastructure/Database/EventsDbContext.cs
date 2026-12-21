@@ -35,6 +35,12 @@ public sealed class EventsDbContext : DbContext
 
     internal DbSet<DoorAssignmentData> DoorAssignments { get; set; } = null!;
 
+    internal DbSet<StaffShiftData> StaffShifts { get; set; } = null!;
+
+    internal DbSet<StaffShiftTaskData> StaffShiftTasks { get; set; } = null!;
+
+    internal DbSet<TeamShareLinkData> TeamShareLinks { get; set; } = null!;
+
     internal DbSet<SessionData> Sessions { get; set; } = null!;
 
     internal DbSet<SessionRegistrationData> SessionRegistrations { get; set; } = null!;
@@ -175,6 +181,15 @@ public sealed class EventsDbContext : DbContext
 
         modelBuilder.Entity<DoorAssignmentData>()
             .HasQueryFilter(a => a.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<StaffShiftData>()
+            .HasQueryFilter(s => s.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<StaffShiftTaskData>()
+            .HasQueryFilter(t => t.AccountId == CurrentAccountId);
+
+        modelBuilder.Entity<TeamShareLinkData>()
+            .HasQueryFilter(l => l.AccountId == CurrentAccountId);
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
