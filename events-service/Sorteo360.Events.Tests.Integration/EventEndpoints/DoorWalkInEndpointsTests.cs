@@ -53,7 +53,7 @@ public sealed class DoorWalkInEndpointsTests : IClassFixture<EventsApiDbFactory>
         firstReq.Headers.Add(TestAuthHandler.RolesHeader, TestAuthHandler.DoorStaffRoles);
 
         var firstRes = await _client.SendAsync(firstReq);
-        firstRes.StatusCode.ShouldBe(HttpStatusCode.OK);
+        firstRes.StatusCode.ShouldBe(HttpStatusCode.OK, await firstRes.Content.ReadAsStringAsync());
         var first = await firstRes.Content.ReadFromJsonAsync<DoorCheckInResponse>();
         first.ShouldNotBeNull();
         first.Status.ShouldBe("entered");

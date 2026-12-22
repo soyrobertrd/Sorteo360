@@ -683,10 +683,7 @@ public sealed class DoorRepository : IDoorRepository
             var byHost = await _context.RaffleParticipants.AsNoTracking()
                 .Where(p => p.EventId == rosterId)
                 .GroupBy(p => p.Department ?? p.Company ?? "Sin anfitrión")
-                .Select(g => new DoorSummaryHostRow(
-                    g.Key,
-                    g.Count(),
-                    g.Count(p => p.CheckedIn)))
+                .Select(g => new { Host = g.Key, Registered = g.Count(), Entered = g.Count(p => p.CheckedIn) })
                 .OrderByDescending(h => h.Registered)
                 .ToListAsync(cancellationToken);
 
@@ -707,7 +704,7 @@ public sealed class DoorRepository : IDoorRepository
                 checkedOutTotal,
                 byHour,
                 byDoorDetail,
-                byHost,
+                byHost.Select(h => new DoorSummaryHostRow(h.Host, h.Registered, h.Entered)).ToList(),
                 byMethod);
         });
 }
