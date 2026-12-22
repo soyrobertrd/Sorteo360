@@ -26,6 +26,7 @@ public sealed class DoorWalkInEndpointsTests : IClassFixture<EventsApiDbFactory>
     public async Task WalkIn_Returns409DoorWalkInsClosed_WhenEventDoesNotEnableWalkIns()
     {
         var eventId = await CreateEventAsync(modules: [EventModule.Access]);
+        await AssignDoorStaffAsync(eventId);
 
         using var req = new HttpRequestMessage(HttpMethod.Post, $"v1/events/{eventId}/door/walk-in")
         {
@@ -43,6 +44,7 @@ public sealed class DoorWalkInEndpointsTests : IClassFixture<EventsApiDbFactory>
     public async Task WalkIn_RegistersPersonAndChecksIn_WhenWalkInsModuleIsEnabled()
     {
         var eventId = await CreateEventAsync(modules: [EventModule.Access, EventModule.WalkIns]);
+        await AssignDoorStaffAsync(eventId);
 
         using var firstReq = new HttpRequestMessage(HttpMethod.Post, $"v1/events/{eventId}/door/walk-in")
         {
@@ -101,5 +103,13 @@ public sealed class DoorWalkInEndpointsTests : IClassFixture<EventsApiDbFactory>
         res.StatusCode.ShouldBe(HttpStatusCode.Created);
         using var json = JsonDocument.Parse(await res.Content.ReadAsStringAsync());
         return json.RootElement.GetGuid();
+    }
+
+    private async Task AssignDoorStaffAsync(Guid eventId)
+    {
+        var res = await _client.PostAsJsonAsync(
+            $"v1/events/{eventId}/door-assignments",
+            new DoorAssignmentRequest(TestAuthHandler.DefaultUserId, null, DoorAssignmentRole.Write, null));
+        res.StatusCode.ShouldBe(HttpStatusCode.Created, await res.Content.ReadAsStringAsync());
     }
 }

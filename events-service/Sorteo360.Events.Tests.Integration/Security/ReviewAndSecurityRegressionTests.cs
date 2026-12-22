@@ -58,8 +58,10 @@ public sealed class ReviewAndSecurityRegressionTests : IClassFixture<EventsApiDb
             participants = new[] { new { fullName = "Ana Cuenta A", email = "ana@a.com", employeeCode = "A-01" } },
         });
         importResp.StatusCode.ShouldBe(HttpStatusCode.OK);
-        using var doc = JsonDocument.Parse(await importResp.Content.ReadAsStringAsync());
-        var participantId = doc.RootElement.GetProperty("participants")[0].GetProperty("id").GetString()!;
+        var listResp = await clientA.GetAsync($"/v1/events/{eventA}/raffle/participants");
+        listResp.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var doc = JsonDocument.Parse(await listResp.Content.ReadAsStringAsync());
+        var participantId = doc.RootElement[0].GetProperty("id").GetString()!;
 
         using var clientB = ClientFor(accountB);
         (await clientB.GetAsync($"/v1/events/{eventA}/raffle/participants")).StatusCode.ShouldBe(HttpStatusCode.NotFound);
