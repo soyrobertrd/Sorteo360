@@ -35,7 +35,7 @@ public sealed class RecipientUploadCircuitTests : IClassFixture<ConvocatoriasApi
     public async Task Confirm_Returns503CrmUnavailableWithoutCallingTheCrm_WhenTheCircuitIsOpen()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
         var route = $"{CampaignTestClient.Route}/{campaign.Id}/recipient-uploads";
 
         var file = UploadFiles.Csv(UploadFiles.Person("Nueva", "Persona", "nueva@acme.com"));

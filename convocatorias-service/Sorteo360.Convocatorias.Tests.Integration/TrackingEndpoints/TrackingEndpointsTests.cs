@@ -190,7 +190,7 @@ public sealed class TrackingEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     [Fact]
     public async Task GetTracking_ReturnsTheCloserThenAnOpenWindowWithTheSameNeedsAttention_WhenRegistrationsCloseAndReopen()
     {
-        var eventId = Guid.NewGuid();
+        var eventId = _factory.Events.ServeNewEvent();
         await SeedRegistrationAsync(eventId, "pendiente@acme.com", crmSyncPending: true);
         var closer = Guid.NewGuid();
 

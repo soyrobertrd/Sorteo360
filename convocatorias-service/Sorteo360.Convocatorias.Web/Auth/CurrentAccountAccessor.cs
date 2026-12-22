@@ -35,8 +35,9 @@ public sealed class CurrentAccountAccessor(IHttpContextAccessor http) : ICurrent
         get
         {
             var context = http.HttpContext;
+            // Sin petición es un worker (handoff, inscripción al sorteo, retención): no hay llamante al que aislar.
             if (context is null)
-                return false;
+                return true;
             if (context.User.Identity?.IsAuthenticated != true)
                 return false;
             return context.User.IsInRole(AuthorizationPolicies.PlatformService);

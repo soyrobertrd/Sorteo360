@@ -85,7 +85,7 @@ public sealed class CampaignLaunchTests : IClassFixture<ConvocatoriasApiDbFactor
     public async Task Launch_Returns400HasNoRecipientsAndLeavesTheDraft_WhenThereAreNoRecipientRows()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await CampaignTestClient.LaunchAsync(client, campaign.Id, new { expectedRecipientCount = 0 });
 

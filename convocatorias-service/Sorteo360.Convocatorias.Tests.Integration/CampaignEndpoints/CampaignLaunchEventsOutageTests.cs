@@ -95,6 +95,8 @@ public sealed class CampaignLaunchEventsOutageTests : IClassFixture<Convocatoria
     private async Task<(HttpClient Client, CampaignResponse Campaign, int Count)> CampaignWithRecipientsAsync()
     {
         _factory.Crm.ServeContacts(Ana, Luis);
+        // Crear la campaña comprueba el evento: el test anterior pudo dejarlo caído.
+        _factory.Events.ServeDefaults();
 
         var client = _factory.CreateClient();
         var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);

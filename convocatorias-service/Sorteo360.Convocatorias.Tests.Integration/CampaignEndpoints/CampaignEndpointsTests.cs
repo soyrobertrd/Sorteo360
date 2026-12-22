@@ -38,7 +38,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task Create_ReturnsADraftWithNoRecipientsAndNoLaunchStamp_WhenThePayloadIsValid()
     {
         var client = _factory.CreateClient();
-        var eventId = Guid.NewGuid();
+        var eventId = _factory.Events.ServeNewEvent();
 
         var campaign = await CampaignTestClient.CreateAsync(client, eventId);
 
@@ -58,7 +58,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
 
         var response = await client.PostAsJsonAsync(CampaignTestClient.Route, new
         {
-            eventId = Guid.NewGuid(),
+            eventId = EventsStub.EventId,
             templateKey = CampaignTestClient.TemplateKey,
             language = "es",
         });
@@ -86,7 +86,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     {
         var response = await _factory.CreateClient().PostAsJsonAsync(CampaignTestClient.Route, new
         {
-            eventId = Guid.NewGuid(),
+            eventId = EventsStub.EventId,
             templateKey = CampaignTestClient.TemplateKey,
             language,
         });
@@ -107,7 +107,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task Create_ReturnsBadRequestWithTemplateNotFound_WhenTheLanguageHasNoTemplate()
     {
         var client = _factory.CreateClient();
-        var eventId = Guid.NewGuid();
+        var eventId = _factory.Events.ServeNewEvent();
 
         var response = await client.PostAsJsonAsync(CampaignTestClient.Route, new
         {
@@ -127,7 +127,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     {
         var response = await _factory.CreateClient().PostAsJsonAsync(CampaignTestClient.Route, new
         {
-            eventId = Guid.NewGuid(),
+            eventId = EventsStub.EventId,
             templateKey = "no_such_template",
             language = "es",
         });
@@ -140,11 +140,11 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task List_ReturnsOnlyThatEventsCampaigns_WhenFilteredByEvent()
     {
         var client = _factory.CreateClient();
-        var eventId = Guid.NewGuid();
+        var eventId = _factory.Events.ServeNewEvent();
 
         await CampaignTestClient.CreateAsync(client, eventId);
         await CampaignTestClient.CreateAsync(client, eventId);
-        await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var page = await ListAsync(client, $"?eventId={eventId}");
 
@@ -156,7 +156,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task List_ReturnsOnlyCampaignsInThatState_WhenFilteredByState()
     {
         var client = _factory.CreateClient();
-        var eventId = Guid.NewGuid();
+        var eventId = _factory.Events.ServeNewEvent();
 
         var cancelled = await CampaignTestClient.CreateAsync(client, eventId);
         await CampaignTestClient.CreateAsync(client, eventId);
@@ -178,7 +178,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task List_ReturnsAnEmptyPage_WhenTheStateFilterIsOutsideTheCatalogue()
     {
         var client = _factory.CreateClient();
-        var eventId = Guid.NewGuid();
+        var eventId = _factory.Events.ServeNewEvent();
 
         await CampaignTestClient.CreateAsync(client, eventId);
 
@@ -205,7 +205,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     {
         var client = _factory.CreateClient();
         await CampaignTestClient.SeedCampaignTemplateAsync(_factory, "save_the_date", "en");
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await client.PatchAsJsonAsync($"{CampaignTestClient.Route}/{campaign.Id}", new
         {
@@ -231,7 +231,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     {
         var client = _factory.CreateClient();
         await CampaignTestClient.SeedCampaignTemplateAsync(_factory, "save_the_date", "fr");
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid(), "save_the_date", "es");
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId, "save_the_date", "es");
 
         var response = await client.PatchAsJsonAsync($"{CampaignTestClient.Route}/{campaign.Id}", new
         {
@@ -254,7 +254,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task Update_ReturnsBadRequestWithTemplateNotFound_WhenOnlyTheLanguageChangesToOneWithNoTemplate()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await client.PatchAsJsonAsync($"{CampaignTestClient.Route}/{campaign.Id}", new
         {
@@ -274,7 +274,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task Update_ReturnsBadRequestWithTemplateNotFound_WhenOnlyTheTemplateKeyChangesToOneMissingInTheLanguage()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await client.PatchAsJsonAsync($"{CampaignTestClient.Route}/{campaign.Id}", new
         {
@@ -294,7 +294,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task Update_Returns400_WhenAFieldIsBlanked()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await client.PatchAsJsonAsync($"{CampaignTestClient.Route}/{campaign.Id}", new
         {
@@ -340,7 +340,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task RemoveRecipient_Returns204AndDecrementsTheCount_WhenTheCampaignIsADraft()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         (await CampaignTestClient.SelectAsync(client, campaign.Id)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
@@ -356,7 +356,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task RemoveRecipient_Returns404_WhenTheRecipientIsNotThere()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await client.DeleteAsync(
             $"{CampaignTestClient.Route}/{campaign.Id}/recipients/{Guid.NewGuid()}");
@@ -372,7 +372,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task Cancel_Returns200AndACancelledCampaign_WhenTheCampaignIsADraft()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await CampaignTestClient.CancelAsync(client, campaign.Id);
 
@@ -403,7 +403,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task Cancel_Returns409TransitionNotAllowed_WhenTheCampaignIsAlreadyCancelled()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         (await CampaignTestClient.CancelAsync(client, campaign.Id)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
@@ -445,7 +445,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
     public async Task CampaignRoutes_Returns403OnLaunchAnd200OnEdit_WhenTheCallerIsAWriterWithoutLaunchRole()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         (await CampaignTestClient.SelectAsync(client, campaign.Id)).StatusCode.ShouldBe(HttpStatusCode.OK);
 
@@ -474,7 +474,7 @@ public sealed class CampaignEndpointsTests : IClassFixture<ConvocatoriasApiDbFac
 
         var response = await reader.PostAsJsonAsync(CampaignTestClient.Route, new
         {
-            eventId = Guid.NewGuid(),
+            eventId = EventsStub.EventId,
             templateKey = CampaignTestClient.TemplateKey,
             language = "es",
         });

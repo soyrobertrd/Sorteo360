@@ -236,14 +236,15 @@ public sealed class CheckInRepositoryTests : IClassFixture<ConvocatoriasApiDbFac
         var id = Guid.CreateVersion7();
         var unique = Guid.NewGuid().ToString("N");
         var email = $"{unique}@acme.com";
+        // Sin petición no hay cuenta (el filtro compara con Guid.Empty): la fila se siembra en esa cuenta para que el repositorio la vea.
         await using var scope = _factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConvocatoriasDbContext>();
         await context.Database.ExecuteSqlAsync($"""
             INSERT INTO convocatorias.registration
                 (id, event_id, first_name, last_name, email, email_normalized, company, reference, qr_code,
-                 contact_details_differ, created_at, updated_at)
+                 contact_details_differ, created_at, updated_at, account_id)
             VALUES ({id}, {eventId}, 'Ana', 'Gómez', {email}, {email}, 'Acme',
-                    {"SORTEO360-2026-" + unique}, {unique}, false, {First}, {First})
+                    {"SORTEO360-2026-" + unique}, {unique}, false, {First}, {First}, {Guid.Empty})
             """);
         return (id, unique);
     }

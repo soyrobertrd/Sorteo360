@@ -38,7 +38,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
             new StubContact(Guid.NewGuid(), "Iván", "Ruiz", Email: null!, CanBeEmailed: false, "no_email"));
 
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var selection = await SelectAsync(client, campaign.Id);
 
@@ -64,7 +64,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
             new StubContact(Guid.NewGuid(), "Sara", "Díaz", "otra@acme.com", CanBeEmailed: false, "opted_out"));
 
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         await SelectAsync(client, campaign.Id);
 
@@ -82,7 +82,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
             new StubContact(Guid.NewGuid(), "Nuevo", "Motivo", "raro@acme.com", CanBeEmailed: false, "hard_bounced"));
 
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var selection = await SelectAsync(client, campaign.Id);
 
@@ -102,7 +102,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
             new StubContact(Guid.NewGuid(), "Lucía", "Mejía", "suspendida@acme.com", CanBeEmailed: false, "suspended"));
 
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var selection = await SelectAsync(client, campaign.Id);
 
@@ -122,7 +122,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
     public async Task Select_ReturnsEveryoneSkipped_WhenRunASecondTime()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var first = await SelectAsync(client, campaign.Id);
         var second = await SelectAsync(client, campaign.Id);
@@ -148,7 +148,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
             new StubContact(contactId, "Ana", "Pérez", "ana@acme.com", CanBeEmailed: true, SuppressionReason: null));
 
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         await SelectAsync(client, campaign.Id);
 
@@ -178,7 +178,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
             new StubContact(contactId, "Ana", "Pérez", "ana@acme.com", CanBeEmailed: false, "opted_out"));
 
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var first = await SelectAsync(client, campaign.Id);
 
@@ -212,7 +212,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
             new StubContact(contactId, "Luis", "Gómez", "baja@acme.com", CanBeEmailed: false, "opted_out"));
 
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         await SelectAsync(client, campaign.Id);
         var second = await SelectAsync(client, campaign.Id);
@@ -228,7 +228,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
     public async Task Select_ReturnsACrmUrlRepeatingEachFilterOncePerValue_WhenFiltersAreSent()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await client.PostAsJsonAsync($"{CampaignTestClient.Route}/{campaign.Id}/recipients/select", new
         {
@@ -256,7 +256,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
     public async Task Select_Returns503AndWritesNothing_WhenTheCrmIsDown()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         _factory.Crm.GoDown();
 
@@ -290,7 +290,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
         _factory.Crm.ServeContacts(mailable, optedOut, notChosen);
 
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var selection = await SelectByIdAsync(client, campaign.Id, mailable.Id, optedOut.Id, mailable.Id, Guid.NewGuid());
 
@@ -326,7 +326,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
     public async Task Select_Returns400AndAsksTheCrmNothing_WhenTheContactIdsAreInvalid(string body)
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await client.PostAsync(
             $"{CampaignTestClient.Route}/{campaign.Id}/recipients/select",
@@ -340,7 +340,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
     public async Task Select_Returns400_WhenGivenOneThousandAndOneContactIds()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await client.PostAsJsonAsync(
             $"{CampaignTestClient.Route}/{campaign.Id}/recipients/select",
@@ -371,7 +371,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
         _factory.Crm.ServeOptOffice(optOfficeId, CallerOptCode);
 
         var client = ClientWithOpt(CallerOptCode);
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await SelectByListAsync(client, campaign.Id, listId);
 
@@ -392,7 +392,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
     public async Task Select_Returns403OptNotAssignedAndAsksTheCrmNothing_WhenTheCallerHasNoOpt()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await SelectByListAsync(client, campaign.Id, Guid.NewGuid());
 
@@ -405,7 +405,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
     public async Task Select_Returns404ContactListNotFound_WhenTheCrmDoesNotHaveTheList()
     {
         var client = ClientWithOpt(CallerOptCode);
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await SelectByListAsync(client, campaign.Id, Guid.NewGuid());
 
@@ -418,7 +418,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
     public async Task Select_Returns503_WhenTheCrmIsDownWhileReadingTheList()
     {
         var client = ClientWithOpt(CallerOptCode);
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
         _factory.Crm.GoDown();
 
         var response = await SelectByListAsync(client, campaign.Id, Guid.NewGuid());
@@ -434,7 +434,7 @@ public sealed class CampaignRecipientSelectionTests : IClassFixture<Convocatoria
     public async Task Select_Returns400AndAsksTheCrmNothing_WhenTheContactListIdIsInvalidOrMixed(string body)
     {
         var client = ClientWithOpt(CallerOptCode);
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
         _factory.Crm.ServeDefaults();
 
         var response = await client.PostAsync(

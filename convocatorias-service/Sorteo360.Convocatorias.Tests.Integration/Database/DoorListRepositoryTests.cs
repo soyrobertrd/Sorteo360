@@ -52,14 +52,15 @@ public sealed class DoorListRepositoryTests : IClassFixture<ConvocatoriasApiDbFa
         var unique = Guid.NewGuid().ToString("N");
         var reference = "SORTEO360-2026-" + unique;
         DateTimeOffset? checkedInAt = checkedInById is null ? null : Now;
+        // Sin petición no hay cuenta (el filtro compara con Guid.Empty): la fila se siembra en esa cuenta para que el repositorio la vea.
         await using var scope = _factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ConvocatoriasDbContext>();
         await context.Database.ExecuteSqlAsync($"""
             INSERT INTO convocatorias.registration
                 (id, event_id, first_name, last_name, email, email_normalized, company, reference, qr_code,
-                 contact_details_differ, checked_in_at, checked_in_by_id, created_at, updated_at)
+                 contact_details_differ, checked_in_at, checked_in_by_id, created_at, updated_at, account_id)
             VALUES ({id}, {eventId}, {firstName}, {lastName}, {email}, {email.Trim().ToLowerInvariant()}, 'Acme',
-                    {reference}, {unique}, false, {checkedInAt}, {checkedInById}, {Now}, {Now})
+                    {reference}, {unique}, false, {checkedInAt}, {checkedInById}, {Now}, {Now}, {Guid.Empty})
             """);
         return (id, reference);
     }

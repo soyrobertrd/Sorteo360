@@ -40,7 +40,7 @@ public sealed class CampaignDirectMessageTests : IClassFixture<ConvocatoriasApiD
     [Fact]
     public async Task Create_ReturnsNoSubjectOrMessage_WhenTheCampaignHasAnEvent()
     {
-        var campaign = await CampaignTestClient.CreateAsync(_factory.CreateClient(), Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(_factory.CreateClient(), EventsStub.EventId);
 
         campaign.Subject.ShouldBeNull();
         campaign.Message.ShouldBeNull();
@@ -51,11 +51,11 @@ public sealed class CampaignDirectMessageTests : IClassFixture<ConvocatoriasApiD
         // Sin evento con una plantilla de evento: nada con qué rellenar {{evento}}.
         """{ "templateKey": "registration_invite", "language": "es" }""",
         // Un mensaje directo con evento.
-        $$"""{ "eventId": "{{Guid.NewGuid()}}", "templateKey": "direct_message", "language": "es", "subject": "A", "message": "B" }""",
+        $$"""{ "eventId": "4e9a5b6c-8d3f-4012-9c2d-3e4f50617283", "templateKey": "direct_message", "language": "es", "subject": "A", "message": "B" }""",
         // Un mensaje directo sin texto.
         """{ "templateKey": "direct_message", "language": "es", "subject": "A" }""",
         // Una campaña de evento con texto propio.
-        $$"""{ "eventId": "{{Guid.NewGuid()}}", "templateKey": "registration_invite", "language": "es", "message": "B" }""",
+        $$"""{ "eventId": "4e9a5b6c-8d3f-4012-9c2d-3e4f50617283", "templateKey": "registration_invite", "language": "es", "message": "B" }""",
     };
 
     [Theory]
@@ -105,7 +105,7 @@ public sealed class CampaignDirectMessageTests : IClassFixture<ConvocatoriasApiD
     public async Task Update_Returns400DirectMessageMismatch_WhenAnEventCampaignGetsAMessage()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await client.PatchAsJsonAsync(
             $"{CampaignTestClient.Route}/{campaign.Id}",

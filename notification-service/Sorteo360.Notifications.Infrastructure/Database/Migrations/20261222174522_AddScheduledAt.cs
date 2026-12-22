@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Sorteo360.Notifications.Infrastructure.Database.Migrations
 {
     /// <inheritdoc />
-    public partial class AddNotificationBatchScheduledAt : Migration
+    public partial class AddScheduledAt : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

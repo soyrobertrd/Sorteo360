@@ -35,7 +35,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Stage_ReturnsSevenCountsThatAddUpToTheDataRows_WhenTheFormatIsSupported(string format)
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var rows = new[]
         {
@@ -74,7 +74,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Stage_Returns400FileTypeNotAllowed_WhenADocxIsRenamedXlsx()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await PostAsync(client, campaign.Id, UploadFiles.Docx(), "lista.xlsx", UploadFiles.XlsxContentType);
 
@@ -86,7 +86,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Stage_Returns400ExpandedTooLarge_WhenTheFileIsAZipBomb()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var bomb = UploadFiles.ZipBomb(new SpreadsheetUploadLimits().MaxDecompressedBytes + (8L * 1024 * 1024));
         var response = await PostAsync(client, campaign.Id, bomb, "lista.xlsx", UploadFiles.XlsxContentType);
@@ -100,7 +100,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Stage_Returns400TooManyRowsNamingTheCap_WhenTheFileIsOneRowPastIt()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var cap = new SpreadsheetUploadLimits().MaxDataRows;
         var rows = Enumerable.Range(0, cap + 1)
@@ -124,7 +124,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Stage_ReturnsTheDetectedEncodingAndReadableNames_WhenTheFileIsWindows1252()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var file = UploadFiles.Csv(
             Encoding.GetEncoding(1252),
@@ -146,7 +146,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Stage_ReturnsNothingConfirmable_WhenEveryRowIsMalformed()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var file = UploadFiles.Csv(
             UploadFiles.Person("Ana", "Pérez", "no-es-un-correo"),
@@ -172,7 +172,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Stage_ReturnsCollapsedAndRowNumberedDuplicates_WhenRowsRepeatAnEmail()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var file = UploadFiles.Csv(
             UploadFiles.Person("Ana", "Pérez", "ana.p@acme.com"),
@@ -205,7 +205,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Confirm_ReturnsCreatedUnmatchedLinkedMatchedAndExcludedSuppressed_WhenStaged()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var file = UploadFiles.Csv(
             UploadFiles.Person("Ana", "Pérez", CrmStub.ContactEmail),
@@ -246,7 +246,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Confirm_ReturnsTheContactCreatedWithoutAPhone_WhenTheSheetPhoneBreaksTheCrmRule()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
         var malformed = $"malo-{Guid.NewGuid():N}@acme.com";
         var wellFormed = $"bueno-{Guid.NewGuid():N}@acme.com";
 
@@ -269,7 +269,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Stage_ReturnsAlreadyARecipientAndConfirmLeavesItAlone_WhenTheRowIsARecipient()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         // La selección materializa al contactable del directorio; la hoja lo vuelve a traer.
         (await CampaignTestClient.SelectAsync(client, campaign.Id)).StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -298,7 +298,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Confirm_Returns503WithTheCompletedCountAndARetryFinishes_WhenTheCrmFailsPartway()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         const int total = 35;
         const int beforeTheFall = 29;
@@ -341,7 +341,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Confirm_ReturnsTheRowExcluded_WhenTheCrmConflictIsASuppressedContact()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         // La dirección no está en el directorio, así que la revisión la ve nueva.
         await StageAsync(
@@ -373,7 +373,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Confirm_ReturnsTheRowLinkedWithoutCreating_WhenTheCrmConflictIsAMailableContact()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         await StageAsync(
             client,
@@ -402,7 +402,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Stage_ReturnsOnlyTheSecondBatchPending_WhenUploadedTwiceOntoOneDraft()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         await StageAsync(client, campaign.Id, UploadFiles.Csv(
             UploadFiles.Person("Primera", "Lista", "primera@acme.com")), "csv");
@@ -426,7 +426,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Confirm_ReturnsAFreeSlotForASecondList_WhenTheFirstIsConfirmed()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         await StageAsync(client, campaign.Id, UploadFiles.Csv(
             UploadFiles.Person("Primera", "Lista", "primera@acme.com")), "csv");
@@ -475,7 +475,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Confirm_Returns404UploadNotFound_WhenNothingIsStaged()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         var response = await client.PostAsync(UploadRoute(campaign.Id) + "/confirm", content: null);
 
@@ -506,7 +506,7 @@ public sealed class RecipientUploadTests : IClassFixture<ConvocatoriasApiDbFacto
     public async Task Cancel_ReturnsNoPendingUploadLeft_WhenTheDraftIsCancelled()
     {
         var client = _factory.CreateClient();
-        var campaign = await CampaignTestClient.CreateAsync(client, Guid.NewGuid());
+        var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
 
         await StageAsync(client, campaign.Id, UploadFiles.Csv(
             UploadFiles.Person("Ana", "Pérez", "abandonada@acme.com")), "csv");

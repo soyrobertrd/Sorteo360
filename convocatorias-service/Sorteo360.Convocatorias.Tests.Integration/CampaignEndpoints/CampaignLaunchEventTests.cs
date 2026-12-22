@@ -165,8 +165,9 @@ public sealed class CampaignLaunchEventTests : IClassFixture<ConvocatoriasApiDbF
     [Fact]
     public async Task LaunchCampaign_Returns400NamingAllThreeValues_WhenEventsServiceDoesNotKnowTheEvent()
     {
-        // No se publica ningún evento con este id, así que events-service contesta 404.
-        var (client, campaign, count) = await CampaignForAsync(Alive(Guid.NewGuid()), convoking: Guid.NewGuid());
+        // Crear la campaña exige que el evento exista; después events-service deja de publicarlo y contesta 404.
+        var (client, campaign, count) = await CampaignForAsync(Alive(Guid.NewGuid()));
+        _factory.Events.ServeEvents(Alive(Guid.NewGuid()));
 
         var response = await CampaignTestClient.LaunchAsync(
             client,

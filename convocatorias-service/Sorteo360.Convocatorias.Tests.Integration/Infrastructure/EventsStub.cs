@@ -102,6 +102,19 @@ public sealed class EventsStub : NeighbourStub
         ServeEvents(new StubEvent(EventId, EventName, PublicVisibility, EventLanguage, StubEventStatus.InProgress));
 
     /// <summary>
+    /// Publica además del evento de siempre uno nuevo y devuelve su id: para el test que necesita un evento
+    /// propio que exista (crear una campaña lo comprueba). Descarta lo servido antes, como <see cref="ServeEvents"/>.
+    /// </summary>
+    public Guid ServeNewEvent()
+    {
+        var id = Guid.NewGuid();
+        ServeEvents(
+            new StubEvent(EventId, EventName, PublicVisibility, EventLanguage, StubEventStatus.InProgress),
+            new StubEvent(id, EventName, PublicVisibility, EventLanguage, StubEventStatus.InProgress));
+        return id;
+    }
+
+    /// <summary>
     /// Publica estos eventos y descarta lo anterior. El listado solo trae los públicos y
     /// vivos, como el filtro que usa el portal; el detalle resuelve cualquiera por id.
     /// </summary>

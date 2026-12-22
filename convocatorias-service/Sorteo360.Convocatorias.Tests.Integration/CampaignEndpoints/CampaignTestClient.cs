@@ -39,7 +39,7 @@ internal static class CampaignTestClient
             language,
         });
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
 
         return await response.Content.ReadFromJsonAsync<CampaignResponse>()
             ?? throw new InvalidOperationException("La creación no devolvió campaña.");
@@ -59,7 +59,7 @@ internal static class CampaignTestClient
             message,
         });
 
-        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
 
         return await response.Content.ReadFromJsonAsync<CampaignResponse>()
             ?? throw new InvalidOperationException("La creación no devolvió campaña.");

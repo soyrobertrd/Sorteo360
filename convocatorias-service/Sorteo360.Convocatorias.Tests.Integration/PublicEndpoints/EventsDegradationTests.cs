@@ -61,6 +61,8 @@ public sealed class EventsDegradationTests : IClassFixture<ConvocatoriasApiDbFac
     [Fact]
     public async Task Launch_Returns503AndLeavesTheCampaignInDraft_WhenEventsIsDown()
     {
+        // Crear la campaña comprueba el evento: otro test de la clase pudo dejarlo caído.
+        _factory.Events.ServeDefaults();
         var client = _factory.CreateClient();
         var campaign = await CampaignTestClient.CreateAsync(client, EventsStub.EventId);
         (await CampaignTestClient.SelectAsync(client, campaign.Id)).StatusCode.ShouldBe(HttpStatusCode.OK);
