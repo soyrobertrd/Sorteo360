@@ -77,6 +77,7 @@ public sealed class AnonymousRoutesTests : IClassFixture<EventsApiFactory>
             "v{version:apiVersion}/public/feature-switches/",
             "v{version:apiVersion}/public/raffles/verify/{code}",
             "v{version:apiVersion}/public/secret-santa/{token}",
+            "v{version:apiVersion}/public/team-links/resolve",
             // El sorteo rápido de la web pública: hasta 30 y 20, uno por IP cada 24 horas.
             "v{version:apiVersion}/quick-raffle/",
             "v{version:apiVersion}/quick-raffle/status",

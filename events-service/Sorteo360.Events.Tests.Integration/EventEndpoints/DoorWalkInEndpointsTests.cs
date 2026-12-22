@@ -96,8 +96,8 @@ public sealed class DoorWalkInEndpointsTests : IClassFixture<EventsApiDbFactory>
         {
             Type = EventType.Conference,
             Name = $"Evento Puerta {Guid.NewGuid():N}",
-            StartDate = new DateOnly(2026, 12, 10),
-            EndDate = new DateOnly(2026, 12, 11),
+            StartDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1), // futuro: la asignación de puerta vence al terminar el evento
+            EndDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2),
             Modules = modules,
         });
         res.StatusCode.ShouldBe(HttpStatusCode.Created);

@@ -189,9 +189,7 @@ public sealed class EntryEndpointsTests : IClassFixture<EntryEndpointsTests.Entr
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthHandler.AnonymousHeader, "true");
         client.DefaultRequestHeaders.Add("X-Api-Key", key.Key);
-        var time = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(key.SigningSecret), Encoding.UTF8.GetBytes($"{time}.{body}"));
-        client.DefaultRequestHeaders.Add("X-Webhook-Signature", $"t={time},v1={Convert.ToHexStringLower(hash)}");
+        client.DefaultRequestHeaders.Add("X-Webhook-Signature", WebhookSigning.Header(key.SigningSecret, body));
         return await client.PostAsync($"/v1/events/{eventId}/{path}", new StringContent(body, Encoding.UTF8, "application/json"));
     }
 

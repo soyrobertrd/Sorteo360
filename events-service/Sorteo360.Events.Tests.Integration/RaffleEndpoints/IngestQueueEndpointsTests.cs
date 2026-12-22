@@ -171,9 +171,7 @@ public sealed class IngestQueueEndpointsTests : IClassFixture<IngestQueueEndpoin
         if (!string.IsNullOrEmpty(idempotencyKey))
             client.DefaultRequestHeaders.Add("Idempotency-Key", idempotencyKey);
 
-        var time = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(signingSecret), Encoding.UTF8.GetBytes($"{time}.{body}"));
-        client.DefaultRequestHeaders.Add("X-Webhook-Signature", $"t={time},v1={Convert.ToHexStringLower(hash)}");
+        client.DefaultRequestHeaders.Add("X-Webhook-Signature", WebhookSigning.Header(signingSecret, body));
 
         return await client.PostAsync(
             $"/v1/events/{eventId}/raffle/webhooks/ingest",

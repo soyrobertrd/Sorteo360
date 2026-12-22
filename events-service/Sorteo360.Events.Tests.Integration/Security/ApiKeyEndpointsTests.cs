@@ -86,9 +86,7 @@ public sealed class ApiKeyEndpointsTests : IClassFixture<ApiKeyEndpointsTests.Ap
         client.DefaultRequestHeaders.Add("X-Api-Key", key);
         if (signingSecret is not null)
         {
-            var time = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-            var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(signingSecret), Encoding.UTF8.GetBytes($"{time}.{body}"));
-            client.DefaultRequestHeaders.Add("X-Webhook-Signature", $"t={time},v1={Convert.ToHexStringLower(hash)}");
+            client.DefaultRequestHeaders.Add("X-Webhook-Signature", WebhookSigning.Header(signingSecret, body));
         }
 
         return await client.PostAsync(
