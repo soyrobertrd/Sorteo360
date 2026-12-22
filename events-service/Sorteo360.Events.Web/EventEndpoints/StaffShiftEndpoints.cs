@@ -79,7 +79,7 @@ public sealed class StaffShiftEndpoints : IEndpoint
             .MapToApiVersion(1)
             .WithName("UpdateStaffShiftTask")
             .WithSummary("Marca/desmarca una tarea o edita sus datos (admin).")
-            .AllowAnonymous()
+            .RequireAuthorization(p => p.RequireRole(AuthorizationPolicies.EventsWrite, AuthorizationPolicies.UsersManage))
             .Produces<StaffShiftTaskResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status409Conflict);

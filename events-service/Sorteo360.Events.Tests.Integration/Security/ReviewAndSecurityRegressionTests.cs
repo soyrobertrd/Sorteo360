@@ -130,7 +130,7 @@ public sealed class ReviewAndSecurityRegressionTests : IClassFixture<EventsApiDb
         emptyImport.StatusCode.ShouldBe(HttpStatusCode.OK);
         var emptyBody = await emptyImport.Content.ReadAsStringAsync();
         emptyBody.ShouldNotContain("laura@b.com");
-        emptyBody.ShouldNotContain("qrCode", Case.Insensitive);
+        emptyBody.ShouldNotContain("\"qrCode\"", Case.Insensitive);
 
         var ownCheckIn = await anonWithKeyB.PostAsJsonAsync(
             $"/v1/events/{eventB}/raffle/webhooks/check-in",

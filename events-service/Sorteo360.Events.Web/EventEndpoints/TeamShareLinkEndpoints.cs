@@ -63,6 +63,7 @@ public sealed class TeamShareLinkEndpoints : IEndpoint
             .WithSummary("Resuelve un enlace de equipo enviando el token en el cuerpo JSON (nunca en query string).")
             .Produces<ResolveTeamShareLinkResponse>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status410Gone);
     }
