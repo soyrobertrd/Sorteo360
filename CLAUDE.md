@@ -5,14 +5,14 @@ lives. Working **inside** a service? Its own `CLAUDE.md` is the authority on its
 
 ## Map
 
-| Where | What lives there | Read |
-| --- | --- | --- |
-| `events-service/` | Events, participant rosters, webhooks, QR/attendance sync, live prize raffles & notarial PDFs | `events-service/CLAUDE.md` |
-| `convocatorias-service/` | Invitation campaigns, public registration portal, QR door check-in | `convocatorias-service/CLAUDE.md` |
-| `notification-service/` | Outbound SMTP email delivery gateway and send history | `notification-service/CLAUDE.md` |
-| `frontend/` | The SPA (Vite + React) | `frontend/CLAUDE.md` |
-| `shared/Sorteo360.Platform/` | The shared technical chassis (`Sorteo360` / shared platform scaffolding) | `shared/CLAUDE.md` |
-| root | Compose stack, infra, Caddy reverse proxy, backups, package versions | this file |
+| Where                        | What lives there                                                                              | Read                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------- |
+| `events-service/`            | Events, participant rosters, webhooks, QR/attendance sync, live prize raffles & notarial PDFs | `events-service/CLAUDE.md`        |
+| `convocatorias-service/`     | Invitation campaigns, public registration portal, QR door check-in                            | `convocatorias-service/CLAUDE.md` |
+| `notification-service/`      | Outbound SMTP email delivery gateway and send history                                         | `notification-service/CLAUDE.md`  |
+| `frontend/`                  | The SPA (Vite + React)                                                                        | `frontend/CLAUDE.md`              |
+| `shared/Sorteo360.Platform/` | The shared technical chassis (`Sorteo360` / shared platform scaffolding)                      | `shared/CLAUDE.md`                |
+| root                         | Compose stack, infra, Caddy reverse proxy, backups, package versions                          | this file                         |
 
 **Operations live in `README.md` and `docs/deploy-sorteo360.md`.**
 
@@ -23,7 +23,7 @@ PostgreSQL via EF Core + Npgsql, **one database per service** (`events`, `convoc
 `notifications`, `keycloak`) inside a single shared TLS-enabled instance. Docker Compose locally
 and in production (`docker-compose.prod.yml` with Caddy TLS reverse proxy). Identity is Keycloak
 (`docs/adr/0004`). Service-to-service is synchronous HTTP (`AddServiceClient` + Polly). Email
-leaves through `notification-service` over SMTP (`Mailpit` in local dev, SMTP relay in prod).
+leaves through `notification-service` over SMTP (`Mailpit` in local dev, SMTP relay in prod)..
 
 ## Local stack
 
@@ -59,15 +59,15 @@ docker compose down -v                      # down + WIPE data (re-runs init.sh)
 
 ## Runbooks & reference
 
-| Need | Read |
-| --- | --- |
-| **What is pending and where to resume (read first)** | `plans/bloques-pendientes.md` → "Estado al …" |
-| Business rules, contracts and working rules taken from the plans | `plans/reglas.md` |
-| Done work (archive, no need to read) | `plans/tareas-completadas.md` |
-| Security audit run-1: findings and how to resume | `docs/security-audit-2026-11.md` |
-| Production deployment, TLS & backups | `docs/deploy-sorteo360.md` |
-| PaaS trial deploy (Railway / Fly.io) — plan, not yet done | `docs/deploy-paas-railway-fly.md` |
-| Every app role: what it does, who holds it | `docs/roles.md` |
-| Architecture decisions & service specs | `docs/adr/`, `docs/specs/` |
-| Domain contexts and how they relate | `GLOSSARY-MAP.md` → `GLOSSARY.md` |
-| Events & Raffles API architecture | `events-service/docs/raffles.md`, `docs/ARCHITECTURE.md` |
+| Need                                                             | Read                                                     |
+| ---------------------------------------------------------------- | -------------------------------------------------------- |
+| **What is pending and where to resume (read first)**             | `plans/bloques-pendientes.md` → "Estado al …"            |
+| Business rules, contracts and working rules taken from the plans | `plans/reglas.md`                                        |
+| Done work (archive, no need to read)                             | `plans/tareas-completadas.md`                            |
+| Security audit run-1: findings and how to resume                 | `docs/security-audit-2026-11.md`                         |
+| Production deployment, TLS & backups                             | `docs/deploy-sorteo360.md`                               |
+| PaaS trial deploy (Railway / Fly.io) — plan, not yet done        | `docs/deploy-paas-railway-fly.md`                        |
+| Every app role: what it does, who holds it                       | `docs/roles.md`                                          |
+| Architecture decisions & service specs                           | `docs/adr/`, `docs/specs/`                               |
+| Domain contexts and how they relate                              | `GLOSSARY-MAP.md` → `GLOSSARY.md`                        |
+| Events & Raffles API architecture                                | `events-service/docs/raffles.md`, `docs/ARCHITECTURE.md` |
