@@ -9,7 +9,8 @@ test('el QR del proyector registra al instante y sube el contador', async ({ pag
   await page
     .getByRole('checkbox', { name: /check-in|entrada|llegada/i })
     .first()
-    .uncheck()
+    // click y no uncheck: el estado viene del servidor, así que la casilla no cambia al instante (uncheck lo exige).
+    .click()
   await expect
     .poll(() =>
       page.evaluate(() => {
