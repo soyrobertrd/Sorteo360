@@ -61,9 +61,7 @@ export function FeatureSwitchesPage() {
           {setSwitch.error && <ErrorNote error={setSwitch.error} />}
           <div className="grid gap-4 lg:grid-cols-[240px_1fr_260px]">
             <Card className="p-2">
-              <p className="px-3 pb-2 pt-1 text-xs font-bold text-slate-400">
-                Módulos del portal
-              </p>
+              <p className="px-3 pb-2 pt-1 text-xs font-bold text-slate-400">Módulos del portal</p>
               {FEATURE_CATALOGUE.map((m) => {
                 const on = isEnabled(m.key)
                 const off = disabledFeatureCount(stored, m)

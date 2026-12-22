@@ -204,9 +204,7 @@ export function CalendarioEventos({ items }: { items: readonly EventoConSorteos[
                     </Link>
                   ))}
                   {delDia.length > 2 && (
-                    <span className="px-1 text-xs text-slate-500">
-                      +{delDia.length - 2} más
-                    </span>
+                    <span className="px-1 text-xs text-slate-500">+{delDia.length - 2} más</span>
                   )}
                 </div>
               </div>

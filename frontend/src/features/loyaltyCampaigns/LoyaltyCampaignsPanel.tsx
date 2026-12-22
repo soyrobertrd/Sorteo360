@@ -85,7 +85,7 @@ export function LoyaltyCampaignsPanel({
       const items = await listCampaigns(clientOptions)
       setCampaigns(items)
       setSelectedCampaignId((prev) =>
-        prev && items.some((c) => c.config.id === prev) ? prev : items[0]?.config.id ?? '',
+        prev && items.some((c) => c.config.id === prev) ? prev : (items[0]?.config.id ?? ''),
       )
     } catch (err) {
       setError(toErrorMessage(err))
@@ -253,18 +253,27 @@ export function LoyaltyCampaignsPanel({
       </header>
 
       {error && (
-        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700"
+        >
           {error}
         </div>
       )}
       {notice && (
-        <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700"
+        >
           {notice}
         </div>
       )}
 
       {showCreateForm && (
-        <form onSubmit={handleCreateCampaign} className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <form
+          onSubmit={handleCreateCampaign}
+          className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 lg:grid-cols-4"
+        >
           <label className="flex flex-col gap-1 text-xs font-medium text-slate-700 sm:col-span-2">
             Nombre
             <input
@@ -422,7 +431,10 @@ export function LoyaltyCampaignsPanel({
       {/* Member lookup & interaction */}
       {selectedCampaign && (
         <div className="grid gap-4 border-t border-slate-200 pt-4 lg:grid-cols-2">
-          <form onSubmit={handleMemberSearch} className="space-y-3 rounded-lg border border-slate-200 p-4">
+          <form
+            onSubmit={handleMemberSearch}
+            className="space-y-3 rounded-lg border border-slate-200 p-4"
+          >
             <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
               <Search className="h-4 w-4 text-slate-500" />
               Consultar saldo y movimientos
@@ -463,7 +475,10 @@ export function LoyaltyCampaignsPanel({
             )}
           </form>
 
-          <form onSubmit={handleRecordInteraction} className="space-y-3 rounded-lg border border-slate-200 p-4">
+          <form
+            onSubmit={handleRecordInteraction}
+            className="space-y-3 rounded-lg border border-slate-200 p-4"
+          >
             <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
               <Sparkles className="h-4 w-4 text-amber-500" />
               Acreditar puntos por interacción
@@ -532,7 +547,10 @@ export function LoyaltyCampaignsPanel({
                 </tr>
               ) : (
                 memberSummary.movements.map((mov) => (
-                  <tr key={mov.id} className={mov.voidedAt ? 'bg-slate-50 text-slate-400 line-through' : ''}>
+                  <tr
+                    key={mov.id}
+                    className={mov.voidedAt ? 'bg-slate-50 text-slate-400 line-through' : ''}
+                  >
                     <td className="px-3 py-2 font-mono text-xs">{mov.kind}</td>
                     <td className="px-3 py-2">{mov.description}</td>
                     <td className="px-3 py-2 font-mono text-xs">{mov.reference ?? '—'}</td>

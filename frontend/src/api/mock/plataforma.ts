@@ -1,5 +1,13 @@
 // Mock: plataforma. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { AccountAsset, BrandingResponse, EventoDetail, PlatformAccount, ScreenTemplateResponse, type FeatureSwitchResponse, type SetFeatureSwitchRequest } from '../types'
+import {
+  AccountAsset,
+  BrandingResponse,
+  EventoDetail,
+  PlatformAccount,
+  ScreenTemplateResponse,
+  type FeatureSwitchResponse,
+  type SetFeatureSwitchRequest,
+} from '../types'
 import { ApiError } from '../client'
 import { ROLES } from '@/auth/roles'
 import { isWellFormedSwitchKey } from '@/lib/validation/switchKey'
@@ -9,8 +17,6 @@ import { LATENCY_MS, rechazo } from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const plataformaMock = {
-
-
   screenTemplateOf(this: MockApiClient, accountId: string): ScreenTemplateResponse {
     const found = this.screenTemplates.get(accountId)
     if (!found) return { template: null, updatedAt: null, customScreen: null }
@@ -22,9 +28,9 @@ export const plataformaMock = {
     }
   },
 
-
   /** Como `ScreenTemplateRules.Normalize`: objeto de hasta 16 KB y clave de pantalla a la medida válida. */
-  normalizeScreenTemplate(this: MockApiClient, 
+  normalizeScreenTemplate(
+    this: MockApiClient,
     template: Record<string, unknown>,
     customScreen: string | null,
   ): Record<string, unknown> {
@@ -41,14 +47,15 @@ export const plataformaMock = {
     return structuredClone(limpia)
   },
 
-
   async getScreenTemplate(this: MockApiClient): Promise<ScreenTemplateResponse> {
     await this.delay()
     return this.screenTemplateOf(this.currentAccountRecord().id)
   },
 
-
-  async saveScreenTemplate(this: MockApiClient, template: Record<string, unknown>): Promise<ScreenTemplateResponse> {
+  async saveScreenTemplate(
+    this: MockApiClient,
+    template: Record<string, unknown>,
+  ): Promise<ScreenTemplateResponse> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     const id = this.currentAccountRecord().id
@@ -61,15 +68,17 @@ export const plataformaMock = {
     return this.screenTemplateOf(id)
   },
 
-
-  async getAccountScreenTemplate(this: MockApiClient, accountId: string): Promise<ScreenTemplateResponse> {
+  async getAccountScreenTemplate(
+    this: MockApiClient,
+    accountId: string,
+  ): Promise<ScreenTemplateResponse> {
     await this.delay()
     this.assertPlatformAdmin()
     return this.screenTemplateOf(accountId)
   },
 
-
-  async saveAccountScreenTemplate(this: MockApiClient, 
+  async saveAccountScreenTemplate(
+    this: MockApiClient,
     accountId: string,
     template: Record<string, unknown>,
   ): Promise<ScreenTemplateResponse> {
@@ -85,8 +94,8 @@ export const plataformaMock = {
     return this.screenTemplateOf(accountId)
   },
 
-
-  async listAccountFeatureSwitches(this: MockApiClient, 
+  async listAccountFeatureSwitches(
+    this: MockApiClient,
     accountId: string,
   ): Promise<{ key: string; enabled: boolean; scope: 'global' | 'account' }[]> {
     await this.delay()
@@ -104,8 +113,8 @@ export const plataformaMock = {
     return [...map.values()].sort((a, b) => a.key.localeCompare(b.key))
   },
 
-
-  async setAccountFeatureSwitch(this: MockApiClient, 
+  async setAccountFeatureSwitch(
+    this: MockApiClient,
     accountId: string,
     key: string,
     enabled: boolean,
@@ -122,23 +131,25 @@ export const plataformaMock = {
     return { key: clean, enabled, scope: 'account' }
   },
 
-
-  async clearAccountFeatureSwitch(this: MockApiClient, accountId: string, key: string): Promise<void> {
+  async clearAccountFeatureSwitch(
+    this: MockApiClient,
+    accountId: string,
+    key: string,
+  ): Promise<void> {
     await this.delay()
     this.assertPlatformAdmin()
     this.accountFeatureOverrides.get(accountId)?.delete(key.trim().toLowerCase())
     this.persistState()
   },
 
-
   async listAccountAssets(this: MockApiClient): Promise<AccountAsset[]> {
     await this.delay()
     return structuredClone(this.accountAssets)
   },
 
-
   /** Como `AccountAssetService.UploadAsync`: tipografía o imagen según la clase, y nombre corto. */
-  async uploadAccountAsset(this: MockApiClient, 
+  async uploadAccountAsset(
+    this: MockApiClient,
     kind: AccountAsset['kind'],
     name: string,
     file: File,
@@ -164,7 +175,6 @@ export const plataformaMock = {
     return structuredClone(asset)
   },
 
-
   async deleteAccountAsset(this: MockApiClient, id: string): Promise<void> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
@@ -173,8 +183,11 @@ export const plataformaMock = {
     this.accountAssets = this.accountAssets.filter((a) => a.id !== id)
   },
 
-
-  async setPlatformAccountEnabled(this: MockApiClient, accountId: string, enabled: boolean): Promise<PlatformAccount> {
+  async setPlatformAccountEnabled(
+    this: MockApiClient,
+    accountId: string,
+    enabled: boolean,
+  ): Promise<PlatformAccount> {
     await this.delay()
     this.assertPlatformAdmin()
     const account = this.platformAccounts.find((a) => a.id === accountId)
@@ -185,7 +198,6 @@ export const plataformaMock = {
     account.status = enabled ? 'Active' : 'Suspended'
     return structuredClone({ ...account, eventsCount: null })
   },
-
 
   /** Como el servicio: soft-delete del evento; con él se va su sorteo, en cualquier estado. */
   async deleteEvento(this: MockApiClient, eventId: string): Promise<void> {
@@ -201,7 +213,6 @@ export const plataformaMock = {
     this.persistState()
   },
 
-
   /** Como `FeatureSwitchService.ListAsync`: las filas guardadas, solo para `platform:staff`. */
   async listFeatureSwitches(this: MockApiClient): Promise<FeatureSwitchResponse[]> {
     await this.delay()
@@ -210,7 +221,6 @@ export const plataformaMock = {
     }
     return structuredClone(this.featureSwitches)
   },
-
 
   /**
    * Como `FeatureSwitchService.SetAsync`: `feature-switches:write`, la forma de la clave y nunca si
@@ -223,14 +233,15 @@ export const plataformaMock = {
     throw new ApiError('La marca del servidor no existe en modo demo.', 404)
   },
 
-
   async updateBranding(this: MockApiClient): Promise<void> {},
-
 
   async updateEventBranding(this: MockApiClient): Promise<void> {},
 
-
-  async setFeatureSwitch(this: MockApiClient, key: string, body: SetFeatureSwitchRequest): Promise<void> {
+  async setFeatureSwitch(
+    this: MockApiClient,
+    key: string,
+    body: SetFeatureSwitchRequest,
+  ): Promise<void> {
     await this.delay()
     const identity = currentMockIdentity()
     if (!identity.roles.includes(ROLES.featureSwitchesWrite)) {
@@ -250,35 +261,29 @@ export const plataformaMock = {
     this.persistState()
   },
 
-
   /** La fecha de hoy como la compara el servicio: `YYYY-MM-DD`, en UTC. */
   today(this: MockApiClient): string {
     return this.now().slice(0, 10)
   },
 
-
   async delay(this: MockApiClient): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, LATENCY_MS))
   },
-
 
   newId(this: MockApiClient, prefix: string): string {
     this.sequence += 1
     return `${prefix}-${this.sequence}`
   },
 
-
   now(this: MockApiClient): string {
     return new Date().toISOString()
   },
-
 
   findEvento(this: MockApiClient, id: string): EventoDetail {
     const evento = this.eventos.find((e) => e.id === id)
     if (!evento) throw new ApiError('Evento no encontrado.', 404)
     return evento
   },
-
 
   assertEditable(this: MockApiClient, evento: EventoDetail): void {
     if (evento.status === 'closed' || evento.status === 'cancelled') {

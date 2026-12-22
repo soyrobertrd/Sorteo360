@@ -126,9 +126,7 @@ export function UploadReconciliationModal({
               </div>
 
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 dark:border-amber-900/40 dark:bg-amber-950/30">
-                <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
-                  Mal formados
-                </p>
+                <p className="text-xs font-bold text-amber-800 dark:text-amber-300">Mal formados</p>
                 <p className="text-xl font-bold text-amber-700 dark:text-amber-400 mt-1">
                   {metrics.malformed}
                 </p>

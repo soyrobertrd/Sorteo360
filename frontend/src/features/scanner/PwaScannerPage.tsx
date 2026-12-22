@@ -1,7 +1,7 @@
 import { toast } from 'sonner'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { UserCheck, Download, ChevronRight, RefreshCw, WifiOff } from 'lucide-react'
-import { api } from '@/api'
+import { api, ApiError } from '@/api'
 import { IconoCheckInQr } from '@/components/icons/sorteo360'
 import type { CheckInResponse, DoorEventResponse } from '@/api/types'
 import { Button } from '@/components/ui/Button'
@@ -151,9 +151,7 @@ export function PwaScannerPage() {
       case 'ticket': {
         const id = addRead({ kind: 'checking' })
         if (eventId) {
-          withTimeout(
-            api.doorCheckIn(eventId, { code: code.qrCode, method: 'qr' }),
-          ).then(
+          withTimeout(api.doorCheckIn(eventId, { code: code.qrCode, method: 'qr' })).then(
             (result) => {
               if (
                 result.status === 'not_found' ||
@@ -165,10 +163,14 @@ export function PwaScannerPage() {
                     ? 'El código coincide con varias personas. Búsquela en la lista de la puerta.'
                     : result.status === 'not_registered'
                       ? 'La persona no está registrada en este evento.'
-                      : 'No se encontró ninguna entrada con este código.'
+                      : 'Esta entrada no existe. Busque a la persona en la lista de la puerta.'
+                // El código hace que el título y el enlace a la lista sean los del rechazo de siempre
                 settleRead(id, {
                   kind: 'ticketRefused',
-                  error: { message },
+                  error:
+                    result.status === 'not_found'
+                      ? new ApiError(message, 404, undefined, 'CHECK_IN_CODE_NOT_FOUND')
+                      : { message },
                 })
                 return
               }
@@ -195,6 +197,13 @@ export function PwaScannerPage() {
                 settleRead(id, { kind: 'queuedOffline', code: code.qrCode })
                 return
               }
+              if (error instanceof ApiError && error.status === 404 && !error.code) {
+                settleRead(id, {
+                  kind: 'ticketRefused',
+                  error: new ApiError(error.message, 404, undefined, 'CHECK_IN_CODE_NOT_FOUND'),
+                })
+                return
+              }
               settleRead(id, { kind: 'ticketRefused', error })
             },
           )
@@ -202,6 +211,13 @@ export function PwaScannerPage() {
           withTimeout(checkIn.mutateAsync(code.qrCode)).then(
             (result) => settleRead(id, { kind: 'checkedIn', checkIn: result }),
             (error: unknown) => {
+              if (error instanceof ApiError && error.status === 404 && !error.code) {
+                settleRead(id, {
+                  kind: 'ticketRefused',
+                  error: new ApiError(error.message, 404, undefined, 'CHECK_IN_CODE_NOT_FOUND'),
+                })
+                return
+              }
               settleRead(id, { kind: 'ticketRefused', error })
             },
           )
@@ -260,7 +276,9 @@ export function PwaScannerPage() {
         terminalAbierto ? 'h-dvh overflow-hidden' : 'min-h-dvh pb-6'
       }`}
     >
-      <header className={`w-full ${ancho} px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white sticky top-0 z-30`}>
+      <header
+        className={`w-full ${ancho} px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white sticky top-0 z-30`}
+      >
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-xl bg-brand-deep flex items-center justify-center text-white shadow-sm shrink-0">
             <IconoCheckInQr className="w-4 h-4" />

@@ -1,5 +1,20 @@
 // Mock: asistencia. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { CheckInResponse, DoorListResponse, ListDoorRegistrationsParams, NOTIFICATION_DELIVERY_STATUSES, PagedResponse, type CampaignResponse, type ContactCampaignResponse, type ContactCheckInResponse, type ListNotificationsParams, type ListParticipantsParams, type NotificationBatch, type NotificationHistoryItem, type ParticipantResponse, type ParticipantsCsvFile } from '../types'
+import {
+  CheckInResponse,
+  DoorListResponse,
+  ListDoorRegistrationsParams,
+  NOTIFICATION_DELIVERY_STATUSES,
+  PagedResponse,
+  type CampaignResponse,
+  type ContactCampaignResponse,
+  type ContactCheckInResponse,
+  type ListNotificationsParams,
+  type ListParticipantsParams,
+  type NotificationBatch,
+  type NotificationHistoryItem,
+  type ParticipantResponse,
+  type ParticipantsCsvFile,
+} from '../types'
 import { currentMockIdentity } from '@/auth/mockIdentity'
 import { seedContactCheckIns } from './seed'
 import { ApiError } from '../client'
@@ -7,8 +22,6 @@ import { MockDoorRegistration, rechazo, rechazoDeCampo } from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const asistenciaMock = {
-
-
   /**
    * Las inscripciones de un evento, una por correo: los invitados inscritos de la demo, que solo
    * se encuentran en la lista porque no tienen entrada, y las del portal, que traen su QrCode.
@@ -56,7 +69,6 @@ export const asistenciaMock = {
     return [...byEmail.values()]
   },
 
-
   /** Como el `UPDATE … WHERE checked_in_at IS NULL` del servicio: el primero gana y se repite. */
   stampCheckIn(this: MockApiClient, row: MockDoorRegistration): CheckInResponse {
     const existing = this.checkIns.get(row.registrationId)
@@ -75,7 +87,6 @@ export const asistenciaMock = {
       alreadyCheckedIn: Boolean(existing),
     }
   },
-
 
   async checkIn(this: MockApiClient, eventId: string, qrCode: string): Promise<CheckInResponse> {
     await this.delay()
@@ -130,8 +141,11 @@ export const asistenciaMock = {
     return this.stampCheckIn(row)
   },
 
-
-  async checkInByRegistration(this: MockApiClient, eventId: string, registrationId: string): Promise<CheckInResponse> {
+  async checkInByRegistration(
+    this: MockApiClient,
+    eventId: string,
+    registrationId: string,
+  ): Promise<CheckInResponse> {
     await this.delay()
     const row = (await this.doorRegistrations(eventId)).find(
       (r) => r.registrationId === registrationId,
@@ -155,7 +169,6 @@ export const asistenciaMock = {
     throw deOtroEvento ? rechazo('CHECK_IN_WRONG_EVENT') : rechazo('REGISTRATION_NOT_FOUND', 404)
   },
 
-
   /** 204 haya o no check-in que borrar; 404 si la inscripción no es de este evento. */
   async undoCheckIn(this: MockApiClient, eventId: string, registrationId: string): Promise<void> {
     await this.delay()
@@ -174,12 +187,12 @@ export const asistenciaMock = {
     this.persistState()
   },
 
-
   /**
    * Como el servicio: cada palabra en el nombre, el apellido o la Reference, sin tildes ni
    * mayúsculas, o el correo exacto; los totales sin filtros, y nunca un correo en la respuesta.
    */
-  async listDoorRegistrations(this: MockApiClient, 
+  async listDoorRegistrations(
+    this: MockApiClient,
     eventId: string,
     params: ListDoorRegistrationsParams,
   ): Promise<DoorListResponse> {
@@ -228,9 +241,11 @@ export const asistenciaMock = {
     }
   },
 
-
   /** Como el servicio: solo los contactos pedidos, lo más reciente primero. */
-  async listContactCheckIns(this: MockApiClient, contactIds: string[]): Promise<ContactCheckInResponse[]> {
+  async listContactCheckIns(
+    this: MockApiClient,
+    contactIds: string[],
+  ): Promise<ContactCheckInResponse[]> {
     await this.delay()
     const pedidos = new Set(contactIds)
     return structuredClone(
@@ -240,12 +255,14 @@ export const asistenciaMock = {
     )
   },
 
-
   /**
    * Como el servicio: solo campañas lanzadas y los contactos pedidos, lo más reciente primero.
    * Inscrito es una inscripción del portal en el evento con la dirección del contacto.
    */
-  async listContactCampaigns(this: MockApiClient, contactIds: string[]): Promise<ContactCampaignResponse[]> {
+  async listContactCampaigns(
+    this: MockApiClient,
+    contactIds: string[],
+  ): Promise<ContactCampaignResponse[]> {
     await this.delay()
     const { registrosPublicosGuardados } = await import('@/features/convocatorias/store')
     const portal = registrosPublicosGuardados()
@@ -278,9 +295,9 @@ export const asistenciaMock = {
     return filas.sort((a, b) => b.launchedAt.localeCompare(a.launchedAt))
   },
 
-
   /** Mismas columnas, BOM, CRLF y comillas que `ParticipantCsv.cs`. */
-  async exportEventParticipantsCsv(this: MockApiClient, 
+  async exportEventParticipantsCsv(
+    this: MockApiClient,
     eventId: string,
     params: ListParticipantsParams,
   ): Promise<ParticipantsCsvFile> {
@@ -318,7 +335,6 @@ export const asistenciaMock = {
     }
   },
 
-
   /**
    * Igual que `ParticipantService`: una fila por correo (recortado y en minúsculas) que une los
    * destinatarios de las campañas del evento con las inscripciones, filtrada y ordenada por
@@ -326,7 +342,8 @@ export const asistenciaMock = {
    * campañas del mock, siembra los invitados simulados del evento y los registros del portal
    * público, para que la demo no arranque vacía; algunos inscritos traen `detailsDiffer`.
    */
-  async eventParticipants(this: MockApiClient, 
+  async eventParticipants(
+    this: MockApiClient,
     eventId: string | null,
     params: ListParticipantsParams,
   ): Promise<ParticipantResponse[]> {
@@ -432,24 +449,20 @@ export const asistenciaMock = {
       )
   },
 
-
   findCampaign(this: MockApiClient, id: string): CampaignResponse {
     const campaign = this.campaigns.find((c) => c.id === id)
     if (!campaign) throw new ApiError('La campaña no fue encontrada.', 404)
     return campaign
   },
 
-
   requireDraft(this: MockApiClient, campaign: CampaignResponse): void {
     if (campaign.state !== 'draft') throw rechazo('CAMPAIGN_NOT_DRAFT', 409)
   },
-
 
   async getFileContentUrl(this: MockApiClient, storedFileId: string): Promise<string> {
     await this.delay()
     return `https://placehold.co/600x400?text=File+${storedFileId}`
   },
-
 
   // ---------- Historial de envíos (notification-service) ----------
 
@@ -458,7 +471,8 @@ export const asistenciaMock = {
    * de 25 con tope 100 (más es un 400, no un recorte), `entityType` y `entityId` juntos, correo
    * exacto, fechas sobre `queuedAt`, y lo más reciente primero.
    */
-  async listNotifications(this: MockApiClient, 
+  async listNotifications(
+    this: MockApiClient,
     params: ListNotificationsParams,
   ): Promise<PagedResponse<NotificationHistoryItem>> {
     await this.delay()
@@ -522,7 +536,6 @@ export const asistenciaMock = {
       pageSize,
     }
   },
-
 
   /** El servicio contesta 404 sin cuerpo cuando el envío no existe. */
   async getNotificationBatch(this: MockApiClient, batchId: string): Promise<NotificationBatch> {

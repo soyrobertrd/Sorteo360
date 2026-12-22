@@ -239,7 +239,7 @@ export function PublicFormBuilderModal({
           label: c.label,
           type: c.tipo as FormFieldType,
           required: c.requerido,
-          options: c.tipo === 'select' ? c.opciones ?? [] : null,
+          options: c.tipo === 'select' ? (c.opciones ?? []) : null,
         }))
         await api.saveRegistrationFormSchema(eventId, {
           participantType,

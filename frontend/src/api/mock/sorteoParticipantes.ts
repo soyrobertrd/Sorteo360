@@ -1,5 +1,17 @@
 // Mock: sorteoParticipantes. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { type ImportRaffleParticipantsRequest, type ImportRaffleParticipantsResponse, type ImportYouTubeCommentsRequest, type ImportYouTubeCommentsResponse, type PagedResponse as RafflePage, type PagingParams, type RaffleListItem, type RaffleParticipantImportRejection, type RaffleParticipantItem, type RaffleTicketChange, type RaffleTotals } from '../types'
+import {
+  type ImportRaffleParticipantsRequest,
+  type ImportRaffleParticipantsResponse,
+  type ImportYouTubeCommentsRequest,
+  type ImportYouTubeCommentsResponse,
+  type PagedResponse as RafflePage,
+  type PagingParams,
+  type RaffleListItem,
+  type RaffleParticipantImportRejection,
+  type RaffleParticipantItem,
+  type RaffleTicketChange,
+  type RaffleTotals,
+} from '../types'
 import { nuevoBoleto } from '@/features/sorteo/boleto'
 import { ROLES } from '@/auth/roles'
 import { getPlanDefinition, planPorClave } from '@/features/cuenta/planes'
@@ -11,9 +23,10 @@ import { rechazo } from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const sorteoParticipantesMock = {
-
-
-  async listRaffles(this: MockApiClient, params: PagingParams): Promise<RafflePage<RaffleListItem>> {
+  async listRaffles(
+    this: MockApiClient,
+    params: PagingParams,
+  ): Promise<RafflePage<RaffleListItem>> {
     await this.delay()
     const items = this.raffles
       .map((raffle): RaffleListItem => {
@@ -38,7 +51,6 @@ export const sorteoParticipantesMock = {
     return this.page(items, params)
   },
 
-
   async getRaffleTotals(this: MockApiClient): Promise<RaffleTotals> {
     await this.delay()
     const states = this.raffles.flatMap((raffle) =>
@@ -57,8 +69,10 @@ export const sorteoParticipantesMock = {
     }
   },
 
-
-  async listRaffleParticipants(this: MockApiClient, eventId: string): Promise<RaffleParticipantItem[]> {
+  async listRaffleParticipants(
+    this: MockApiClient,
+    eventId: string,
+  ): Promise<RaffleParticipantItem[]> {
     await this.delay()
     this.sorteoSiHay(eventId)
     const overrides = this.raffleOverrides[eventId] ?? []
@@ -129,8 +143,8 @@ export const sorteoParticipantesMock = {
     )
   },
 
-
-  async importYouTubeComments(this: MockApiClient, 
+  async importYouTubeComments(
+    this: MockApiClient,
     eventId: string,
     body: ImportYouTubeCommentsRequest,
   ): Promise<ImportYouTubeCommentsResponse> {
@@ -165,8 +179,8 @@ export const sorteoParticipantesMock = {
     }
   },
 
-
-  async importRaffleParticipants(this: MockApiClient, 
+  async importRaffleParticipants(
+    this: MockApiClient,
     eventId: string,
     body: ImportRaffleParticipantsRequest,
   ): Promise<ImportRaffleParticipantsResponse> {
@@ -213,9 +227,9 @@ export const sorteoParticipantesMock = {
     return this.importarPadron(eventId, body)
   },
 
-
   /** La importación sin el control de rol: la usa también el registro en la puerta. */
-  async importarPadron(this: MockApiClient, 
+  async importarPadron(
+    this: MockApiClient,
     eventId: string,
     body: ImportRaffleParticipantsRequest,
   ): Promise<ImportRaffleParticipantsResponse> {
@@ -392,8 +406,8 @@ export const sorteoParticipantesMock = {
     return { imported, updated, total: list.length, participants: list, rejected }
   },
 
-
-  async setRaffleParticipantCheckIn(this: MockApiClient, 
+  async setRaffleParticipantCheckIn(
+    this: MockApiClient,
     eventId: string,
     registrationIdOrCode: string,
     checkedIn: boolean,
@@ -430,7 +444,6 @@ export const sorteoParticipantesMock = {
     return structuredClone(item)
   },
 
-
   async bulkRaffleCheckIn(this: MockApiClient, eventId: string, checkedIn: boolean): Promise<void> {
     await this.delay()
     this.sorteoSiHay(eventId)
@@ -453,7 +466,6 @@ export const sorteoParticipantesMock = {
     this.persistState()
   },
 
-
   async getRaffleBadgesPdf(this: MockApiClient, eventId: string): Promise<Blob> {
     await this.delay()
     void eventId
@@ -465,8 +477,11 @@ export const sorteoParticipantesMock = {
     )
   },
 
-
-  async removeRaffleParticipant(this: MockApiClient, eventId: string, emailOrCode: string): Promise<void> {
+  async removeRaffleParticipant(
+    this: MockApiClient,
+    eventId: string,
+    emailOrCode: string,
+  ): Promise<void> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     const raffle = this.sorteoSiHay(eventId)

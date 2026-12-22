@@ -2,12 +2,7 @@ import { config } from '@/lib/config'
 
 export type CampaignStatus = 'draft' | 'active' | 'paused' | 'closed'
 
-export type BonusRuleKind =
-  | 'product'
-  | 'product_line'
-  | 'brand'
-  | 'card_type'
-  | 'payment_method'
+export type BonusRuleKind = 'product' | 'product_line' | 'brand' | 'card_type' | 'payment_method'
 
 export type BonusStackingMode = 'sum' | 'max'
 
@@ -300,11 +295,12 @@ function requireMockCampaign(campaignId: string): CampaignDetail {
   return campaign
 }
 
-function findMovementByReference(campaignId: string, reference: string): CampaignMovement | undefined {
+function findMovementByReference(
+  campaignId: string,
+  reference: string,
+): CampaignMovement | undefined {
   const normalized = reference.trim()
-  return mockStore.movements.find(
-    (m) => m.campaignId === campaignId && m.reference === normalized,
-  )
+  return mockStore.movements.find((m) => m.campaignId === campaignId && m.reference === normalized)
 }
 
 function getActivePositiveLots(campaignId: string, memberKey: string): CampaignMovement[] {
@@ -355,7 +351,11 @@ export async function getCampaign(
   if (isMockLoyaltyCampaignsEnabled(options)) {
     return structuredClone(requireMockCampaign(campaignId))
   }
-  return requestJson<CampaignDetail>(`/v1/campaigns/${encodeURIComponent(campaignId)}`, { method: 'GET' }, options)
+  return requestJson<CampaignDetail>(
+    `/v1/campaigns/${encodeURIComponent(campaignId)}`,
+    { method: 'GET' },
+    options,
+  )
 }
 
 export async function createCampaign(
@@ -364,7 +364,11 @@ export async function createCampaign(
 ): Promise<CampaignSummary> {
   if (isMockLoyaltyCampaignsEnabled(options)) {
     if (!request.name?.trim()) {
-      throw new LoyaltyCampaignApiError('El nombre de la campaña es obligatorio.', 400, 'INVALID_NAME')
+      throw new LoyaltyCampaignApiError(
+        'El nombre de la campaña es obligatorio.',
+        400,
+        'INVALID_NAME',
+      )
     }
     const now = new Date().toISOString()
     const id = createId()
@@ -527,7 +531,11 @@ export async function recordInteraction(
     if (existing) return structuredClone(existing)
 
     if (request.points <= 0) {
-      throw new LoyaltyCampaignApiError('Los puntos deben ser mayores a cero.', 400, 'INVALID_POINTS')
+      throw new LoyaltyCampaignApiError(
+        'Los puntos deben ser mayores a cero.',
+        400,
+        'INVALID_POINTS',
+      )
     }
     const now = new Date().toISOString()
     const movement: CampaignMovement = {
@@ -569,7 +577,11 @@ export async function redeemCashier(
     const key = request.memberKey.trim()
     const balance = computeBalance(campaignId, key)
     if (request.points <= 0) {
-      throw new LoyaltyCampaignApiError('Los puntos a canjear deben ser mayores a cero.', 400, 'INVALID_POINTS')
+      throw new LoyaltyCampaignApiError(
+        'Los puntos a canjear deben ser mayores a cero.',
+        400,
+        'INVALID_POINTS',
+      )
     }
     if (request.points > balance) {
       throw new LoyaltyCampaignApiError('Saldo insuficiente.', 409, 'INSUFFICIENT_BALANCE')
@@ -691,7 +703,11 @@ export async function redeemTickets(
     if (existing) return structuredClone(existing)
 
     if (request.ticketCount <= 0) {
-      throw new LoyaltyCampaignApiError('La cantidad de boletos debe ser mayor a cero.', 400, 'INVALID_TICKET_COUNT')
+      throw new LoyaltyCampaignApiError(
+        'La cantidad de boletos debe ser mayor a cero.',
+        400,
+        'INVALID_TICKET_COUNT',
+      )
     }
     const cost = request.ticketCount * campaign.config.ticketCost
     const key = request.memberKey.trim()

@@ -103,9 +103,7 @@ export function PortalHeader() {
                           }`}
                         >
                           <p className="font-semibold">{identity.nombre}</p>
-                          <p
-                            className={`text-xs ${active ? 'text-blue-200' : 'text-slate-500'}`}
-                          >
+                          <p className={`text-xs ${active ? 'text-blue-200' : 'text-slate-500'}`}>
                             {identity.department}
                           </p>
                         </button>

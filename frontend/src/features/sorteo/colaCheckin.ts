@@ -384,7 +384,9 @@ export function vaciarColaLote(
         }
         const fresca = leerCola(eventId)
           .filter((p) => !eliminar.has(p.idempotencyKey))
-          .map((p) => (idsLote.has(p.idempotencyKey) ? (actualizados.get(p.idempotencyKey) ?? p) : p))
+          .map((p) =>
+            idsLote.has(p.idempotencyKey) ? (actualizados.get(p.idempotencyKey) ?? p) : p,
+          )
         guardarCola(eventId, fresca)
         if (detener) break
       }

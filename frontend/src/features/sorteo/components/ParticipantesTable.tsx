@@ -1550,9 +1550,7 @@ function QrIndividualModal({
     <Modal title="Pase & Código QR del Participante" onClose={onClose}>
       <div className="space-y-4 text-center">
         <div>
-          <div className="text-xs font-bold text-blue-600 dark:text-blue-400">
-            {eventoNombre}
-          </div>
+          <div className="text-xs font-bold text-blue-600 dark:text-blue-400">{eventoNombre}</div>
           <h4 className="text-lg font-black text-slate-900 dark:text-slate-100 mt-0.5">
             {row.fullName}
           </h4>

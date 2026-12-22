@@ -1,5 +1,21 @@
 // Mock: puerta. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { BatchCheckInRequest, BatchCheckInResponse, CreateDoorAssignmentRequest, DoorArrivalsResponse, DoorAssignment, DoorAudience, DoorCheckInRequest, DoorCheckInResponse, DoorConfigInput, DoorPeopleResponse, DoorPerson, DoorSummary, DoorWalkInRequest, EventDoor, type RaffleParticipantItem } from '../types'
+import {
+  BatchCheckInRequest,
+  BatchCheckInResponse,
+  CreateDoorAssignmentRequest,
+  DoorArrivalsResponse,
+  DoorAssignment,
+  DoorAudience,
+  DoorCheckInRequest,
+  DoorCheckInResponse,
+  DoorConfigInput,
+  DoorPeopleResponse,
+  DoorPerson,
+  DoorSummary,
+  DoorWalkInRequest,
+  EventDoor,
+  type RaffleParticipantItem,
+} from '../types'
 import { ROLES } from '@/auth/roles'
 import { currentMockIdentity } from '@/auth/mockIdentity'
 import { ApiError } from '../client'
@@ -9,21 +25,18 @@ import { idNormalizado, rechazo } from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const puertaMock = {
-
-
   puertasDe(this: MockApiClient, eventId: string): EventDoor[] {
     this.findEvento(eventId)
     return (this.puertas[this.padronDe(eventId)] ??= [])
   },
-
 
   async listDoors(this: MockApiClient, eventId: string): Promise<EventDoor[]> {
     await this.delay()
     return structuredClone(this.puertasDe(eventId)).sort((a, b) => a.name.localeCompare(b.name))
   },
 
-
-  async createDoor(this: MockApiClient, 
+  async createDoor(
+    this: MockApiClient,
     eventId: string,
     name: string,
     sessionId?: string | null,
@@ -52,8 +65,8 @@ export const puertaMock = {
     return structuredClone(door)
   },
 
-
-  async updateDoor(this: MockApiClient, 
+  async updateDoor(
+    this: MockApiClient,
     eventId: string,
     doorId: string,
     name: string,
@@ -87,7 +100,6 @@ export const puertaMock = {
     return structuredClone(door)
   },
 
-
   async deleteDoor(this: MockApiClient, eventId: string, doorId: string): Promise<void> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
@@ -102,7 +114,6 @@ export const puertaMock = {
     this.persistState()
   },
 
-
   personaDePuerta(this: MockApiClient, p: RaffleParticipantItem): DoorPerson {
     return {
       id: p.id,
@@ -116,9 +127,12 @@ export const puertaMock = {
     }
   },
 
-
   /** Como `DoorService.CheckInAsync`: varias coincidencias no registran a nadie. */
-  async doorCheckIn(this: MockApiClient, eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse> {
+  async doorCheckIn(
+    this: MockApiClient,
+    eventId: string,
+    body: DoorCheckInRequest,
+  ): Promise<DoorCheckInResponse> {
     await this.delay()
     if (!currentMockIdentity().roles.includes(ROLES.checkInWrite))
       throw new ApiError(FORBIDDEN_MESSAGE, 403)
@@ -240,7 +254,6 @@ export const puertaMock = {
     }
   },
 
-
   async undoDoorCheckIn(this: MockApiClient, eventId: string, checkInId: string): Promise<void> {
     await this.delay()
     if (!currentMockIdentity().roles.includes(ROLES.checkInWrite))
@@ -262,8 +275,8 @@ export const puertaMock = {
     this.persistState()
   },
 
-
-  async searchDoorPeople(this: MockApiClient, 
+  async searchDoorPeople(
+    this: MockApiClient,
     eventId: string,
     params: { q?: string; checkedIn?: boolean; page?: number; pageSize?: number },
   ): Promise<DoorPeopleResponse> {
@@ -281,9 +294,7 @@ export const puertaMock = {
       .filter((p) => params.checkedIn === undefined || p.checkedIn === params.checkedIn)
       .filter((p) => {
         const texto = sinTildes(
-          [p.fullName, idNormalizado(p.employeeCode), p.department, p.location].join(
-            ' ',
-          ),
+          [p.fullName, idNormalizado(p.employeeCode), p.department, p.location].join(' '),
         )
         return terminos.every((t) => texto.includes(t))
       })
@@ -296,9 +307,12 @@ export const puertaMock = {
     }
   },
 
-
   /** Como `DoorService.WalkInAsync`: solo con `walk_ins` en el evento; agrega y registra la entrada. */
-  async doorWalkIn(this: MockApiClient, eventId: string, body: DoorWalkInRequest): Promise<DoorCheckInResponse> {
+  async doorWalkIn(
+    this: MockApiClient,
+    eventId: string,
+    body: DoorWalkInRequest,
+  ): Promise<DoorCheckInResponse> {
     await this.delay()
     if (!currentMockIdentity().roles.includes(ROLES.checkInWrite))
       throw new ApiError(FORBIDDEN_MESSAGE, 403)
@@ -310,9 +324,7 @@ export const puertaMock = {
     if (!dueno.modules?.includes('walk_ins')) throw rechazo('DOOR_WALK_INS_CLOSED')
     const id = idNormalizado(idNumber)
     const padron = this.raffleParticipants[this.padronDe(eventId)] ?? []
-    let persona = padron.find(
-      (p) => id !== null && idNormalizado(p.employeeCode) === id,
-    )
+    let persona = padron.find((p) => id !== null && idNormalizado(p.employeeCode) === id)
     if (!persona) {
       if (body.authorizeOverLimit) {
         if (!currentMockIdentity().roles.includes(ROLES.rafflesWrite))
@@ -338,7 +350,6 @@ export const puertaMock = {
       method: 'manual',
     })
   },
-
 
   async doorSummary(this: MockApiClient, eventId: string): Promise<DoorSummary> {
     await this.delay()
@@ -367,13 +378,15 @@ export const puertaMock = {
     }
   },
 
-
   async doorArrivals(this: MockApiClient, eventId: string): Promise<DoorArrivalsResponse> {
     return this.doorSummary(eventId)
   },
 
-
-  async doorCheckOut(this: MockApiClient, eventId: string, body: DoorCheckInRequest): Promise<DoorCheckInResponse> {
+  async doorCheckOut(
+    this: MockApiClient,
+    eventId: string,
+    body: DoorCheckInRequest,
+  ): Promise<DoorCheckInResponse> {
     await this.delay()
     if (!currentMockIdentity().roles.includes(ROLES.checkInWrite))
       throw new ApiError(FORBIDDEN_MESSAGE, 403)
@@ -418,8 +431,11 @@ export const puertaMock = {
     }
   },
 
-
-  async batchCheckIn(this: MockApiClient, eventId: string, body: BatchCheckInRequest): Promise<BatchCheckInResponse> {
+  async batchCheckIn(
+    this: MockApiClient,
+    eventId: string,
+    body: BatchCheckInRequest,
+  ): Promise<BatchCheckInResponse> {
     let seen = this.batchIdempotency.get(eventId)
     if (!seen) {
       seen = new Map()
@@ -465,14 +481,13 @@ export const puertaMock = {
     return { results }
   },
 
-
   async listDoorAssignments(this: MockApiClient, eventId: string): Promise<DoorAssignment[]> {
     await this.delay()
     return structuredClone(this.doorAssignments[eventId] ?? [])
   },
 
-
-  async createDoorAssignment(this: MockApiClient, 
+  async createDoorAssignment(
+    this: MockApiClient,
     eventId: string,
     body: CreateDoorAssignmentRequest,
   ): Promise<DoorAssignment> {
@@ -491,8 +506,11 @@ export const puertaMock = {
     return structuredClone(item)
   },
 
-
-  async revokeDoorAssignment(this: MockApiClient, eventId: string, assignmentId: string): Promise<void> {
+  async revokeDoorAssignment(
+    this: MockApiClient,
+    eventId: string,
+    assignmentId: string,
+  ): Promise<void> {
     await this.delay()
     const lista = this.doorAssignments[eventId] ?? []
     const item = lista.find((a) => a.id === assignmentId)

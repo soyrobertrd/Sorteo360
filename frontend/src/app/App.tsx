@@ -158,10 +158,7 @@ const FacturasPublicaPage = () =>
 const FacturasConsolaPage = () =>
   lazyPage(() => import('@/features/facturas/FacturasConsolaPage'), 'FacturasConsolaPage')
 const OperacionEventoPage = () =>
-  lazyPage(
-    () => import('@/features/staffOperations/OperacionEventoPage'),
-    'OperacionEventoPage',
-  )
+  lazyPage(() => import('@/features/staffOperations/OperacionEventoPage'), 'OperacionEventoPage')
 const FidelidadPage = () =>
   lazyPage(() => import('@/features/loyaltyCampaigns/FidelidadPage'), 'FidelidadPage')
 const RuletaConfigPage = () =>

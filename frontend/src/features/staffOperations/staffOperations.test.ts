@@ -91,9 +91,9 @@ describe('staffOperations helpers', () => {
     const futureLocal = toDatetimeLocalValue(new Date(Date.now() + 7200_000))
     const pastLocal = toDatetimeLocalValue(new Date(Date.now() - 7200_000))
 
-    expect(
-      validateShareLinkForm({ label: '', scope: 'door_read', expiresAt: futureLocal }),
-    ).toBe('La etiqueta del enlace es obligatoria.')
+    expect(validateShareLinkForm({ label: '', scope: 'door_read', expiresAt: futureLocal })).toBe(
+      'La etiqueta del enlace es obligatoria.',
+    )
 
     expect(
       validateShareLinkForm({ label: 'Equipo', scope: 'invalid', expiresAt: futureLocal }),

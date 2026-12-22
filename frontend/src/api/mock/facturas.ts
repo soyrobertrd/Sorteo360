@@ -1,18 +1,26 @@
 // Mock: facturas. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
 import { InvoiceMockStore, samePerson } from './invoiceMock'
 import { ApiError } from '../client'
-import { EntryHistoryItem, EntryRule, InvoicePromo, InvoicePromoInfo, InvoiceQueue, InvoiceQueueFilter, InvoiceStatusView, SubmitInvoiceRequest, type RaffleTicketChange } from '../types'
+import {
+  EntryHistoryItem,
+  EntryRule,
+  InvoicePromo,
+  InvoicePromoInfo,
+  InvoiceQueue,
+  InvoiceQueueFilter,
+  InvoiceStatusView,
+  SubmitInvoiceRequest,
+  type RaffleTicketChange,
+} from '../types'
 import { ROLES } from '@/auth/roles'
 import { getPlanDefinition, planPorClave } from '@/features/cuenta/planes'
 import { rechazo, rechazoDeCampo } from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const facturasMock = {
-
   invoices(this: MockApiClient): InvoiceMockStore {
     return (this.invoiceStore ??= new InvoiceMockStore())
   },
-
 
   ensureInvoicePortal(this: MockApiClient): void {
     const on = (key: string) => this.featureSwitches.some((r) => r.key === key && r.enabled)
@@ -24,7 +32,6 @@ export const facturasMock = {
         'FEATURE_DISABLED',
       )
   },
-
 
   async getInvoicePromoInfo(this: MockApiClient, eventId: string): Promise<InvoicePromoInfo> {
     await this.delay()
@@ -41,8 +48,8 @@ export const facturasMock = {
     }
   },
 
-
-  async submitInvoice(this: MockApiClient, 
+  async submitInvoice(
+    this: MockApiClient,
     eventId: string,
     body: SubmitInvoiceRequest,
   ): Promise<{ trackingCode: string }> {
@@ -51,29 +58,37 @@ export const facturasMock = {
     return { trackingCode: await this.invoices().submit(eventId, body) }
   },
 
-
-  async getInvoiceStatus(this: MockApiClient, eventId: string, trackingCode: string): Promise<InvoiceStatusView> {
+  async getInvoiceStatus(
+    this: MockApiClient,
+    eventId: string,
+    trackingCode: string,
+  ): Promise<InvoiceStatusView> {
     await this.delay()
     this.ensureInvoicePortal()
     return this.invoices().status(eventId, trackingCode)
   },
-
 
   async getInvoicePromo(this: MockApiClient, eventId: string): Promise<InvoicePromo> {
     await this.delay()
     return this.invoices().promo(eventId)
   },
 
-
-  async saveInvoicePromo(this: MockApiClient, eventId: string, promo: InvoicePromo): Promise<InvoicePromo> {
+  async saveInvoicePromo(
+    this: MockApiClient,
+    eventId: string,
+    promo: InvoicePromo,
+  ): Promise<InvoicePromo> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     this.ensureInvoicePortal()
     return this.invoices().savePromo(eventId, promo)
   },
 
-
-  async listInvoices(this: MockApiClient, eventId: string, filter: InvoiceQueueFilter): Promise<InvoiceQueue> {
+  async listInvoices(
+    this: MockApiClient,
+    eventId: string,
+    filter: InvoiceQueueFilter,
+  ): Promise<InvoiceQueue> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     return this.invoices().list(eventId, filter, (i) =>
@@ -83,14 +98,13 @@ export const facturasMock = {
     )
   },
 
-
   async getInvoiceFile(this: MockApiClient, eventId: string, invoiceId: string): Promise<Blob> {
     await this.delay()
     return (await fetch(this.invoices().file(eventId, invoiceId))).blob()
   },
 
-
-  async approveInvoice(this: MockApiClient, 
+  async approveInvoice(
+    this: MockApiClient,
     eventId: string,
     invoiceId: string,
     body: { ncf: string; amount: number; confirmHolder?: boolean },
@@ -144,13 +158,16 @@ export const facturasMock = {
     return { tickets }
   },
 
-
-  async rejectInvoice(this: MockApiClient, eventId: string, invoiceId: string, reason: string): Promise<void> {
+  async rejectInvoice(
+    this: MockApiClient,
+    eventId: string,
+    invoiceId: string,
+    reason: string,
+  ): Promise<void> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     this.invoices().reject(eventId, invoiceId, reason)
   },
-
 
   async getEntryRule(this: MockApiClient, eventId: string): Promise<EntryRule> {
     await this.delay()
@@ -163,7 +180,6 @@ export const facturasMock = {
       },
     )
   },
-
 
   async saveEntryRule(this: MockApiClient, eventId: string, rule: EntryRule): Promise<EntryRule> {
     await this.delay()
@@ -187,14 +203,15 @@ export const facturasMock = {
     return structuredClone(rule)
   },
 
-
   async listRaffleEntries(this: MockApiClient): Promise<EntryHistoryItem[]> {
     await this.delay()
     return []
   },
 
-
-  async listRaffleTicketHistory(this: MockApiClient, eventId: string): Promise<RaffleTicketChange[]> {
+  async listRaffleTicketHistory(
+    this: MockApiClient,
+    eventId: string,
+  ): Promise<RaffleTicketChange[]> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     return structuredClone(this.ticketChanges[this.padronDe(eventId)] ?? [])

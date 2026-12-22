@@ -21,6 +21,7 @@ describe('nginx.conf: política de contenido', () => {
   })
 
   it('el marco no se puede embeber', () => {
-    for (const p of politicas('Content-Security-Policy')) expect(p).toContain("frame-ancestors 'none'")
+    for (const p of politicas('Content-Security-Policy'))
+      expect(p).toContain("frame-ancestors 'none'")
   })
 })

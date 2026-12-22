@@ -87,9 +87,9 @@ describe('Fase 2 — MockApiClient (formularios dinámicos, aprobación y RSVP)'
     const no = await client.submitPublicRsvp({ token: 'demo-privado', status: 'rsvp_no' })
     expect(no.rsvpStatus).toBe('rsvp_no')
 
-    await expect(client.submitPublicRsvp({ token: '   ', status: 'rsvp_yes' })).rejects.toMatchObject(
-      { status: 404, code: 'PUBLIC_REGISTRATION_NOT_FOUND' },
-    )
+    await expect(
+      client.submitPublicRsvp({ token: '   ', status: 'rsvp_yes' }),
+    ).rejects.toMatchObject({ status: 404, code: 'PUBLIC_REGISTRATION_NOT_FOUND' })
 
     await expect(
       client.submitPublicRsvp({ token: 'demo-limite', status: 'rsvp_no' }),
@@ -99,9 +99,7 @@ describe('Fase 2 — MockApiClient (formularios dinámicos, aprobación y RSVP)'
 
 describe('Fase 2 — HttpApiClient contratos de red', () => {
   it('envía rutas, métodos y cuerpo esperados (token RSVP solo en body)', async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, 'fetch')
-      .mockImplementation(async () => jsonResponse({}))
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => jsonResponse({}))
     const client = new HttpApiClient()
 
     await client.getRegistrationFormSchema('evt-1', 'speaker')

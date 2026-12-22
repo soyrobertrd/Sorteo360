@@ -388,9 +388,7 @@ export function PublicFormStandalonePage() {
 
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-bold text-slate-400 block">
-                    Código de Acceso
-                  </span>
+                  <span className="text-xs font-bold text-slate-400 block">Código de Acceso</span>
                   <span className="font-mono text-xs font-bold text-blue-700">{ticketId}</span>
                 </div>
                 <QrCode className="w-10 h-10 text-slate-800" />

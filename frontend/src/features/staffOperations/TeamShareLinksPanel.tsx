@@ -1,14 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Ban,
-  Check,
-  Copy,
-  Link2,
-  Plus,
-  ShieldAlert,
-  X,
-} from 'lucide-react'
+import { Ban, Check, Copy, Link2, Plus, ShieldAlert, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '../../api'
 import type {
@@ -53,9 +45,7 @@ export function TeamShareLinksPanel({
   const [formError, setFormError] = useState<string | null>(null)
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null)
 
-  const [createdResult, setCreatedResult] = useState<CreateTeamShareLinkResponse | null>(
-    null,
-  )
+  const [createdResult, setCreatedResult] = useState<CreateTeamShareLinkResponse | null>(null)
   const [copiedField, setCopiedField] = useState<'token' | 'url' | null>(null)
 
   const linksQuery = useQuery({
@@ -65,8 +55,7 @@ export function TeamShareLinksPanel({
   })
 
   const createMutation = useMutation({
-    mutationFn: (body: CreateTeamShareLinkRequest) =>
-      api.createTeamShareLink(eventId, body),
+    mutationFn: (body: CreateTeamShareLinkRequest) => api.createTeamShareLink(eventId, body),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey })
       setCreatedResult(result)
@@ -197,10 +186,7 @@ export function TeamShareLinksPanel({
                 <button
                   type="button"
                   onClick={() =>
-                    void handleCopy(
-                      buildAbsoluteShareUrl(createdResult.sharePath),
-                      'url',
-                    )
+                    void handleCopy(buildAbsoluteShareUrl(createdResult.sharePath), 'url')
                   }
                   className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
                 >
@@ -223,9 +209,7 @@ export function TeamShareLinksPanel({
           className="mb-5 grid grid-cols-1 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2"
         >
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Etiqueta *
-            </label>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Etiqueta *</label>
             <input
               type="text"
               value={label}
@@ -235,9 +219,7 @@ export function TeamShareLinksPanel({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Alcance *
-            </label>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Alcance *</label>
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value as TeamShareLinkScope)}
@@ -249,14 +231,10 @@ export function TeamShareLinksPanel({
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-slate-500">
-              {getScopeMeta(scope).description}
-            </p>
+            <p className="mt-1 text-xs text-slate-500">{getScopeMeta(scope).description}</p>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-700">
-              Vencimiento
-            </label>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Vencimiento</label>
             <input
               type="datetime-local"
               value={expiresAt}
@@ -344,9 +322,7 @@ export function TeamShareLinksPanel({
                   <h3 className="text-sm font-semibold text-slate-900">{link.label}</h3>
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                      active
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-slate-100 text-slate-600'
+                      active ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
                     }`}
                   >
                     {statusLabel}

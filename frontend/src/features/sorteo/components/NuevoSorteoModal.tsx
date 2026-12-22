@@ -280,41 +280,39 @@ export function NuevoSorteoModal({
             Tipo de sorteo
           </legend>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {TIPOS_DE_SORTEO
-              .toSorted((a, b) => {
-                const ia = sugeridos.indexOf(a.kind)
-                const ib = sugeridos.indexOf(b.kind)
-                return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
-              })
-              .map((t) => (
-                <label
-                  key={t.kind}
-                  className={`flex cursor-pointer gap-2.5 rounded-lg border p-2.5 text-sm transition-colors ${
-                    kind === t.kind
-                      ? 'border-brand bg-brand/5'
-                      : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="tipo-sorteo"
-                    checked={kind === t.kind}
-                    onChange={() => setKind(t.kind)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    <span className="block font-semibold text-slate-900 dark:text-white">
-                      {t.nombre}
-                      {sugeridos[0] === t.kind && (
-                        <span className="ml-1.5 text-xs font-normal text-slate-500">sugerido</span>
-                      )}
-                    </span>
-                    <span className="block text-xs text-slate-600 dark:text-slate-300">
-                      {t.descripcion}
-                    </span>
+            {TIPOS_DE_SORTEO.toSorted((a, b) => {
+              const ia = sugeridos.indexOf(a.kind)
+              const ib = sugeridos.indexOf(b.kind)
+              return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
+            }).map((t) => (
+              <label
+                key={t.kind}
+                className={`flex cursor-pointer gap-2.5 rounded-lg border p-2.5 text-sm transition-colors ${
+                  kind === t.kind
+                    ? 'border-brand bg-brand/5'
+                    : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="tipo-sorteo"
+                  checked={kind === t.kind}
+                  onChange={() => setKind(t.kind)}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="block font-semibold text-slate-900 dark:text-white">
+                    {t.nombre}
+                    {sugeridos[0] === t.kind && (
+                      <span className="ml-1.5 text-xs font-normal text-slate-500">sugerido</span>
+                    )}
                   </span>
-                </label>
-              ))}
+                  <span className="block text-xs text-slate-600 dark:text-slate-300">
+                    {t.descripcion}
+                  </span>
+                </span>
+              </label>
+            ))}
             {conEventos && (
               <Link
                 to={padreId ? `/eventos/${padreId}/ruleta` : '/sorteo/modulos/ruleta-stand'}

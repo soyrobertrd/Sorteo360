@@ -240,7 +240,9 @@ function SorteoEjecucionClasica() {
   const grupos = sorteo ? gruposDePremios(sorteo) : []
   const premiosPorSortear = (g: GrupoPremios) =>
     pendientes(g).filter((p) => !skippedPrizeIds.includes(p.id))
-  const grupoPedido = grupos.find((g) => g.clave === grupoElegido && premiosPorSortear(g).length > 0)
+  const grupoPedido = grupos.find(
+    (g) => g.clave === grupoElegido && premiosPorSortear(g).length > 0,
+  )
   const premioActivo =
     turn?.prize ??
     prizeInPlay ??
@@ -395,7 +397,8 @@ function SorteoEjecucionClasica() {
             etiqueta: `${etiquetaDeRonda(g.ronda, g.rondaNombre)} · ${g.nombre}`,
             quedan: premiosPorSortear(g).length,
           })),
-          grupoActual: grupos.find((g) => g.premios.some((p) => p.id === premioActivo?.id))?.clave ?? null,
+          grupoActual:
+            grupos.find((g) => g.premios.some((p) => p.id === premioActivo?.id))?.clave ?? null,
           enLote: puedeGirar ? 1 : 0,
           puedeSortear: puedeGirar,
           motivo: !inProgress

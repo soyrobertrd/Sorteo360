@@ -4,14 +4,37 @@ import { currentMockIdentity } from '@/auth/mockIdentity'
 import { ApiError } from '../client'
 import { FORBIDDEN_MESSAGE } from '@/lib/labels'
 import { type MockDoorEntry, type MockRaffle } from './seed'
-import { RaffleDisplayFields, type BulkExcludeAttendeesRequest, type BulkExcludeAttendeesResponse, type PagedResponse as RafflePage, type PagingParams, type PrizeDrawSummary, type PrizeResponse, type PrizeState, type RaffleAttendeeResponse, type RaffleAttendeesResponse, type RaffleParticipantItem, type RaffleResponse, type RaffleRoundRequest, type ReissueRaffleRequest, type SetAttendeeOverrideRequest, type SetCertificateSignersRequest, type UpdateRaffleRequest } from '../types'
+import {
+  RaffleDisplayFields,
+  type BulkExcludeAttendeesRequest,
+  type BulkExcludeAttendeesResponse,
+  type PagedResponse as RafflePage,
+  type PagingParams,
+  type PrizeDrawSummary,
+  type PrizeResponse,
+  type PrizeState,
+  type RaffleAttendeeResponse,
+  type RaffleAttendeesResponse,
+  type RaffleParticipantItem,
+  type RaffleResponse,
+  type RaffleRoundRequest,
+  type ReissueRaffleRequest,
+  type SetAttendeeOverrideRequest,
+  type SetCertificateSignersRequest,
+  type UpdateRaffleRequest,
+} from '../types'
 import { correoDeClave } from '@/lib/personIdentity'
-import { CERTIFICATE_SIGNER_MAX_LENGTH, REISSUE_FIELDS, classifyDoorEntry, mockAttendeeId, rechazo, rechazoDeCampo } from './mockShared'
+import {
+  CERTIFICATE_SIGNER_MAX_LENGTH,
+  REISSUE_FIELDS,
+  classifyDoorEntry,
+  mockAttendeeId,
+  rechazo,
+  rechazoDeCampo,
+} from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const sorteoConfigMock = {
-
-
   // ---------- Sorteos ----------
   // De forma, a propósito (Decisión 3): semillas, las transiciones del camino feliz y los
   // códigos sobre los que la pantalla ramifica. No hay calificación de asistentes: un borrador
@@ -22,7 +45,6 @@ export const sorteoConfigMock = {
     if (!currentMockIdentity().roles.includes(role)) throw new ApiError(FORBIDDEN_MESSAGE, 403)
   },
 
-
   /**
    * El sorteo del evento si lo tiene. La lista de participantes es del evento: uno sin sorteo propio
    * (un seminario) también la carga, como en el servicio.
@@ -32,13 +54,11 @@ export const sorteoConfigMock = {
     return this.raffles.find((r) => r.eventId === eventId)
   },
 
-
   findRaffle(this: MockApiClient, eventId: string): MockRaffle {
     const raffle = this.raffles.find((r) => r.eventId === eventId)
     if (!raffle) throw rechazo('RAFFLE_NOT_FOUND', 404)
     return raffle
   },
-
 
   /** Armar un sorteo: no uno completado, ni el de un evento cerrado o cancelado. */
   findRaffleForSetup(this: MockApiClient, eventId: string): MockRaffle {
@@ -49,7 +69,6 @@ export const sorteoConfigMock = {
     return raffle
   },
 
-
   assertRaffleEventEditable(this: MockApiClient, eventId: string): void {
     const evento = this.findEvento(eventId)
     if (evento.status === 'closed' || evento.status === 'cancelled') {
@@ -57,13 +76,11 @@ export const sorteoConfigMock = {
     }
   },
 
-
   findPrize(this: MockApiClient, raffle: MockRaffle, prizeId: string): PrizeResponse {
     const prize = raffle.rounds.flatMap((r) => r.prizes).find((p) => p.id === prizeId)
     if (!prize) throw rechazo('PRIZE_NOT_FOUND', 404)
     return prize
   },
-
 
   findRound(this: MockApiClient, raffle: MockRaffle, roundId: string) {
     const round = raffle.rounds.find((r) => r.id === roundId)
@@ -71,13 +88,11 @@ export const sorteoConfigMock = {
     return round
   },
 
-
   prizeStateOf(this: MockApiClient, draws: PrizeDrawSummary[]): PrizeState {
     const live = draws.find((d) => d.void === null)
     if (!live) return 'undrawn'
     return live.handovers.some((h) => h.reversedAt === null) ? 'redeemed' : 'drawn'
   },
-
 
   page<T>(this: MockApiClient, items: T[], params: PagingParams): RafflePage<T> {
     const page = params.page ?? 1
@@ -89,7 +104,6 @@ export const sorteoConfigMock = {
       pageSize,
     }
   },
-
 
   async getRaffle(this: MockApiClient, eventId: string): Promise<RaffleResponse> {
     await this.delay()
@@ -109,7 +123,6 @@ export const sorteoConfigMock = {
       warnings: hasPrizes ? [] : ['no_prizes' as const],
     }
   },
-
 
   async createRaffle(this: MockApiClient, eventId: string): Promise<string> {
     await this.delay()
@@ -158,8 +171,11 @@ export const sorteoConfigMock = {
     return id
   },
 
-
-  async updateRaffle(this: MockApiClient, eventId: string, body: UpdateRaffleRequest): Promise<void> {
+  async updateRaffle(
+    this: MockApiClient,
+    eventId: string,
+    body: UpdateRaffleRequest,
+  ): Promise<void> {
     await this.delay()
     const raffle = this.findRaffleForSetup(eventId)
     if (body.animationSeconds < 5 || body.animationSeconds > 30) {
@@ -229,7 +245,6 @@ export const sorteoConfigMock = {
     this.persistState()
   },
 
-
   /** Como ResolveLinkAsync del servicio: sin cadenas, ni el propio evento, ni un ancla que se vincula. */
   resolveLink(this: MockApiClient, raffle: MockRaffle, target: string | null): string | null {
     if (target === null || target === (raffle.linkedEventId ?? null)) return target
@@ -247,7 +262,6 @@ export const sorteoConfigMock = {
       throw rechazo('RAFFLE_LINK_INVALID')
     return grupo
   },
-
 
   /** Las claves de persona con un premio vivo en los sorteos vinculados a `raffle`. */
   linkedWinnerKeys(this: MockApiClient, raffle: MockRaffle): Set<string> {
@@ -282,7 +296,6 @@ export const sorteoConfigMock = {
     return keys
   },
 
-
   async deleteRaffle(this: MockApiClient, eventId: string): Promise<void> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
@@ -293,7 +306,6 @@ export const sorteoConfigMock = {
     this.raffles = this.raffles.filter((r) => r !== raffle)
     this.persistState()
   },
-
 
   allDoorEntriesOf(this: MockApiClient, eventId: string): MockDoorEntry[] {
     const byEmail = new Map<string, MockDoorEntry>()
@@ -347,7 +359,6 @@ export const sorteoConfigMock = {
     return [...byEmail.values()]
   },
 
-
   /** La puerta del evento con sus ajustes a mano aplicados. */
   doorListOf(this: MockApiClient, eventId: string): RaffleAttendeeResponse[] {
     const overrides = this.raffleOverrides[eventId] ?? []
@@ -359,7 +370,6 @@ export const sorteoConfigMock = {
     )
   },
 
-
   /** Iniciar, reabrir y los ajustes a mano: el evento tiene que admitir cambios. */
   findRaffleForLifecycle(this: MockApiClient, eventId: string, role: FunctionRole): MockRaffle {
     this.assertRaffleRole(role)
@@ -367,7 +377,6 @@ export const sorteoConfigMock = {
     this.assertRaffleEventEditable(eventId)
     return raffle
   },
-
 
   async startRaffle(this: MockApiClient, eventId: string): Promise<RaffleResponse> {
     await this.delay()
@@ -386,8 +395,11 @@ export const sorteoConfigMock = {
     return this.getRaffle(eventId)
   },
 
-
-  async reinstateRaffleAttendee(this: MockApiClient, eventId: string, attendeeId: string): Promise<RaffleResponse> {
+  async reinstateRaffleAttendee(
+    this: MockApiClient,
+    eventId: string,
+    attendeeId: string,
+  ): Promise<RaffleResponse> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     const raffle = this.findRaffle(eventId)
@@ -402,7 +414,6 @@ export const sorteoConfigMock = {
     this.persistState()
     return this.getRaffle(eventId)
   },
-
 
   async reopenRaffle(this: MockApiClient, eventId: string): Promise<RaffleResponse> {
     await this.delay()
@@ -422,8 +433,11 @@ export const sorteoConfigMock = {
     return this.getRaffle(eventId)
   },
 
-
-  async resetRaffle(this: MockApiClient, eventId: string, keepExclusions = false): Promise<RaffleResponse> {
+  async resetRaffle(
+    this: MockApiClient,
+    eventId: string,
+    keepExclusions = false,
+  ): Promise<RaffleResponse> {
     await this.delay()
     const raffle = this.findRaffleForLifecycle(eventId, ROLES.rafflesDraw)
     if (raffle.state === 'completed') throw rechazo('RAFFLE_COMPLETED')
@@ -460,7 +474,6 @@ export const sorteoConfigMock = {
     return this.getRaffle(eventId)
   },
 
-
   /** Como el servicio, ignora el estado del evento: un sorteo que arrancó siempre puede cerrarse. */
   async completeRaffle(this: MockApiClient, eventId: string): Promise<RaffleResponse> {
     await this.delay()
@@ -496,9 +509,12 @@ export const sorteoConfigMock = {
     return this.getRaffle(eventId)
   },
 
-
   /** Las seis autoridades, recortadas, y una versión más; nunca reenvía un correo. */
-  async reissueRaffle(this: MockApiClient, eventId: string, body: ReissueRaffleRequest): Promise<RaffleResponse> {
+  async reissueRaffle(
+    this: MockApiClient,
+    eventId: string,
+    body: ReissueRaffleRequest,
+  ): Promise<RaffleResponse> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesDraw)
     const errors: Record<string, string[]> = {}
@@ -519,13 +535,13 @@ export const sorteoConfigMock = {
     return this.getRaffle(eventId)
   },
 
-
   /**
    * Los firmantes del certificado, recortados y en orden. Vale en cualquier estado del sorteo, pero
    * no con el evento cerrado o cancelado; los rechazos de campo llevan las claves del servicio.
    */
   /** Como el servicio: solo en borrador y con valores conocidos; devuelve el sorteo. */
-  async setRaffleDisplayFields(this: MockApiClient, 
+  async setRaffleDisplayFields(
+    this: MockApiClient,
     eventId: string,
     body: RaffleDisplayFields,
   ): Promise<RaffleResponse> {
@@ -542,8 +558,11 @@ export const sorteoConfigMock = {
     return this.getRaffle(eventId)
   },
 
-
-  async setCertificateSigners(this: MockApiClient, eventId: string, body: SetCertificateSignersRequest): Promise<void> {
+  async setCertificateSigners(
+    this: MockApiClient,
+    eventId: string,
+    body: SetCertificateSignersRequest,
+  ): Promise<void> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     const errors: Record<string, string[]> = {}
@@ -574,7 +593,6 @@ export const sorteoConfigMock = {
     this.persistState()
   },
 
-
   /** Una versión más del acta; las anteriores quedan. */
   writeNotarialRecord(this: MockApiClient, raffle: MockRaffle, now: string, sub: string): void {
     raffle.notarialRecords.unshift({
@@ -584,7 +602,6 @@ export const sorteoConfigMock = {
       generatedById: sub,
     })
   },
-
 
   async getRaffleAttendees(this: MockApiClient, eventId: string): Promise<RaffleAttendeesResponse> {
     await this.delay()
@@ -610,8 +627,11 @@ export const sorteoConfigMock = {
     })
   },
 
-
-  async setAttendeeOverride(this: MockApiClient, eventId: string, body: SetAttendeeOverrideRequest): Promise<void> {
+  async setAttendeeOverride(
+    this: MockApiClient,
+    eventId: string,
+    body: SetAttendeeOverrideRequest,
+  ): Promise<void> {
     await this.delay()
     const clave = body.identityKey.trim().toLowerCase()
     if ((body.note?.length ?? 0) > 1000) {
@@ -645,13 +665,13 @@ export const sorteoConfigMock = {
     this.persistState()
   },
 
-
   /**
    * Como `BulkExcludeAsync` del servicio: una sola fuente, solo en borrador, y a cada persona se la
    * reconoce por su correo o, si no, por su ID. Quien no está en el padrón o en la puerta se
    * informa; nada se escribe a medias.
    */
-  async bulkExcludeAttendees(this: MockApiClient, 
+  async bulkExcludeAttendees(
+    this: MockApiClient,
     eventId: string,
     body: BulkExcludeAttendeesRequest,
   ): Promise<BulkExcludeAttendeesResponse> {
@@ -762,8 +782,11 @@ export const sorteoConfigMock = {
     }
   },
 
-
-  async removeAttendeeOverride(this: MockApiClient, eventId: string, identityKey: string): Promise<void> {
+  async removeAttendeeOverride(
+    this: MockApiClient,
+    eventId: string,
+    identityKey: string,
+  ): Promise<void> {
     await this.delay()
     const raffle = this.findRaffleForLifecycle(eventId, ROLES.rafflesWrite)
     if (raffle.state !== 'draft') throw rechazo('RAFFLE_NOT_DRAFT')
@@ -781,8 +804,11 @@ export const sorteoConfigMock = {
     this.persistState()
   },
 
-
-  async createRaffleRound(this: MockApiClient, eventId: string, body: RaffleRoundRequest): Promise<string> {
+  async createRaffleRound(
+    this: MockApiClient,
+    eventId: string,
+    body: RaffleRoundRequest,
+  ): Promise<string> {
     await this.delay()
     const raffle = this.findRaffleForSetup(eventId)
     if (!body.name.trim()) throw rechazoDeCampo('Name', 'El nombre de la ronda es obligatorio.')

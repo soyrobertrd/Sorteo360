@@ -106,10 +106,7 @@ export function FileDropzone({
         />
       </div>
       {rejected && (
-        <p
-          role="alert"
-          className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400"
-        >
+        <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
           {rejected}
         </p>
       )}

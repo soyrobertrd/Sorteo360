@@ -420,9 +420,7 @@ function Destinatarios({
                       {PARTICIPANT_ORIGIN_LABEL[p.origin] ?? p.origin}
                     </span>
                     {p.origin === 'referred' && p.referredBy?.name && (
-                      <span className="block text-xs text-slate-400">
-                        por {p.referredBy.name}
-                      </span>
+                      <span className="block text-xs text-slate-400">por {p.referredBy.name}</span>
                     )}
                   </td>
                   <td data-label="Envío" className="px-3 py-2.5">

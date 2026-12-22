@@ -1,5 +1,29 @@
 // Mock: cuentas. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { AccountUser, AccountUserRole, AccountUsersResponse, ActivateAccountRequest, ActivateAccountResponse, ApiKey, CreateAccountUserRequest, CreateApiKeyRequest, CreatePlatformAccountRequest, CreatedApiKey, CreatedPlatformAccount, DemoRequest, DemoRequestInput, DemoRequestStatus, PlatformAccount, QuickRaffleInput, QuickRaffleResult, QuickRaffleStatus, QuickSplitInput, QuickSplitView, SignupRequest, SignupResponse, type FeatureSwitchResponse } from '../types'
+import {
+  AccountUser,
+  AccountUserRole,
+  AccountUsersResponse,
+  ActivateAccountRequest,
+  ActivateAccountResponse,
+  ApiKey,
+  CreateAccountUserRequest,
+  CreateApiKeyRequest,
+  CreatePlatformAccountRequest,
+  CreatedApiKey,
+  CreatedPlatformAccount,
+  DemoRequest,
+  DemoRequestInput,
+  DemoRequestStatus,
+  PlatformAccount,
+  QuickRaffleInput,
+  QuickRaffleResult,
+  QuickRaffleStatus,
+  QuickSplitInput,
+  QuickSplitView,
+  SignupRequest,
+  SignupResponse,
+  type FeatureSwitchResponse,
+} from '../types'
 import { ApiError } from '../client'
 import { FORBIDDEN_MESSAGE, apiErrorCodeLabel } from '@/lib/labels'
 import { getPlanDefinition } from '@/features/cuenta/planes'
@@ -11,8 +35,6 @@ import { rechazo, rechazoDeCampo } from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const cuentasMock = {
-
-
   // ---------- Interruptores de funciones (crm-service) ----------
 
   /** La lectura anónima del portal público: las mismas filas, sin pedir rol. */
@@ -20,7 +42,6 @@ export const cuentasMock = {
     await this.delay()
     return this.featureSwitches.map((row) => ({ ...row }))
   },
-
 
   // ---------- Cuentas (§9.3) ----------
 
@@ -48,7 +69,6 @@ export const cuentasMock = {
     return { demoActivationPath: `/activar/${token}` }
   },
 
-
   async resendActivation(this: MockApiClient, email: string): Promise<SignupResponse> {
     await this.delay()
     const entry = Object.entries(this.pendingSignups).find(
@@ -59,11 +79,10 @@ export const cuentasMock = {
     return this.signup(pending)
   },
 
-
-  async activateAccount(this: MockApiClient, {
-    token,
-    password,
-  }: ActivateAccountRequest): Promise<ActivateAccountResponse> {
+  async activateAccount(
+    this: MockApiClient,
+    { token, password }: ActivateAccountRequest,
+  ): Promise<ActivateAccountResponse> {
     await this.delay()
     const pending = this.pendingSignups[token]
     if (!pending || pending.expiresAt < Date.now()) {
@@ -98,13 +117,11 @@ export const cuentasMock = {
     }
   },
 
-
   async listApiKeys(this: MockApiClient): Promise<ApiKey[]> {
     await this.delay()
     this.assertUsersManage()
     return structuredClone(this.apiKeys)
   },
-
 
   async createApiKey(this: MockApiClient, body: CreateApiKeyRequest): Promise<CreatedApiKey> {
     await this.delay()
@@ -131,7 +148,6 @@ export const cuentasMock = {
     }
   },
 
-
   async revokeApiKey(this: MockApiClient, id: string): Promise<void> {
     await this.delay()
     this.assertUsersManage()
@@ -140,13 +156,11 @@ export const cuentasMock = {
     apiKey.revokedAt ??= new Date().toISOString()
   },
 
-
   assertUsersManage(this: MockApiClient): void {
     if (!currentMockIdentity().roles.includes(ROLES.usersManage)) {
       throw new ApiError(FORBIDDEN_MESSAGE, 403)
     }
   },
-
 
   /** Como `AccountUserRoles.AssignableBy` del servicio. */
   assignableRoles(this: MockApiClient): AccountUserRole[] {
@@ -158,13 +172,11 @@ export const cuentasMock = {
     return out
   },
 
-
   async listAccountUsers(this: MockApiClient): Promise<AccountUsersResponse> {
     await this.delay()
     this.assertUsersManage()
     return structuredClone({ users: this.accountUsers, assignableRoles: this.assignableRoles() })
   },
-
 
   async createAccountUser(this: MockApiClient, body: CreateAccountUserRequest): Promise<void> {
     await this.delay()
@@ -192,15 +204,17 @@ export const cuentasMock = {
     })
   },
 
-
   findAccountUser(this: MockApiClient, userId: string): AccountUser {
     const user = this.accountUsers.find((u) => u.id === userId)
     if (!user) throw rechazo('USER_NOT_FOUND', 404)
     return user
   },
 
-
-  async setAccountUserEnabled(this: MockApiClient, userId: string, enabled: boolean): Promise<void> {
+  async setAccountUserEnabled(
+    this: MockApiClient,
+    userId: string,
+    enabled: boolean,
+  ): Promise<void> {
     await this.delay()
     this.assertUsersManage()
     const user = this.findAccountUser(userId)
@@ -208,8 +222,11 @@ export const cuentasMock = {
     user.enabled = enabled
   },
 
-
-  async resetAccountUserPassword(this: MockApiClient, userId: string, temporaryPassword: string): Promise<void> {
+  async resetAccountUserPassword(
+    this: MockApiClient,
+    userId: string,
+    temporaryPassword: string,
+  ): Promise<void> {
     await this.delay()
     this.assertUsersManage()
     this.findAccountUser(userId)
@@ -221,7 +238,6 @@ export const cuentasMock = {
     }
   },
 
-
   currentAccountRecord(this: MockApiClient): PlatformAccount {
     const active = leerCuentaActiva()
     if (active) {
@@ -231,13 +247,11 @@ export const cuentasMock = {
     return this.platformAccounts[0]
   },
 
-
   assertPlatformAdmin(this: MockApiClient): void {
     if (!currentMockIdentity().roles.includes(ROLES.platformAdmin)) {
       throw new ApiError(FORBIDDEN_MESSAGE, 403)
     }
   },
-
 
   async quickRaffleStatus(this: MockApiClient): Promise<QuickRaffleStatus> {
     await this.delay()
@@ -246,7 +260,6 @@ export const cuentasMock = {
       ? { available: false, nextAvailableAt: new Date(next).toISOString() }
       : { available: true, nextAvailableAt: null }
   },
-
 
   /** Como `QuickRaffleService`: mismos topes, la trampa no gasta cupo, y el cupo se gasta al sortear. */
   async drawQuickRaffle(this: MockApiClient, body: QuickRaffleInput): Promise<QuickRaffleResult> {
@@ -279,7 +292,6 @@ export const cuentasMock = {
     }
   },
 
-
   async drawQuickSplit(this: MockApiClient, body: QuickSplitInput): Promise<QuickSplitView> {
     await this.delay()
     const r = sortearReparto(body)
@@ -287,14 +299,12 @@ export const cuentasMock = {
     return r
   },
 
-
   async getQuickSplit(this: MockApiClient, id: string): Promise<QuickSplitView> {
     await this.delay()
     const r = leerReparto(id)
     if (!r) throw rechazo('QUICK_SPLIT_NOT_FOUND', 404)
     return r
   },
-
 
   /** Como `DemoRequestService`: la trampa llena contesta bien y no guarda; nombre, empresa y correo. */
   async createDemoRequest(this: MockApiClient, body: DemoRequestInput): Promise<void> {
@@ -321,15 +331,17 @@ export const cuentasMock = {
     this.persistState()
   },
 
-
   async listDemoRequests(this: MockApiClient): Promise<DemoRequest[]> {
     await this.delay()
     this.assertPlatformAdmin()
     return structuredClone(this.solicitudesDemo)
   },
 
-
-  async setDemoRequestStatus(this: MockApiClient, id: string, status: DemoRequestStatus): Promise<DemoRequest> {
+  async setDemoRequestStatus(
+    this: MockApiClient,
+    id: string,
+    status: DemoRequestStatus,
+  ): Promise<DemoRequest> {
     await this.delay()
     this.assertPlatformAdmin()
     const d = this.solicitudesDemo.find((x) => x.id === id)
@@ -339,16 +351,17 @@ export const cuentasMock = {
     return structuredClone(d)
   },
 
-
   async listPlatformAccounts(this: MockApiClient): Promise<PlatformAccount[]> {
     await this.delay()
     this.assertPlatformAdmin()
     return structuredClone(this.platformAccounts.toSorted((a, b) => a.name.localeCompare(b.name)))
   },
 
-
   /** Como `PlatformAccountService.CreateAsync`: valida, rechaza el correo repetido y da una temporal. */
-  async createPlatformAccount(this: MockApiClient, body: CreatePlatformAccountRequest): Promise<CreatedPlatformAccount> {
+  async createPlatformAccount(
+    this: MockApiClient,
+    body: CreatePlatformAccountRequest,
+  ): Promise<CreatedPlatformAccount> {
     await this.delay()
     this.assertPlatformAdmin()
     const companyName = body.companyName.trim()
@@ -373,7 +386,6 @@ export const cuentasMock = {
     return structuredClone({ account, adminEmail, temporaryPassword: 'Kfqm-x7Rp-4tw9' })
   },
 
-
   // shortcut: el canal en vivo del mock es un BroadcastChannel: une pestañas de este navegador, no
   // teléfonos (en modo http lo hace el servicio).
   canalRemoto(this: MockApiClient, eventId: string): BroadcastChannel | null {
@@ -382,8 +394,11 @@ export const cuentasMock = {
       : new BroadcastChannel(`sorteo360.remoto.${eventId}`)
   },
 
-
-  async publishScreenState(this: MockApiClient, eventId: string, state: Record<string, unknown>): Promise<void> {
+  async publishScreenState(
+    this: MockApiClient,
+    eventId: string,
+    state: Record<string, unknown>,
+  ): Promise<void> {
     this.assertRaffleRole(ROLES.rafflesDraw)
     // El último estado queda en el navegador: una pestaña que se abre después lo lee de ahí.
     try {
@@ -396,16 +411,19 @@ export const cuentasMock = {
     canal?.close()
   },
 
-
-  async sendScreenCommand(this: MockApiClient, eventId: string, command: Record<string, unknown>): Promise<void> {
+  async sendScreenCommand(
+    this: MockApiClient,
+    eventId: string,
+    command: Record<string, unknown>,
+  ): Promise<void> {
     this.assertRaffleRole(ROLES.rafflesDraw)
     const canal = this.canalRemoto(eventId)
     canal?.postMessage({ type: 'command', data: command })
     canal?.close()
   },
 
-
-  openScreenStream(this: MockApiClient, 
+  openScreenStream(
+    this: MockApiClient,
     eventId: string,
     onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
   ): () => void {

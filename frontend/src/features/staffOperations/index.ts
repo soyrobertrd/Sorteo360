@@ -1,8 +1,5 @@
 export { StaffShiftsPanel, type StaffShiftsPanelProps } from './StaffShiftsPanel'
-export {
-  TeamShareLinksPanel,
-  type TeamShareLinksPanelProps,
-} from './TeamShareLinksPanel'
+export { TeamShareLinksPanel, type TeamShareLinksPanelProps } from './TeamShareLinksPanel'
 export {
   TEAM_SHARE_SCOPES,
   buildAbsoluteShareUrl,

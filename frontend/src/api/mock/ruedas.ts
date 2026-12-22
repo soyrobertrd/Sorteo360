@@ -1,13 +1,19 @@
 // Mock: ruedas. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
 import { PrizeWheelMockStore } from './prizeWheelMock'
 import { ApiError } from '../client'
-import { type PrizeWheel, type PrizeWheelIdentifiedPerson, type PrizeWheelPublicInfo, type PrizeWheelSpin, type RegisterPrizeWheelPlayerRequest, type RegisterPrizeWheelPlayerResponse, type SavePrizeWheelRequest } from '../types'
+import {
+  type PrizeWheel,
+  type PrizeWheelIdentifiedPerson,
+  type PrizeWheelPublicInfo,
+  type PrizeWheelSpin,
+  type RegisterPrizeWheelPlayerRequest,
+  type RegisterPrizeWheelPlayerResponse,
+  type SavePrizeWheelRequest,
+} from '../types'
 import { currentMockIdentity } from '@/auth/mockIdentity'
 import type { MockApiClient } from './mockClient'
 
 export const ruedasMock = {
-
-
   prizeWheels(this: MockApiClient): PrizeWheelMockStore {
     if (!this._prizeWheels) {
       const defaultEventId = this.eventos[0]?.id ?? 'evt-demo-1'
@@ -16,7 +22,6 @@ export const ruedasMock = {
     }
     return this._prizeWheels
   },
-
 
   ensurePrizeWheelAvailable(this: MockApiClient): void {
     const enabled = this.featureSwitches.some((r) => r.key === 'sorteo.prize-wheel' && r.enabled)
@@ -39,53 +44,53 @@ export const ruedasMock = {
     }
   },
 
-
   wheelChannel(this: MockApiClient, wheelId: string): BroadcastChannel | null {
     return typeof BroadcastChannel === 'undefined'
       ? null
       : new BroadcastChannel(`sorteo360.ruleta.${wheelId}`)
   },
 
-
   async listEventPrizeWheels(this: MockApiClient, eventId: string): Promise<PrizeWheel[]> {
     return this.prizeWheels().listByEvent(eventId)
   },
 
-
-  async createPrizeWheel(this: MockApiClient, eventId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel> {
+  async createPrizeWheel(
+    this: MockApiClient,
+    eventId: string,
+    body: SavePrizeWheelRequest,
+  ): Promise<PrizeWheel> {
     this.ensurePrizeWheelAvailable()
     return this.prizeWheels().create(eventId, this.currentAccountRecord().id, body)
   },
-
 
   async getPrizeWheel(this: MockApiClient, wheelId: string): Promise<PrizeWheel> {
     return this.prizeWheels().getById(wheelId)
   },
 
-
-  async updatePrizeWheel(this: MockApiClient, wheelId: string, body: SavePrizeWheelRequest): Promise<PrizeWheel> {
+  async updatePrizeWheel(
+    this: MockApiClient,
+    wheelId: string,
+    body: SavePrizeWheelRequest,
+  ): Promise<PrizeWheel> {
     this.ensurePrizeWheelAvailable()
     return this.prizeWheels().update(wheelId, body)
   },
-
 
   async openPrizeWheel(this: MockApiClient, wheelId: string): Promise<PrizeWheel> {
     this.ensurePrizeWheelAvailable()
     return this.prizeWheels().setOpen(wheelId, true)
   },
 
-
   async closePrizeWheel(this: MockApiClient, wheelId: string): Promise<PrizeWheel> {
     return this.prizeWheels().setOpen(wheelId, false)
   },
-
 
   async deletePrizeWheel(this: MockApiClient, wheelId: string): Promise<void> {
     this.prizeWheels().delete(wheelId)
   },
 
-
-  async identifyPrizeWheelPerson(this: MockApiClient, 
+  async identifyPrizeWheelPerson(
+    this: MockApiClient,
     wheelId: string,
     identifier: string,
   ): Promise<PrizeWheelIdentifiedPerson> {
@@ -94,8 +99,8 @@ export const ruedasMock = {
     return this.prizeWheels().identify(wheelId, identifier, participants)
   },
 
-
-  async spinPrizeWheel(this: MockApiClient, 
+  async spinPrizeWheel(
+    this: MockApiClient,
     wheelId: string,
     requestId: string,
     identifier?: string | null,
@@ -106,31 +111,34 @@ export const ruedasMock = {
     return this.prizeWheels().spin(wheelId, requestId, identifier, participants)
   },
 
-
   async listPrizeWheelSpins(this: MockApiClient, wheelId: string): Promise<PrizeWheelSpin[]> {
     return this.prizeWheels().listSpins(wheelId)
   },
 
-
-  async deliverPrizeWheelSpin(this: MockApiClient, wheelId: string, spinId: string): Promise<PrizeWheelSpin> {
+  async deliverPrizeWheelSpin(
+    this: MockApiClient,
+    wheelId: string,
+    spinId: string,
+  ): Promise<PrizeWheelSpin> {
     return this.prizeWheels().deliver(wheelId, spinId, currentMockIdentity().sub)
   },
-
 
   async exportPrizeWheelSpinsCsv(this: MockApiClient, wheelId: string): Promise<string> {
     return this.prizeWheels().exportCsv(wheelId)
   },
 
-
-  async getPrizeWheelPublicInfo(this: MockApiClient, wheelId: string): Promise<PrizeWheelPublicInfo> {
+  async getPrizeWheelPublicInfo(
+    this: MockApiClient,
+    wheelId: string,
+  ): Promise<PrizeWheelPublicInfo> {
     this.ensurePrizeWheelAvailable()
     const wheel = this.prizeWheels().getById(wheelId)
     const ev = this.eventos.find((e) => e.id === wheel.eventId)
     return this.prizeWheels().getPublicInfo(wheelId, ev?.name ?? 'Evento')
   },
 
-
-  async registerPrizeWheelPublicPlayer(this: MockApiClient, 
+  async registerPrizeWheelPublicPlayer(
+    this: MockApiClient,
     wheelId: string,
     body: RegisterPrizeWheelPlayerRequest,
   ): Promise<RegisterPrizeWheelPlayerResponse> {
@@ -138,8 +146,8 @@ export const ruedasMock = {
     return this.prizeWheels().registerPublicPlayer(wheelId, body)
   },
 
-
-  async publishPrizeWheelScreenState(this: MockApiClient, 
+  async publishPrizeWheelScreenState(
+    this: MockApiClient,
     wheelId: string,
     state: Record<string, unknown>,
   ): Promise<void> {
@@ -148,8 +156,8 @@ export const ruedasMock = {
     ch?.close()
   },
 
-
-  async sendPrizeWheelScreenCommand(this: MockApiClient, 
+  async sendPrizeWheelScreenCommand(
+    this: MockApiClient,
     wheelId: string,
     command: Record<string, unknown>,
   ): Promise<void> {
@@ -161,8 +169,8 @@ export const ruedasMock = {
     ch.close()
   },
 
-
-  openPrizeWheelScreenStream(this: MockApiClient, 
+  openPrizeWheelScreenStream(
+    this: MockApiClient,
     wheelId: string,
     onEvent: (type: 'state' | 'command', data: Record<string, unknown>) => void,
   ): () => void {

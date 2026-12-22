@@ -1,13 +1,20 @@
 // Mock: planes. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { AccountPlanRequestsResponse, AccountSummary, ApprovePlanRequestInput, CreatePlanRequestInput, PlanKey, PlanRequest, PlanRequestStatus, RejectPlanRequestInput } from '../types'
+import {
+  AccountPlanRequestsResponse,
+  AccountSummary,
+  ApprovePlanRequestInput,
+  CreatePlanRequestInput,
+  PlanKey,
+  PlanRequest,
+  PlanRequestStatus,
+  RejectPlanRequestInput,
+} from '../types'
 import { getPlanDefinition, isPaidPlan } from '@/features/cuenta/planes'
 import { currentMockIdentity } from '@/auth/mockIdentity'
 import { rechazo } from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const planesMock = {
-
-
   async getCurrentAccount(this: MockApiClient): Promise<AccountSummary> {
     await this.delay()
     const account = this.currentAccountRecord()
@@ -37,7 +44,6 @@ export const planesMock = {
     }
   },
 
-
   async listAccountPlanRequests(this: MockApiClient): Promise<AccountPlanRequestsResponse> {
     await this.delay()
     this.assertUsersManage()
@@ -56,8 +62,10 @@ export const planesMock = {
     }
   },
 
-
-  async createAccountPlanRequest(this: MockApiClient, body: CreatePlanRequestInput): Promise<PlanRequest> {
+  async createAccountPlanRequest(
+    this: MockApiClient,
+    body: CreatePlanRequestInput,
+  ): Promise<PlanRequest> {
     await this.delay()
     this.assertUsersManage()
     if (!isPaidPlan(body.plan)) {
@@ -92,7 +100,6 @@ export const planesMock = {
     return structuredClone(req)
   },
 
-
   async cancelAccountPlanRequest(this: MockApiClient, id: string): Promise<PlanRequest> {
     await this.delay()
     this.assertUsersManage()
@@ -107,16 +114,21 @@ export const planesMock = {
     return structuredClone(req)
   },
 
-
-  async listAdminPlanRequests(this: MockApiClient, status?: PlanRequestStatus): Promise<PlanRequest[]> {
+  async listAdminPlanRequests(
+    this: MockApiClient,
+    status?: PlanRequestStatus,
+  ): Promise<PlanRequest[]> {
     await this.delay()
     this.assertPlatformAdmin()
     const list = status ? this.planRequests.filter((r) => r.status === status) : this.planRequests
     return structuredClone(list.toSorted((a, b) => b.requestedAt.localeCompare(a.requestedAt)))
   },
 
-
-  async approvePlanRequest(this: MockApiClient, id: string, body?: ApprovePlanRequestInput): Promise<PlanRequest> {
+  async approvePlanRequest(
+    this: MockApiClient,
+    id: string,
+    body?: ApprovePlanRequestInput,
+  ): Promise<PlanRequest> {
     await this.delay()
     this.assertPlatformAdmin()
     const req = this.planRequests.find((r) => r.id === id)
@@ -147,8 +159,11 @@ export const planesMock = {
     return structuredClone(req)
   },
 
-
-  async rejectPlanRequest(this: MockApiClient, id: string, body: RejectPlanRequestInput): Promise<PlanRequest> {
+  async rejectPlanRequest(
+    this: MockApiClient,
+    id: string,
+    body: RejectPlanRequestInput,
+  ): Promise<PlanRequest> {
     await this.delay()
     this.assertPlatformAdmin()
     const req = this.planRequests.find((r) => r.id === id)
@@ -163,7 +178,6 @@ export const planesMock = {
     this.persistState()
     return structuredClone(req)
   },
-
 
   /** Solo para pruebas: cambia el plan de la cuenta activa en el mock. */
   setMockAccountPlan(this: MockApiClient, plan: PlanKey): void {

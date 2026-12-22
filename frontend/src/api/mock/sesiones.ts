@@ -18,13 +18,10 @@ import { idNormalizado, rechazo } from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const sesionesMock = {
-
-
   sesionesDe(this: MockApiClient, eventId: string) {
     this.findEvento(eventId)
     return (this.sesiones[this.padronDe(eventId)] ??= [])
   },
-
 
   conCuentas(this: MockApiClient, s: EventSession & { eventId: string }): EventSession {
     const registered = this.inscripciones.filter((i) => i.sessionId === s.id).length
@@ -38,13 +35,11 @@ export const sesionesMock = {
     }
   },
 
-
   validarSesion(this: MockApiClient, body: SessionRequest) {
     if (!body.name.trim() || body.name.trim().length > 120 || body.endsAt <= body.startsAt)
       throw rechazo('SESSION_INVALID', 400)
     if (body.capacity != null && body.capacity < 1) throw rechazo('SESSION_INVALID', 400)
   },
-
 
   async listSessions(this: MockApiClient, eventId: string): Promise<EventSession[]> {
     await this.delay()
@@ -53,8 +48,11 @@ export const sesionesMock = {
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
   },
 
-
-  async createSession(this: MockApiClient, eventId: string, body: SessionRequest): Promise<EventSession> {
+  async createSession(
+    this: MockApiClient,
+    eventId: string,
+    body: SessionRequest,
+  ): Promise<EventSession> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     this.validarSesion(body)
@@ -79,8 +77,8 @@ export const sesionesMock = {
     return this.conCuentas(sesion)
   },
 
-
-  async updateSession(this: MockApiClient, 
+  async updateSession(
+    this: MockApiClient,
     eventId: string,
     sessionId: string,
     body: SessionRequest,
@@ -99,7 +97,6 @@ export const sesionesMock = {
     return this.conCuentas(sesion)
   },
 
-
   async cancelSession(this: MockApiClient, eventId: string, sessionId: string): Promise<void> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
@@ -109,9 +106,9 @@ export const sesionesMock = {
     this.persistState()
   },
 
-
   /** Como `SessionService.RegisterAsync`: cupo y choque de horario, todo o nada. */
-  inscribir(this: MockApiClient, 
+  inscribir(
+    this: MockApiClient,
     eventId: string,
     body: SessionRegistrationRequest,
     publico: boolean,
@@ -194,15 +191,14 @@ export const sesionesMock = {
     return pedidas.map((x) => this.conCuentas(x))
   },
 
-
-  async registerInSessions(this: MockApiClient, 
+  async registerInSessions(
+    this: MockApiClient,
     eventId: string,
     body: SessionRegistrationRequest,
   ): Promise<EventSession[]> {
     await this.delay()
     return this.inscribir(eventId, body, false)
   },
-
 
   async listPublicSessions(this: MockApiClient, eventId: string): Promise<EventSession[]> {
     await this.delay()
@@ -211,8 +207,8 @@ export const sesionesMock = {
       .map((x) => this.conCuentas(x))
   },
 
-
-  async publicRegisterInSessions(this: MockApiClient, 
+  async publicRegisterInSessions(
+    this: MockApiClient,
     eventId: string,
     body: SessionRegistrationRequest,
   ): Promise<EventSession[]> {
@@ -357,11 +353,15 @@ export const sesionesMock = {
     }
 
     if (
-      (registrationId &&
-        sessionReservations.some((r) => r.registrationId === registrationId)) ||
+      (registrationId && sessionReservations.some((r) => r.registrationId === registrationId)) ||
       (email && sessionReservations.some((r) => r.attendeeEmail?.toLowerCase() === email))
     ) {
-      throw new ApiError('Ya tienes una reserva en esta sesión.', 409, undefined, 'SESSION_ALREADY_RESERVED')
+      throw new ApiError(
+        'Ya tienes una reserva en esta sesión.',
+        409,
+        undefined,
+        'SESSION_ALREADY_RESERVED',
+      )
     }
 
     if (quota.capacity !== null && sessionReservations.length >= quota.capacity) {

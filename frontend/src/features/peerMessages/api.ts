@@ -396,7 +396,10 @@ export const peerMessagesApi = {
           PEER_MESSAGE_ERROR_CODES.PUBLIC_DISABLED,
         )
       }
-      if (body.recipientParticipantId === 'peer-self' || body.recipientParticipantId === participantCode) {
+      if (
+        body.recipientParticipantId === 'peer-self' ||
+        body.recipientParticipantId === participantCode
+      ) {
         throw new ApiError(
           peerMessageErrorLabel(PEER_MESSAGE_ERROR_CODES.SELF_NOT_ALLOWED)!,
           400,

@@ -1,6 +1,66 @@
 import { type ApiClient } from '../client'
-import { AccountAsset, AccountUser, AccountUserRole, ApiKey, BankTransferInfo, BatchCheckInResponse, CompanyResponse, ContactClassificationResponse, ContactResponse, DemoRequest, DoorAssignment, EventConnector, EventDoor, EventSession, EventVendor, EventoDetail, PlanRequest, PlatformAccount, RegistrationWindowResponse, SignupRequest, VendorAccessEntry, VendorDocument, VendorStaffMember, VendorWindow, type CampaignResponse, type FeatureSwitchResponse, type GroupRegistrationResponse, type NotificationBatch, type RaffleAttendeeResponse, type RaffleParticipantItem, type RaffleTicketChange, type RecipientUploadResponse, type RecipientUploadRow, type RegistrationApprovalDecisionResponse, type RegistrationFormSchemaResponse, type SessionQuotaInput, type SessionReservationResponse, type StaffShiftResponse, type SubmitPublicRsvpResponse, type TeamShareLinkResponse } from '../types'
-import { seedAffiliations, seedCampaigns, seedCompanies, seedContactClassifications, seedContactLists, seedContacts, seedEventos, seedFeatureSwitches, seedFrozenRaffleAttendees, seedNotificationBatches, seedRaffleAttendeeOverrides, seedRaffleDoorList, seedRaffleQualifiedCounts, seedRaffles, type MockAffiliation, type MockAttendeeOverride, type MockContactList, type MockRaffle } from './seed'
+import {
+  AccountAsset,
+  AccountUser,
+  AccountUserRole,
+  ApiKey,
+  BankTransferInfo,
+  BatchCheckInResponse,
+  CompanyResponse,
+  ContactClassificationResponse,
+  ContactResponse,
+  DemoRequest,
+  DoorAssignment,
+  EventConnector,
+  EventDoor,
+  EventSession,
+  EventVendor,
+  EventoDetail,
+  PlanRequest,
+  PlatformAccount,
+  RegistrationWindowResponse,
+  SignupRequest,
+  VendorAccessEntry,
+  VendorDocument,
+  VendorStaffMember,
+  VendorWindow,
+  type CampaignResponse,
+  type FeatureSwitchResponse,
+  type GroupRegistrationResponse,
+  type NotificationBatch,
+  type RaffleAttendeeResponse,
+  type RaffleParticipantItem,
+  type RaffleTicketChange,
+  type RecipientUploadResponse,
+  type RecipientUploadRow,
+  type RegistrationApprovalDecisionResponse,
+  type RegistrationFormSchemaResponse,
+  type SessionQuotaInput,
+  type SessionReservationResponse,
+  type StaffShiftResponse,
+  type SubmitPublicRsvpResponse,
+  type TeamShareLinkResponse,
+} from '../types'
+import {
+  seedAffiliations,
+  seedCampaigns,
+  seedCompanies,
+  seedContactClassifications,
+  seedContactLists,
+  seedContacts,
+  seedEventos,
+  seedFeatureSwitches,
+  seedFrozenRaffleAttendees,
+  seedNotificationBatches,
+  seedRaffleAttendeeOverrides,
+  seedRaffleDoorList,
+  seedRaffleQualifiedCounts,
+  seedRaffles,
+  type MockAffiliation,
+  type MockAttendeeOverride,
+  type MockContactList,
+  type MockRaffle,
+} from './seed'
 import { correoDeClave } from '@/lib/personIdentity'
 import { MOCK_IDENTITIES } from '@/auth/mockIdentity'
 import { InvoiceMockStore } from './invoiceMock'
@@ -23,8 +83,6 @@ import { facturasMock, type FacturasMock } from './facturas'
 import { planesMock, type PlanesMock } from './planes'
 import { ruedasMock, type RuedasMock } from './ruedas'
 import { turnosMock, type TurnosMock } from './turnos'
-
-
 
 /**
  * Implementación de demostración: estado en memoria (se reinicia al recargar)
@@ -120,10 +178,7 @@ export class MockApiClient implements ApiClient {
   )
 
   /** campaignId → la carga sin confirmar de esa campaña, si hay una. */
-  pendingUploads = new Map<
-    string,
-    RecipientUploadResponse & { rows: RecipientUploadRow[] }
-  >()
+  pendingUploads = new Map<string, RecipientUploadResponse & { rows: RecipientUploadRow[] }>()
 
   /** Participantes por evento (cargados vía Excel/CSV/TXT, API/Webhook, manuales o demo). */
   /**
@@ -133,7 +188,6 @@ export class MockApiClient implements ApiClient {
   padronDe(eventId: string): string {
     return this.eventos.find((e) => e.id === eventId)?.parentEventId ?? eventId
   }
-
 
   raffleParticipants: Record<string, RaffleParticipantItem[]> = {
     'ev-0001': seedRaffleDoorList.map((entry, idx) => ({
@@ -156,11 +210,9 @@ export class MockApiClient implements ApiClient {
 
   sequence = 1000
 
-
   constructor() {
     this.hydrateState()
   }
-
 
   hydrateState(): void {
     // Sincroniza checkIns con los participantes pre-marcados del evento demo.
@@ -237,7 +289,6 @@ export class MockApiClient implements ApiClient {
     }
   }
 
-
   persistState(): void {
     if (!isBrowserPersist) return
     try {
@@ -276,7 +327,6 @@ export class MockApiClient implements ApiClient {
     }
   }
 
-
   // shortcut: los usuarios del mock viven en memoria y se pierden al recargar; persistirlos si la
   // demo necesita que sobrevivan.
   accountUsers: AccountUser[] = MOCK_IDENTITIES.map((i) => ({
@@ -290,10 +340,8 @@ export class MockApiClient implements ApiClient {
     createdAt: null,
   }))
 
-
   // shortcut: las claves del mock viven en memoria; el mock no recibe webhooks de verdad.
   apiKeys: ApiKey[] = []
-
 
   // shortcut: las cuentas del mock viven en memoria y entrar en una no cambia los datos (el mock
   // tiene una sola cuenta); separar los datos por cuenta si la demo lo necesita.
@@ -309,11 +357,9 @@ export class MockApiClient implements ApiClient {
     },
   ]
 
-
   planRequests: PlanRequest[] = []
 
   planPeriods: Record<string, { startedAt: string | null; expiresAt: string | null }> = {}
-
 
   readonly mockBankTransfer: BankTransferInfo = {
     bankName: 'Banco de Reservas (Banreservas)',
@@ -325,10 +371,8 @@ export class MockApiClient implements ApiClient {
       'Incluye el nombre de tu empresa en la referencia y guarda el comprobante. Activamos el plan al confirmar la transferencia.',
   }
 
-
   /** El cupo del sorteo rápido en memoria: recargar la página lo libera, y en el servicio es por IP. */
   ultimoSorteoRapido: number | null = null
-
 
   // shortcut: el historial de entradas del mock vive en memoria (deshacer solo en la misma pestaña);
   // las puertas y las entradas sí quedan guardadas.
@@ -343,7 +387,6 @@ export class MockApiClient implements ApiClient {
   entradas: { id: string; roster: string; participantId: string; deshecha: boolean }[] = []
 
   conexiones: Record<string, EventConnector[]> = {}
-
 
   // ---- Proveedores (events-service /vendors): las mismas reglas que VendorService. ----
   proveedores: Record<
@@ -361,25 +404,17 @@ export class MockApiClient implements ApiClient {
 
   accesosProveedor: Record<string, (VendorAccessEntry & { staffId: string })[]> = {}
 
-
   batchIdempotency = new Map<string, Map<string, BatchCheckInResponse['results'][number]>>()
 
-
   doorAssignments: Record<string, DoorAssignment[]> = {}
-
 
   // shortcut: la biblioteca del mock vive en memoria y sus archivos como blob del navegador.
   accountAssets: AccountAsset[] = []
 
   /** Plantilla de pantallas por cuenta (en el mock hay una sola cuenta de trabajo y las demás por id). */
-  screenTemplates = new Map<
-    string,
-    { template: Record<string, unknown>; updatedAt: string }
-  >()
-
+  screenTemplates = new Map<string, { template: Record<string, unknown>; updatedAt: string }>()
 
   readonly accountFeatureOverrides = new Map<string, Map<string, boolean>>()
-
 
   // ---------- Portal de registro (convocatorias-service) ----------
   // El mock no manda correos, así que no hay tokens reales. Estos enlaces abren cada estado:
@@ -404,34 +439,26 @@ export class MockApiClient implements ApiClient {
     }
   >()
 
-
   readonly formSchemas = new Map<string, RegistrationFormSchemaResponse>()
 
   readonly registrationApprovals = new Map<string, RegistrationApprovalDecisionResponse>()
 
   readonly publicRsvps = new Map<string, SubmitPublicRsvpResponse>()
 
-
   // ---------- Check-in en la puerta (spec convocatorias/09 §3-§5) ----------
 
   /** registrationId → su check-in, las dos columnas del servicio. Deshacer las borra. */
   checkIns = new Map<string, { checkedInAt: string; checkedInById: string }>()
 
-
   invoiceStore?: InvoiceMockStore
 
-
   _prizeWheels?: PrizeWheelMockStore
-
 
   // ---------- Fase 3.2: Turnos de personal (StaffShifts) ----------
 
   staffShiftsByEvent = new Map<string, StaffShiftResponse[]>()
 
-  teamShareLinksByEvent = new Map<
-    string,
-    Array<{ link: TeamShareLinkResponse; token: string }>
-  >()
+  teamShareLinksByEvent = new Map<string, Array<{ link: TeamShareLinkResponse; token: string }>>()
 
   // ---------- Fase 2: Cuotas por sesión y registro grupal (convocatorias-service) ----------
 
@@ -443,6 +470,43 @@ export class MockApiClient implements ApiClient {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging -- los métodos viven en los módulos de dominio y se montan en el prototipo (abajo)
-export interface MockApiClient extends ContactosMock, CuentasMock, SesionesMock, ProveedoresMock, PuertaMock, PlataformaMock, EventosMock, PortalMock, CampanasMock, AsistenciaMock, SorteoConfigMock, SorteoPremiosMock, SorteoParticipantesMock, FacturasMock, PlanesMock, RuedasMock, TurnosMock {}
+export interface MockApiClient
+  extends
+    ContactosMock,
+    CuentasMock,
+    SesionesMock,
+    ProveedoresMock,
+    PuertaMock,
+    PlataformaMock,
+    EventosMock,
+    PortalMock,
+    CampanasMock,
+    AsistenciaMock,
+    SorteoConfigMock,
+    SorteoPremiosMock,
+    SorteoParticipantesMock,
+    FacturasMock,
+    PlanesMock,
+    RuedasMock,
+    TurnosMock {}
 
-Object.assign(MockApiClient.prototype, contactosMock, cuentasMock, sesionesMock, proveedoresMock, puertaMock, plataformaMock, eventosMock, portalMock, campanasMock, asistenciaMock, sorteoConfigMock, sorteoPremiosMock, sorteoParticipantesMock, facturasMock, planesMock, ruedasMock, turnosMock)
+Object.assign(
+  MockApiClient.prototype,
+  contactosMock,
+  cuentasMock,
+  sesionesMock,
+  proveedoresMock,
+  puertaMock,
+  plataformaMock,
+  eventosMock,
+  portalMock,
+  campanasMock,
+  asistenciaMock,
+  sorteoConfigMock,
+  sorteoPremiosMock,
+  sorteoParticipantesMock,
+  facturasMock,
+  planesMock,
+  ruedasMock,
+  turnosMock,
+)

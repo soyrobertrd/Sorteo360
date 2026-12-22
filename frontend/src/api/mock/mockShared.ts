@@ -1,12 +1,28 @@
 // Constantes y ayudas compartidas por el mock (salidas de mockClient.ts).
-import { DoorListItem, EventoVisibility, MONTAJES_EVENTO, MontajeEvento, PagedResponse, VendorDocument, VendorInput, VendorStaffMember, type ApiErrorCode, type HandOverPrizeRequest, type ParticipantResponse, type PrizeDrawSummary, type PrizeDrawVoidCode, type PrizeResponse, type RaffleAttendeeResponse, type ReissueRaffleRequest, type TemplateListItem } from '../types'
+import {
+  DoorListItem,
+  EventoVisibility,
+  MONTAJES_EVENTO,
+  MontajeEvento,
+  PagedResponse,
+  VendorDocument,
+  VendorInput,
+  VendorStaffMember,
+  type ApiErrorCode,
+  type HandOverPrizeRequest,
+  type ParticipantResponse,
+  type PrizeDrawSummary,
+  type PrizeDrawVoidCode,
+  type PrizeResponse,
+  type RaffleAttendeeResponse,
+  type ReissueRaffleRequest,
+  type TemplateListItem,
+} from '../types'
 import { ApiError } from '../client'
 import { apiErrorCodeLabel } from '@/lib/labels'
 import { esTelefonoValido } from '@/lib/validation/phone'
 import { type MockAttendeeOverride, type MockDoorEntry } from './seed'
 import { correoDeClave } from '@/lib/personIdentity'
-
-
 
 export const LATENCY_MS = 250
 
@@ -25,7 +41,6 @@ export const isBrowserPersist = (() => {
     return false
   }
 })()
-
 
 /**
  * Las cuatro filas que siembra `TemplateSeed.cs`. Fase 1 no tiene create/update/delete, así
@@ -69,7 +84,6 @@ export const MOCK_TEMPLATES: TemplateListItem[] = [
   },
 ]
 
-
 /**
  * Como el servicio (spec 03 §4.1): una campaña cuyo par plantilla-idioma no existe no se puede
  * renderizar, así que el alta, la edición y el lanzamiento la rechazan con 400.
@@ -78,7 +92,6 @@ export function assertCampaignTemplate(templateKey: string, language: string): v
   if (!MOCK_TEMPLATES.some((t) => t.templateKey === templateKey && t.language === language))
     throw rechazo('CAMPAIGN_TEMPLATE_NOT_FOUND', 400)
 }
-
 
 /** Una página de participantes, con el tope de 100 del servicio. */
 export function participantsPage(
@@ -94,7 +107,6 @@ export function participantsPage(
     pageSize,
   }
 }
-
 
 /**
  * La regla de `CampaignDirectMessage.Check`, con los valores ya resueltos: sin evento si y solo si
@@ -113,7 +125,6 @@ export function assertDirectMessageRule(campaign: {
     throw rechazo('CAMPAIGN_DIRECT_MESSAGE_MISMATCH', 400)
 }
 
-
 /**
  * Un rechazo con el mismo código y estado que emite el servicio, y con el texto que la
  * UI le pone a ese código: así el modo mock enseña exactamente lo que se ve en http.
@@ -121,7 +132,6 @@ export function assertDirectMessageRule(campaign: {
 export function rechazo(code: ApiErrorCode, status = 409): ApiError {
   return new ApiError(apiErrorCodeLabel[code], status, undefined, code)
 }
-
 
 /**
  * events-service acepta solo un id IANA que resuelva; un id de Windows o inventado es
@@ -139,9 +149,7 @@ export function assertTimeZone(timeZone: string): void {
   throw rechazo('TIME_ZONE_UNKNOWN', 400)
 }
 
-
 export const VISIBILIDADES: readonly EventoVisibility[] = ['public', 'private']
-
 
 /**
  * El validator de events-service rechaza una visibilidad fuera del conjunto con un 400 de campo,
@@ -152,7 +160,6 @@ export function assertVisibility(value: string | null | undefined): void {
   const mensaje = `La visibilidad debe ser una de: ${VISIBILIDADES.join(', ')}.`
   throw new ApiError(mensaje, 400, { Visibility: [mensaje] })
 }
-
 
 /**
  * El montaje del salón como lo guarda el servicio: lo reconoce sin importar mayúsculas y lo
@@ -166,7 +173,6 @@ export function montajeDelSalon(value: string | null | undefined): MontajeEvento
   throw new ApiError(mensaje, 400, { SeatingLayout: [mensaje] })
 }
 
-
 /** Un 400 de campo sin código, con el texto del validator de crm-service. */
 
 /** Como el servicio: el patrocinador en texto, recortado; en blanco es sin patrocinador. */
@@ -175,11 +181,9 @@ export function sponsorDeTexto(nombre: string | null | undefined): PrizeResponse
   return n ? { companyName: n } : null
 }
 
-
 export function rechazoDeCampo(campo: string, mensaje: string): ApiError {
   return new ApiError(mensaje, 400, { [campo]: [mensaje] })
 }
-
 
 /** El teléfono de empresas y contactos, con la regla de `PhoneRules` de crm-service. */
 export function assertTelefono(phone: string | null | undefined): void {
@@ -190,7 +194,6 @@ export function assertTelefono(phone: string | null | undefined): void {
     )
 }
 
-
 /**
  * El id con que el mock nombra a un asistente congelado. La fila del mock no trae id, y el correo es
  * único en la lista.
@@ -198,7 +201,6 @@ export function assertTelefono(phone: string | null | undefined): void {
 export function mockAttendeeId(attendee: RaffleAttendeeResponse): string {
   return `att-${attendee.identityKey}`
 }
-
 
 /** Las seis autoridades de la reemisión, con el nombre y el tope del validator del servicio. */
 export const REISSUE_FIELDS: [keyof ReissueRaffleRequest, string, number][] = [
@@ -210,10 +212,8 @@ export const REISSUE_FIELDS: [keyof ReissueRaffleRequest, string, number][] = [
   ['witnessTwoIdentityDocument', 'El documento del segundo testigo', 100],
 ]
 
-
 /** El tope del nombre y del cargo de un firmante del certificado, el del validator del servicio. */
 export const CERTIFICATE_SIGNER_MAX_LENGTH = 100
-
 
 /** La empresa para la regla por empresa: recortada y en minúsculas, sin la normalización del servicio. */
 export function companyKey(company: string | null | undefined): string | null {
@@ -221,17 +221,14 @@ export function companyKey(company: string | null | undefined): string | null {
   return key ? key : null
 }
 
-
 /** Como el servicio, el sorteo guarda los suplentes por id; la respuesta solo lleva sus nombres. */
 export type MockDraw = PrizeDrawSummary & { alternateAttendeeIds?: string[] }
-
 
 /** Un boleto al azar de todos; gana su dueño, como PickByTickets del servicio. */
 export function porBoletos<T extends { tickets?: number }>(from: T[]): T {
   let boleto = Math.floor(Math.random() * from.reduce((n, a) => n + (a.tickets ?? 1), 0))
   return from.find((a) => (boleto -= a.tickets ?? 1) < 0)!
 }
-
 
 /** Toma `count` al azar sin repetir, como PickAlternates del servicio. */
 export function tomarAlAzar<T extends { tickets?: number }>(from: T[], count: number): T[] {
@@ -245,10 +242,8 @@ export function tomarAlAzar<T extends { tickets?: number }>(from: T[], count: nu
   return elegidos
 }
 
-
 /** Base 32 de Crockford: sin I, L, O ni U, como el código del servicio (spec raffles/03 §2). */
 export const REDEMPTION_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-
 
 export function mockRedemptionCode(): string {
   const block = () =>
@@ -258,7 +253,6 @@ export function mockRedemptionCode(): string {
     ).join('')
   return `RD-${block()}-${block()}`
 }
-
 
 /**
  * El código como lo compara el servicio: sin mayúsculas, guiones ni espacios, con O leída como 0 e
@@ -270,7 +264,6 @@ export function normalizeRedemptionCode(code: string): string | null {
   if (key.length === 10 && key.startsWith('RD')) key = key.slice(2)
   return key.length === 8 && [...key].every((c) => REDEMPTION_ALPHABET.includes(c)) ? key : null
 }
-
 
 /** Los dos campos de texto de la entrega, con el nombre y el tope del validator del servicio. */
 export const HANDOVER_FIELDS: [keyof HandOverPrizeRequest & string, string, string, number][] = [
@@ -288,9 +281,12 @@ export const HANDOVER_FIELDS: [keyof HandOverPrizeRequest & string, string, stri
   ],
 ]
 
-
-export const VOID_CODES: readonly PrizeDrawVoidCode[] = ['absent', 'declined', 'ineligible', 'other']
-
+export const VOID_CODES: readonly PrizeDrawVoidCode[] = [
+  'absent',
+  'declined',
+  'ineligible',
+  'other',
+]
 
 /** El ajuste a mano sobre la puerta: como el servicio, solo la exclusión manual saca. */
 export function classifyDoorEntry(
@@ -315,7 +311,6 @@ export function classifyDoorEntry(
   }
 }
 
-
 /** PRNG determinista (mulberry32), para generar filas de carga que no cambian entre corridas. */
 export function mockMulberry32(seed: number) {
   let state = seed
@@ -328,7 +323,6 @@ export function mockMulberry32(seed: number) {
   }
 }
 
-
 export function mockHashString(str: string): number {
   let hash = 2166136261
   for (let i = 0; i < str.length; i++) {
@@ -338,17 +332,14 @@ export function mockHashString(str: string): number {
   return hash >>> 0
 }
 
-
 /** Una entrada de demostración que existe sin haberse inscrito: `/publico/entrada/<este>`. */
 export const MOCK_DEMO_QR = 'demo-entrada-0000000000000000000000000000000'
-
 
 /** Una inscripción vista desde la puerta, con lo que el servicio usa para buscarla y no devuelve. */
 export type MockDoorRegistration = Omit<DoorListItem, 'checkedInAt'> & {
   email: string
   qrCode: string | null
 }
-
 
 /** 32 bytes al azar en base64url, 43 caracteres, como el `qr_code` del servicio. */
 export function mockQrCode(): string {
@@ -358,7 +349,6 @@ export function mockQrCode(): string {
     .replace(/\//g, '_')
     .replace(/=+$/, '')
 }
-
 
 /**
  * Una imagen con forma de QR, determinista por código. No es un QR legible: en modo mock no hay
@@ -393,71 +383,64 @@ export function mockQrImage(qrCode: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
 
+export function ultimoValido(
+  accesos: { staffId: string; result: string; direction: string }[],
+  staffId: string,
+) {
+  return [...accesos]
+    .reverse()
+    .find((a) => a.staffId === staffId && (a.result === 'allowed' || a.result === 'override'))
+}
 
-  export function ultimoValido(
-    accesos: { staffId: string; result: string; direction: string }[],
-    staffId: string,
-  ) {
-    return [...accesos]
-      .reverse()
-      .find((a) => a.staffId === staffId && (a.result === 'allowed' || a.result === 'override'))
+export function validarProveedor(body: VendorInput): void {
+  if (!body.name.trim() || body.name.trim().length > 120) throw rechazo('VENDOR_INVALID', 400)
+  if (body.maxStaff < 1 || body.maxStaff > 500) throw rechazo('VENDOR_INVALID', 400)
+  if (body.contactEmail && !body.contactEmail.includes('@')) throw rechazo('VENDOR_INVALID', 400)
+}
+
+// Fotos y documentos: las mismas reglas que el servicio. La foto se guarda achicada en el estado;
+// el documento vive solo mientras dure la pestaña (un PDF no cabe en localStorage).
+export async function fotoDe(file: File): Promise<string> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
+    throw rechazoDeCampo('File', 'La foto tiene que ser JPG, PNG o WebP.')
+  if (file.size > 25 * 1024 * 1024) throw rechazo('FILE_TOO_LARGE', 400)
+  return reducirImagen(file, 400)
+}
+
+export function documentoDe(
+  v: { documentos?: VendorDocument[] },
+  body: { name: string; expiresOn: string | null; file: File },
+): VendorDocument {
+  if ((v.documentos ?? []).length >= 10) throw rechazo('VENDOR_DOCUMENT_LIMIT', 400)
+  if (body.file.size > 25 * 1024 * 1024) throw rechazo('FILE_TOO_LARGE', 400)
+  if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(body.file.type))
+    throw rechazo('FILE_TYPE_NOT_ALLOWED', 400)
+  const name = body.name.trim() || body.file.name.replace(/\.[^.]+$/, '')
+  const d: VendorDocument = {
+    id: crypto.randomUUID(),
+    name: name.slice(0, 120),
+    expiresOn: body.expiresOn,
+    fileName: body.file.name,
+    contentType: body.file.type,
+    url: URL.createObjectURL(body.file),
+    createdAt: new Date().toISOString(),
   }
+  ;(v.documentos ??= []).push(d)
+  return d
+}
 
+export function personaDe(v: { personal: VendorStaffMember[] }, staffId: string) {
+  const s = v.personal.find((x) => x.id === staffId)
+  if (!s) throw rechazo('VENDOR_STAFF_NOT_FOUND', 404)
+  return s
+}
 
-  export function validarProveedor(body: VendorInput): void {
-    if (!body.name.trim() || body.name.trim().length > 120) throw rechazo('VENDOR_INVALID', 400)
-    if (body.maxStaff < 1 || body.maxStaff > 500) throw rechazo('VENDOR_INVALID', 400)
-    if (body.contactEmail && !body.contactEmail.includes('@')) throw rechazo('VENDOR_INVALID', 400)
-  }
-
-
-  // Fotos y documentos: las mismas reglas que el servicio. La foto se guarda achicada en el estado;
-  // el documento vive solo mientras dure la pestaña (un PDF no cabe en localStorage).
-  export async function fotoDe(file: File): Promise<string> {
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
-      throw rechazoDeCampo('File', 'La foto tiene que ser JPG, PNG o WebP.')
-    if (file.size > 25 * 1024 * 1024) throw rechazo('FILE_TOO_LARGE', 400)
-    return reducirImagen(file, 400)
-  }
-
-
-  export function documentoDe(
-    v: { documentos?: VendorDocument[] },
-    body: { name: string; expiresOn: string | null; file: File },
-  ): VendorDocument {
-    if ((v.documentos ?? []).length >= 10) throw rechazo('VENDOR_DOCUMENT_LIMIT', 400)
-    if (body.file.size > 25 * 1024 * 1024) throw rechazo('FILE_TOO_LARGE', 400)
-    if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(body.file.type))
-      throw rechazo('FILE_TYPE_NOT_ALLOWED', 400)
-    const name = body.name.trim() || body.file.name.replace(/\.[^.]+$/, '')
-    const d: VendorDocument = {
-      id: crypto.randomUUID(),
-      name: name.slice(0, 120),
-      expiresOn: body.expiresOn,
-      fileName: body.file.name,
-      contentType: body.file.type,
-      url: URL.createObjectURL(body.file),
-      createdAt: new Date().toISOString(),
-    }
-    ;(v.documentos ??= []).push(d)
-    return d
-  }
-
-
-  export function personaDe(v: { personal: VendorStaffMember[] }, staffId: string) {
-    const s = v.personal.find((x) => x.id === staffId)
-    if (!s) throw rechazo('VENDOR_STAFF_NOT_FOUND', 404)
-    return s
-  }
-
-
-  /** Como `PersonText.NormalizeId`: solo letras y cifras, en mayúsculas y sin ceros a la izquierda. */
-  export function idNormalizado(id: string | null | undefined): string | null {
-    const solo = (id ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
-    if (!solo) return null
-    return solo.replace(/^0+/, '') || '0'
-  }
-
+/** Como `PersonText.NormalizeId`: solo letras y cifras, en mayúsculas y sin ceros a la izquierda. */
+export function idNormalizado(id: string | null | undefined): string | null {
+  const solo = (id ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase()
+  if (!solo) return null
+  return solo.replace(/^0+/, '') || '0'
+}
 
 /** La imagen achicada a `lado` px en su lado mayor. PNG y WebP conservan la transparencia. */
 export async function reducirImagen(file: File, lado: number): Promise<string> {

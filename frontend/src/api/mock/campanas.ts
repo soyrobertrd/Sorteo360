@@ -1,12 +1,39 @@
 // Mock: campanas. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { CampaignExclusionRow, ContactResponse, EventTrackingResponse, PagedResponse, RegistrationWindowResponse, type CampaignResponse, type CancellationNoticeResponse, type CreateCampaignRequest, type LaunchCampaignRequest, type ListCampaignsParams, type ListParticipantsParams, type ParticipantResponse, type RecipientSelectionResponse, type RecipientUploadResponse, type RecipientUploadRow, type SelectRecipientsRequest, type TemplateListItem, type UpdateCampaignRequest, type UploadRowBucket } from '../types'
+import {
+  CampaignExclusionRow,
+  ContactResponse,
+  EventTrackingResponse,
+  PagedResponse,
+  RegistrationWindowResponse,
+  type CampaignResponse,
+  type CancellationNoticeResponse,
+  type CreateCampaignRequest,
+  type LaunchCampaignRequest,
+  type ListCampaignsParams,
+  type ListParticipantsParams,
+  type ParticipantResponse,
+  type RecipientSelectionResponse,
+  type RecipientUploadResponse,
+  type RecipientUploadRow,
+  type SelectRecipientsRequest,
+  type TemplateListItem,
+  type UpdateCampaignRequest,
+  type UploadRowBucket,
+} from '../types'
 import { currentMockIdentity } from '@/auth/mockIdentity'
-import { MOCK_TEMPLATES, assertCampaignTemplate, assertDirectMessageRule, mockHashString, mockMulberry32, participantsPage, rechazo, rechazoDeCampo } from './mockShared'
+import {
+  MOCK_TEMPLATES,
+  assertCampaignTemplate,
+  assertDirectMessageRule,
+  mockHashString,
+  mockMulberry32,
+  participantsPage,
+  rechazo,
+  rechazoDeCampo,
+} from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const campanasMock = {
-
-
   // ---------- Convocatorias (convocatorias-service) ----------
 
   async listTemplates(this: MockApiClient, selectable?: boolean): Promise<TemplateListItem[]> {
@@ -16,8 +43,10 @@ export const campanasMock = {
     )
   },
 
-
-  async listCampaigns(this: MockApiClient, params: ListCampaignsParams): Promise<PagedResponse<CampaignResponse>> {
+  async listCampaigns(
+    this: MockApiClient,
+    params: ListCampaignsParams,
+  ): Promise<PagedResponse<CampaignResponse>> {
     await this.delay()
     const page = Math.max(params.page ?? 1, 1)
     const pageSize = Math.min(Math.max(params.pageSize ?? 20, 1), 100)
@@ -35,14 +64,15 @@ export const campanasMock = {
     }
   },
 
-
   async getCampaign(this: MockApiClient, id: string): Promise<CampaignResponse> {
     await this.delay()
     return structuredClone(this.findCampaign(id))
   },
 
-
-  async createCampaign(this: MockApiClient, body: CreateCampaignRequest): Promise<CampaignResponse> {
+  async createCampaign(
+    this: MockApiClient,
+    body: CreateCampaignRequest,
+  ): Promise<CampaignResponse> {
     await this.delay()
     assertCampaignTemplate(body.templateKey, body.language)
     assertDirectMessageRule(body)
@@ -69,8 +99,11 @@ export const campanasMock = {
     return structuredClone(campaign)
   },
 
-
-  async updateCampaign(this: MockApiClient, id: string, body: UpdateCampaignRequest): Promise<CampaignResponse> {
+  async updateCampaign(
+    this: MockApiClient,
+    id: string,
+    body: UpdateCampaignRequest,
+  ): Promise<CampaignResponse> {
     await this.delay()
     const campaign = this.findCampaign(id)
     this.requireDraft(campaign)
@@ -92,7 +125,6 @@ export const campanasMock = {
     return structuredClone(campaign)
   },
 
-
   /**
    * Igual que `CampaignRepository.SelectRecipientsAsync`: lee el "CRM" (los contactos del
    * propio mock), aditivo e idempotente — un contacto ya destinatario cuenta como
@@ -103,7 +135,8 @@ export const campanasMock = {
    * que no existe no cuenta en `matched`. `contactListId` trae los miembros vivos de una lista
    * de la OPT de quien llama, con el mismo 403 y 404 que las rutas de listas.
    */
-  async selectCampaignRecipients(this: MockApiClient, 
+  async selectCampaignRecipients(
+    this: MockApiClient,
     id: string,
     body: SelectRecipientsRequest,
   ): Promise<RecipientSelectionResponse> {
@@ -178,8 +211,11 @@ export const campanasMock = {
     }
   },
 
-
-  async launchCampaign(this: MockApiClient, id: string, body: LaunchCampaignRequest): Promise<CampaignResponse> {
+  async launchCampaign(
+    this: MockApiClient,
+    id: string,
+    body: LaunchCampaignRequest,
+  ): Promise<CampaignResponse> {
     await this.delay()
     const campaign = this.findCampaign(id)
     this.requireDraft(campaign)
@@ -212,7 +248,6 @@ export const campanasMock = {
     return structuredClone(campaign)
   },
 
-
   async cancelCampaign(this: MockApiClient, id: string): Promise<CampaignResponse> {
     await this.delay()
     const campaign = this.findCampaign(id)
@@ -223,7 +258,6 @@ export const campanasMock = {
     campaign.updatedAt = this.now()
     return structuredClone(campaign)
   },
-
 
   /**
    * Como el servicio: solo sobre `sending` o `sent`. El mock no guarda destinatarios
@@ -238,14 +272,17 @@ export const campanasMock = {
     return structuredClone(campaign)
   },
 
-
   /**
    * No lee el archivo de verdad — sería reimplementar un parser de xlsx/csv en el
    * navegador para una demostración. Genera filas deterministas por nombre de archivo,
    * en las mismas seis categorías que describe la spec 05 §4, para que la pantalla de
    * revisión tenga algo real que mostrar antes de confirmar.
    */
-  async stageCampaignRecipientUpload(this: MockApiClient, id: string, file: File): Promise<RecipientUploadResponse> {
+  async stageCampaignRecipientUpload(
+    this: MockApiClient,
+    id: string,
+    file: File,
+  ): Promise<RecipientUploadResponse> {
     await this.delay()
     const campaign = this.findCampaign(id)
     this.requireDraft(campaign)
@@ -314,8 +351,10 @@ export const campanasMock = {
     return structuredClone(pending)
   },
 
-
-  async confirmCampaignRecipientUpload(this: MockApiClient, id: string): Promise<RecipientUploadResponse> {
+  async confirmCampaignRecipientUpload(
+    this: MockApiClient,
+    id: string,
+  ): Promise<RecipientUploadResponse> {
     await this.delay()
     this.findCampaign(id)
     const pending = this.pendingUploads.get(id)
@@ -368,12 +407,14 @@ export const campanasMock = {
     return structuredClone(response)
   },
 
-
   /**
    * El mock no guarda inscripciones: cuenta como inscritos a los destinatarios de las campañas
    * lanzadas del evento. Como el servicio, exige el evento cancelado y avisa una sola vez.
    */
-  async sendCancellationNotice(this: MockApiClient, eventId: string): Promise<CancellationNoticeResponse> {
+  async sendCancellationNotice(
+    this: MockApiClient,
+    eventId: string,
+  ): Promise<CancellationNoticeResponse> {
     await this.delay()
     if (this.findEvento(eventId).status !== 'cancelled') throw rechazo('EVENT_NOT_CANCELLED', 409)
     const notified = this.cancellationNoticeSent.has(eventId)
@@ -384,7 +425,6 @@ export const campanasMock = {
     this.cancellationNoticeSent.add(eventId)
     return { eventId, notified, failed: 0 }
   },
-
 
   /**
    * Como `TrackingService`: solo cuentan las campañas lanzadas, y cada persona una vez. Un
@@ -435,9 +475,11 @@ export const campanasMock = {
     }
   },
 
-
   /** Como el servicio: cerrar lo ya cerrado conserva la hora y la persona del primer cierre. */
-  async closeEventRegistrations(this: MockApiClient, eventId: string): Promise<RegistrationWindowResponse> {
+  async closeEventRegistrations(
+    this: MockApiClient,
+    eventId: string,
+  ): Promise<RegistrationWindowResponse> {
     await this.delay()
     const current = this.registrationWindows.get(eventId)
     if (current && !current.open) return current
@@ -453,8 +495,10 @@ export const campanasMock = {
     return closed
   },
 
-
-  async reopenEventRegistrations(this: MockApiClient, eventId: string): Promise<RegistrationWindowResponse> {
+  async reopenEventRegistrations(
+    this: MockApiClient,
+    eventId: string,
+  ): Promise<RegistrationWindowResponse> {
     await this.delay()
     const current = this.registrationWindows.get(eventId)
     if (!current) return { eventId, open: true }
@@ -469,8 +513,8 @@ export const campanasMock = {
     return reopened
   },
 
-
-  async listEventParticipants(this: MockApiClient, 
+  async listEventParticipants(
+    this: MockApiClient,
     eventId: string,
     params: ListParticipantsParams,
   ): Promise<PagedResponse<ParticipantResponse>> {
@@ -478,9 +522,9 @@ export const campanasMock = {
     return participantsPage(await this.eventParticipants(eventId, params), params)
   },
 
-
   /** Por campaña, tenga evento o no: la misma unión que `listEventParticipants` con su id. */
-  async listCampaignRecipients(this: MockApiClient, 
+  async listCampaignRecipients(
+    this: MockApiClient,
     id: string,
     params: { page?: number; pageSize?: number },
   ): Promise<PagedResponse<ParticipantResponse>> {
@@ -492,8 +536,8 @@ export const campanasMock = {
     )
   },
 
-
-  async listCampaignExclusions(this: MockApiClient, 
+  async listCampaignExclusions(
+    this: MockApiClient,
     id: string,
     params: { page?: number; pageSize?: number },
   ): Promise<PagedResponse<CampaignExclusionRow>> {

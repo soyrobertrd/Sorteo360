@@ -1,13 +1,25 @@
 // Mock: turnos. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { type CreateStaffShiftRequest, type CreateStaffShiftTaskRequest, type CreateTeamShareLinkRequest, type CreateTeamShareLinkResponse, type ListStaffShiftsParams, type ResolveTeamShareLinkRequest, type ResolveTeamShareLinkResponse, type StaffShiftResponse, type StaffShiftTaskResponse, type TeamShareLinkResponse, type UpdateStaffShiftRequest, type UpdateStaffShiftTaskRequest } from '../types'
+import {
+  type CreateStaffShiftRequest,
+  type CreateStaffShiftTaskRequest,
+  type CreateTeamShareLinkRequest,
+  type CreateTeamShareLinkResponse,
+  type ListStaffShiftsParams,
+  type ResolveTeamShareLinkRequest,
+  type ResolveTeamShareLinkResponse,
+  type StaffShiftResponse,
+  type StaffShiftTaskResponse,
+  type TeamShareLinkResponse,
+  type UpdateStaffShiftRequest,
+  type UpdateStaffShiftTaskRequest,
+} from '../types'
 import { ApiError } from '../client'
 import { currentMockIdentity } from '@/auth/mockIdentity'
 import type { MockApiClient } from './mockClient'
 
 export const turnosMock = {
-
-
-  async listStaffShifts(this: MockApiClient, 
+  async listStaffShifts(
+    this: MockApiClient,
     eventId: string,
     params?: ListStaffShiftsParams,
   ): Promise<StaffShiftResponse[]> {
@@ -24,16 +36,26 @@ export const turnosMock = {
     return structuredClone(filtered)
   },
 
-
-  async createStaffShift(this: MockApiClient, 
+  async createStaffShift(
+    this: MockApiClient,
     eventId: string,
     body: CreateStaffShiftRequest,
   ): Promise<StaffShiftResponse> {
     if (!body.roleTitle.trim() || !body.locationLabel.trim() || !body.assigneeName.trim()) {
-      throw new ApiError('Puesto, ubicación y asignado son obligatorios.', 400, undefined, 'SHIFT_INVALID_INPUT')
+      throw new ApiError(
+        'Puesto, ubicación y asignado son obligatorios.',
+        400,
+        undefined,
+        'SHIFT_INVALID_INPUT',
+      )
     }
     if (new Date(body.endsAt).getTime() <= new Date(body.startsAt).getTime()) {
-      throw new ApiError('La hora de fin debe ser posterior a la de inicio.', 400, undefined, 'SHIFT_INVALID_TIME_RANGE')
+      throw new ApiError(
+        'La hora de fin debe ser posterior a la de inicio.',
+        400,
+        undefined,
+        'SHIFT_INVALID_TIME_RANGE',
+      )
     }
     const now = this.now()
     const shiftId = `shift-${++this.sequence}`
@@ -74,8 +96,8 @@ export const turnosMock = {
     return structuredClone(shift)
   },
 
-
-  async updateStaffShift(this: MockApiClient, 
+  async updateStaffShift(
+    this: MockApiClient,
     eventId: string,
     shiftId: string,
     body: UpdateStaffShiftRequest,
@@ -86,7 +108,12 @@ export const turnosMock = {
     const nextStart = body.startsAt ?? shift.startsAt
     const nextEnd = body.endsAt ?? shift.endsAt
     if (new Date(nextEnd).getTime() <= new Date(nextStart).getTime()) {
-      throw new ApiError('La hora de fin debe ser posterior a la de inicio.', 400, undefined, 'SHIFT_INVALID_TIME_RANGE')
+      throw new ApiError(
+        'La hora de fin debe ser posterior a la de inicio.',
+        400,
+        undefined,
+        'SHIFT_INVALID_TIME_RANGE',
+      )
     }
     if (body.updateDoorId) shift.doorId = body.doorId ?? null
     if (body.roleTitle != null) shift.roleTitle = body.roleTitle.trim()
@@ -102,7 +129,6 @@ export const turnosMock = {
     return structuredClone(shift)
   },
 
-
   async deleteStaffShift(this: MockApiClient, eventId: string, shiftId: string): Promise<void> {
     const list = this.staffShiftsByEvent.get(eventId) ?? []
     const idx = list.findIndex((s) => s.id === shiftId)
@@ -113,8 +139,8 @@ export const turnosMock = {
     list.splice(idx, 1)
   },
 
-
-  async addStaffShiftTask(this: MockApiClient, 
+  async addStaffShiftTask(
+    this: MockApiClient,
     eventId: string,
     shiftId: string,
     body: CreateStaffShiftTaskRequest,
@@ -141,8 +167,8 @@ export const turnosMock = {
     return structuredClone(task)
   },
 
-
-  async updateStaffShiftTask(this: MockApiClient, 
+  async updateStaffShiftTask(
+    this: MockApiClient,
     eventId: string,
     shiftId: string,
     taskId: string,
@@ -176,8 +202,12 @@ export const turnosMock = {
     return structuredClone(task)
   },
 
-
-  async deleteStaffShiftTask(this: MockApiClient, eventId: string, shiftId: string, taskId: string): Promise<void> {
+  async deleteStaffShiftTask(
+    this: MockApiClient,
+    eventId: string,
+    shiftId: string,
+    taskId: string,
+  ): Promise<void> {
     const list = this.staffShiftsByEvent.get(eventId) ?? []
     const shift = list.find((s) => s.id === shiftId)
     if (!shift) throw new ApiError('Turno no encontrado.', 404)
@@ -186,7 +216,6 @@ export const turnosMock = {
     shift.tasks.splice(idx, 1)
     shift.updatedAt = this.now()
   },
-
 
   // ---------- Fase 3.3: Enlaces de equipo con vencimiento (TeamShareLinks) ----------
 
@@ -203,18 +232,28 @@ export const turnosMock = {
     }))
   },
 
-
-  async createTeamShareLink(this: MockApiClient, 
+  async createTeamShareLink(
+    this: MockApiClient,
     eventId: string,
     body: CreateTeamShareLinkRequest,
   ): Promise<CreateTeamShareLinkResponse> {
     if (!body.label.trim()) {
-      throw new ApiError('La etiqueta del enlace es obligatoria.', 400, undefined, 'TEAM_LINK_INVALID_INPUT')
+      throw new ApiError(
+        'La etiqueta del enlace es obligatoria.',
+        400,
+        undefined,
+        'TEAM_LINK_INVALID_INPUT',
+      )
     }
     const now = new Date()
     const expiresAt = body.expiresAt ?? new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString()
     if (new Date(expiresAt).getTime() <= now.getTime()) {
-      throw new ApiError('La fecha de vencimiento debe ser futura.', 400, undefined, 'TEAM_LINK_INVALID_EXPIRY')
+      throw new ApiError(
+        'La fecha de vencimiento debe ser futura.',
+        400,
+        undefined,
+        'TEAM_LINK_INVALID_EXPIRY',
+      )
     }
     const id = `tlink-${++this.sequence}`
     const token = `tlk_${id}_${Math.random().toString(36).slice(2, 10)}`
@@ -242,8 +281,11 @@ export const turnosMock = {
     }
   },
 
-
-  async revokeTeamShareLink(this: MockApiClient, eventId: string, linkId: string): Promise<TeamShareLinkResponse> {
+  async revokeTeamShareLink(
+    this: MockApiClient,
+    eventId: string,
+    linkId: string,
+  ): Promise<TeamShareLinkResponse> {
     const entries = this.teamShareLinksByEvent.get(eventId) ?? []
     const entry = entries.find((e) => e.link.id === linkId)
     if (!entry) throw new ApiError('Enlace de equipo no encontrado.', 404)
@@ -254,8 +296,8 @@ export const turnosMock = {
     return structuredClone(entry.link)
   },
 
-
-  async resolveTeamShareLink(this: MockApiClient, 
+  async resolveTeamShareLink(
+    this: MockApiClient,
     body: ResolveTeamShareLinkRequest,
   ): Promise<ResolveTeamShareLinkResponse> {
     if (!body.token?.trim()) {

@@ -1,20 +1,42 @@
 // Mock: proveedores. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { ConnectorInput, ConnectorKind, ConnectorSyncResult, ConnectorTestResult, EventConnector, EventVendor, VendorAccessEntry, VendorAccessRequest, VendorAccessResponse, VendorDocument, VendorInput, VendorInsideRow, VendorPortal, VendorStaffInput, VendorStaffMember, VendorWindow } from '../types'
+import {
+  ConnectorInput,
+  ConnectorKind,
+  ConnectorSyncResult,
+  ConnectorTestResult,
+  EventConnector,
+  EventVendor,
+  VendorAccessEntry,
+  VendorAccessRequest,
+  VendorAccessResponse,
+  VendorDocument,
+  VendorInput,
+  VendorInsideRow,
+  VendorPortal,
+  VendorStaffInput,
+  VendorStaffMember,
+  VendorWindow,
+} from '../types'
 import { ROLES } from '@/auth/roles'
 import { currentMockIdentity } from '@/auth/mockIdentity'
 import { ApiError } from '../client'
 import { FORBIDDEN_MESSAGE } from '@/lib/labels'
-import { documentoDe, fotoDe, idNormalizado, personaDe, rechazo, ultimoValido, validarProveedor } from './mockShared'
+import {
+  documentoDe,
+  fotoDe,
+  idNormalizado,
+  personaDe,
+  rechazo,
+  ultimoValido,
+  validarProveedor,
+} from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const proveedoresMock = {
-
-
   proveedoresDe(this: MockApiClient, eventId: string) {
     this.findEvento(eventId)
     return (this.proveedores[this.padronDe(eventId)] ??= [])
   },
-
 
   proveedorDe(this: MockApiClient, eventId: string, vendorId: string) {
     const v = this.proveedoresDe(eventId).find((x) => x.id === vendorId)
@@ -22,20 +44,17 @@ export const proveedoresMock = {
     return v
   },
 
-
   franjasDe(this: MockApiClient, eventId: string): VendorWindow[] {
     return (this.franjas[this.padronDe(eventId)] ??= [])
   },
 
-
-  conCuentasProveedor(this: MockApiClient, 
+  conCuentasProveedor(
+    this: MockApiClient,
     eventId: string,
     v: EventVendor & { personal: VendorStaffMember[] },
   ): EventVendor {
     const accesos = this.accesosProveedor[this.padronDe(eventId)] ?? []
-    const inside = v.personal.filter(
-      (s) => ultimoValido(accesos, s.id)?.direction === 'in',
-    ).length
+    const inside = v.personal.filter((s) => ultimoValido(accesos, s.id)?.direction === 'in').length
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { personal, token, ...resto } = v as typeof v & { token?: string }
     return {
@@ -46,7 +65,6 @@ export const proveedoresMock = {
     }
   },
 
-
   async listVendors(this: MockApiClient, eventId: string): Promise<EventVendor[]> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
@@ -54,7 +72,6 @@ export const proveedoresMock = {
       .map((v) => this.conCuentasProveedor(eventId, v))
       .sort((a, b) => a.name.localeCompare(b.name))
   },
-
 
   async createVendor(this: MockApiClient, eventId: string, body: VendorInput, sendEmail = false) {
     await this.delay()
@@ -80,8 +97,12 @@ export const proveedoresMock = {
     return { vendor: this.conCuentasProveedor(eventId, v), portalToken: token, emailed }
   },
 
-
-  async updateVendor(this: MockApiClient, eventId: string, vendorId: string, body: VendorInput): Promise<EventVendor> {
+  async updateVendor(
+    this: MockApiClient,
+    eventId: string,
+    vendorId: string,
+    body: VendorInput,
+  ): Promise<EventVendor> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     validarProveedor(body)
@@ -90,7 +111,6 @@ export const proveedoresMock = {
     this.persistState()
     return this.conCuentasProveedor(eventId, v)
   },
-
 
   async deleteVendor(this: MockApiClient, eventId: string, vendorId: string): Promise<void> {
     await this.delay()
@@ -104,8 +124,12 @@ export const proveedoresMock = {
     this.persistState()
   },
 
-
-  async regenerateVendorLink(this: MockApiClient, eventId: string, vendorId: string, sendEmail = false) {
+  async regenerateVendorLink(
+    this: MockApiClient,
+    eventId: string,
+    vendorId: string,
+    sendEmail = false,
+  ) {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     const v = this.proveedorDe(eventId, vendorId)
@@ -114,8 +138,12 @@ export const proveedoresMock = {
     return { portalToken: v.token, emailed: sendEmail && !!v.contactEmail?.trim() }
   },
 
-
-  async decideVendor(this: MockApiClient, eventId: string, vendorId: string, status: 'approved' | 'rejected') {
+  async decideVendor(
+    this: MockApiClient,
+    eventId: string,
+    vendorId: string,
+    status: 'approved' | 'rejected',
+  ) {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     const v = this.proveedorDe(eventId, vendorId)
@@ -126,8 +154,11 @@ export const proveedoresMock = {
     return this.conCuentasProveedor(eventId, v)
   },
 
-
-  async listVendorStaff(this: MockApiClient, eventId: string, vendorId: string): Promise<VendorStaffMember[]> {
+  async listVendorStaff(
+    this: MockApiClient,
+    eventId: string,
+    vendorId: string,
+  ): Promise<VendorStaffMember[]> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     return structuredClone(this.proveedorDe(eventId, vendorId).personal).sort((a, b) =>
@@ -135,8 +166,8 @@ export const proveedoresMock = {
     )
   },
 
-
-  async decideVendorStaff(this: MockApiClient, 
+  async decideVendorStaff(
+    this: MockApiClient,
     eventId: string,
     vendorId: string,
     staffId: string,
@@ -152,8 +183,8 @@ export const proveedoresMock = {
     return structuredClone(s)
   },
 
-
-  async setVendorStaffWindows(this: MockApiClient, 
+  async setVendorStaffWindows(
+    this: MockApiClient,
     eventId: string,
     vendorId: string,
     staffId: string,
@@ -171,9 +202,9 @@ export const proveedoresMock = {
     return structuredClone(s)
   },
 
-
   /** Como `VendorAccess.WindowsOf`: las franjas propias de la persona, o las de su proveedor. */
-  franjasDePersona(this: MockApiClient, 
+  franjasDePersona(
+    this: MockApiClient,
     eventId: string,
     s: VendorStaffMember,
     v: { windowIds: string[] },
@@ -184,7 +215,6 @@ export const proveedoresMock = {
       .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
   },
 
-
   async listVendorWindows(this: MockApiClient, eventId: string): Promise<VendorWindow[]> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
@@ -193,8 +223,11 @@ export const proveedoresMock = {
     )
   },
 
-
-  async createVendorWindow(this: MockApiClient, eventId: string, body: Omit<VendorWindow, 'id'>): Promise<VendorWindow> {
+  async createVendorWindow(
+    this: MockApiClient,
+    eventId: string,
+    body: Omit<VendorWindow, 'id'>,
+  ): Promise<VendorWindow> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     if (!body.name.trim() || body.name.trim().length > 60 || body.endsAt <= body.startsAt)
@@ -204,7 +237,6 @@ export const proveedoresMock = {
     this.persistState()
     return structuredClone(w)
   },
-
 
   async deleteVendorWindow(this: MockApiClient, eventId: string, windowId: string): Promise<void> {
     await this.delay()
@@ -216,13 +248,11 @@ export const proveedoresMock = {
     this.persistState()
   },
 
-
   async vendorAccessLog(this: MockApiClient, eventId: string): Promise<VendorAccessEntry[]> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     return structuredClone(this.accesosProveedor[this.padronDe(eventId)] ?? []).reverse()
   },
-
 
   async vendorsInside(this: MockApiClient, eventId: string): Promise<VendorInsideRow[]> {
     await this.delay()
@@ -231,9 +261,7 @@ export const proveedoresMock = {
     const ahora = new Date().toISOString()
     return this.proveedoresDe(eventId)
       .map((v) => {
-        const adentro = v.personal.filter(
-          (s) => ultimoValido(accesos, s.id)?.direction === 'in',
-        )
+        const adentro = v.personal.filter((s) => ultimoValido(accesos, s.id)?.direction === 'in')
         return {
           vendorId: v.id,
           vendorName: v.name,
@@ -252,8 +280,11 @@ export const proveedoresMock = {
       .filter((r) => r.people.length > 0)
   },
 
-
-  async vendorAccess(this: MockApiClient, eventId: string, body: VendorAccessRequest): Promise<VendorAccessResponse> {
+  async vendorAccess(
+    this: MockApiClient,
+    eventId: string,
+    body: VendorAccessRequest,
+  ): Promise<VendorAccessResponse> {
     await this.delay()
     const roles = currentMockIdentity().roles
     if (!roles.includes(ROLES.checkInWrite) && !roles.includes(ROLES.rafflesWrite))
@@ -289,8 +320,7 @@ export const proveedoresMock = {
     const { s, v } = hallados[0]
     const accesos = (this.accesosProveedor[roster] ??= [])
     const direction =
-      body.direction ??
-      (ultimoValido(accesos, s.id)?.direction === 'in' ? 'out' : 'in')
+      body.direction ?? (ultimoValido(accesos, s.id)?.direction === 'in' ? 'out' : 'in')
     const mias = this.franjasDePersona(eventId, s, v)
     const ahora = new Date().toISOString()
     const actual = mias.find((w) => w.startsAt <= ahora && ahora < w.endsAt) ?? null
@@ -351,7 +381,6 @@ export const proveedoresMock = {
     }
   },
 
-
   porToken(this: MockApiClient, token: string) {
     for (const [roster, lista] of Object.entries(this.proveedores)) {
       const v = lista.find((x) => x.token === token)
@@ -359,7 +388,6 @@ export const proveedoresMock = {
     }
     throw rechazo('VENDOR_PORTAL_CLOSED', 404)
   },
-
 
   vistaPortal(this: MockApiClient, token: string): VendorPortal {
     const { v, roster } = this.porToken(token)
@@ -386,8 +414,13 @@ export const proveedoresMock = {
     }
   },
 
-
-  async setVendorStaffPhoto(this: MockApiClient, eventId: string, vendorId: string, staffId: string, file: File) {
+  async setVendorStaffPhoto(
+    this: MockApiClient,
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+    file: File,
+  ) {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     const s = personaDe(this.proveedorDe(eventId, vendorId), staffId)
@@ -396,8 +429,12 @@ export const proveedoresMock = {
     return structuredClone(s)
   },
 
-
-  async removeVendorStaffPhoto(this: MockApiClient, eventId: string, vendorId: string, staffId: string) {
+  async removeVendorStaffPhoto(
+    this: MockApiClient,
+    eventId: string,
+    vendorId: string,
+    staffId: string,
+  ) {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     const s = personaDe(this.proveedorDe(eventId, vendorId), staffId)
@@ -406,15 +443,18 @@ export const proveedoresMock = {
     return structuredClone(s)
   },
 
-
-  async listVendorDocuments(this: MockApiClient, eventId: string, vendorId: string): Promise<VendorDocument[]> {
+  async listVendorDocuments(
+    this: MockApiClient,
+    eventId: string,
+    vendorId: string,
+  ): Promise<VendorDocument[]> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     return structuredClone(this.proveedorDe(eventId, vendorId).documentos ?? [])
   },
 
-
-  async addVendorDocument(this: MockApiClient, 
+  async addVendorDocument(
+    this: MockApiClient,
     eventId: string,
     vendorId: string,
     body: { name: string; expiresOn: string | null; file: File },
@@ -426,8 +466,12 @@ export const proveedoresMock = {
     return structuredClone(d)
   },
 
-
-  async deleteVendorDocument(this: MockApiClient, eventId: string, vendorId: string, documentId: string) {
+  async deleteVendorDocument(
+    this: MockApiClient,
+    eventId: string,
+    vendorId: string,
+    documentId: string,
+  ) {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     const v = this.proveedorDe(eventId, vendorId)
@@ -436,7 +480,6 @@ export const proveedoresMock = {
     v.documentos = (v.documentos ?? []).filter((d) => d.id !== documentId)
     this.persistState()
   },
-
 
   async setVendorPortalPhoto(this: MockApiClient, token: string, staffId: string, file: File) {
     await this.delay()
@@ -449,8 +492,8 @@ export const proveedoresMock = {
     return structuredClone(s)
   },
 
-
-  async addVendorPortalDocument(this: MockApiClient, 
+  async addVendorPortalDocument(
+    this: MockApiClient,
     token: string,
     body: { name: string; expiresOn: string | null; file: File },
   ) {
@@ -459,7 +502,6 @@ export const proveedoresMock = {
     this.persistState()
     return structuredClone(d)
   },
-
 
   async deleteVendorPortalDocument(this: MockApiClient, token: string, documentId: string) {
     await this.delay()
@@ -470,14 +512,13 @@ export const proveedoresMock = {
     this.persistState()
   },
 
-
   async getVendorPortal(this: MockApiClient, token: string): Promise<VendorPortal> {
     await this.delay()
     return this.vistaPortal(token)
   },
 
-
-  async saveVendorPortal(this: MockApiClient, 
+  async saveVendorPortal(
+    this: MockApiClient,
     token: string,
     staff: VendorStaffInput[],
     submit: boolean,
@@ -494,11 +535,7 @@ export const proveedoresMock = {
       vistos.add(id)
     }
     const otros = (this.proveedores[roster] ?? []).filter((x) => x !== v)
-    if (
-      otros.some((o) =>
-        o.personal.some((p) => vistos.has(idNormalizado(p.idNumber) ?? '')),
-      )
-    )
+    if (otros.some((o) => o.personal.some((p) => vistos.has(idNormalizado(p.idNumber) ?? ''))))
       throw rechazo('VENDOR_STAFF_DUPLICATE_ID')
     const previos = v.personal
     const nuevos = staff.map((fila): VendorStaffMember => {
@@ -539,12 +576,10 @@ export const proveedoresMock = {
     return this.vistaPortal(token)
   },
 
-
   conexionesDe(this: MockApiClient, eventId: string): EventConnector[] {
     this.findEvento(eventId)
     return (this.conexiones[this.padronDe(eventId)] ??= [])
   },
-
 
   async listConnectors(this: MockApiClient, eventId: string): Promise<EventConnector[]> {
     await this.delay()
@@ -552,8 +587,8 @@ export const proveedoresMock = {
     return structuredClone(this.conexionesDe(eventId))
   },
 
-
-  async saveConnector(this: MockApiClient, 
+  async saveConnector(
+    this: MockApiClient,
     eventId: string,
     kind: ConnectorKind,
     body: ConnectorInput,
@@ -598,7 +633,6 @@ export const proveedoresMock = {
     return structuredClone(conexion)
   },
 
-
   async deleteConnector(this: MockApiClient, eventId: string, kind: ConnectorKind): Promise<void> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
@@ -608,8 +642,11 @@ export const proveedoresMock = {
     this.persistState()
   },
 
-
-  async testConnector(this: MockApiClient, eventId: string, kind: ConnectorKind): Promise<ConnectorTestResult> {
+  async testConnector(
+    this: MockApiClient,
+    eventId: string,
+    kind: ConnectorKind,
+  ): Promise<ConnectorTestResult> {
     await this.delay()
     this.assertRaffleRole(ROLES.rafflesWrite)
     if (!this.conexionesDe(eventId).some((c) => c.kind === kind))
@@ -622,7 +659,6 @@ export const proveedoresMock = {
       error: 'En la demo no se llama a sistemas externos.',
     }
   },
-
 
   async syncConnectorRoster(this: MockApiClient, eventId: string): Promise<ConnectorSyncResult> {
     await this.delay()

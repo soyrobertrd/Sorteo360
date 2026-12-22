@@ -243,9 +243,7 @@ export function ConvocatoriasDashboardPage() {
                     {label}
                     <ArrowRight size={14} className="text-slate-300 group-hover:text-blue-600" />
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    {description}
-                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{description}</p>
                 </div>
               </Card>
             </Link>

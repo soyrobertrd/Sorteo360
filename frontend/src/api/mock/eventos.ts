@@ -1,12 +1,21 @@
 // Mock: eventos. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { CreateEventoRequest, DoorEventResponse, EventoDetail, EventoImage, EventoListItem, ListEventosParams, PagedResponse, PublicEvento, PublicEventoDetail, UpdateEventoRequest } from '../types'
+import {
+  CreateEventoRequest,
+  DoorEventResponse,
+  EventoDetail,
+  EventoImage,
+  EventoListItem,
+  ListEventosParams,
+  PagedResponse,
+  PublicEvento,
+  PublicEventoDetail,
+  UpdateEventoRequest,
+} from '../types'
 import { ApiError } from '../client'
 import { assertTimeZone, assertVisibility, montajeDelSalon, rechazo } from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const eventosMock = {
-
-
   // ---------- Eventos ----------
 
   /**
@@ -38,8 +47,10 @@ export const eventosMock = {
       }))
   },
 
-
-  async listEventos(this: MockApiClient, params: ListEventosParams): Promise<PagedResponse<EventoListItem>> {
+  async listEventos(
+    this: MockApiClient,
+    params: ListEventosParams,
+  ): Promise<PagedResponse<EventoListItem>> {
     await this.delay()
     if (params.active !== undefined && params.status) {
       throw new ApiError('Los filtros "status" y "active" son mutuamente excluyentes.', 400)
@@ -141,12 +152,10 @@ export const eventosMock = {
     }
   },
 
-
   async getEvento(this: MockApiClient, id: string): Promise<EventoDetail> {
     await this.delay()
     return structuredClone(this.findEvento(id))
   },
-
 
   async createEvento(this: MockApiClient, body: CreateEventoRequest): Promise<string> {
     await this.delay()
@@ -199,8 +208,11 @@ export const eventosMock = {
     return id
   },
 
-
-  async updateEvento(this: MockApiClient, id: string, body: UpdateEventoRequest): Promise<EventoDetail> {
+  async updateEvento(
+    this: MockApiClient,
+    id: string,
+    body: UpdateEventoRequest,
+  ): Promise<EventoDetail> {
     await this.delay()
     const evento = this.findEvento(id)
     this.assertEditable(evento)
@@ -231,7 +243,6 @@ export const eventosMock = {
     return structuredClone(evento)
   },
 
-
   async iniciarEvento(this: MockApiClient, id: string): Promise<EventoDetail> {
     await this.delay()
     const evento = this.findEvento(id)
@@ -243,7 +254,6 @@ export const eventosMock = {
     this.persistState()
     return structuredClone(evento)
   },
-
 
   async cerrarEvento(this: MockApiClient, id: string): Promise<EventoDetail> {
     await this.delay()
@@ -258,7 +268,6 @@ export const eventosMock = {
     return structuredClone(evento)
   },
 
-
   async cancelarEvento(this: MockApiClient, id: string, razon: string): Promise<EventoDetail> {
     await this.delay()
     const evento = this.findEvento(id)
@@ -270,8 +279,8 @@ export const eventosMock = {
     return structuredClone(evento)
   },
 
-
-  async uploadEventoImage(this: MockApiClient, 
+  async uploadEventoImage(
+    this: MockApiClient,
     eventId: string,
     file: File,
     kind: 'Cover' | 'Gallery',
@@ -321,8 +330,11 @@ export const eventosMock = {
     return image
   },
 
-
-  async listEventoImages(this: MockApiClient, eventId: string, kind?: 'Cover' | 'Gallery'): Promise<EventoImage[]> {
+  async listEventoImages(
+    this: MockApiClient,
+    eventId: string,
+    kind?: 'Cover' | 'Gallery',
+  ): Promise<EventoImage[]> {
     await this.delay()
     const evento = this.findEvento(eventId)
     let list = evento.images ?? []
@@ -331,7 +343,6 @@ export const eventosMock = {
     }
     return structuredClone(list)
   },
-
 
   async deleteEventoImage(this: MockApiClient, eventId: string, imageId: string): Promise<void> {
     await this.delay()
@@ -344,7 +355,6 @@ export const eventosMock = {
     }
     evento.updatedAt = this.now()
   },
-
 
   // ---------- Cartelera pública (convocatorias-service) ----------
 
@@ -363,7 +373,6 @@ export const eventosMock = {
       .map((e) => this.toPublicEvento(e))
   },
 
-
   async getPublicEvento(this: MockApiClient, id: string): Promise<PublicEventoDetail> {
     await this.delay()
     const evento = this.eventos.find((e) => e.id === id)
@@ -377,7 +386,6 @@ export const eventosMock = {
       registrationType: evento.registrationType ?? null,
     }
   },
-
 
   toPublicEvento(this: MockApiClient, e: EventoDetail): PublicEvento {
     return {

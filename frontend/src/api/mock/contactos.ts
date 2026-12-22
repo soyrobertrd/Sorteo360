@@ -1,19 +1,30 @@
 // Mock: contactos. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { ContactClassificationResponse, ContactImportResult, ContactInput, ContactListDetailResponse, ContactListResponse, ContactRequest, ContactResponse, CrmPagedResponse, ListContactsParams } from '../types'
+import {
+  ContactClassificationResponse,
+  ContactImportResult,
+  ContactInput,
+  ContactListDetailResponse,
+  ContactListResponse,
+  ContactRequest,
+  ContactResponse,
+  CrmPagedResponse,
+  ListContactsParams,
+} from '../types'
 import { type MockContactList } from './seed'
 import { ApiError } from '../client'
 import { rechazo, rechazoDeCampo } from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const contactosMock = {
-
-
   // ---------- Empresas (crm-service) ----------
 
   // ---------- Contactos (crm-service) ----------
 
   /** Paginado y búsqueda del lado del servidor, tal como los hace `ContactReader`. */
-  async listContacts(this: MockApiClient, params: ListContactsParams): Promise<CrmPagedResponse<ContactResponse>> {
+  async listContacts(
+    this: MockApiClient,
+    params: ListContactsParams,
+  ): Promise<CrmPagedResponse<ContactResponse>> {
     await this.delay()
     const page = Math.max(params.page ?? 1, 1)
     const pageSize = Math.min(Math.max(params.pageSize ?? 20, 1), 100)
@@ -56,8 +67,10 @@ export const contactosMock = {
     }
   },
 
-
-  async importContacts(this: MockApiClient, contacts: ContactInput[]): Promise<ContactImportResult> {
+  async importContacts(
+    this: MockApiClient,
+    contacts: ContactInput[],
+  ): Promise<ContactImportResult> {
     await this.delay()
     const total = { created: 0, updated: 0, skipped: 0 }
     for (const input of contacts) {
@@ -94,8 +107,11 @@ export const contactosMock = {
     return total
   },
 
-
-  async setContactDoNotInvite(this: MockApiClient, id: string, doNotInvite: boolean): Promise<void> {
+  async setContactDoNotInvite(
+    this: MockApiClient,
+    id: string,
+    doNotInvite: boolean,
+  ): Promise<void> {
     await this.delay()
     const contact = this.contacts.find((c) => c.id === id)
     if (!contact) throw rechazo('CONTACT_NOT_FOUND', 404)
@@ -107,13 +123,11 @@ export const contactosMock = {
     this.persistState()
   },
 
-
   async deleteContact(this: MockApiClient, id: string): Promise<void> {
     await this.delay()
     this.contacts = this.contacts.filter((c) => c.id !== id)
     this.persistState()
   },
-
 
   async listContactClassifications(this: MockApiClient): Promise<ContactClassificationResponse[]> {
     await this.delay()
@@ -122,12 +136,12 @@ export const contactosMock = {
     )
   },
 
-
   /**
    * Lo editable de un contacto, normalizado como lo devuelve el servicio. El
    * consentimiento no aparece porque el servicio tampoco lo devuelve: solo su efecto.
    */
-  contactFields(this: MockApiClient, 
+  contactFields(
+    this: MockApiClient,
     body: ContactRequest,
     doNotInvite: boolean,
     optedOut = false,
@@ -148,9 +162,9 @@ export const contactosMock = {
     }
   },
 
-
   /** La misma precedencia que `ContactMailability.Evaluate`: la suspensión va antes que no invitar. */
-  mailability(this: MockApiClient, 
+  mailability(
+    this: MockApiClient,
     email: string | null | undefined,
     doNotInvite: boolean,
     optedOut: boolean,
@@ -167,7 +181,6 @@ export const contactosMock = {
             : null
     return { canBeEmailed: suppressionReason === null, suppressionReason }
   },
-
 
   // ---------- Afiliaciones empresa↔contacto (crm-service) ----------
 
@@ -202,25 +215,21 @@ export const contactosMock = {
     }
   },
 
-
   async findContactList(this: MockApiClient, id: string): Promise<MockContactList> {
     const list = this.contactLists.find((candidate) => candidate.id === id && !candidate.deletedAt)
     if (!list) throw new ApiError('La lista de contactos no fue encontrada.', 404)
     return list
   },
 
-
   liveMembers(this: MockApiClient, list: MockContactList): string[] {
     return list.contactIds.filter((contactId) => this.contacts.some((c) => c.id === contactId))
   },
-
 
   contactListResponse(this: MockApiClient, list: MockContactList): ContactListResponse {
     const { id, name, createdAt, createdById, updatedAt, updatedById } = list
     const memberCount = this.liveMembers(list).length
     return { id, name, memberCount, createdAt, createdById, updatedAt, updatedById }
   },
-
 
   async listContactLists(this: MockApiClient): Promise<ContactListResponse[]> {
     await this.delay()
@@ -229,7 +238,6 @@ export const contactosMock = {
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((list) => this.contactListResponse(list))
   },
-
 
   async getContactList(this: MockApiClient, id: string): Promise<ContactListDetailResponse> {
     await this.delay()

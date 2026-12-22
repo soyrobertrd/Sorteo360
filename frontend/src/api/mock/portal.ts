@@ -1,13 +1,38 @@
 // Mock: portal. Métodos de MockApiClient (se montan en el prototipo desde mockClient.ts).
-import { CiudadRequest, CiudadResponse, EventoDetail, PublicEventoDetail, type DecideRegistrationApprovalRequest, type PublicRegisterRequest, type PublicRegistrationResponse, type RegistrationApprovalDecisionResponse, type RegistrationFormSchemaResponse, type RegistrationTicketResponse, type ResolvedInvitationResponse, type SaveRegistrationFormSchemaRequest, type SubmitPublicRsvpRequest, type SubmitPublicRsvpResponse, type UnsubscribeResponse } from '../types'
+import {
+  CiudadRequest,
+  CiudadResponse,
+  EventoDetail,
+  PublicEventoDetail,
+  type DecideRegistrationApprovalRequest,
+  type PublicRegisterRequest,
+  type PublicRegistrationResponse,
+  type RegistrationApprovalDecisionResponse,
+  type RegistrationFormSchemaResponse,
+  type RegistrationTicketResponse,
+  type ResolvedInvitationResponse,
+  type SaveRegistrationFormSchemaRequest,
+  type SubmitPublicRsvpRequest,
+  type SubmitPublicRsvpResponse,
+  type UnsubscribeResponse,
+} from '../types'
 import { ApiError } from '../client'
-import { MOCK_DEMO_QR, assertTelefono, assertTimeZone, mockQrCode, mockQrImage, rechazo, rechazoDeCampo } from './mockShared'
+import {
+  MOCK_DEMO_QR,
+  assertTelefono,
+  assertTimeZone,
+  mockQrCode,
+  mockQrImage,
+  rechazo,
+  rechazoDeCampo,
+} from './mockShared'
 import type { MockApiClient } from './mockClient'
 
 export const portalMock = {
-
-
-  async resolveRegistration(this: MockApiClient, token: string): Promise<ResolvedInvitationResponse> {
+  async resolveRegistration(
+    this: MockApiClient,
+    token: string,
+  ): Promise<ResolvedInvitationResponse> {
     await this.delay()
     const { evento, privado } = this.portalTokenEvent(token)
     const invitado = privado ? this.contacts.find((c) => c.email) : undefined
@@ -20,8 +45,10 @@ export const portalMock = {
     }
   },
 
-
-  async register(this: MockApiClient, body: PublicRegisterRequest): Promise<PublicRegistrationResponse> {
+  async register(
+    this: MockApiClient,
+    body: PublicRegisterRequest,
+  ): Promise<PublicRegistrationResponse> {
     await this.delay()
     for (const [campo, valor] of [
       ['FirstName', body.firstName],
@@ -83,13 +110,13 @@ export const portalMock = {
     }
   },
 
-
   /**
    * Lo que el servicio hace tras una inscripción nueva: el contacto se busca por correo en el CRM
    * y se crea si no está (spec convocatorias/06 §4.2). Además la deja en el store local de
    * registros públicos, que es de donde leen Invitados, Check-in y el escáner de la demo.
    */
-  async portalRegistrationSideEffects(this: MockApiClient, 
+  async portalRegistrationSideEffects(
+    this: MockApiClient,
     evento: EventoDetail,
     body: PublicRegisterRequest,
     reference: string,
@@ -141,7 +168,6 @@ export const portalMock = {
     })
   },
 
-
   async getTicket(this: MockApiClient, qrCode: string): Promise<RegistrationTicketResponse> {
     await this.delay()
     const registro = this.portalRegistration(qrCode)
@@ -155,11 +181,9 @@ export const portalMock = {
     }
   },
 
-
   ticketQrUrl(this: MockApiClient, qrCode: string): string {
     return mockQrImage(qrCode)
   },
-
 
   /**
    * La inscripción del portal con ese QrCode. La entrada de demo se emite la primera vez que se
@@ -184,7 +208,6 @@ export const portalMock = {
     return registro
   },
 
-
   async unsubscribe(this: MockApiClient, token: string): Promise<UnsubscribeResponse> {
     await this.delay()
     if (token.endsWith('-limite')) throw rechazo('RATE_LIMITED', 429)
@@ -198,13 +221,12 @@ export const portalMock = {
     return { maskedEmail: `${email[0]}***${email.slice(email.indexOf('@'))}` }
   },
 
-
   formSchemaKey(this: MockApiClient, eventId: string, participantType = 'general'): string {
     return `${eventId}::${participantType.trim().toLowerCase() || 'general'}`
   },
 
-
-  async getRegistrationFormSchema(this: MockApiClient, 
+  async getRegistrationFormSchema(
+    this: MockApiClient,
     eventId: string,
     participantType = 'general',
   ): Promise<RegistrationFormSchemaResponse> {
@@ -225,8 +247,8 @@ export const portalMock = {
     }
   },
 
-
-  async saveRegistrationFormSchema(this: MockApiClient, 
+  async saveRegistrationFormSchema(
+    this: MockApiClient,
     eventId: string,
     body: SaveRegistrationFormSchemaRequest,
   ): Promise<RegistrationFormSchemaResponse> {
@@ -249,16 +271,16 @@ export const portalMock = {
     return structuredClone(next)
   },
 
-
-  async getPublicFormSchema(this: MockApiClient, 
+  async getPublicFormSchema(
+    this: MockApiClient,
     eventId: string,
     participantType = 'general',
   ): Promise<RegistrationFormSchemaResponse> {
     return this.getRegistrationFormSchema(eventId, participantType)
   },
 
-
-  async decideRegistrationApproval(this: MockApiClient, 
+  async decideRegistrationApproval(
+    this: MockApiClient,
     eventId: string,
     registrationId: string,
     body: DecideRegistrationApprovalRequest,
@@ -275,8 +297,10 @@ export const portalMock = {
     return { ...decision }
   },
 
-
-  async submitPublicRsvp(this: MockApiClient, body: SubmitPublicRsvpRequest): Promise<SubmitPublicRsvpResponse> {
+  async submitPublicRsvp(
+    this: MockApiClient,
+    body: SubmitPublicRsvpRequest,
+  ): Promise<SubmitPublicRsvpResponse> {
     await this.delay()
     if (!body.token?.trim()) throw rechazo('PUBLIC_REGISTRATION_NOT_FOUND', 404)
     if (body.token.endsWith('-limite')) throw rechazo('RATE_LIMITED', 429)
@@ -287,7 +311,6 @@ export const portalMock = {
     this.publicRsvps.set(body.token, result)
     return { ...result }
   },
-
 
   /** El evento de un token de demostración, con los mismos rechazos que el servicio. */
   portalTokenEvent(this: MockApiClient, token: string): { evento: EventoDetail; privado: boolean } {
@@ -304,12 +327,10 @@ export const portalMock = {
     return { evento, privado }
   },
 
-
   /** Ni cancelado ni cerrado: un token solo vale mientras el evento sigue en pie. */
   portalEventLive(this: MockApiClient, e: EventoDetail): boolean {
     return e.status === 'planning' || e.status === 'in_progress'
   },
-
 
   portalEventDetail(this: MockApiClient, e: EventoDetail): PublicEventoDetail {
     return {
@@ -319,10 +340,10 @@ export const portalMock = {
     }
   },
 
-
   // ---------- Ciudades ----------
 
-  async updateCiudad(this: MockApiClient, 
+  async updateCiudad(
+    this: MockApiClient,
     eventoId: string,
     ciudadId: string,
     body: CiudadRequest,
