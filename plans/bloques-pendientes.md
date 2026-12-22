@@ -7,7 +7,8 @@ una tarea, moverla a `tareas-completadas.md`.
 
 ### Producción (Contabo)
 
-- [ ] Desplegar `events-service` y `frontend`, con respaldo de la base antes
+- [ ] Contabo ya está desplegado; falta subir los últimos cambios (`events-service` y `frontend`),
+      con respaldo de la base antes
       (`docs/deploy-sorteo360.md`). En `.env.prod`: `QUICK_RAFFLE_IP_HASH_KEY` y
       `CONNECTORS_SECRET_KEY` (`openssl rand -base64 32`; si ya tiene valor, no cambiarla).
 - [ ] Activar `walk_ins` en los eventos con inscripción abierta al público.
